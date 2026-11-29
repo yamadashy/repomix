@@ -14,6 +14,14 @@ import { createInlineMetricsTaskRunner } from '../../testing/taskRunnerDoubles.j
 describe('calculateOutputMetrics', () => {
   beforeEach(() => {
     silenceLogger();
+    // Keep these tests independent of REPOMIX_TOKEN_CACHE in the environment and of each other
+    __setTokenCountCacheEnvForTests({ REPOMIX_TOKEN_CACHE: '0' });
+    __resetTokenCountCacheForTests();
+  });
+
+  afterEach(() => {
+    __setTokenCountCacheEnvForTests();
+    __resetTokenCountCacheForTests();
   });
 
   it('should calculate metrics for output content', async () => {
@@ -219,6 +227,23 @@ describe('calculateOutputMetrics', () => {
       expect(third.counted).toEqual([edited.slice(1_000_000)]);
       // The mock count depends on length and first character, both unchanged here
       expect(thirdTotal).toBe(firstTotal);
+    });
+
+    it('propagates a chunk failure that settles while chunks are still being hashed', async () => {
+      // 10 chunks, so the loop yields after the 8th while the first chunk has already failed
+      const content = 'a'.repeat(2_000_000);
+      let calls = 0;
+      const taskRunner: MetricsTaskRunner = {
+        run: async () => {
+          if (calls++ === 0) {
+            throw new Error('boom');
+          }
+          return 1;
+        },
+        cleanup: async () => {},
+      };
+
+      await expect(calculateOutputMetrics(content, 'o200k_base', undefined, { taskRunner })).rejects.toThrow('boom');
     });
 
     it('serves small output from the cache', async () => {

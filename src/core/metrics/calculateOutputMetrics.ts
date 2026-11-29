@@ -1,7 +1,7 @@
 import { logger } from '../../shared/logger.js';
 import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
-import { contentCacheKey, getCached, setCached } from './tokenCountCache.js';
+import { contentCacheKey, getCached, isCacheDisabled, setCached } from './tokenCountCache.js';
 
 // Target ~200K characters per chunk to balance tokenization throughput and worker round-trip overhead.
 // Benchmarks show 200K is the sweet spot: fewer round-trips than 100K with enough chunks
@@ -19,6 +19,10 @@ const countWithCache = async (
   path: string | undefined,
   taskRunner: MetricsTaskRunner,
 ): Promise<number> => {
+  // With the cache disabled the key could never be used, so skip hashing
+  if (isCacheDisabled()) {
+    return runTokenCount(taskRunner, { content, encoding, path });
+  }
   const key = contentCacheKey(encoding, content);
   const cached = getCached(key);
   if (cached !== undefined) {
@@ -47,10 +51,11 @@ export const calculateOutputMetrics = async (
       // Split content into fixed-offset chunks and count them in parallel. The chunk boundaries
       // define the reported total, so cached chunks are looked up per chunk rather than per file.
       const chunkResults: Promise<number>[] = [];
+      const hashesChunks = !isCacheDisabled();
       for (let i = 0, index = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK, index++) {
         // Hashing a chunk for its cache key takes ~0.4 ms. Yield now and then so finished
         // workers get their next chunk while the remaining chunks are still being hashed.
-        if (index > 0 && index % CHUNKS_PER_YIELD === 0) {
+        if (hashesChunks && index > 0 && index % CHUNKS_PER_YIELD === 0) {
           await new Promise<void>((resolve) => setImmediate(resolve));
         }
         const chunk = content.slice(i, i + TARGET_CHARS_PER_CHUNK);
