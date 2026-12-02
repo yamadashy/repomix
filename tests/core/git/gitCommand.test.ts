@@ -36,13 +36,7 @@ describe('gitCommand', () => {
 
   describe('execGitLogFilenames', () => {
     test('should return filenames from git log', async () => {
-      const mockOutput = `
-file1.ts
-file2.ts
-file1.ts
-file3.ts
-file2.ts
-`.trim();
+      const mockOutput = ['file1.ts', 'file2.ts', '', 'file1.ts', 'file3.ts', 'file2.ts', ''].join('\0');
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: mockOutput });
 
       const result = await execGitLogFilenames('/test/dir', 5, { execFileAsync: mockFileExecAsync });
@@ -50,21 +44,19 @@ file2.ts
       expect(result).toEqual(['file1.ts', 'file2.ts', 'file1.ts', 'file3.ts', 'file2.ts']);
       // core.fsmonitor=, --no-show-signature and the diff-driver flags neutralize
       // executable keys the target directory's own .git/config could set (see
-      // gitCommand.ts). core.quotePath=false keeps UTF-8 filenames readable and
-      // matchable against the paths used everywhere else in the output.
+      // gitCommand.ts). -z supplies exact filenames for change-count lookups.
       expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
         '-C',
         '/test/dir',
         '-c',
         'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
         'log',
         '--no-show-signature',
         '--no-ext-diff',
         '--no-textconv',
         '--pretty=format:',
         '--name-only',
+        '-z',
         '-n',
         '5',
       ]);
@@ -730,6 +722,8 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
   () => {
     const realExec = promisify(execFile);
     const unicodeName = '日本語.txt';
+    const tabName = 'notes\tpart.txt';
+    const multilineName = 'notes\nnext.txt';
     let repoDir: string;
 
     beforeAll(async () => {
@@ -743,18 +737,23 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
       git('config', 'core.quotePath', 'true');
       await fs.writeFile(path.join(repoDir, unicodeName), 'x\n');
       await fs.writeFile(path.join(repoDir, 'plain.txt'), 'y\n');
+      await fs.writeFile(path.join(repoDir, tabName), 'first\n');
+      await fs.writeFile(path.join(repoDir, multilineName), 'first\n');
       git('add', '.');
       git('commit', '-q', '-m', 'init');
+      await fs.writeFile(path.join(repoDir, tabName), 'second\n');
+      git('add', '--', tabName);
+      git('commit', '-q', '-m', 'update tab filename');
     });
 
     afterAll(async () => {
       await fs.rm(repoDir, { recursive: true, force: true });
     });
 
-    test('execGitLogFilenames returns the raw filename', async () => {
+    test('execGitLogFilenames preserves exact paths across commits', async () => {
       const files = await execGitLogFilenames(repoDir, 100, { execFileAsync: realExec });
 
-      expect(files).toContain(unicodeName);
+      expect([...files].sort()).toEqual([unicodeName, 'plain.txt', tabName, tabName, multilineName].sort());
     });
 
     test('execGitLog returns the raw filename', async () => {
