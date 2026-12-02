@@ -797,3 +797,42 @@ golang 1.22.0`,
     });
   });
 });
+
+test('should ignore commented-out gems in a Gemfile', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'Gemfile',
+      content: `source "https://rubygems.org"
+
+# gem "rails", "~> 7.1"
+gem "puma"
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'puma' }]);
+  expect(result[0].frameworks).not.toContain('Rails');
+});
+
+test('should ignore dependencies inside an XML comment in pom.xml', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'pom.xml',
+      content: `<project>
+  <dependencies>
+    <!-- disabled for now
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    -->
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId></dependency>
+  </dependencies>
+</project>`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'junit' }]);
+  expect(result[0].frameworks).not.toContain('Spring');
+});

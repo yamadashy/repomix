@@ -318,7 +318,14 @@ function parseGemfile(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  const gemMatches = content.matchAll(/gem\s+['"]([^'"]+)['"]/g);
+  // A commented-out gem is not a dependency, and Rails ships a Gemfile with several
+  // `# gem "..."` lines, so the matcher only sees lines that are actually evaluated.
+  const activeLines = content
+    .split(/\r?\n/)
+    .filter((line) => !line.trimStart().startsWith('#'))
+    .join('\n');
+
+  const gemMatches = activeLines.matchAll(/gem\s+['"]([^'"]+)['"]/g);
   for (const match of gemMatches) {
     const name = match[1];
     dependencies.push({ name });
@@ -334,8 +341,10 @@ function parsePomXml(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  // Simple XML parsing for dependencies
-  const depMatches = content.matchAll(/<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g);
+  // Simple XML parsing for dependencies. Comments are not elements, so a
+  // commented-out <dependency> must not be reported as one.
+  const xml = content.replace(/<!--[\s\S]*?-->/g, '');
+  const depMatches = xml.matchAll(/<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g);
   for (const match of depMatches) {
     const name = match[1];
     dependencies.push({ name });
