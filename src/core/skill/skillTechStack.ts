@@ -245,22 +245,27 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  // Parse require block
-  const requireMatch = content.match(/require\s*\(([\s\S]*?)\)/);
-  if (requireMatch) {
-    const lines = requireMatch[1].split('\n');
-    for (const line of lines) {
-      const match = line.trim().match(/^([^\s]+)\s+([^\s]+)/);
-      if (match) {
-        const name = match[1];
-        const version = match[2];
-        dependencies.push({ name, version });
+  const add = (name: string, version: string) => {
+    dependencies.push({ name, version });
 
-        if (name.includes('gin-gonic/gin')) frameworks.push('Gin');
-        if (name.includes('labstack/echo')) frameworks.push('Echo');
-        if (name.includes('gofiber/fiber')) frameworks.push('Fiber');
-      }
+    if (name.includes('gin-gonic/gin')) frameworks.push('Gin');
+    if (name.includes('labstack/echo')) frameworks.push('Echo');
+    if (name.includes('gofiber/fiber')) frameworks.push('Fiber');
+  };
+
+  // `go mod tidy` writes one `require` line for a lone module and a `require ( ... )`
+  // block for several, so both shapes are read. A comment inside the block is not a
+  // module: taken as one it reported the module `//` with the version from its text.
+  const block = content.match(/require\s*\(([\s\S]*?)\)/);
+  if (block) {
+    for (const line of block[1].split('\n')) {
+      const match = line.trim().match(/^([^\s/][^\s]*)\s+([^\s]+)/);
+      if (match) add(match[1], match[2]);
     }
+  }
+
+  for (const match of content.matchAll(/^require[ \t]+([^\s(]+)[ \t]+([^\s]+)/gm)) {
+    add(match[1], match[2]);
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };

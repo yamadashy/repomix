@@ -797,3 +797,48 @@ golang 1.22.0`,
     });
   });
 });
+
+test('should read a single-line require in go.mod', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'go.mod',
+      content: `module example.com/app
+
+go 1.22
+
+require github.com/gin-gonic/gin v1.9.1
+require github.com/stretchr/testify v1.9.0
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([
+    { name: 'github.com/gin-gonic/gin', version: 'v1.9.1' },
+    { name: 'github.com/stretchr/testify', version: 'v1.9.0' },
+  ]);
+  expect(result[0].frameworks).toContain('Gin');
+});
+
+test('should not read a comment inside a go.mod require block as a module', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'go.mod',
+      content: `module example.com/app
+
+go 1.22
+
+require (
+	// pinned until the advisory is resolved
+	github.com/gofiber/fiber/v2 v2.52.0
+)
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'github.com/gofiber/fiber/v2', version: 'v2.52.0' }]);
+  expect(result[0].frameworks).toContain('Fiber');
+});
