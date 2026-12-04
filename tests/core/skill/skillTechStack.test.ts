@@ -901,3 +901,30 @@ require (
   ]);
   expect(result[0].frameworks).toContain("Fiber");
 });
+
+test("should not read a comment attached to a go.mod version as part of it", () => {
+  const files: ProcessedFile[] = [
+    {
+      path: "go.mod",
+      content: `module example.com/app
+
+go 1.22
+
+require github.com/gin-gonic/gin v1.9.1// pinned
+require (
+	github.com/gofiber/fiber/v2 v2.52.0// indirect
+	github.com/labstack/echo/v4 v4.11.0 // indirect
+)
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([
+    { name: "github.com/gin-gonic/gin", version: "v1.9.1" },
+    { name: "github.com/gofiber/fiber/v2", version: "v2.52.0" },
+    { name: "github.com/labstack/echo/v4", version: "v4.11.0" },
+  ]);
+  expect(result[0].frameworks).toEqual(expect.arrayContaining(["Echo", "Fiber", "Gin"]));
+});

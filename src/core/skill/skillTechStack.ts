@@ -253,6 +253,36 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
   // are not part of it: `require "github.com/a/b" "v1.2.3"`.
   const unquote = (token: string) => token.replace(/^"(.*)"$/, "$1");
 
+  // Go ends a token at `//` even when no space separates them, and a quoted path may
+  // hold both `//` and spaces, so the fields are read by hand instead of by splitting
+  // on whitespace: `v1.9.1// pinned` is the version `v1.9.1` plus a comment.
+  const tokens = (line: string) => {
+    const found: string[] = [];
+    let at = 0;
+    while (at < line.length) {
+      while (at < line.length && /\s/.test(line[at])) at++;
+      if (at >= line.length || line.startsWith("//", at)) break;
+
+      if (line[at] === '"') {
+        const start = at;
+        at++;
+        while (at < line.length) {
+          const char = line[at];
+          at++;
+          if (char === "\\") at++;
+          else if (char === '"') break;
+        }
+        found.push(line.slice(start, at));
+        continue;
+      }
+
+      const start = at;
+      while (at < line.length && !/\s/.test(line[at]) && !line.startsWith("//", at)) at++;
+      found.push(line.slice(start, at));
+    }
+    return found;
+  };
+
   const add = (rawName: string, rawVersion: string) => {
     const name = unquote(rawName);
     const version = unquote(rawVersion);
@@ -266,18 +296,36 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
   // `go mod tidy` writes one `require` line for a lone module and a `require ( ... )`
   // block for several, so both shapes are read. A comment inside the block is not a
   // module: taken as one it reported the module `//` with the version from its text.
-  const block = content.match(/require\s*\(([\s\S]*?)\)/);
-  if (block) {
-    for (const line of block[1].split("\n")) {
-      const match = line.trim().match(/^([^\s/][^\s]*)\s+([^\s]+)/);
-      if (match) add(match[1], match[2]);
-    }
-  }
+  // The lines are walked once, in file order, so the list keeps the source order.
+  let inBlock = false;
+  for (const line of content.split("\n")) {
+    const fields = tokens(line);
+    const head = fields[0] ?? "";
 
-  // The directive is normally written at column 0, but an editor or a tool that
-  // re-indents the file leaves it after whitespace, which must not hide the module.
-  for (const match of content.matchAll(/^[ \t]*require[ \t]+([^\s(]+)[ \t]+([^\s]+)/gm)) {
-    add(match[1], match[2]);
+    if (inBlock) {
+      if (head === ")") {
+        inBlock = false;
+        continue;
+      }
+      const last = fields[fields.length - 1];
+      if (last?.endsWith(")")) {
+        fields[fields.length - 1] = last.slice(0, -1);
+        inBlock = false;
+      }
+      if (fields.length >= 2 && fields[1]) add(fields[0], fields[1]);
+      continue;
+    }
+
+    // The directive is normally written at column 0, but an editor or a tool that
+    // re-indents the file leaves it after whitespace, which must not hide the module.
+    const directive = head.replace(/\($/, "");
+    if (directive !== "require") continue;
+    // `require (` opens the block form, whether or not a space separates the two.
+    if (head !== directive || fields[1] === "(") {
+      inBlock = true;
+      continue;
+    }
+    if (fields.length >= 3) add(fields[1], fields[2]);
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
