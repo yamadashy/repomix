@@ -97,7 +97,7 @@
     "minimatch": "^11.0.9",
     "picocolors": "^1.1.1",
     "picospinner": "^3.1.2",
-    "tar": "^7.5.23",
+    "tar": "^8.0.2",
     "tinyclip": "^1.0.3",
     "tinypool": "^2.2.0",
     "valibot": "^1.5.0",
