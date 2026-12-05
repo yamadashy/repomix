@@ -8,6 +8,32 @@ import type { TokenEncoding } from './TokenCounter.js';
 const TARGET_CHARS_PER_CHUNK = 200_000;
 const MIN_CONTENT_LENGTH_FOR_PARALLEL = 1_000_000; // 1MB
 
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
+
+/**
+ * Moves a chunk boundary back so that it never falls inside a character.
+ *
+ * `slice` cuts at UTF-16 code units, so a fixed boundary can split a surrogate pair
+ * (emoji, rare CJK) or a CRLF pair. Tokenizing the halves separately counts the broken
+ * sequence on both sides — a split pair inflates the total by two tokens — so the sum no
+ * longer matches the single-pass count. Both cases move the boundary back one unit, which
+ * can never reach the chunk start because a chunk is 200K units long.
+ */
+const alignChunkBoundary = (content: string, boundary: number): number => {
+  if (boundary >= content.length) {
+    return boundary;
+  }
+  let aligned = boundary;
+  if (content.charCodeAt(aligned - 1) === 0x0d && content.charCodeAt(aligned) === 0x0a) {
+    aligned--;
+  }
+  if (isHighSurrogate(content.charCodeAt(aligned - 1)) && isLowSurrogate(content.charCodeAt(aligned))) {
+    aligned--;
+  }
+  return aligned;
+};
+
 export const calculateOutputMetrics = async (
   content: string,
   encoding: TokenEncoding,
@@ -26,8 +52,10 @@ export const calculateOutputMetrics = async (
       // Split content into chunks for parallel processing
       const chunks: string[] = [];
 
-      for (let i = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK) {
-        chunks.push(content.slice(i, i + TARGET_CHARS_PER_CHUNK));
+      for (let i = 0; i < content.length; ) {
+        const end = alignChunkBoundary(content, Math.min(i + TARGET_CHARS_PER_CHUNK, content.length));
+        chunks.push(content.slice(i, end));
+        i = end;
       }
 
       // Process chunks in parallel
