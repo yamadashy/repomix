@@ -610,6 +610,8 @@ criterion = "0.5"`,
       // `require` lists the runtime the package needs as well as its packages. Only the
       // packages are dependencies: `ext-mbstring` and `lib-curl` cannot be installed, and
       // a summary that lists them promises a dependency the project does not have.
+      // Extension and library names are PHP identifiers, so an underscored one such as
+      // `ext-pdo_mysql` is a platform requirement too, not a package.
       const result = detectSingle(
         "composer.json",
         JSON.stringify({
@@ -618,7 +620,9 @@ criterion = "0.5"`,
             "php-64bit": "*",
             hhvm: "^4.0",
             "ext-mbstring": "*",
+            "ext-pdo_mysql": "*",
             "lib-curl": ">=7.0",
+            "lib-openssl.3": "*",
             "composer-runtime-api": "^2.0",
             "monolog/monolog": "^3.0",
           },

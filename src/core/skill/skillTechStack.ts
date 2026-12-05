@@ -298,8 +298,10 @@ function parseCargoToml(content: string): Partial<TechStackInfo> {
 // Composer's `require` also lists the platform the package runs on: `php`, `php-64bit`,
 // `hhvm`, `ext-*`, `lib-*` and the `composer-*` API constraints. None of them is a
 // package, so leaving them in reported a dependency that can never be installed.
+// Extension and library names are PHP identifiers, so they carry `_` and `.` as well:
+// `ext-pdo_mysql` and `lib-curl.4` are platform requirements, not packages.
 const COMPOSER_PLATFORM_REQUIREMENT =
-  /^(?:php(?:-[a-z0-9]+)?|hhvm|ext-[a-z0-9-]+|lib-[a-z0-9-]+|composer(?:-[a-z-]+)?)$/i;
+  /^(?:php(?:-[a-z0-9_.-]+)?|hhvm|ext-[a-z0-9_.-]+|lib-[a-z0-9_.-]+|composer(?:-[a-z0-9.-]+)?)$/i;
 
 function parseComposerJson(content: string): Partial<TechStackInfo> {
   try {
