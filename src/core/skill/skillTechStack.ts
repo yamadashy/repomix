@@ -245,6 +245,20 @@ function parsePipfile(content: string): Partial<TechStackInfo> {
   return { dependencies };
 }
 
+// The directives a go.mod file can carry. A line that starts with one is not the body of
+// a block, so it also ends a block whose closing parenthesis is missing.
+const GO_DIRECTIVES = new Set([
+  "module",
+  "go",
+  "toolchain",
+  "godebug",
+  "require",
+  "exclude",
+  "replace",
+  "retract",
+  "tool",
+]);
+
 function parseGoMod(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
@@ -297,35 +311,69 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
   // block for several, so both shapes are read. A comment inside the block is not a
   // module: taken as one it reported the module `//` with the version from its text.
   // The lines are walked once, in file order, so the list keeps the source order.
-  let inBlock = false;
+  // `exclude ( ... )`, `replace ( ... )` and `retract ( ... )` hold lines shaped like a
+  // require entry, so those blocks are followed to the closing parenthesis instead of
+  // being read line by line.
+  let block: "require" | "skip" | null = null;
   for (const line of content.split("\n")) {
     const fields = tokens(line);
     const head = fields[0] ?? "";
+    const last = fields[fields.length - 1];
 
-    if (inBlock) {
-      if (head === ")") {
-        inBlock = false;
+    // The directive is normally written at column 0, but an editor or a tool that
+    // re-indents the file leaves it after whitespace, which must not hide the module.
+    const directive = head.replace(/\($/, "");
+    // `require (` opens the block form, whether or not a space separates the two, and a
+    // block can also close on the line that opens it: `require ( github.com/a/b v1 )`.
+    // Left open, that line swallowed everything after it — the `go` directive and the
+    // lone requires below — as if it were block content.
+    const opens = head !== directive || fields[1] === "(";
+    const closesHere = last?.endsWith(")") ?? false;
+
+    if (block === "skip") {
+      if (closesHere) {
+        block = null;
         continue;
       }
-      const last = fields[fields.length - 1];
-      if (last?.endsWith(")")) {
+      // A directive on its own line means the block was never closed — go.mod allows no
+      // nesting — and reading on would hide every require below it.
+      if (!GO_DIRECTIVES.has(directive)) continue;
+      block = null;
+    }
+
+    if (block === "require") {
+      if (head === ")") {
+        block = null;
+        continue;
+      }
+      if (closesHere) {
         fields[fields.length - 1] = last.slice(0, -1);
-        inBlock = false;
+        block = null;
       }
       if (fields.length >= 2 && fields[1]) add(fields[0], fields[1]);
       continue;
     }
 
-    // The directive is normally written at column 0, but an editor or a tool that
-    // re-indents the file leaves it after whitespace, which must not hide the module.
-    const directive = head.replace(/\($/, "");
-    if (directive !== "require") continue;
-    // `require (` opens the block form, whether or not a space separates the two.
-    if (head !== directive || fields[1] === "(") {
-      inBlock = true;
+    if (directive === "require") {
+      if (!opens) {
+        if (fields.length >= 3) add(fields[1], fields[2]);
+        continue;
+      }
+      if (!closesHere) {
+        block = "require";
+        continue;
+      }
+      // A block that opens and closes on one line: the entries sit between the
+      // parentheses, one name and one version each.
+      const inner = fields
+        .slice(1)
+        .map((field) => field.replace(/^\(/, "").replace(/\)$/, ""))
+        .filter(Boolean);
+      for (let at = 0; at + 1 < inner.length; at += 2) add(inner[at], inner[at + 1]);
       continue;
     }
-    if (fields.length >= 3) add(fields[1], fields[2]);
+    // Every other block form holds lines that would otherwise read as a dependency.
+    if (opens && !closesHere) block = "skip";
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };

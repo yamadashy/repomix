@@ -928,3 +928,61 @@ require (
   ]);
   expect(result[0].frameworks).toEqual(expect.arrayContaining(["Echo", "Fiber", "Gin"]));
 });
+test("should not read a replace or exclude block as dependencies in go.mod", () => {
+  const files: ProcessedFile[] = [
+    {
+      path: "go.mod",
+      content: `module example.com/app
+
+go 1.22
+
+require github.com/gin-gonic/gin v1.9.1
+
+replace (
+	github.com/old/module => github.com/fork/module v1.2.3
+	github.com/other/module v1.0.0 => ../local
+)
+
+exclude (
+	github.com/dropped/module v2.0.0
+)
+
+require github.com/labstack/echo/v4 v4.11.0
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([
+    { name: "github.com/gin-gonic/gin", version: "v1.9.1" },
+    { name: "github.com/labstack/echo/v4", version: "v4.11.0" },
+  ]);
+});
+
+test("should not let a one-line require block swallow the directives after it", () => {
+  // A block that opens and closes on one line left the parser in block state, so the
+  // `go` directive, the lone require below it, and the closing line of nothing were all
+  // read as block content: the module line counted as a dependency with a version.
+  const files: ProcessedFile[] = [
+    {
+      path: "go.mod",
+      content: `module example.com/app
+
+go 1.22
+
+require ( github.com/gin-gonic/gin v1.9.1 )
+require github.com/stretchr/testify v1.9.0
+require github.com/labstack/echo/v4 v4.11.0
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([
+    { name: "github.com/gin-gonic/gin", version: "v1.9.1" },
+    { name: "github.com/stretchr/testify", version: "v1.9.0" },
+    { name: "github.com/labstack/echo/v4", version: "v4.11.0" },
+  ]);
+});
