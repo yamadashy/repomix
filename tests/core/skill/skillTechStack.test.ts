@@ -797,3 +797,26 @@ golang 1.22.0`,
     });
   });
 });
+
+test('should read dependencies that follow an inline table in Cargo.toml', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'Cargo.toml',
+      content: `[package]
+name = "demo"
+version = "0.1.0"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+axum = "0.6"
+
+[dev-dependencies]
+tokio = "1.0"`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'serde' }, { name: 'axum' }]);
+  expect(result[0].frameworks).toContain('Axum');
+});
