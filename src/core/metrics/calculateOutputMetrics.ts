@@ -1,12 +1,37 @@
 import { logger } from '../../shared/logger.js';
 import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
+import { contentCacheKey, getCached, isCacheDisabled, setCached } from './tokenCountCache.js';
 
 // Target ~200K characters per chunk to balance tokenization throughput and worker round-trip overhead.
 // Benchmarks show 200K is the sweet spot: fewer round-trips than 100K with enough chunks
 // for good parallelism across available threads (e.g., 20 chunks for a 4M character output).
 const TARGET_CHARS_PER_CHUNK = 200_000;
 const MIN_CONTENT_LENGTH_FOR_PARALLEL = 1_000_000; // 1MB
+const CHUNKS_PER_YIELD = 8;
+
+// Count one piece of the output, serving it from the content-addressed token-count cache when
+// this exact string was counted before. A piece's count depends only on its content, so a hit
+// returns the same number a fresh tokenization would; the total is unchanged.
+const countWithCache = async (
+  content: string,
+  encoding: TokenEncoding,
+  path: string | undefined,
+  taskRunner: MetricsTaskRunner,
+): Promise<number> => {
+  // With the cache disabled the key could never be used, so skip hashing
+  if (isCacheDisabled()) {
+    return runTokenCount(taskRunner, { content, encoding, path });
+  }
+  const key = contentCacheKey(encoding, content);
+  const cached = getCached(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const tokens = await runTokenCount(taskRunner, { content, encoding, path });
+  setCached(key, tokens);
+  return tokens;
+};
 
 export const calculateOutputMetrics = async (
   content: string,
@@ -23,33 +48,34 @@ export const calculateOutputMetrics = async (
     let result: number;
 
     if (shouldRunInParallel) {
-      // Split content into chunks for parallel processing
-      const chunks: string[] = [];
-
-      for (let i = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK) {
-        chunks.push(content.slice(i, i + TARGET_CHARS_PER_CHUNK));
+      // Split content into fixed-offset chunks and count them in parallel. The chunk boundaries
+      // define the reported total, so cached chunks are looked up per chunk rather than per file.
+      const chunkResults: Promise<number>[] = [];
+      const hashesChunks = !isCacheDisabled();
+      for (let i = 0, index = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK, index++) {
+        // Hashing a chunk for its cache key takes ~0.4 ms. Yield now and then so finished
+        // workers get their next chunk while the remaining chunks are still being hashed.
+        if (hashesChunks && index > 0 && index % CHUNKS_PER_YIELD === 0) {
+          await new Promise<void>((resolve) => setImmediate(resolve));
+        }
+        const chunk = content.slice(i, i + TARGET_CHARS_PER_CHUNK);
+        const chunkResult = countWithCache(
+          chunk,
+          encoding,
+          path ? `${path}-chunk-${index}` : undefined,
+          deps.taskRunner,
+        );
+        // Promise.all below observes the rejection; this only keeps a failure that settles
+        // during a yield from being reported as unhandled first.
+        chunkResult.catch(() => {});
+        chunkResults.push(chunkResult);
       }
 
-      // Process chunks in parallel
-      const chunkResults = await Promise.all(
-        chunks.map(async (chunk, index) => {
-          return runTokenCount(deps.taskRunner, {
-            content: chunk,
-            encoding,
-            path: path ? `${path}-chunk-${index}` : undefined,
-          });
-        }),
-      );
-
       // Sum up the results
-      result = chunkResults.reduce((sum, count) => sum + count, 0);
+      result = (await Promise.all(chunkResults)).reduce((sum, count) => sum + count, 0);
     } else {
       // Process small content directly
-      result = await runTokenCount(deps.taskRunner, {
-        content,
-        encoding,
-        path,
-      });
+      result = await countWithCache(content, encoding, path, deps.taskRunner);
     }
 
     const endTime = process.hrtime.bigint();
