@@ -1,7 +1,7 @@
 # ==============================================================================
 # Build stage
 # ==============================================================================
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 
 # Install git (required for GitHub-based npm dependencies)
 RUN apk add --no-cache git
@@ -23,7 +23,7 @@ RUN node --run bundle
 # ==============================================================================
 # Runtime image
 # ==============================================================================
-FROM node:24-alpine
+FROM node:26-alpine
 
 # Install git and ca-certificates (required by repomix for remote repository processing)
 RUN apk add --no-cache git ca-certificates
