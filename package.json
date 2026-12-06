@@ -107,10 +107,10 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@secretlint/types": "^14.1.0",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@types/strip-comments": "^2.0.4",
     "@valibot/to-json-schema": "^1.8.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "@xmldom/xmldom": "^0.9.9",
     "git-up": "^8.1.1",
     "oxlint": "^1.95.0",
@@ -118,8 +118,8 @@
     "secretlint": "^14.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.0.0",
