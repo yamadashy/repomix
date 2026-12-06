@@ -84,6 +84,7 @@ Para disponibilizar o arquivo empacotado para etapas posteriores ou para downloa
 | `compress`         | Ativar compressão inteligente                | `true`            |
 | `additional-args`  | Argumentos extras para o repomix CLI         | `""`         |
 | `repomix-version`  | Versão do pacote npm a instalar              | `latest`          |
+| `node-version`     | Versão do Node.js a usar                     | `26`              |
 
 ## Saídas da Action
 

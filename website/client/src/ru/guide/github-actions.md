@@ -92,6 +92,7 @@ description: "Автоматизируйте Repomix в GitHub Actions для у
 | `style`           | Стиль вывода (xml, markdown, json, plain)   | `xml`             |
 | `additional-args` | Дополнительные CLI-аргументы для repomix    | `""`             |
 | `repomix-version` | Версия npm-пакета для установки             | `latest`          |
+| `node-version`    | Версия Node.js для использования            | `26`              |
 
 ## Выходные параметры Action
 
