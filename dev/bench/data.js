@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796538721657,
+  "lastUpdate": 1796539381014,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18083,6 +18083,51 @@ window.BENCHMARK_DATA = {
             "range": "±10",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1087ms, Q3: 1097ms\nAll times: 1069, 1080, 1081, 1082, 1084, 1087, 1088, 1089, 1090, 1092, 1092, 1094, 1094, 1096, 1096, 1097, 1101, 1103, 1107, 1157ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fe9d277b43fc314f0f71e4b9841e50d66d60f80d",
+          "message": "Merge pull request #2043 from mccalpink/fix/2039-best-effort-memory-log\n\nfix(core): Make memory trace logging best-effort",
+          "timestamp": "2026-12-06T15:39:37+09:00",
+          "tree_id": "9262918ba028db712a48f85000b435ef920d600c",
+          "url": "https://github.com/yamadashy/repomix/commit/fe9d277b43fc314f0f71e4b9841e50d66d60f80d"
+        },
+        "date": 1796539379801,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 499,
+            "range": "±133",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 469ms, Q3: 602ms\nAll times: 452, 455, 457, 461, 466, 467, 467, 469, 472, 474, 474, 476, 483, 492, 498, 499, 500, 534, 550, 570, 575, 576, 602, 638, 643, 648, 659, 711, 742, 812ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 569,
+            "range": "±12",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 566ms, Q3: 578ms\nAll times: 556, 559, 559, 559, 560, 566, 566, 567, 567, 568, 569, 570, 571, 574, 576, 578, 578, 579, 588, 607ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1017,
+            "range": "±11",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1011ms, Q3: 1022ms\nAll times: 1006, 1008, 1009, 1011, 1011, 1011, 1013, 1013, 1015, 1016, 1017, 1019, 1020, 1021, 1022, 1022, 1023, 1027, 1032, 1040ms"
           }
         ]
       }
