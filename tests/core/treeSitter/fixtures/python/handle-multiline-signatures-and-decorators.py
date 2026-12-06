@@ -18,6 +18,20 @@ def literal_colon(key: str) -> Literal["a:b"]:
     return "a:b"
 
 
+@wrap(
+    enabled=True,
+)
+def wrapped_single_line():
+    pass
+
+
+@wrap(
+    enabled=True,
+)
+class WrappedClass:
+    pass
+
+
 class MultiLineClass(
     BaseA,
     BaseB,
