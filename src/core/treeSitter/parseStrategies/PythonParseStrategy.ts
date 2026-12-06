@@ -10,6 +10,17 @@ enum CaptureType {
 }
 
 export class PythonParseStrategy extends BaseParseStrategy {
+  getCaptureStartRow(capture: { node: Node; name: string }): number {
+    const captureTypes = this.getCaptureTypes(capture.name, CaptureType);
+    if (
+      (captureTypes.has(CaptureType.Function) || captureTypes.has(CaptureType.Class)) &&
+      capture.node.parent?.type === 'decorated_definition'
+    ) {
+      return capture.node.parent.startPosition.row;
+    }
+    return capture.node.startPosition.row;
+  }
+
   parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
@@ -43,6 +54,9 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     // Comment
     if (captureTypes.has(CaptureType.Comment)) {
+      if (this.isCommentInPreservedHeader(node)) {
+        return null;
+      }
       return this.parseDocstringOrComment(lines, startRow, endRow, processedChunks).content;
     }
 
@@ -174,6 +188,33 @@ export class PythonParseStrategy extends BaseParseStrategy {
     }
 
     return this.createResult(fullDefinition);
+  }
+
+  private isCommentInPreservedHeader(node: Node): boolean {
+    let ancestor: Node | null = node.parent;
+    while (ancestor) {
+      if (ancestor.type === 'decorator') {
+        return true;
+      }
+      if (ancestor.type === 'function_definition' || ancestor.type === 'class_definition') {
+        const colon = Array.isArray(ancestor.children)
+          ? ancestor.children.find((child) => child?.type === ':')
+          : undefined;
+        if (colon) {
+          const colonRow = colon.startPosition.row;
+          const colonCol = colon.startPosition.column;
+          if (
+            node.startPosition.row < colonRow ||
+            (node.startPosition.row === colonRow && node.startPosition.column < colonCol)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+      ancestor = ancestor.parent;
+    }
+    return false;
   }
 
   private parseDocstringOrComment(
