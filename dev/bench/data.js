@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796532024806,
+  "lastUpdate": 1796534687736,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -17813,6 +17813,51 @@ window.BENCHMARK_DATA = {
             "range": "±15",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 642ms, Q3: 657ms\nAll times: 636, 639, 639, 640, 640, 642, 643, 645, 645, 647, 648, 652, 653, 654, 657, 657, 660, 679, 695, 753ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c3ef770e3df15894353e39ca4cd4098a2b34db2a",
+          "message": "Merge pull request #2096 from yamadashy/ci/fix-actionlint-sc2337\n\nci(perf): Replace grep -q pipeline in gh-pages check to satisfy shellcheck SC2337",
+          "timestamp": "2026-12-06T14:22:55+09:00",
+          "tree_id": "4dcc8c7cc99e94650c7d070ace6264d0bd599a94",
+          "url": "https://github.com/yamadashy/repomix/commit/c3ef770e3df15894353e39ca4cd4098a2b34db2a"
+        },
+        "date": 1796534686810,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 793,
+            "range": "±102",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 735ms, Q3: 837ms\nAll times: 681, 725, 725, 733, 733, 734, 735, 735, 740, 742, 758, 762, 774, 779, 789, 793, 797, 804, 807, 817, 824, 825, 837, 849, 860, 864, 881, 906, 921, 931ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 587,
+            "range": "±10",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 580ms, Q3: 590ms\nAll times: 567, 574, 579, 580, 580, 580, 581, 583, 583, 584, 587, 588, 588, 588, 589, 590, 591, 592, 595, 597ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 823,
+            "range": "±15",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 815ms, Q3: 830ms\nAll times: 804, 806, 810, 813, 814, 815, 817, 820, 820, 822, 823, 824, 824, 828, 829, 830, 831, 831, 838, 860ms"
           }
         ]
       }
