@@ -72,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! git ls-remote --heads origin gh-pages | grep -q gh-pages; then
+          if ! git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
             CURRENT_BRANCH=$(git branch --show-current)
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
