@@ -32,6 +32,24 @@ class WrappedClass:
     pass
 
 
+@dec1
+# comment between decorators
+@dec2
+def decorated_with_comment():
+    pass
+
+
+@dec
+def decorated_trailing():  # trailing
+    pass
+
+
+def multiline_trailing(
+    x: int,
+):  # trailing on closing paren
+    return x
+
+
 class MultiLineClass(
     BaseA,
     BaseB,

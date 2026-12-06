@@ -23,6 +23,18 @@ def wrapped_single_line()
 )
 class WrappedClass
 ⋮----
+@dec1
+# comment between decorators
+@dec2
+def decorated_with_comment()
+⋮----
+@dec
+def decorated_trailing():  # trailing
+⋮----
+def multiline_trailing(
+    x: int,
+)
+⋮----
 class MultiLineClass(
     BaseA,
     BaseB,
