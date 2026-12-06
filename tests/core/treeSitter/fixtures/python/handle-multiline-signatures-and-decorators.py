@@ -50,6 +50,15 @@ def multiline_trailing(
     return x
 
 
+@dataclass
+class InlinePoint:
+    x: int = 0
+
+
+@dataclass
+class InlineSingleLinePoint: x: int = 0  # point
+
+
 class MultiLineClass(
     BaseA,
     BaseB,

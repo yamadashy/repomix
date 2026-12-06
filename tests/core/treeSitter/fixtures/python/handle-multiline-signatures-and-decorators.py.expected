@@ -33,7 +33,15 @@ def decorated_trailing():  # trailing
 ⋮----
 def multiline_trailing(
     x: int,
-)
+):  # trailing on closing paren
+⋮----
+@dataclass
+class InlinePoint
+⋮----
+x: int = 0
+⋮----
+@dataclass
+class InlineSingleLinePoint: x: int = 0  # point
 ⋮----
 class MultiLineClass(
     BaseA,
