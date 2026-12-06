@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796538041209,
+  "lastUpdate": 1796538721657,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18038,6 +18038,51 @@ window.BENCHMARK_DATA = {
             "range": "±46",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 718ms, Q3: 764ms\nAll times: 709, 713, 717, 717, 718, 718, 718, 721, 721, 725, 730, 730, 731, 732, 761, 764, 796, 820, 844, 846ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dc08761c8e55a2ae83e8a8b17f9b97f6dde75a06",
+          "message": "Merge pull request #2099 from yamadashy/chore/tar-v8\n\nfix(deps): Update tar to v8 for symlink escape advisories",
+          "timestamp": "2026-12-06T15:30:12+09:00",
+          "tree_id": "105c00726595f36fcf7b18caede56157db13219d",
+          "url": "https://github.com/yamadashy/repomix/commit/dc08761c8e55a2ae83e8a8b17f9b97f6dde75a06"
+        },
+        "date": 1796538720781,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 704,
+            "range": "±117",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 651ms, Q3: 768ms\nAll times: 576, 586, 595, 623, 625, 628, 629, 651, 661, 670, 677, 682, 697, 704, 704, 704, 714, 715, 717, 726, 734, 734, 768, 773, 778, 805, 827, 847, 875, 888ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 759,
+            "range": "±13",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 751ms, Q3: 764ms\nAll times: 746, 749, 749, 750, 751, 751, 752, 753, 754, 757, 759, 760, 760, 763, 763, 764, 765, 768, 776, 781ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1092,
+            "range": "±10",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1087ms, Q3: 1097ms\nAll times: 1069, 1080, 1081, 1082, 1084, 1087, 1088, 1089, 1090, 1092, 1092, 1094, 1094, 1096, 1096, 1097, 1101, 1103, 1107, 1157ms"
           }
         ]
       }
