@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796537767095,
+  "lastUpdate": 1796538041209,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -17993,6 +17993,51 @@ window.BENCHMARK_DATA = {
             "range": "±43",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1110ms, Q3: 1153ms\nAll times: 1080, 1100, 1100, 1108, 1109, 1110, 1111, 1113, 1114, 1117, 1120, 1121, 1122, 1128, 1128, 1153, 1196, 1292, 1303, 1317ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "878e5115021491cf3bd4e6442900dfd65c1a33ed",
+          "message": "Merge pull request #2079 from yamadashy/perf/cache-output-chunk-token-counts\n\nperf(metrics): Cache output chunk token counts for json, parsable and split output",
+          "timestamp": "2026-12-06T15:18:52+09:00",
+          "tree_id": "0633f5f4e0d497f9f545dc54a697989aad759856",
+          "url": "https://github.com/yamadashy/repomix/commit/878e5115021491cf3bd4e6442900dfd65c1a33ed"
+        },
+        "date": 1796538040210,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 527,
+            "range": "±167",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 489ms, Q3: 656ms\nAll times: 453, 455, 475, 475, 476, 485, 487, 489, 494, 494, 503, 510, 514, 515, 516, 527, 533, 545, 547, 557, 558, 560, 656, 664, 671, 678, 682, 684, 695, 701ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 427,
+            "range": "±18",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 418ms, Q3: 436ms\nAll times: 413, 414, 415, 416, 417, 418, 420, 422, 423, 427, 427, 429, 435, 435, 436, 436, 437, 437, 438, 480ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 730,
+            "range": "±46",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 718ms, Q3: 764ms\nAll times: 709, 713, 717, 717, 718, 718, 718, 721, 721, 725, 730, 730, 731, 732, 761, 764, 796, 820, 844, 846ms"
           }
         ]
       }
