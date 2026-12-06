@@ -33,13 +33,13 @@
   "author": "yamadashy",
   "license": "MIT",
   "devDependencies": {
-    "@types/chrome": "^0.3.7",
-    "@types/node": "^26.6.6",
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
     "jsdom": "^31.0.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "wxt": "^0.21.5"
   },
   "engines": {
