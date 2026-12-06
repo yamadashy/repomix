@@ -54,6 +54,7 @@ GitHub Action Repomix mendukung semua opsi yang tersedia di CLI. Berikut adalah 
 | `include` | Pola glob untuk menyertakan file | - |
 | `remove-comments` | Menghapus komentar dari kode sumber | `false` |
 | `compress` | Mengaktifkan kompresi kode | `false` |
+| `node-version` | Versi Node.js yang digunakan | `26` |
 
 ## Contoh Lanjutan
 

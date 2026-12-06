@@ -39,9 +39,9 @@ inputs:
     required: false
     default: "latest"
   node-version:
-    description: "Node.js version to use (defaults to 24)"
+    description: "Node.js version to use (defaults to 26)"
     required: false
-    default: "24"
+    default: "26"
 
 runs:
   using: "composite"

@@ -43,7 +43,7 @@ npm run repomix
 
 ### Nix ile Geliştirme
 
-[Nix](https://nixos.org/download) flakes etkinleştirilmişse, Node.js 24 ve Git önceden yüklenmiş yeniden üretilebilir bir geliştirme shell'ine girebilirsiniz:
+[Nix](https://nixos.org/download) flakes etkinleştirilmişse, Node.js 26 ve Git önceden yüklenmiş yeniden üretilebilir bir geliştirme shell'ine girebilirsiniz:
 
 ```bash
 nix develop

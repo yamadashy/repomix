@@ -84,6 +84,7 @@ Pour rendre le fichier packagé disponible pour les étapes suivantes ou pour le
 | `compress`         | Activer la compression intelligente           | `true`            |
 | `additional-args`  | Arguments supplémentaires pour repomix CLI    | `""`           |
 | `repomix-version`  | Version du package npm à installer            | `latest`          |
+| `node-version`     | Version de Node.js à utiliser                 | `26`              |
 
 ## Sorties de l'Action
 
