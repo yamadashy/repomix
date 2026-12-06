@@ -56,12 +56,15 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     // Docstring
     if (captureTypes.has(CaptureType.Docstring)) {
+      if (this.isInPreservedHeader(node)) {
+        return null;
+      }
       return this.parseDocstringOrComment(lines, startRow, endRow, processedChunks).content;
     }
 
     // Comment
     if (captureTypes.has(CaptureType.Comment)) {
-      if (this.isCommentInPreservedHeader(node)) {
+      if (this.isInPreservedHeader(node)) {
         return null;
       }
       return this.parseDocstringOrComment(lines, startRow, endRow, processedChunks).content;
@@ -69,6 +72,9 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     // Type alias
     if (captureTypes.has(CaptureType.TypeAlias)) {
+      if (this.isInPreservedHeader(node)) {
+        return null;
+      }
       return this.parseTypeAlias(lines, startRow, processedChunks).content;
     }
 
@@ -123,9 +129,16 @@ export class PythonParseStrategy extends BaseParseStrategy {
       return null;
     }
 
+    const body = typeof node.childForFieldName === 'function' ? node.childForFieldName('body') : null;
+    const afterColon = lines[colonRow].slice(colonCol + 1);
+    const hasTrailingCommentOnly =
+      (!body || body.startPosition.row > colonRow) && afterColon.trimStart().startsWith('#');
+
     const signatureLines = lines.slice(startRow, colonRow + 1);
-    const lastIndex = signatureLines.length - 1;
-    signatureLines[lastIndex] = signatureLines[lastIndex].slice(0, colonCol);
+    if (!hasTrailingCommentOnly) {
+      const lastIndex = signatureLines.length - 1;
+      signatureLines[lastIndex] = signatureLines[lastIndex].slice(0, colonCol);
+    }
     const text = signatureLines.join('\n').trimEnd();
     return text ? { text, colonRow } : null;
   }
@@ -187,7 +200,7 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return this.createResult(fullDefinition);
   }
 
-  private isCommentInPreservedHeader(node: Node): boolean {
+  private isInPreservedHeader(node: Node): boolean {
     let ancestor: Node | null = node.parent;
     while (ancestor) {
       if (ancestor.type === 'decorator' || ancestor.type === 'decorated_definition') {
