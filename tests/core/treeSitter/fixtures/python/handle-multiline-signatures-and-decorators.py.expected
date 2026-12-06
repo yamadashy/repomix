@@ -13,6 +13,16 @@ def after_decorated()
 ⋮----
 def literal_colon(key: str) -> Literal["a:b"]
 ⋮----
+@wrap(
+    enabled=True,
+)
+def wrapped_single_line()
+⋮----
+@wrap(
+    enabled=True,
+)
+class WrappedClass
+⋮----
 class MultiLineClass(
     BaseA,
     BaseB,

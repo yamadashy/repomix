@@ -35,6 +35,13 @@ export class PythonParseStrategy extends BaseParseStrategy {
       return null;
     }
 
+    // `@name.definition.*` is emitted alongside `@definition.*` for the same
+    // class/function; skipping it prevents a duplicate header when a multiline
+    // decorator shifts the definition's start row above the identifier's row.
+    if (name.startsWith('name.')) {
+      return null;
+    }
+
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
     // Class definition
