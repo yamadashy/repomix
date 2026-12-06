@@ -795,5 +795,39 @@ golang 1.22.0`,
       expect(result[0].configFiles).toContain('docker-compose.yml');
       expect(result[0].configFiles).toContain('.gitignore');
     });
+
+    test('should not treat a file named constructor or __proto__ as a dependency file', () => {
+      const files: ProcessedFile[] = [
+        { path: 'constructor', content: 'x' },
+        { path: '__proto__', content: 'x' },
+      ];
+
+      expect(() => detectTechStack(files)).not.toThrow();
+      expect(detectTechStack(files)).toEqual([]);
+    });
+
+    test('should keep a constructor file next to package.json out of the dependency files', () => {
+      const files: ProcessedFile[] = [
+        { path: 'app/package.json', content: JSON.stringify({ dependencies: { react: '^18.2.0' } }) },
+        { path: 'app/constructor', content: 'x' },
+      ];
+
+      const result = detectTechStack(files);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].languages).toEqual(['Node.js']);
+      expect(result[0].dependencies).toEqual([{ name: 'react', version: '^18.2.0' }]);
+    });
+
+    test('should not read a file named constructor as a version file', () => {
+      const files: ProcessedFile[] = [
+        { path: 'package.json', content: JSON.stringify({ dependencies: {} }) },
+        { path: 'constructor', content: '22.0.0' },
+      ];
+
+      const result = detectTechStack(files);
+
+      expect(result[0].runtimeVersions).toEqual([]);
+    });
   });
 });
