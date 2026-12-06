@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import { BaseParseStrategy, getNodeEndRow, type ParseContext, type ParseResult } from './BaseParseStrategy.js';
+import { BaseParseStrategy, type ParseContext, type ParseResult } from './BaseParseStrategy.js';
 
 enum CaptureType {
   Comment = 'comment',
@@ -76,20 +76,10 @@ export class PythonParseStrategy extends BaseParseStrategy {
   }
 
   private getDecorators(node: Node, lines: string[], startRow: number): string[] {
-    if (node.parent?.type === 'decorated_definition' && Array.isArray(node.parent.children)) {
-      const decorators: string[] = [];
-      for (const child of node.parent.children) {
-        if (child?.type !== 'decorator') {
-          continue;
-        }
-        const decStart = child.startPosition.row;
-        const decEnd = getNodeEndRow(child);
-        if (decStart >= 0 && decEnd < lines.length) {
-          decorators.push(lines.slice(decStart, decEnd + 1).join('\n'));
-        }
-      }
-      if (decorators.length > 0) {
-        return decorators;
+    if (node.parent?.type === 'decorated_definition') {
+      const decStart = node.parent.startPosition.row;
+      if (decStart >= 0 && decStart < startRow && startRow <= lines.length) {
+        return [lines.slice(decStart, startRow).join('\n')];
       }
     }
 
@@ -200,22 +190,15 @@ export class PythonParseStrategy extends BaseParseStrategy {
   private isCommentInPreservedHeader(node: Node): boolean {
     let ancestor: Node | null = node.parent;
     while (ancestor) {
-      if (ancestor.type === 'decorator') {
+      if (ancestor.type === 'decorator' || ancestor.type === 'decorated_definition') {
         return true;
       }
       if (ancestor.type === 'function_definition' || ancestor.type === 'class_definition') {
         const colon = Array.isArray(ancestor.children)
           ? ancestor.children.find((child) => child?.type === ':')
           : undefined;
-        if (colon) {
-          const colonRow = colon.startPosition.row;
-          const colonCol = colon.startPosition.column;
-          if (
-            node.startPosition.row < colonRow ||
-            (node.startPosition.row === colonRow && node.startPosition.column < colonCol)
-          ) {
-            return true;
-          }
+        if (colon && node.startPosition.row <= colon.startPosition.row) {
+          return true;
         }
         return false;
       }
