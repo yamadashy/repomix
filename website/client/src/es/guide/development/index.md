@@ -79,7 +79,7 @@ npm run repomix
 
 ### Desarrollo con Nix
 
-Si tienes [Nix](https://nixos.org/download) con flakes habilitados, puedes entrar en un shell de desarrollo reproducible con Node.js 24 y Git preinstalados:
+Si tienes [Nix](https://nixos.org/download) con flakes habilitados, puedes entrar en un shell de desarrollo reproducible con Node.js 26 y Git preinstalados:
 
 ```bash
 nix develop

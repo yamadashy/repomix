@@ -84,6 +84,7 @@ To make the packed file available for later workflow steps or for download, uplo
 | `style`           | Output style (xml, markdown, json, plain)         | `xml`             |
 | `additional-args` | Extra CLI arguments for repomix             | `""`             |
 | `repomix-version` | Version of the npm package to install       | `latest`          |
+| `node-version`    | Node.js version to use                      | `26`              |
 
 ## Action Outputs
 
