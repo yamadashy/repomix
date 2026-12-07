@@ -1,6 +1,7 @@
 import type { RepomixConfigMerged } from '../../../config/configSchema.js';
 import { setLogLevelByWorkerData } from '../../../shared/logger.js';
 import { cleanupLanguageParser } from '../../treeSitter/parseFile.js';
+import { cleanupJsCommentParsers } from '../../treeSitter/stripJsComments.js';
 import type { FileInclusionLevel } from '../fileLevelResolve.js';
 import { processContent } from '../fileProcessContent.js';
 import type { ProcessedFile, RawFile } from '../fileTypes.js';
@@ -27,5 +28,5 @@ export default async ({ rawFile, config, level }: FileProcessTask): Promise<Proc
 
 // Export cleanup function for Tinypool teardown
 export const onWorkerTermination = async (): Promise<void> => {
-  await cleanupLanguageParser();
+  await Promise.all([cleanupLanguageParser(), cleanupJsCommentParsers()]);
 };
