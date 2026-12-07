@@ -1401,12 +1401,19 @@ const render = () => <p>Docs at https://example.com</p>;
 </script>`);
     });
 
-    test('does not confuse data-lang="tsx" with lang="ts" on a Vue script block', async () => {
+    test('does not confuse data-lang="tsx" or quoted attribute values with lang="ts" on a Vue script block', async () => {
       const manipulator = getFileManipulator('App.vue');
       const input = `<script data-lang="tsx" lang="ts">
 const x = <string>value; // type assertion
 </script>`;
       expect(await manipulator?.removeComments(input)).toBe(`<script data-lang="tsx" lang="ts">
+const x = <string>value;
+</script>`);
+
+      const quotedAttrInput = `<script data-note=" lang='tsx'" lang="ts">
+const x = <string>value; // remove
+</script>`;
+      expect(await manipulator?.removeComments(quotedAttrInput)).toBe(`<script data-note=" lang='tsx'" lang="ts">
 const x = <string>value;
 </script>`);
     });
@@ -1528,9 +1535,15 @@ const x = <string>value;
 
     test('preserves token boundaries when removing inline block comments between adjacent tokens', async () => {
       const manipulator = getFileManipulator('test.js');
-      const input = ['function f(a, b) {', '  const x = a+/*c*/+b;', '  return/*c1*//*c2*/x;', '}'].join('\n');
+      const input = [
+        'function f(a, b) {',
+        '  const x = a+/*c*/+b;',
+        '  const text = 1/*c*/.toString();',
+        '  return/*c1*//*c2*/x;',
+        '}',
+      ].join('\n');
       expect(await manipulator?.removeComments(input)).toBe(
-        ['function f(a, b) {', '  const x = a+ +b;', '  return x;', '}'].join('\n'),
+        ['function f(a, b) {', '  const x = a+ +b;', '  const text = 1 .toString();', '  return x;', '}'].join('\n'),
       );
     });
 

@@ -256,14 +256,23 @@ class HashCommentManipulator extends BaseManipulator {
 // and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
 const SFC_SECTION =
   /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-const STYLE_LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
-// Match a standalone `lang` attribute (preceded by start-of-string or whitespace) so
-// attributes like `data-lang="tsx"` or `xml:lang="ts"` are not mistaken for it.
-const SCRIPT_LANG_ATTR = /(?:^|\s)lang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
+// Parse HTML attributes in order as (name, value) pairs so `lang=...` inside another
+// attribute's quoted value (e.g. `data-note=" lang='tsx'"`) or prefixed attributes
+// (`data-lang="tsx"`, `xml:lang="ts"`) are not mistaken for a standalone `lang` attribute.
+const HTML_ATTR = /([^\s"'=<>`/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+
+const getHtmlAttributeValue = (attributes: string, targetName: string): string | undefined => {
+  const lowerTarget = targetName.toLowerCase();
+  for (const match of attributes.matchAll(HTML_ATTR)) {
+    if (match[1].toLowerCase() === lowerTarget) {
+      return match[2] ?? match[3] ?? match[4] ?? '';
+    }
+  }
+  return undefined;
+};
 
 const resolveScriptCommentLang = (attributes: string): JsCommentLang => {
-  const match = attributes.match(SCRIPT_LANG_ATTR);
-  const lang = (match?.[1] ?? match?.[2] ?? match?.[3] ?? '').trim().toLowerCase();
+  const lang = (getHtmlAttributeValue(attributes, 'lang') ?? '').trim().toLowerCase();
   if (lang === 'tsx' || lang === 'mtsx') {
     return 'tsx';
   }
@@ -311,7 +320,7 @@ class SfcManipulator extends BaseManipulator {
         (await stripJsComments(body, scriptLang)) ?? strip(body, { language: 'javascript', preserveNewlines: true })
       );
     }
-    const lang = attributes.match(STYLE_LANG_ATTR)?.[1].toLowerCase();
+    const lang = getHtmlAttributeValue(attributes, 'lang')?.trim().toLowerCase();
     if (lang === 'scss' || lang === 'sass' || lang === 'less') {
       return stripCssPreprocessorComments(body);
     }

@@ -101,6 +101,9 @@ const needsSeparatorSpace = (prevChar: string | undefined, nextChar: string | un
   if (IDENT_CHAR_REGEX.test(prevChar) && IDENT_CHAR_REGEX.test(nextChar)) {
     return true;
   }
+  if (prevChar >= '0' && prevChar <= '9' && nextChar === '.') {
+    return true;
+  }
   if (prevChar === '+' && nextChar === '+') {
     return true;
   }
@@ -108,6 +111,9 @@ const needsSeparatorSpace = (prevChar: string | undefined, nextChar: string | un
     return true;
   }
   if (prevChar === '/' && (nextChar === '/' || nextChar === '*')) {
+    return true;
+  }
+  if (prevChar === '<' && nextChar === '!') {
     return true;
   }
   return false;
