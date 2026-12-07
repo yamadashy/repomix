@@ -1,4 +1,4 @@
-import type { ProcessedFile } from '../file/fileTypes.js';
+import type { ProcessedFile } from "../file/fileTypes.js";
 
 interface DependencyInfo {
   name: string;
@@ -23,18 +23,21 @@ interface TechStackInfo {
 }
 
 // Dependency file patterns and their parsers
-const DEPENDENCY_FILES: Record<string, { language: string; parser: (content: string) => Partial<TechStackInfo> }> = {
-  'package.json': { language: 'Node.js', parser: parsePackageJson },
-  'requirements.txt': { language: 'Python', parser: parseRequirementsTxt },
-  'pyproject.toml': { language: 'Python', parser: parsePyprojectToml },
-  Pipfile: { language: 'Python', parser: parsePipfile },
-  'go.mod': { language: 'Go', parser: parseGoMod },
-  'Cargo.toml': { language: 'Rust', parser: parseCargoToml },
-  'composer.json': { language: 'PHP', parser: parseComposerJson },
-  Gemfile: { language: 'Ruby', parser: parseGemfile },
-  'pom.xml': { language: 'Java', parser: parsePomXml },
-  'build.gradle': { language: 'Java/Kotlin', parser: parseBuildGradle },
-  'build.gradle.kts': { language: 'Kotlin', parser: parseBuildGradle },
+const DEPENDENCY_FILES: Record<
+  string,
+  { language: string; parser: (content: string) => Partial<TechStackInfo> }
+> = {
+  "package.json": { language: "Node.js", parser: parsePackageJson },
+  "requirements.txt": { language: "Python", parser: parseRequirementsTxt },
+  "pyproject.toml": { language: "Python", parser: parsePyprojectToml },
+  Pipfile: { language: "Python", parser: parsePipfile },
+  "go.mod": { language: "Go", parser: parseGoMod },
+  "Cargo.toml": { language: "Rust", parser: parseCargoToml },
+  "composer.json": { language: "PHP", parser: parseComposerJson },
+  Gemfile: { language: "Ruby", parser: parseGemfile },
+  "pom.xml": { language: "Java", parser: parsePomXml },
+  "build.gradle": { language: "Java/Kotlin", parser: parseBuildGradle },
+  "build.gradle.kts": { language: "Kotlin", parser: parseBuildGradle },
 };
 
 function parsePackageJson(content: string): Partial<TechStackInfo> {
@@ -50,15 +53,15 @@ function parsePackageJson(content: string): Partial<TechStackInfo> {
         dependencies.push({ name, version: String(version) });
 
         // Detect frameworks
-        if (name === 'react' || name === 'react-dom') frameworks.push('React');
-        if (name === 'vue') frameworks.push('Vue');
-        if (name === 'next') frameworks.push('Next.js');
-        if (name === 'nuxt') frameworks.push('Nuxt');
-        if (name === '@angular/core') frameworks.push('Angular');
-        if (name === 'express') frameworks.push('Express');
-        if (name === 'fastify') frameworks.push('Fastify');
-        if (name === 'hono') frameworks.push('Hono');
-        if (name === 'svelte') frameworks.push('Svelte');
+        if (name === "react" || name === "react-dom") frameworks.push("React");
+        if (name === "vue") frameworks.push("Vue");
+        if (name === "next") frameworks.push("Next.js");
+        if (name === "nuxt") frameworks.push("Nuxt");
+        if (name === "@angular/core") frameworks.push("Angular");
+        if (name === "express") frameworks.push("Express");
+        if (name === "fastify") frameworks.push("Fastify");
+        if (name === "hono") frameworks.push("Hono");
+        if (name === "svelte") frameworks.push("Svelte");
       }
     }
 
@@ -68,7 +71,7 @@ function parsePackageJson(content: string): Partial<TechStackInfo> {
         devDependencies.push({ name, version: String(version), isDev: true });
 
         // Detect TypeScript
-        if (name === 'typescript') frameworks.push('TypeScript');
+        if (name === "typescript") frameworks.push("TypeScript");
       }
     }
 
@@ -76,10 +79,10 @@ function parsePackageJson(content: string): Partial<TechStackInfo> {
     let packageManager: string | undefined;
     if (pkg.packageManager) {
       const pm = String(pkg.packageManager);
-      if (pm.startsWith('pnpm')) packageManager = 'pnpm';
-      else if (pm.startsWith('yarn')) packageManager = 'yarn';
-      else if (pm.startsWith('npm')) packageManager = 'npm';
-      else if (pm.startsWith('bun')) packageManager = 'bun';
+      if (pm.startsWith("pnpm")) packageManager = "pnpm";
+      else if (pm.startsWith("yarn")) packageManager = "yarn";
+      else if (pm.startsWith("npm")) packageManager = "npm";
+      else if (pm.startsWith("bun")) packageManager = "bun";
     }
 
     return {
@@ -97,9 +100,9 @@ function parseRequirementsTxt(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  for (const line of content.split('\n')) {
+  for (const line of content.split("\n")) {
     const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('-')) continue;
+    if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("-")) continue;
 
     // Parse package==version or package>=version format
     const match = trimmed.match(/^([a-zA-Z0-9_-]+)([=<>!~]+)?(.+)?$/);
@@ -109,11 +112,12 @@ function parseRequirementsTxt(content: string): Partial<TechStackInfo> {
       dependencies.push({ name, version });
 
       // Detect frameworks
-      if (name.toLowerCase() === 'django') frameworks.push('Django');
-      if (name.toLowerCase() === 'flask') frameworks.push('Flask');
-      if (name.toLowerCase() === 'fastapi') frameworks.push('FastAPI');
-      if (name.toLowerCase() === 'pytorch' || name.toLowerCase() === 'torch') frameworks.push('PyTorch');
-      if (name.toLowerCase() === 'tensorflow') frameworks.push('TensorFlow');
+      if (name.toLowerCase() === "django") frameworks.push("Django");
+      if (name.toLowerCase() === "flask") frameworks.push("Flask");
+      if (name.toLowerCase() === "fastapi") frameworks.push("FastAPI");
+      if (name.toLowerCase() === "pytorch" || name.toLowerCase() === "torch")
+        frameworks.push("PyTorch");
+      if (name.toLowerCase() === "tensorflow") frameworks.push("TensorFlow");
     }
   }
 
@@ -141,18 +145,18 @@ function getTomlTableLines(content: string, tableName: string): string[] | undef
 // Collects the string literals of the TOML array assigned to `key` (e.g. `dependencies = [...]`),
 // which may span multiple lines. Brackets inside strings (extras such as `fastapi[all]`) are ignored.
 function getTomlStringArray(lines: string[], key: string): string[] {
-  const text = lines.join('\n');
-  const keyMatch = new RegExp(`^\\s*${key}\\s*=\\s*\\[`, 'm').exec(text);
+  const text = lines.join("\n");
+  const keyMatch = new RegExp(`^\\s*${key}\\s*=\\s*\\[`, "m").exec(text);
   if (!keyMatch) return [];
 
   const values: string[] = [];
   let index = keyMatch.index + keyMatch[0].length;
   while (index < text.length) {
     const char = text[index];
-    if (char === ']') break;
-    if (char === '#') {
+    if (char === "]") break;
+    if (char === "#") {
       // Skip comments to the end of the line
-      const newline = text.indexOf('\n', index);
+      const newline = text.indexOf("\n", index);
       index = newline === -1 ? text.length : newline;
       continue;
     }
@@ -177,17 +181,17 @@ function parsePyprojectToml(content: string): Partial<TechStackInfo> {
   const names: string[] = [];
 
   // PEP 621: `dependencies = [...]` inside the [project] table
-  const projectLines = getTomlTableLines(content, 'project');
+  const projectLines = getTomlTableLines(content, "project");
   if (projectLines) {
     names.push(
-      ...getTomlStringArray(projectLines, 'dependencies')
+      ...getTomlStringArray(projectLines, "dependencies")
         .map(getPep508Name)
         .filter((name) => name !== undefined),
     );
   }
 
   // Non-standard [project.dependencies] table holding one quoted requirement per line
-  const projectDepsLines = getTomlTableLines(content, 'project.dependencies');
+  const projectDepsLines = getTomlTableLines(content, "project.dependencies");
   if (projectDepsLines) {
     for (const line of projectDepsLines) {
       const requirement = line.match(/^\s*(['"])(.+?)\1/)?.[2];
@@ -197,11 +201,11 @@ function parsePyprojectToml(content: string): Partial<TechStackInfo> {
   }
 
   // Poetry: `name = "^1.0"` or `name = { version = "^1.0", extras = [...] }`; `python` is the interpreter constraint
-  const poetryLines = getTomlTableLines(content, 'tool.poetry.dependencies');
+  const poetryLines = getTomlTableLines(content, "tool.poetry.dependencies");
   if (poetryLines) {
     for (const line of poetryLines) {
       const name = line.match(/^\s*["']?([A-Za-z0-9][A-Za-z0-9._-]*)["']?\s*=/)?.[1];
-      if (name && name.toLowerCase() !== 'python') names.push(name);
+      if (name && name.toLowerCase() !== "python") names.push(name);
     }
   }
 
@@ -211,13 +215,13 @@ function parsePyprojectToml(content: string): Partial<TechStackInfo> {
   // package names are case-insensitive (PEP 503), so keep only the first occurrence.
   const seen = new Set<string>();
   for (const name of names) {
-    const normalizedName = name.toLowerCase().replace(/[-_.]+/g, '-');
+    const normalizedName = name.toLowerCase().replace(/[-_.]+/g, "-");
     if (seen.has(normalizedName)) continue;
     seen.add(normalizedName);
     dependencies.push({ name });
-    if (name.toLowerCase() === 'django') frameworks.push('Django');
-    if (name.toLowerCase() === 'flask') frameworks.push('Flask');
-    if (name.toLowerCase() === 'fastapi') frameworks.push('FastAPI');
+    if (name.toLowerCase() === "django") frameworks.push("Django");
+    if (name.toLowerCase() === "flask") frameworks.push("Flask");
+    if (name.toLowerCase() === "fastapi") frameworks.push("FastAPI");
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
@@ -229,7 +233,7 @@ function parsePipfile(content: string): Partial<TechStackInfo> {
   // Simple parsing for [packages] section
   const packagesMatch = content.match(/\[packages\]([\s\S]*?)(?=\[|$)/);
   if (packagesMatch) {
-    const lines = packagesMatch[1].split('\n');
+    const lines = packagesMatch[1].split("\n");
     for (const line of lines) {
       const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
       if (match) {
@@ -248,7 +252,7 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
   // Parse require block
   const requireMatch = content.match(/require\s*\(([\s\S]*?)\)/);
   if (requireMatch) {
-    const lines = requireMatch[1].split('\n');
+    const lines = requireMatch[1].split("\n");
     for (const line of lines) {
       const match = line.trim().match(/^([^\s]+)\s+([^\s]+)/);
       if (match) {
@@ -256,9 +260,9 @@ function parseGoMod(content: string): Partial<TechStackInfo> {
         const version = match[2];
         dependencies.push({ name, version });
 
-        if (name.includes('gin-gonic/gin')) frameworks.push('Gin');
-        if (name.includes('labstack/echo')) frameworks.push('Echo');
-        if (name.includes('gofiber/fiber')) frameworks.push('Fiber');
+        if (name.includes("gin-gonic/gin")) frameworks.push("Gin");
+        if (name.includes("labstack/echo")) frameworks.push("Echo");
+        if (name.includes("gofiber/fiber")) frameworks.push("Fiber");
       }
     }
   }
@@ -273,23 +277,34 @@ function parseCargoToml(content: string): Partial<TechStackInfo> {
   // Parse [dependencies] section
   const depsMatch = content.match(/\[dependencies\]([\s\S]*?)(?=\[|$)/);
   if (depsMatch) {
-    const lines = depsMatch[1].split('\n');
+    const lines = depsMatch[1].split("\n");
     for (const line of lines) {
       const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
       if (match) {
         const name = match[1];
         dependencies.push({ name });
 
-        if (name === 'actix-web') frameworks.push('Actix');
-        if (name === 'axum') frameworks.push('Axum');
-        if (name === 'rocket') frameworks.push('Rocket');
-        if (name === 'tokio') frameworks.push('Tokio');
+        if (name === "actix-web") frameworks.push("Actix");
+        if (name === "axum") frameworks.push("Axum");
+        if (name === "rocket") frameworks.push("Rocket");
+        if (name === "tokio") frameworks.push("Tokio");
       }
     }
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
 }
+
+// Composer's `require` also lists the platform the package runs on: `php`, `php-64bit`,
+// `hhvm`, `ext-*`, `lib-*` and the `composer-*` API constraints. None of them is a
+// package, so leaving them in reported a dependency that can never be installed.
+// Extension and library names are PHP identifiers, so they carry `_` and `.` as well:
+// `ext-pdo_mysql` and `lib-curl.4` are platform requirements, not packages.
+// The suffixes are the ones Composer defines, not any suffix: `php-foo` and
+// `composer-anything` are not platform requirements, and they are not packages either,
+// so a loose pattern dropped them silently instead of reporting what the file says.
+const COMPOSER_PLATFORM_REQUIREMENT =
+  /^(?:php(?:-(?:64bit|ipv6|zts|debug))?|hhvm|ext-[a-z0-9_.-]+|lib-[a-z0-9_.-]+|composer(?:-(?:plugin|runtime)-api)?)$/i;
 
 function parseComposerJson(content: string): Partial<TechStackInfo> {
   try {
@@ -299,11 +314,11 @@ function parseComposerJson(content: string): Partial<TechStackInfo> {
 
     if (composer.require) {
       for (const [name, version] of Object.entries(composer.require)) {
-        if (name !== 'php') {
+        if (!COMPOSER_PLATFORM_REQUIREMENT.test(name)) {
           dependencies.push({ name, version: String(version) });
 
-          if (name.startsWith('laravel/')) frameworks.push('Laravel');
-          if (name.startsWith('symfony/')) frameworks.push('Symfony');
+          if (name.startsWith("laravel/")) frameworks.push("Laravel");
+          if (name.startsWith("symfony/")) frameworks.push("Symfony");
         }
       }
     }
@@ -323,8 +338,8 @@ function parseGemfile(content: string): Partial<TechStackInfo> {
     const name = match[1];
     dependencies.push({ name });
 
-    if (name === 'rails') frameworks.push('Rails');
-    if (name === 'sinatra') frameworks.push('Sinatra');
+    if (name === "rails") frameworks.push("Rails");
+    if (name === "sinatra") frameworks.push("Sinatra");
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
@@ -335,12 +350,14 @@ function parsePomXml(content: string): Partial<TechStackInfo> {
   const frameworks: string[] = [];
 
   // Simple XML parsing for dependencies
-  const depMatches = content.matchAll(/<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g);
+  const depMatches = content.matchAll(
+    /<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g,
+  );
   for (const match of depMatches) {
     const name = match[1];
     dependencies.push({ name });
 
-    if (name.includes('spring')) frameworks.push('Spring');
+    if (name.includes("spring")) frameworks.push("Spring");
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
@@ -355,12 +372,12 @@ function parseBuildGradle(content: string): Partial<TechStackInfo> {
   const depMatches = content.matchAll(/(?:implementation|compile)\s*(?:\(\s*)?['"]([^'"]+)['"]/g);
   for (const match of depMatches) {
     const dep = match[1];
-    const parts = dep.split(':');
+    const parts = dep.split(":");
     const name = parts.length >= 2 ? parts[1] : dep;
     dependencies.push({ name });
 
-    if (dep.includes('spring')) frameworks.push('Spring');
-    if (dep.includes('ktor')) frameworks.push('Ktor');
+    if (dep.includes("spring")) frameworks.push("Spring");
+    if (dep.includes("ktor")) frameworks.push("Ktor");
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
@@ -379,142 +396,142 @@ const createSingleRuntimeParser =
     return [];
   };
 
-const parseNodeVersion = createSingleRuntimeParser('Node.js');
-const parseRubyVersion = createSingleRuntimeParser('Ruby');
-const parsePythonVersion = createSingleRuntimeParser('Python');
-const parseGoVersion = createSingleRuntimeParser('Go');
-const parseJavaVersion = createSingleRuntimeParser('Java');
+const parseNodeVersion = createSingleRuntimeParser("Node.js");
+const parseRubyVersion = createSingleRuntimeParser("Ruby");
+const parsePythonVersion = createSingleRuntimeParser("Python");
+const parseGoVersion = createSingleRuntimeParser("Go");
+const parseJavaVersion = createSingleRuntimeParser("Java");
 
 // Version manager files and their parsers
 const VERSION_FILES: Record<string, (content: string) => RuntimeVersion[]> = {
-  '.node-version': parseNodeVersion,
-  '.nvmrc': parseNodeVersion,
-  '.ruby-version': parseRubyVersion,
-  '.python-version': parsePythonVersion,
-  '.go-version': parseGoVersion,
-  '.java-version': parseJavaVersion,
-  '.tool-versions': parseToolVersions,
+  ".node-version": parseNodeVersion,
+  ".nvmrc": parseNodeVersion,
+  ".ruby-version": parseRubyVersion,
+  ".python-version": parsePythonVersion,
+  ".go-version": parseGoVersion,
+  ".java-version": parseJavaVersion,
+  ".tool-versions": parseToolVersions,
 };
 
 // Configuration files to detect
 const CONFIG_FILE_PATTERNS: string[] = [
   // Package managers and dependencies
-  'package.json',
-  'package-lock.json',
-  'pnpm-lock.yaml',
-  'yarn.lock',
-  'bun.lockb',
-  'requirements.txt',
-  'pyproject.toml',
-  'Pipfile',
-  'Pipfile.lock',
-  'poetry.lock',
-  'go.mod',
-  'go.sum',
-  'Cargo.toml',
-  'Cargo.lock',
-  'composer.json',
-  'composer.lock',
-  'Gemfile',
-  'Gemfile.lock',
-  'pom.xml',
-  'build.gradle',
-  'build.gradle.kts',
-  'settings.gradle',
-  'settings.gradle.kts',
+  "package.json",
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "yarn.lock",
+  "bun.lockb",
+  "requirements.txt",
+  "pyproject.toml",
+  "Pipfile",
+  "Pipfile.lock",
+  "poetry.lock",
+  "go.mod",
+  "go.sum",
+  "Cargo.toml",
+  "Cargo.lock",
+  "composer.json",
+  "composer.lock",
+  "Gemfile",
+  "Gemfile.lock",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "settings.gradle",
+  "settings.gradle.kts",
 
   // TypeScript/JavaScript config
-  'tsconfig.json',
-  'jsconfig.json',
+  "tsconfig.json",
+  "jsconfig.json",
 
   // Build tools
-  'vite.config.ts',
-  'vite.config.js',
-  'vite.config.mjs',
-  'vitest.config.ts',
-  'vitest.config.js',
-  'vitest.config.mjs',
-  'webpack.config.js',
-  'webpack.config.ts',
-  'rollup.config.js',
-  'rollup.config.ts',
-  'esbuild.config.js',
-  'turbo.json',
+  "vite.config.ts",
+  "vite.config.js",
+  "vite.config.mjs",
+  "vitest.config.ts",
+  "vitest.config.js",
+  "vitest.config.mjs",
+  "webpack.config.js",
+  "webpack.config.ts",
+  "rollup.config.js",
+  "rollup.config.ts",
+  "esbuild.config.js",
+  "turbo.json",
 
   // Linters and formatters
-  'biome.json',
-  'biome.jsonc',
-  '.eslintrc',
-  '.eslintrc.js',
-  '.eslintrc.cjs',
-  '.eslintrc.json',
-  '.eslintrc.yaml',
-  '.eslintrc.yml',
-  'eslint.config.js',
-  'eslint.config.mjs',
-  'eslint.config.cjs',
-  '.prettierrc',
-  '.prettierrc.js',
-  '.prettierrc.json',
-  '.prettierrc.yaml',
-  '.prettierrc.yml',
-  'prettier.config.js',
-  '.stylelintrc',
-  '.stylelintrc.json',
+  "biome.json",
+  "biome.jsonc",
+  ".eslintrc",
+  ".eslintrc.js",
+  ".eslintrc.cjs",
+  ".eslintrc.json",
+  ".eslintrc.yaml",
+  ".eslintrc.yml",
+  "eslint.config.js",
+  "eslint.config.mjs",
+  "eslint.config.cjs",
+  ".prettierrc",
+  ".prettierrc.js",
+  ".prettierrc.json",
+  ".prettierrc.yaml",
+  ".prettierrc.yml",
+  "prettier.config.js",
+  ".stylelintrc",
+  ".stylelintrc.json",
 
   // Version managers
-  '.node-version',
-  '.nvmrc',
-  '.ruby-version',
-  '.python-version',
-  '.go-version',
-  '.java-version',
-  '.tool-versions',
+  ".node-version",
+  ".nvmrc",
+  ".ruby-version",
+  ".python-version",
+  ".go-version",
+  ".java-version",
+  ".tool-versions",
 
   // Docker
-  'Dockerfile',
-  'docker-compose.yml',
-  'docker-compose.yaml',
-  'compose.yml',
-  'compose.yaml',
+  "Dockerfile",
+  "docker-compose.yml",
+  "docker-compose.yaml",
+  "compose.yml",
+  "compose.yaml",
 
   // CI/CD
-  '.github',
-  '.gitlab-ci.yml',
-  'Jenkinsfile',
-  '.circleci',
-  '.travis.yml',
+  ".github",
+  ".gitlab-ci.yml",
+  "Jenkinsfile",
+  ".circleci",
+  ".travis.yml",
 
   // Editor config
-  '.editorconfig',
+  ".editorconfig",
 
   // Git
-  '.gitignore',
-  '.gitattributes',
+  ".gitignore",
+  ".gitattributes",
 ];
 
 function parseToolVersions(content: string): RuntimeVersion[] {
   const versions: RuntimeVersion[] = [];
   const runtimeNameMap: Record<string, string> = {
-    nodejs: 'Node.js',
-    node: 'Node.js',
-    ruby: 'Ruby',
-    python: 'Python',
-    golang: 'Go',
-    go: 'Go',
-    java: 'Java',
-    rust: 'Rust',
-    elixir: 'Elixir',
-    erlang: 'Erlang',
-    php: 'PHP',
-    perl: 'Perl',
-    deno: 'Deno',
-    bun: 'Bun',
+    nodejs: "Node.js",
+    node: "Node.js",
+    ruby: "Ruby",
+    python: "Python",
+    golang: "Go",
+    go: "Go",
+    java: "Java",
+    rust: "Rust",
+    elixir: "Elixir",
+    erlang: "Erlang",
+    php: "PHP",
+    perl: "Perl",
+    deno: "Deno",
+    bun: "Bun",
   };
 
-  for (const line of content.split('\n')) {
+  for (const line of content.split("\n")) {
     const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (!trimmed || trimmed.startsWith("#")) continue;
 
     const parts = trimmed.split(/\s+/);
     if (parts.length >= 2) {
@@ -528,14 +545,14 @@ function parseToolVersions(content: string): RuntimeVersion[] {
   return versions;
 }
 
-const ROOT_DIR_LABEL = '.';
+const ROOT_DIR_LABEL = ".";
 
 /**
  * Gets the directory path from a file path.
  * Returns ROOT_DIR_LABEL ('.') for root-level files.
  */
 const getDirPath = (filePath: string): string => {
-  const lastSlash = filePath.lastIndexOf('/');
+  const lastSlash = filePath.lastIndexOf("/");
   return lastSlash === -1 ? ROOT_DIR_LABEL : filePath.substring(0, lastSlash);
 };
 
@@ -547,7 +564,7 @@ export const detectTechStack = (processedFiles: ProcessedFile[]): TechStackInfo[
   // First pass: find directories that have dependency files
   const packageDirs = new Set<string>();
   for (const file of processedFiles) {
-    const fileName = file.path.split('/').pop() || file.path;
+    const fileName = file.path.split("/").pop() || file.path;
     if (DEPENDENCY_FILES[fileName]) {
       packageDirs.add(getDirPath(file.path));
     }
@@ -573,7 +590,7 @@ export const detectTechStack = (processedFiles: ProcessedFile[]): TechStackInfo[
 
   // Second pass: assign files to their directory's TechStackInfo
   for (const file of processedFiles) {
-    const fileName = file.path.split('/').pop() || file.path;
+    const fileName = file.path.split("/").pop() || file.path;
     const dirPath = getDirPath(file.path);
     const result = resultMap.get(dirPath);
     if (!result) continue;
@@ -641,7 +658,7 @@ const deduplicateByName = (deps: DependencyInfo[]): DependencyInfo[] => {
 const deduplicateRuntimeVersions = (versions: RuntimeVersion[]): RuntimeVersion[] => {
   const seen = new Set<string>();
   return versions.filter((v) => {
-    const normalizedVersion = v.version.replace(/^v/, '');
+    const normalizedVersion = v.version.replace(/^v/, "");
     const key = `${v.runtime}:${normalizedVersion}`;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -653,81 +670,81 @@ const deduplicateRuntimeVersions = (versions: RuntimeVersion[]): RuntimeVersion[
  * Generates tech-stacks.md content from detected tech stacks.
  */
 export const generateTechStackMd = (techStacks: TechStackInfo[]): string => {
-  const lines: string[] = ['# Tech Stacks', ''];
+  const lines: string[] = ["# Tech Stacks", ""];
 
   for (const techStack of techStacks) {
-    lines.push(`## Tech Stack: ${techStack.path}`, '');
+    lines.push(`## Tech Stack: ${techStack.path}`, "");
 
     // Languages
     if (techStack.languages.length > 0) {
-      lines.push('### Languages');
-      lines.push('');
+      lines.push("### Languages");
+      lines.push("");
       for (const lang of techStack.languages) {
         lines.push(`- ${lang}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Frameworks
     if (techStack.frameworks.length > 0) {
-      lines.push('### Frameworks');
-      lines.push('');
+      lines.push("### Frameworks");
+      lines.push("");
       for (const fw of techStack.frameworks) {
         lines.push(`- ${fw}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Runtime Versions
     if (techStack.runtimeVersions.length > 0) {
-      lines.push('### Runtime Versions');
-      lines.push('');
+      lines.push("### Runtime Versions");
+      lines.push("");
       for (const rv of techStack.runtimeVersions) {
         lines.push(`- ${rv.runtime}: ${rv.version}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Package Manager
     if (techStack.packageManager) {
-      lines.push('### Package Manager');
-      lines.push('');
+      lines.push("### Package Manager");
+      lines.push("");
       lines.push(`- ${techStack.packageManager}`);
-      lines.push('');
+      lines.push("");
     }
 
     // Dependencies
     if (techStack.dependencies.length > 0) {
-      lines.push('### Dependencies');
-      lines.push('');
+      lines.push("### Dependencies");
+      lines.push("");
       for (const dep of techStack.dependencies) {
-        const version = dep.version ? ` (${dep.version})` : '';
+        const version = dep.version ? ` (${dep.version})` : "";
         lines.push(`- ${dep.name}${version}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Dev Dependencies
     if (techStack.devDependencies.length > 0) {
-      lines.push('### Dev Dependencies');
-      lines.push('');
+      lines.push("### Dev Dependencies");
+      lines.push("");
       for (const dep of techStack.devDependencies) {
-        const version = dep.version ? ` (${dep.version})` : '';
+        const version = dep.version ? ` (${dep.version})` : "";
         lines.push(`- ${dep.name}${version}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Configuration Files
     if (techStack.configFiles.length > 0) {
-      lines.push('### Configuration Files');
-      lines.push('');
+      lines.push("### Configuration Files");
+      lines.push("");
       for (const file of techStack.configFiles) {
         lines.push(`- ${file}`);
       }
-      lines.push('');
+      lines.push("");
     }
   }
 
-  return lines.join('\n').trim();
+  return lines.join("\n").trim();
 };
