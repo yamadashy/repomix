@@ -632,6 +632,30 @@ criterion = "0.5"`,
       expect(result.dependencies).toEqual([{ name: "monolog/monolog", version: "^3.0" }]);
     });
 
+    test("should keep a php- or composer- prefixed key that is not a platform requirement", () => {
+      // Only `php-64bit`, `php-ipv6`, `php-zts`, `php-debug` and the two `composer-*-api`
+      // names are platform requirements. Any other suffix is not one, and is not a package
+      // either, so a pattern that accepted any suffix dropped the entry without a word.
+      const result = detectSingle(
+        "composer.json",
+        JSON.stringify({
+          require: {
+            "php-ipv6": "*",
+            "php-zts": "*",
+            "php-debug": "*",
+            "composer-plugin-api": "^2.4",
+            "php-foo": "*",
+            "composer-anything": "^1.0",
+          },
+        }),
+      );
+
+      expect(result.dependencies).toEqual([
+        { name: "php-foo", version: "*" },
+        { name: "composer-anything", version: "^1.0" },
+      ]);
+    });
+
     test("should report no dependencies for composer.json without require or with invalid JSON", () => {
       expect(
         detectSingle("composer.json", JSON.stringify({ name: "acme/app" })).dependencies,

@@ -300,8 +300,11 @@ function parseCargoToml(content: string): Partial<TechStackInfo> {
 // package, so leaving them in reported a dependency that can never be installed.
 // Extension and library names are PHP identifiers, so they carry `_` and `.` as well:
 // `ext-pdo_mysql` and `lib-curl.4` are platform requirements, not packages.
+// The suffixes are the ones Composer defines, not any suffix: `php-foo` and
+// `composer-anything` are not platform requirements, and they are not packages either,
+// so a loose pattern dropped them silently instead of reporting what the file says.
 const COMPOSER_PLATFORM_REQUIREMENT =
-  /^(?:php(?:-[a-z0-9_.-]+)?|hhvm|ext-[a-z0-9_.-]+|lib-[a-z0-9_.-]+|composer(?:-[a-z0-9.-]+)?)$/i;
+  /^(?:php(?:-(?:64bit|ipv6|zts|debug))?|hhvm|ext-[a-z0-9_.-]+|lib-[a-z0-9_.-]+|composer(?:-(?:plugin|runtime)-api)?)$/i;
 
 function parseComposerJson(content: string): Partial<TechStackInfo> {
   try {
