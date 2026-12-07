@@ -1,8 +1,9 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
+import { type JsCommentLang, stripJsComments } from '../treeSitter/stripJsComments.js';
 
 export interface FileManipulator {
-  removeComments(content: string): string;
+  removeComments(content: string): string | Promise<string>;
   removeEmptyLines(content: string): string;
 }
 
@@ -13,7 +14,7 @@ const rtrimLines = (content: string): string =>
     .join('\n');
 
 class BaseManipulator implements FileManipulator {
-  removeComments(content: string): string {
+  removeComments(content: string): string | Promise<string> {
     return content;
   }
 
@@ -39,6 +40,29 @@ class StripCommentsManipulator extends BaseManipulator {
       preserveNewlines: true,
     });
     return rtrimLines(result);
+  }
+}
+
+// JavaScript, TypeScript, JSX, and TSX have syntax where `//` and `/*` appear outside
+// comments (empty or backslash-terminated strings like `''` / `'\\'`, regex literals like
+// `/'/` or `/[/*]/`, tagged templates, and JSX text). Parse with tree-sitter so only real
+// comment nodes are removed, falling back to `@repomix/strip-comments` on parse failure.
+class JsCommentManipulator extends BaseManipulator {
+  private lang: JsCommentLang;
+
+  constructor(lang: JsCommentLang) {
+    super();
+    this.lang = lang;
+  }
+
+  async removeComments(content: string): Promise<string> {
+    const stripped =
+      (await stripJsComments(content, this.lang)) ??
+      strip(content, {
+        language: 'javascript',
+        preserveNewlines: true,
+      });
+    return rtrimLines(stripped);
   }
 }
 
@@ -232,16 +256,40 @@ class HashCommentManipulator extends BaseManipulator {
 // and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
 const SFC_SECTION =
   /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-const STYLE_LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
+// Parse HTML attributes in order as (name, value) pairs so `lang=...` inside another
+// attribute's quoted value (e.g. `data-note=" lang='tsx'"`) or prefixed attributes
+// (`data-lang="tsx"`, `xml:lang="ts"`) are not mistaken for a standalone `lang` attribute.
+const HTML_ATTR = /([^\s"'=<>`/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+
+const getHtmlAttributeValue = (attributes: string, targetName: string): string | undefined => {
+  const lowerTarget = targetName.toLowerCase();
+  for (const match of attributes.matchAll(HTML_ATTR)) {
+    if (match[1].toLowerCase() === lowerTarget) {
+      return match[2] ?? match[3] ?? match[4] ?? '';
+    }
+  }
+  return undefined;
+};
+
+const resolveScriptCommentLang = (attributes: string): JsCommentLang => {
+  const lang = (getHtmlAttributeValue(attributes, 'lang') ?? '').trim().toLowerCase();
+  if (lang === 'tsx' || lang === 'mtsx') {
+    return 'tsx';
+  }
+  if (lang === 'ts' || lang === 'typescript' || lang === 'mts' || lang === 'cts') {
+    return 'typescript';
+  }
+  return 'javascript';
+};
 
 // Vue and Svelte single-file components mix three languages. Running each language's
 // stripper over the whole file let the JavaScript one cut every `//` in the markup
 // (`Visit http://example.com`, `<img src=http://...>`) and in `<style>`, so strip each
-// section with its own language instead: script bodies as JavaScript, style bodies as CSS
-// (or SCSS/Sass/Less per `lang`), and the markup around them for HTML comments only.
-// Opening and closing tags are copied through untouched.
+// section with its own language instead: script bodies as JavaScript/TypeScript/TSX,
+// style bodies as CSS (or SCSS/Sass/Less per `lang`), and the markup around them for HTML
+// comments only. Opening and closing tags are copied through untouched.
 class SfcManipulator extends BaseManipulator {
-  removeComments(content: string): string {
+  async removeComments(content: string): Promise<string> {
     let result = '';
     let markupStart = 0;
 
@@ -251,7 +299,7 @@ class SfcManipulator extends BaseManipulator {
 
       const openTag = section.slice(0, section.length - body.length - closeTag.length);
       result += this.stripMarkup(content.slice(markupStart, match.index));
-      result += openTag + this.stripSection(tagName.toLowerCase(), attributes, body) + closeTag;
+      result += openTag + (await this.stripSection(tagName.toLowerCase(), attributes, body)) + closeTag;
       markupStart = match.index + section.length;
     }
     result += this.stripMarkup(content.slice(markupStart));
@@ -265,11 +313,14 @@ class SfcManipulator extends BaseManipulator {
     return strip(markup, { language: 'html', preserveNewlines: true });
   }
 
-  private stripSection(tagName: string, attributes: string, body: string): string {
+  private async stripSection(tagName: string, attributes: string, body: string): Promise<string> {
     if (tagName === 'script') {
-      return strip(body, { language: 'javascript', preserveNewlines: true });
+      const scriptLang = resolveScriptCommentLang(attributes);
+      return (
+        (await stripJsComments(body, scriptLang)) ?? strip(body, { language: 'javascript', preserveNewlines: true })
+      );
     }
-    const lang = attributes.match(STYLE_LANG_ATTR)?.[1].toLowerCase();
+    const lang = getHtmlAttributeValue(attributes, 'lang')?.trim().toLowerCase();
     if (lang === 'scss' || lang === 'sass' || lang === 'less') {
       return stripCssPreprocessorComments(body);
     }
@@ -290,11 +341,11 @@ const manipulators: Record<string, FileManipulator> = {
   '.go': new StripCommentsManipulator('go'),
   '.html': new StripCommentsManipulator('html'),
   '.java': new StripCommentsManipulator('java'),
-  '.js': new StripCommentsManipulator('javascript'),
-  '.jsx': new StripCommentsManipulator('javascript'),
-  '.mjs': new StripCommentsManipulator('javascript'),
-  '.cjs': new StripCommentsManipulator('javascript'),
-  '.mjsx': new StripCommentsManipulator('javascript'),
+  '.js': new JsCommentManipulator('javascript'),
+  '.jsx': new JsCommentManipulator('javascript'),
+  '.mjs': new JsCommentManipulator('javascript'),
+  '.cjs': new JsCommentManipulator('javascript'),
+  '.mjsx': new JsCommentManipulator('javascript'),
   '.kt': new StripCommentsManipulator('c'),
   '.less': new CssPreprocessorManipulator(),
   '.php': new StripCommentsManipulator('php'),
@@ -307,11 +358,11 @@ const manipulators: Record<string, FileManipulator> = {
   '.sol': new StripCommentsManipulator('c'),
   '.sql': new StripCommentsManipulator('sql'),
   '.swift': new StripCommentsManipulator('swift'),
-  '.ts': new StripCommentsManipulator('javascript'),
-  '.tsx': new StripCommentsManipulator('javascript'),
-  '.mts': new StripCommentsManipulator('javascript'),
-  '.cts': new StripCommentsManipulator('javascript'),
-  '.mtsx': new StripCommentsManipulator('javascript'),
+  '.ts': new JsCommentManipulator('typescript'),
+  '.tsx': new JsCommentManipulator('tsx'),
+  '.mts': new JsCommentManipulator('typescript'),
+  '.cts': new JsCommentManipulator('typescript'),
+  '.mtsx': new JsCommentManipulator('tsx'),
   '.xml': new StripCommentsManipulator('xml'),
   '.yaml': new HashCommentManipulator('yaml'),
   '.yml': new HashCommentManipulator('yaml'),

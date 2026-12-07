@@ -1,7 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 import { getFileManipulator } from '../../../src/core/file/fileManipulate.js';
+import { cleanupJsCommentParsers } from '../../../src/core/treeSitter/stripJsComments.js';
 
 describe('fileManipulate', () => {
+  afterAll(async () => {
+    await cleanupJsCommentParsers();
+  });
   const testCases = [
     {
       name: 'C comment removal',
@@ -1219,9 +1223,9 @@ a: "x
   ];
 
   for (const { name, ext, input, expected } of testCases) {
-    test(name, () => {
+    test(name, async () => {
       const manipulator = getFileManipulator(`test${ext}`);
-      expect(manipulator?.removeComments(input)).toBe(expected);
+      expect(await manipulator?.removeComments(input)).toBe(expected);
     });
   }
 
@@ -1283,7 +1287,7 @@ a: "x
   });
 
   describe('Vue and Svelte strip each section with its own language', () => {
-    test('keeps `//` in Vue markup and style, and keeps script tag attributes', () => {
+    test('keeps `//` in Vue markup and style, and keeps script tag attributes', async () => {
       const manipulator = getFileManipulator('App.vue');
       const input = `<template>
   <!-- HTML comment -->
@@ -1298,7 +1302,7 @@ const url = 'http://example.com'; /* block */
 /* CSS comment */
 .a { background: url(http://example.com/a.png); }
 </style>`;
-      expect(manipulator?.removeComments(input)).toBe(`<template>
+      expect(await manipulator?.removeComments(input)).toBe(`<template>
 
   <p>Visit http://example.com today</p>
   <img src=http://example.com/a.png>
@@ -1313,7 +1317,7 @@ const url = 'http://example.com';
 </style>`);
     });
 
-    test('strips `//` comments in a Vue style block with lang="scss" but keeps its URLs', () => {
+    test('strips `//` comments in a Vue style block with lang="scss" but keeps its URLs', async () => {
       const manipulator = getFileManipulator('App.vue');
       const input = `<style lang="scss">
 // SCSS comment
@@ -1325,7 +1329,7 @@ const url = 'http://example.com';
 <style>
 .c { color: red; } // not a CSS comment, kept as-is
 </style>`;
-      expect(manipulator?.removeComments(input)).toBe(`<style lang="scss">
+      expect(await manipulator?.removeComments(input)).toBe(`<style lang="scss">
 
 .a { background: url(//cdn.example.com/a.png); }
 </style>
@@ -1337,7 +1341,7 @@ const url = 'http://example.com';
 </style>`);
     });
 
-    test('keeps `//` in Svelte markup', () => {
+    test('keeps `//` in Svelte markup', async () => {
       const manipulator = getFileManipulator('App.svelte');
       const input = `<script lang="ts">
   // JavaScript comment
@@ -1353,7 +1357,7 @@ const url = 'http://example.com';
 <style>
   a { background: url(http://example.com/a.png); }
 </style>`;
-      expect(manipulator?.removeComments(input)).toBe(`<script lang="ts">
+      expect(await manipulator?.removeComments(input)).toBe(`<script lang="ts">
 
   let href = 'https://example.com';
 </script>
@@ -1369,18 +1373,49 @@ const url = 'http://example.com';
 </style>`);
     });
 
-    test('treats a commented-out script as markup', () => {
+    test('treats a commented-out script as markup', async () => {
       const manipulator = getFileManipulator('App.vue');
       const input = '<!-- <script>const a = 1;</script> -->\n<p>http://example.com</p>';
-      expect(manipulator?.removeComments(input)).toBe('\n<p>http://example.com</p>');
+      expect(await manipulator?.removeComments(input)).toBe('\n<p>http://example.com</p>');
     });
-    test('does not treat a hyphenated component such as <style-preview> as a style block', () => {
+    test('does not treat a hyphenated component such as <style-preview> as a style block', async () => {
       const manipulator = getFileManipulator('App.vue');
       const input =
         '<template><style-preview>Preview</style-preview></template>\n<style lang="scss">// comment\n.a{color:red}</style>';
-      expect(manipulator?.removeComments(input)).toBe(
+      expect(await manipulator?.removeComments(input)).toBe(
         '<template><style-preview>Preview</style-preview></template>\n<style lang="scss">\n.a{color:red}</style>',
       );
+    });
+
+    test('handles empty strings, regexes, and TSX scripts inside Vue SFC script blocks', async () => {
+      const manipulator = getFileManipulator('App.vue');
+      const input = `<script lang="tsx">
+const a = '';
+const url = 'https://example.com'; // docs
+const render = () => <p>Docs at https://example.com</p>; // jsx
+</script>`;
+      expect(await manipulator?.removeComments(input)).toBe(`<script lang="tsx">
+const a = '';
+const url = 'https://example.com';
+const render = () => <p>Docs at https://example.com</p>;
+</script>`);
+    });
+
+    test('does not confuse data-lang="tsx" or quoted attribute values with lang="ts" on a Vue script block', async () => {
+      const manipulator = getFileManipulator('App.vue');
+      const input = `<script data-lang="tsx" lang="ts">
+const x = <string>value; // type assertion
+</script>`;
+      expect(await manipulator?.removeComments(input)).toBe(`<script data-lang="tsx" lang="ts">
+const x = <string>value;
+</script>`);
+
+      const quotedAttrInput = `<script data-note=" lang='tsx'" lang="ts">
+const x = <string>value; // remove
+</script>`;
+      expect(await manipulator?.removeComments(quotedAttrInput)).toBe(`<script data-note=" lang='tsx'" lang="ts">
+const x = <string>value;
+</script>`);
     });
   });
 
@@ -1392,10 +1427,143 @@ const url = 'http://example.com';
       expect(getFileManipulator(`test${ext}`)).not.toBeNull();
     });
 
-    test('strips comments from a .mjs file', () => {
+    test('strips comments from a .mjs file', async () => {
       const manipulator = getFileManipulator('eslint.config.mjs');
       const input = 'const a = 1; // inline\n/* block */\nexport default a;';
-      expect(manipulator?.removeComments(input)).toBe('const a = 1;\n\nexport default a;');
+      expect(await manipulator?.removeComments(input)).toBe('const a = 1;\n\nexport default a;');
+    });
+  });
+
+  describe('JS/TS comment removal preserves non-comment // and /*', () => {
+    test('preserves URL string after an empty string literal', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = `const a = '';\nconst b = 'https://example.com'; // docs`;
+      expect(await manipulator?.removeComments(input)).toBe(`const a = '';\nconst b = 'https://example.com';`);
+    });
+
+    test('strips comments after an empty string when the next quote is on a later line', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = ["const EMPTY = '';", '/** block comment */', "const SPACE = ' ';"].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(["const EMPTY = '';", '', "const SPACE = ' ';"].join('\n'));
+    });
+
+    test('strips comments after an escaped backslash string literal (single and double quotes)', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = [
+        "const BACKSLASH = '\\\\';",
+        '// line comment',
+        '/** block comment */',
+        "const SPACE = ' ';",
+        '// after the next quote',
+        'const DBL_BACKSLASH = "\\\\";',
+        '// line comment after double quote',
+        'const DBL_SPACE = " ";',
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        [
+          "const BACKSLASH = '\\\\';",
+          '',
+          '',
+          "const SPACE = ' ';",
+          '',
+          'const DBL_BACKSLASH = "\\\\";',
+          '',
+          'const DBL_SPACE = " ";',
+        ].join('\n'),
+      );
+    });
+
+    test('preserves strings and code after regex literals containing quotes or /*', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = [
+        "const quote = /'/;",
+        "const url = 'https://example.com'; // trailing",
+        'const re = /[/*]/;',
+        'const after = 1;',
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        ["const quote = /'/;", "const url = 'https://example.com';", 'const re = /[/*]/;', 'const after = 1;'].join(
+          '\n',
+        ),
+      );
+    });
+
+    test('distinguishes division from regex literals after postfix operators and object literals', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = [
+        'const n = i++ / 2; /* note */',
+        'const m = { valueOf: () => 6 } / 2; const r = /[/*]/; keep(); // trailing',
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        ['const n = i++ / 2;', 'const m = { valueOf: () => 6 } / 2; const r = /[/*]/; keep();'].join('\n'),
+      );
+    });
+
+    test('preserves // inside tagged template literals and strips comments inside expressions', async () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = [
+        'const Box = styled.div`background: url(//cdn.example.com/a.png);`; // styled',
+        `const s = \`a \${/* inner */ 1} // keep \${"https://example.com"}\`; // outer`,
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        [
+          'const Box = styled.div`background: url(//cdn.example.com/a.png);`;',
+          `const s = \`a \${ 1} // keep \${"https://example.com"}\`;`,
+        ].join('\n'),
+      );
+    });
+
+    test.each(['.tsx', '.jsx'])('preserves // and /* in JSX text for %s files', async (ext) => {
+      const manipulator = getFileManipulator(`Component${ext}`);
+      const input = [
+        'const App = () => <p>Docs at https://example.com and /* literal */</p>; // trailing',
+        'const Node = () => <div>{/* jsx comment */}hi</div>;',
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        [
+          'const App = () => <p>Docs at https://example.com and /* literal */</p>;',
+          'const Node = () => <div>{}hi</div>;',
+        ].join('\n'),
+      );
+    });
+
+    test('preserves URLs inside TSX generic JSX tags and strips comments inside type arguments', async () => {
+      const manipulator = getFileManipulator('List.tsx');
+      const input = 'const v = <List</* inner */ Item> label="{https://example.com}" />; // trailing';
+      expect(await manipulator?.removeComments(input)).toBe('const v = <List< Item> label="{https://example.com}" />;');
+    });
+
+    test('preserves token boundaries when removing inline block comments between adjacent tokens', async () => {
+      const manipulator = getFileManipulator('test.js');
+      const input = [
+        'function f(a, b) {',
+        '  const x = a+/*c*/+b;',
+        '  const text = 1/*c*/.toString();',
+        '  return/*c1*//*c2*/x;',
+        '}',
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        ['function f(a, b) {', '  const x = a+ +b;', '  const text = 1 .toString();', '  return x;', '}'].join('\n'),
+      );
+    });
+
+    test('preserves hashbangs, non-ASCII UTF-16 text, and CR/CRLF/Unicode line terminators', async () => {
+      const manipulator = getFileManipulator('cli.js');
+      const input = [
+        '#!/usr/bin/env node',
+        "const s = '中文🚀🎉'; // 注释🔥",
+        "const url = 'https://例.jp/🚀'; /* 块🎉 */",
+      ].join('\n');
+      expect(await manipulator?.removeComments(input)).toBe(
+        ['#!/usr/bin/env node', "const s = '中文🚀🎉';", "const url = 'https://例.jp/🚀';"].join('\n'),
+      );
+
+      expect(await manipulator?.removeComments('const a = 1; // note\rconst b = 2;')).toBe(
+        'const a = 1; \rconst b = 2;',
+      );
+      expect(await manipulator?.removeComments('const a = 1; // note\r\nconst b = 2;')).toBe(
+        'const a = 1;\nconst b = 2;',
+      );
     });
   });
 
@@ -1410,10 +1578,10 @@ const url = 'http://example.com';
       },
     );
 
-    test('strips comments from a file with an uppercase extension', () => {
+    test('strips comments from a file with an uppercase extension', async () => {
       const manipulator = getFileManipulator('Main.JS');
       const input = 'const a = 1; // inline\n/* block */\nconst b = 2;';
-      expect(manipulator?.removeComments(input)).toBe('const a = 1;\n\nconst b = 2;');
+      expect(await manipulator?.removeComments(input)).toBe('const a = 1;\n\nconst b = 2;');
     });
 
     test('still returns null for unsupported uppercase extensions', () => {

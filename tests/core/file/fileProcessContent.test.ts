@@ -61,6 +61,31 @@ describe('processContent', () => {
     expect(result).toBe('const x = 1; \nconst y = 2;');
   });
 
+  it('should await async removeComments manipulators', async () => {
+    const asyncManipulator: FileManipulator = {
+      removeComments: vi.fn(async (content: string) => content.replace(/\/\/.*/g, '')),
+      removeEmptyLines: vi.fn((content: string) => content),
+    };
+    getFileManipulator.mockReturnValue(asyncManipulator);
+
+    const rawFile: RawFile = {
+      path: 'test.ts',
+      content: 'const x = 1; // comment\nconst y = 2;',
+    };
+    const config: RepomixConfigMerged = {
+      output: {
+        removeComments: true,
+        removeEmptyLines: false,
+        compress: false,
+        showLineNumbers: false,
+      },
+    } as RepomixConfigMerged;
+
+    const result = await processContent(rawFile, config, undefined, deps);
+    expect(asyncManipulator.removeComments).toHaveBeenCalledWith(rawFile.content);
+    expect(result).toBe('const x = 1; \nconst y = 2;');
+  });
+
   it('should compress content using Tree-sitter when configured', async () => {
     const rawFile: RawFile = {
       path: 'test.ts',
