@@ -15,7 +15,7 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 | `--verbose` | Abilita il logging di debug dettagliato (mostra l'elaborazione dei file, i conteggi token e i dettagli di configurazione) |
 | `--quiet` | Sopprime tutto l'output in console eccetto gli errori (utile per lo scripting) |
 | `--stdout` | Scrive l'output impacchettato direttamente su stdout invece di un file (sopprime tutto il logging) |
-| `--stdin` | Legge i percorsi dei file da stdin, uno per riga (i file specificati vengono elaborati direttamente) |
+| `--stdin` | Legge i percorsi dei file da stdin, uno per riga (i file specificati vengono filtrati per `include`, quando impostato, e per i pattern di esclusione) |
 | `--copy` | Copia l'output generato negli appunti di sistema dopo l'elaborazione |
 | `--token-count-tree [threshold]` | Mostra l'albero dei file con conteggi token; soglia opzionale per mostrare solo file con almeno N token (es: `--token-count-tree 100`) |
 | `--top-files-len <number>` | Numero dei file più grandi da mostrare nel riepilogo (predefinito: `5`) |

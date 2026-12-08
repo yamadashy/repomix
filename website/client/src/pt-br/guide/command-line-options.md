@@ -15,7 +15,7 @@ description: "Consulte todas as opções da CLI do Repomix para entrada, saída,
 | `--verbose` | Habilitar registro detalhado de depuração (mostra processamento de arquivos, contagem de tokens e detalhes de configuração) |
 | `--quiet` | Suprimir toda saída do console exceto erros (útil para scripting) |
 | `--stdout` | Escrever saída empacotada diretamente para stdout em vez de um arquivo (suprime todo o registro) |
-| `--stdin` | Ler caminhos de arquivos do stdin, um por linha (os arquivos especificados são processados diretamente) |
+| `--stdin` | Ler caminhos de arquivos do stdin, um por linha (os arquivos especificados são filtrados por `include`, quando definido, e por padrões de exclusão) |
 | `--copy` | Copiar a saída gerada para a área de transferência do sistema após o processamento |
 | `--token-count-tree [threshold]` | Exibir árvore de arquivos com contagem de tokens; limite opcional para mostrar apenas arquivos com ≥N tokens (ex: `--token-count-tree 100`) |
 | `--top-files-len <number>` | Número dos maiores arquivos para exibir no resumo (padrão: `5`) |

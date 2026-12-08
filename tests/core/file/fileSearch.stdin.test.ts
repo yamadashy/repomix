@@ -235,4 +235,38 @@ describe('fileSearch stdin paths', () => {
     );
     expect(globstarDir.filePaths.sort()).toEqual(['pkg/src/b.ts', 'src/a.ts']);
   });
+
+  it('does not expand **/dir.ext with extension while preserving . and ./ root confinement', async () => {
+    await writeFixture(tmpDir, {
+      'src/a.ts': 'export const a = 1;\n',
+      'dir.ts/inner.ts': 'export const inner = 1;\n',
+    });
+    const outsideDir = await createTempDir('repomix-outside-');
+    await writeFixture(outsideDir, {
+      'outside.ts': 'export const out = 1;\n',
+    });
+
+    const explicitFiles = [
+      path.join(tmpDir, 'src/a.ts'),
+      path.join(tmpDir, 'dir.ts/inner.ts'),
+      path.join(outsideDir, 'outside.ts'),
+    ];
+
+    const globstarExtDir = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['**/dir.ts'] }),
+      explicitFiles,
+    );
+    expect(globstarExtDir.filePaths).toEqual([]);
+
+    const dotInclude = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir, include: ['.'] }), explicitFiles);
+    expect(dotInclude.filePaths.sort()).toEqual(['dir.ts/inner.ts', 'src/a.ts']);
+
+    const dotSlashInclude = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['./'] }),
+      explicitFiles,
+    );
+    expect(dotSlashInclude.filePaths.sort()).toEqual(['dir.ts/inner.ts', 'src/a.ts']);
+  });
 });
