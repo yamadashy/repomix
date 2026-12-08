@@ -185,6 +185,29 @@ const filterDeferredIgnoredFiles = (filePaths: string[], deferredIgnorePatterns:
   });
 };
 
+const UNESCAPED_GLOB_MAGIC_RE = /[*?{}[\]]|[!+@]\(/;
+
+const matchesIncludePattern = (relPath: string, pattern: string): boolean => {
+  const withoutLeadingDot = pattern.replace(/^(?:\.\/)+/, '');
+  if (withoutLeadingDot === '' || withoutLeadingDot === '.') {
+    return true;
+  }
+  if (withoutLeadingDot.endsWith('/')) {
+    const dir = withoutLeadingDot.replace(/\/+$/, '');
+    return dir === '' ? true : minimatch(relPath, `${dir}/**`, { dot: true });
+  }
+  if (minimatch(relPath, withoutLeadingDot, { dot: true })) {
+    return true;
+  }
+  // Bare directory names (e.g. "src", "dir.ts", or escaped "src/\(routes\)") match their
+  // contents in globby, whereas wildcard patterns like "*.ts" only match files directly.
+  const withoutEscapes = withoutLeadingDot.replace(/\\./g, '');
+  if (!UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes)) {
+    return minimatch(relPath, `${withoutLeadingDot}/**`, { dot: true });
+  }
+  return false;
+};
+
 // Get all file paths considering the config
 export const searchFiles = async (
   rootDir: string,
@@ -254,7 +277,7 @@ export const searchFiles = async (
     // Start with configured include patterns
     let includePatterns = config.include.map((pattern) => escapeGlobPattern(pattern));
 
-    // If explicit files are provided, add them to include patterns
+    // If explicit files are provided, narrow the search to only those files (filtered by config.include if set)
     if (explicitFiles) {
       if (explicitFiles.length === 0) {
         logger.warn('[stdin mode] No files received from stdin. Will search all files matching include patterns.');
@@ -262,18 +285,38 @@ export const searchFiles = async (
         logger.debug(`[stdin mode] Processing ${explicitFiles.length} explicit files`);
         logger.trace('[stdin mode] Explicit files (absolute):', explicitFiles);
 
-        const relativePaths = explicitFiles.map((filePath) => {
-          const relativePath = path.relative(rootDir, filePath).split(path.sep).join('/');
-          // Escape the path to handle special characters
-          return escapeGlobPattern(relativePath);
-        });
+        const rawRelativePaths = explicitFiles.map((filePath) =>
+          path.relative(rootDir, filePath).split(path.sep).join('/'),
+        );
+
+        let filteredRelativePaths = rawRelativePaths;
+        if (includePatterns.length > 0) {
+          const positiveIncludes = includePatterns.filter((p) => !p.startsWith('!'));
+          const negativeIncludes = includePatterns.filter((p) => p.startsWith('!')).map((p) => p.slice(1));
+          filteredRelativePaths = rawRelativePaths.filter(
+            (relPath) =>
+              (positiveIncludes.length === 0 || positiveIncludes.some((p) => matchesIncludePattern(relPath, p))) &&
+              !negativeIncludes.some((p) => matchesIncludePattern(relPath, p)),
+          );
+        }
+
+        if (filteredRelativePaths.length === 0) {
+          logger.debug('[stdin mode] No explicit files matched include patterns.');
+          return {
+            filePaths: [],
+            emptyDirPaths: [],
+          };
+        }
+
+        // Escape the paths to handle special characters in globby
+        const relativePaths = filteredRelativePaths.map((relativePath) => escapeGlobPattern(relativePath));
 
         logger.trace('[stdin mode] Explicit files (relative, escaped):', relativePaths);
-        logger.trace('[stdin mode] Include patterns before merge:', includePatterns);
+        logger.trace('[stdin mode] Include patterns before narrowing:', includePatterns);
 
-        includePatterns = [...includePatterns, ...relativePaths];
+        includePatterns = relativePaths;
 
-        logger.debug(`[stdin mode] Total include patterns after merge: ${includePatterns.length}`);
+        logger.debug(`[stdin mode] Total include patterns after narrowing: ${includePatterns.length}`);
       }
     }
 
