@@ -105,7 +105,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 Opsi `--stdin` memungkinkan Anda menyalurkan daftar path file ke Repomix, memberi Anda fleksibilitas maksimal dalam memilih file mana yang akan dikemas.
 
-Saat menggunakan `--stdin`, file yang ditentukan secara efektif ditambahkan ke pola include. Ini berarti perilaku include dan ignore normal tetap berlaku: file yang ditentukan melalui stdin akan tetap dikecualikan jika cocok dengan pola ignore.
+Saat menggunakan `--stdin`, hanya file yang ditentukan yang dipertimbangkan dan difilter oleh pola `include` dan ignore yang dikonfigurasi: file yang ditentukan melalui stdin akan dikecualikan jika tidak cocok dengan `include` (saat diatur) atau jika cocok dengan pola ignore.
 
 > [!NOTE]
 > Saat menggunakan `--stdin`, path file dapat berupa relatif atau absolut, dan Repomix akan secara otomatis menangani resolusi path dan deduplikasi.

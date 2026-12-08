@@ -109,7 +109,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 L'opzione `--stdin` ti permette di passare una lista di percorsi di file a Repomix, offrendo la massima flessibilità nella selezione dei file da impacchettare.
 
-Quando usi `--stdin`, i file specificati vengono effettivamente aggiunti ai pattern di inclusione. Questo significa che il normale comportamento di inclusione ed esclusione si applica comunque - i file specificati tramite stdin saranno comunque esclusi se corrispondono ai pattern di esclusione.
+Quando usi `--stdin`, vengono considerati solo i file specificati e vengono filtrati in base ai pattern `include` e di esclusione configurati: i file specificati tramite stdin vengono esclusi se non corrispondono a `include` (quando impostato) o se corrispondono ai pattern di esclusione.
 
 > [!NOTE]
 > Quando usi `--stdin`, i percorsi dei file possono essere relativi o assoluti, e Repomix gestirà automaticamente la risoluzione dei percorsi e la deduplicazione.

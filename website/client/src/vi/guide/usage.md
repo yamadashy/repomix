@@ -105,7 +105,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 Tùy chọn `--stdin` cho phép bạn truyền (pipe) một danh sách các đường dẫn tệp tới Repomix, mang lại sự linh hoạt tối đa trong việc lựa chọn tệp nào để đóng gói.
 
-Khi sử dụng `--stdin`, các tệp được chỉ định thực chất được thêm vào các mẫu bao gồm (include). Điều này có nghĩa là hành vi bao gồm và loại trừ thông thường vẫn được áp dụng: các tệp được chỉ định qua stdin vẫn sẽ bị loại trừ nếu chúng khớp với các mẫu loại trừ (ignore).
+Khi sử dụng `--stdin`, chỉ các tệp được chỉ định mới được xem xét và được lọc theo các mẫu `include` và ignore đã cấu hình: các tệp được chỉ định qua stdin sẽ bị loại trừ nếu không khớp với `include` (khi được thiết lập) hoặc nếu khớp với các mẫu ignore.
 
 > [!NOTE]
 > Khi sử dụng `--stdin`, các đường dẫn tệp có thể là tương đối hoặc tuyệt đối, và Repomix sẽ tự động xử lý việc phân giải đường dẫn và loại bỏ trùng lặp.

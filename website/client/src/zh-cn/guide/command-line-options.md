@@ -15,7 +15,7 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 | `--verbose` | 启用详细调试日志（显示文件处理、token 计数和配置详细信息） |
 | `--quiet` | 抑制除错误外的所有控制台输出（用于脚本编写） |
 | `--stdout` | 将打包输出直接写入标准输出而不是文件（抑制所有日志记录） |
-| `--stdin` | 从标准输入逐行读取文件路径（指定的文件直接处理） |
+| `--stdin` | 从标准输入逐行读取文件路径（指定的文件会按已设置的 `include` 和 ignore 模式过滤） |
 | `--copy` | 处理后将生成的输出复制到系统剪贴板 |
 | `--token-count-tree [threshold]` | 显示带有 token 计数的文件树；可选阈值仅显示 ≥N token 的文件（例如：`--token-count-tree 100`） |
 | `--top-files-len <number>` | 摘要中显示的最大文件数（默认：`5`） |
