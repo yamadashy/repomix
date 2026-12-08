@@ -186,7 +186,10 @@ const filterDeferredIgnoredFiles = (filePaths: string[], deferredIgnorePatterns:
 };
 
 const UNESCAPED_GLOB_MAGIC_RE = /[*?{}[\]]|[!+@]\(/;
-const INCLUDE_MINIMATCH_OPTIONS = { dot: true, nocomment: true } as const;
+const INCLUDE_MINIMATCH_OPTIONS = { dot: true, nocomment: true, nonegate: true } as const;
+
+const isWithinRoot = (relPath: string): boolean =>
+  relPath !== '..' && !relPath.startsWith('../') && !path.isAbsolute(relPath);
 
 const matchesIncludePattern = (relPath: string, pattern: string): boolean => {
   if (pattern === '') {
@@ -194,7 +197,7 @@ const matchesIncludePattern = (relPath: string, pattern: string): boolean => {
   }
   const withoutLeadingDot = pattern.replace(/^(?:\.\/)+/, '');
   if (withoutLeadingDot === '' || withoutLeadingDot === '.') {
-    return true;
+    return isWithinRoot(relPath);
   }
   if (withoutLeadingDot.endsWith('/')) {
     const dir = withoutLeadingDot.replace(/\/+$/, '');
@@ -204,12 +207,14 @@ const matchesIncludePattern = (relPath: string, pattern: string): boolean => {
     return true;
   }
   // Bare directory names (e.g. "src", "dir.ts", escaped "src/\(routes\)") and globstar
-  // directory patterns (e.g. "**/src") match their contents in globby, whereas wildcard
-  // patterns like "*.ts" or "**/*.ts" only match files directly.
+  // directory patterns without a file extension (e.g. "**/src", "**/.hidden") match their
+  // contents in globby, whereas wildcard patterns ("*.ts", "**/*.ts") and "**/dir.ts" do not.
   const withoutEscapes = withoutLeadingDot.replace(/\\./g, '');
   const isBareOrGlobstarDir =
     !UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes) ||
-    (withoutEscapes.startsWith('**/') && !UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes.slice(3)));
+    (withoutEscapes.startsWith('**/') &&
+      !UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes.slice(3)) &&
+      path.posix.extname(withoutEscapes) === '');
   if (isBareOrGlobstarDir) {
     return minimatch(relPath, `${withoutLeadingDot}/**`, INCLUDE_MINIMATCH_OPTIONS);
   }
@@ -295,7 +300,7 @@ export const searchFiles = async (
 
         const fileCandidates = explicitFiles.map((filePath) => ({
           relPath: path.relative(rootDir, filePath).split(path.sep).join('/'),
-          absPath: toPosixPath(path.resolve(rootDir, filePath)),
+          absPath: path.resolve(rootDir, filePath).split(path.sep).join('/'),
         }));
 
         let filteredCandidates = fileCandidates;

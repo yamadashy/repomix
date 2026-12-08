@@ -105,7 +105,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 Die `--stdin`-Option ermöglicht es Ihnen, eine Liste von Dateipfaden an Repomix zu übertragen und bietet ultimative Flexibilität bei der Auswahl der zu packenden Dateien.
 
-Bei der Verwendung von `--stdin` werden die angegebenen Dateien effektiv zu den Include-Mustern hinzugefügt. Das bedeutet, dass das normale Include- und Ignore-Verhalten weiterhin gilt - über stdin angegebene Dateien werden trotzdem ausgeschlossen, wenn sie mit Ignore-Mustern übereinstimmen.
+Bei der Verwendung von `--stdin` werden nur die angegebenen Dateien berücksichtigt und durch konfigurierte `include`- und Ignore-Muster gefiltert – über stdin angegebene Dateien werden ausgeschlossen, wenn sie nicht zu `include` (falls gesetzt) passen oder wenn sie Ignore-Mustern entsprechen.
 
 > [!NOTE]
 > Bei der Verwendung von `--stdin` können Dateipfade relativ oder absolut angegeben werden, und Repomix übernimmt automatisch die Pfadauflösung und Deduplizierung.

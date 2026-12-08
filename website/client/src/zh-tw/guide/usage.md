@@ -105,7 +105,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 `--stdin` 選項允許您向 Repomix 傳遞文件路徑列表，在選擇要打包的文件時提供終極靈活性。
 
-使用 `--stdin` 時，指定的文件實際上被添加到包含模式中。這意味著正常的包含和忽略行為仍然適用 - 通過 stdin 指定的文件如果匹配忽略模式仍會被排除。
+使用 `--stdin` 時，僅考慮指定的檔案，並依已設定的 `include` 與 ignore 模式進行過濾——透過 stdin 指定的檔案若不符合 `include`（當已設定時）或符合忽略模式，將會被排除。
 
 > [!NOTE]
 > 使用 `--stdin` 時，文件路徑可以是相對路徑或絕對路徑，Repomix 會自動處理路徑解析和去重。
