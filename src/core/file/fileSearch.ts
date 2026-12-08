@@ -186,24 +186,32 @@ const filterDeferredIgnoredFiles = (filePaths: string[], deferredIgnorePatterns:
 };
 
 const UNESCAPED_GLOB_MAGIC_RE = /[*?{}[\]]|[!+@]\(/;
+const INCLUDE_MINIMATCH_OPTIONS = { dot: true, nocomment: true } as const;
 
 const matchesIncludePattern = (relPath: string, pattern: string): boolean => {
+  if (pattern === '') {
+    return false;
+  }
   const withoutLeadingDot = pattern.replace(/^(?:\.\/)+/, '');
   if (withoutLeadingDot === '' || withoutLeadingDot === '.') {
     return true;
   }
   if (withoutLeadingDot.endsWith('/')) {
     const dir = withoutLeadingDot.replace(/\/+$/, '');
-    return dir === '' ? true : minimatch(relPath, `${dir}/**`, { dot: true });
+    return dir === '' ? true : minimatch(relPath, `${dir}/**`, INCLUDE_MINIMATCH_OPTIONS);
   }
-  if (minimatch(relPath, withoutLeadingDot, { dot: true })) {
+  if (minimatch(relPath, withoutLeadingDot, INCLUDE_MINIMATCH_OPTIONS)) {
     return true;
   }
-  // Bare directory names (e.g. "src", "dir.ts", or escaped "src/\(routes\)") match their
-  // contents in globby, whereas wildcard patterns like "*.ts" only match files directly.
+  // Bare directory names (e.g. "src", "dir.ts", escaped "src/\(routes\)") and globstar
+  // directory patterns (e.g. "**/src") match their contents in globby, whereas wildcard
+  // patterns like "*.ts" or "**/*.ts" only match files directly.
   const withoutEscapes = withoutLeadingDot.replace(/\\./g, '');
-  if (!UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes)) {
-    return minimatch(relPath, `${withoutLeadingDot}/**`, { dot: true });
+  const isBareOrGlobstarDir =
+    !UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes) ||
+    (withoutEscapes.startsWith('**/') && !UNESCAPED_GLOB_MAGIC_RE.test(withoutEscapes.slice(3)));
+  if (isBareOrGlobstarDir) {
+    return minimatch(relPath, `${withoutLeadingDot}/**`, INCLUDE_MINIMATCH_OPTIONS);
   }
   return false;
 };
@@ -285,22 +293,26 @@ export const searchFiles = async (
         logger.debug(`[stdin mode] Processing ${explicitFiles.length} explicit files`);
         logger.trace('[stdin mode] Explicit files (absolute):', explicitFiles);
 
-        const rawRelativePaths = explicitFiles.map((filePath) =>
-          path.relative(rootDir, filePath).split(path.sep).join('/'),
-        );
+        const fileCandidates = explicitFiles.map((filePath) => ({
+          relPath: path.relative(rootDir, filePath).split(path.sep).join('/'),
+          absPath: toPosixPath(path.resolve(rootDir, filePath)),
+        }));
 
-        let filteredRelativePaths = rawRelativePaths;
+        let filteredCandidates = fileCandidates;
         if (includePatterns.length > 0) {
           const positiveIncludes = includePatterns.filter((p) => !p.startsWith('!'));
           const negativeIncludes = includePatterns.filter((p) => p.startsWith('!')).map((p) => p.slice(1));
-          filteredRelativePaths = rawRelativePaths.filter(
-            (relPath) =>
-              (positiveIncludes.length === 0 || positiveIncludes.some((p) => matchesIncludePattern(relPath, p))) &&
-              !negativeIncludes.some((p) => matchesIncludePattern(relPath, p)),
+          const matchCandidate = (candidate: { relPath: string; absPath: string }, pattern: string): boolean =>
+            matchesIncludePattern(path.isAbsolute(pattern) ? candidate.absPath : candidate.relPath, pattern);
+
+          filteredCandidates = fileCandidates.filter(
+            (candidate) =>
+              (positiveIncludes.length === 0 || positiveIncludes.some((p) => matchCandidate(candidate, p))) &&
+              !negativeIncludes.some((p) => matchCandidate(candidate, p)),
           );
         }
 
-        if (filteredRelativePaths.length === 0) {
+        if (filteredCandidates.length === 0) {
           logger.debug('[stdin mode] No explicit files matched include patterns.');
           return {
             filePaths: [],
@@ -309,7 +321,7 @@ export const searchFiles = async (
         }
 
         // Escape the paths to handle special characters in globby
-        const relativePaths = filteredRelativePaths.map((relativePath) => escapeGlobPattern(relativePath));
+        const relativePaths = filteredCandidates.map(({ relPath }) => escapeGlobPattern(relPath));
 
         logger.trace('[stdin mode] Explicit files (relative, escaped):', relativePaths);
         logger.trace('[stdin mode] Include patterns before narrowing:', includePatterns);

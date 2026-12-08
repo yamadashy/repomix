@@ -177,4 +177,62 @@ describe('fileSearch stdin paths', () => {
 
     expect(filePaths.sort()).toEqual(['c++/main.cpp', 'packages/@scope/index.ts']);
   });
+
+  it('matches absolute include patterns (including negated) against explicit stdin paths', async () => {
+    await writeFixture(tmpDir, {
+      'README.md': '# Readme\n',
+      'src/a.ts': 'export const a = 1;\n',
+      'src/b.ts': 'export const b = 2;\n',
+    });
+
+    const explicitFiles = ['README.md', 'src/a.ts', 'src/b.ts'].map((filePath) => path.join(tmpDir, filePath));
+    const absSrcGlob = `${path.join(tmpDir, 'src').split(path.sep).join('/')}/**`;
+    const absExcludedFile = path.join(tmpDir, 'src/b.ts').split(path.sep).join('/');
+
+    const { filePaths } = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: [absSrcGlob, `!${absExcludedFile}`] }),
+      explicitFiles,
+    );
+
+    expect(filePaths).toEqual(['src/a.ts']);
+  });
+
+  it('does not match files for an empty include pattern string', async () => {
+    await writeFixture(tmpDir, {
+      'src/a.ts': 'export const a = 1;\n',
+    });
+
+    const explicitFiles = [path.join(tmpDir, 'src/a.ts')];
+    const { filePaths } = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir, include: [''] }), explicitFiles);
+
+    expect(filePaths).toEqual([]);
+  });
+
+  it('matches # filenames and **/dir globstar directory patterns in config.include', async () => {
+    await writeFixture(tmpDir, {
+      '#notes.md': '# Notes\n',
+      'src/a.ts': 'export const a = 1;\n',
+      'pkg/src/b.ts': 'export const b = 2;\n',
+      'other.ts': 'export const o = 3;\n',
+    });
+
+    const explicitFiles = ['#notes.md', 'src/a.ts', 'pkg/src/b.ts', 'other.ts'].map((filePath) =>
+      path.join(tmpDir, filePath),
+    );
+
+    const hashMatch = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['#notes.md'] }),
+      explicitFiles,
+    );
+    expect(hashMatch.filePaths).toEqual(['#notes.md']);
+
+    const globstarDir = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['**/src'] }),
+      explicitFiles,
+    );
+    expect(globstarDir.filePaths.sort()).toEqual(['pkg/src/b.ts', 'src/a.ts']);
+  });
 });
