@@ -44,4 +44,137 @@ describe('fileSearch stdin paths', () => {
 
     expect(filePaths).toEqual(['src/back\\slash.ts']);
   });
+
+  it('narrows explicit stdin files by config.include without pulling in unlisted files', async () => {
+    await writeFixture(tmpDir, {
+      'README.md': '# Readme\n',
+      'src/a.ts': 'export const a = 1;\n',
+      'src/b.ts': 'export const b = 2;\n',
+      'src/(routes)/page[1].ts': 'export const page = 1;\n',
+    });
+
+    const explicitFiles = ['README.md', 'src/a.ts', 'src/(routes)/page[1].ts'].map((filePath) =>
+      path.join(tmpDir, filePath),
+    );
+    const config = createMockConfig({
+      cwd: tmpDir,
+      include: ['src/**'],
+    });
+
+    const { filePaths } = await searchFiles(tmpDir, config, explicitFiles);
+
+    expect(filePaths.sort()).toEqual(['src/(routes)/page[1].ts', 'src/a.ts']);
+  });
+
+  it('respects negated patterns in config.include when filtering explicit stdin files', async () => {
+    await writeFixture(tmpDir, {
+      'src/a.ts': 'export const a = 1;\n',
+      'src/b.ts': 'export const b = 2;\n',
+      'src/c.ts': 'export const c = 3;\n',
+    });
+
+    const explicitFiles = ['src/a.ts', 'src/b.ts'].map((filePath) => path.join(tmpDir, filePath));
+    const config = createMockConfig({
+      cwd: tmpDir,
+      include: ['src/**', '!src/b.ts'],
+    });
+
+    const { filePaths } = await searchFiles(tmpDir, config, explicitFiles);
+
+    expect(filePaths).toEqual(['src/a.ts']);
+  });
+
+  it('returns empty filePaths without falling back to full repo scan when no stdin files match config.include', async () => {
+    await writeFixture(tmpDir, {
+      'README.md': '# Readme\n',
+      'src/a.ts': 'export const a = 1;\n',
+    });
+
+    const explicitFiles = [path.join(tmpDir, 'README.md')];
+    const config = createMockConfig({
+      cwd: tmpDir,
+      include: ['src/**'],
+    });
+
+    const { filePaths } = await searchFiles(tmpDir, config, explicitFiles);
+
+    expect(filePaths).toEqual([]);
+  });
+
+  it('matches escaped special characters in config.include against explicit stdin files', async () => {
+    await writeFixture(tmpDir, {
+      'src/(routes)/page[1].ts': 'export const page = 1;\n',
+      'src/other.ts': 'export const other = 2;\n',
+    });
+
+    const explicitFiles = ['src/(routes)/page[1].ts', 'src/other.ts'].map((filePath) => path.join(tmpDir, filePath));
+    const config = createMockConfig({
+      cwd: tmpDir,
+      include: ['src/(routes)/**'],
+    });
+
+    const { filePaths } = await searchFiles(tmpDir, config, explicitFiles);
+
+    expect(filePaths).toEqual(['src/(routes)/page[1].ts']);
+  });
+
+  it('matches leading ./, trailing /, and bare directory names in config.include like globby', async () => {
+    await writeFixture(tmpDir, {
+      'README.md': '# Readme\n',
+      'src/a.ts': 'export const a = 1;\n',
+      'src/(routes)/page[1].ts': 'export const page = 1;\n',
+      'dir.ts/inner.ts': 'export const inner = 1;\n',
+    });
+
+    const explicitFiles = ['README.md', 'src/a.ts', 'src/(routes)/page[1].ts', 'dir.ts/inner.ts'].map((filePath) =>
+      path.join(tmpDir, filePath),
+    );
+
+    const leadingDot = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['./src/**'] }),
+      explicitFiles,
+    );
+    expect(leadingDot.filePaths.sort()).toEqual(['src/(routes)/page[1].ts', 'src/a.ts']);
+
+    const trailingSlash = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['src/'] }),
+      explicitFiles,
+    );
+    expect(trailingSlash.filePaths.sort()).toEqual(['src/(routes)/page[1].ts', 'src/a.ts']);
+
+    const bareDir = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir, include: ['src'] }), explicitFiles);
+    expect(bareDir.filePaths.sort()).toEqual(['src/(routes)/page[1].ts', 'src/a.ts']);
+
+    const escapedBareDir = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['src/(routes)'] }),
+      explicitFiles,
+    );
+    expect(escapedBareDir.filePaths).toEqual(['src/(routes)/page[1].ts']);
+
+    const wildcardExt = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir, include: ['*.ts'] }), explicitFiles);
+    expect(wildcardExt.filePaths).toEqual([]);
+  });
+
+  it('treats bare directory names containing @ or + as literal directory prefixes', async () => {
+    await writeFixture(tmpDir, {
+      'packages/@scope/index.ts': 'export const s = 1;\n',
+      'c++/main.cpp': 'int main() {}\n',
+      'other.ts': 'export const o = 1;\n',
+    });
+
+    const explicitFiles = ['packages/@scope/index.ts', 'c++/main.cpp', 'other.ts'].map((filePath) =>
+      path.join(tmpDir, filePath),
+    );
+
+    const { filePaths } = await searchFiles(
+      tmpDir,
+      createMockConfig({ cwd: tmpDir, include: ['packages/@scope', 'c++'] }),
+      explicitFiles,
+    );
+
+    expect(filePaths.sort()).toEqual(['c++/main.cpp', 'packages/@scope/index.ts']);
+  });
 });
