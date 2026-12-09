@@ -534,6 +534,28 @@ pytest = "*"`,
       expect(result.dependencies).toEqual([{ name: 'requests' }, { name: 'flask' }]);
     });
 
+    test('should keep quoted and dotted keys of a Pipfile', () => {
+      // A Pipfile is TOML, so a key may be quoted, and PyPI allows dots inside a name.
+      // The previous key pattern stopped at the dot and then required `=` immediately,
+      // so `ruamel.yaml = "*"` matched nothing and the package disappeared from the
+      // report; `"requests" = "*"` failed the same way on the leading quote.
+      const result = detectSingle(
+        'Pipfile',
+        `[packages]
+"requests" = "*"
+ruamel.yaml = ">=0.17"
+zope.interface = "*"
+flask = "==2.0"`,
+      );
+
+      expect(result.dependencies).toEqual([
+        { name: 'requests' },
+        { name: 'ruamel.yaml' },
+        { name: 'zope.interface' },
+        { name: 'flask' },
+      ]);
+    });
+
     test('should detect Echo and Fiber from go.mod', () => {
       const result = detectSingle(
         'go.mod',

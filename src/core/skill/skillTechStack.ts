@@ -231,7 +231,11 @@ function parsePipfile(content: string): Partial<TechStackInfo> {
   if (packagesMatch) {
     const lines = packagesMatch[1].split('\n');
     for (const line of lines) {
-      const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
+      // A Pipfile is a TOML file, so a package name may be quoted (`"requests" = "*"`)
+      // and PyPI allows dots in the middle of one (`ruamel.yaml`, `zope.interface`).
+      // Stopping at the dot read the key as `ruamel` and then failed on the `=`, which
+      // dropped the package entirely instead of reporting its truncated name.
+      const match = line.match(/^[ \t]*"?([a-zA-Z0-9][a-zA-Z0-9._-]*)"?[ \t]*=/);
       if (match) {
         dependencies.push({ name: match[1] });
       }
