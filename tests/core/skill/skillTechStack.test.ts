@@ -534,13 +534,14 @@ pytest = "*"`,
       expect(result.dependencies).toEqual([{ name: 'requests' }, { name: 'flask' }]);
     });
 
-    test('should parse quoted Pipfile keys for packages with dots', () => {
+    test('should parse quoted and dotted Pipfile keys', () => {
       const result = detectSingle(
         'Pipfile',
         `[packages]
 "zope.interface" = "*"
 'backports.zoneinfo' = "*"
 requests = "*"
+ruamel.yaml = ">=0.17"
 
 [dev-packages]
 pytest = "*"`,
@@ -550,6 +551,7 @@ pytest = "*"`,
         { name: 'zope.interface' },
         { name: 'backports.zoneinfo' },
         { name: 'requests' },
+        { name: 'ruamel.yaml' },
       ]);
     });
 
