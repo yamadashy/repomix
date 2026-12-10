@@ -1,0 +1,68 @@
+# Production-like deployment of the full repomix website stack
+# Builds the server in bundled mode and serves the client via nginx.
+#
+# Usage:
+#   docker compose up --build          # build images and start all services
+#   docker compose up --build -d       # same, detached
+#   docker compose down                # stop and remove containers
+#
+# Port mapping format: <port outside container>:<port inside container>
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # VitePress documentation / web UI  →  http://localhost:5173
+  # ---------------------------------------------------------------------------
+  client:
+    build:
+      context: ./website/client
+      dockerfile: Dockerfile
+      target: production          # multi-stage: builds static files, then nginx
+    ports:
+      - "5173:80"                 # host 5173 → nginx port 80 inside container
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Repomix API server (esbuild-bundled, production-like)  →  http://localhost:8080
+  # ---------------------------------------------------------------------------
+  server:
+    build:
+      context: ./website/server
+      dockerfile: Dockerfile      # multi-stage: builder + slim runtime image
+    ports:
+      - "8080:8080"               # host 8080 → Node.js server port 8080 inside container
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      # Upstash-compatible local Redis for daily rate limiting
+      - UPSTASH_REDIS_REST_URL=http://serverless-redis:80
+      - UPSTASH_REDIS_REST_TOKEN=local-token
+    depends_on:
+      - serverless-redis
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis  →  localhost:6379 (direct access if needed for debugging)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"               # host 6379 → Redis default port 6379 inside container
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Serverless-Redis HTTP proxy (Upstash-compatible)  →  http://localhost:8079
+  # ---------------------------------------------------------------------------
+  serverless-redis:
+    image: hiett/serverless-redis-http:latest
+    ports:
+      - "8079:80"                 # host 8079 → SRH HTTP port 80 inside container
+    environment:
+      - SRH_MODE=env
+      - SRH_TOKEN=local-token
+      - SRH_CONNECTION_STRING=redis://redis:6379
+    depends_on:
+      - redis
+    restart: unless-stopped

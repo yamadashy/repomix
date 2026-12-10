@@ -30,3 +30,28 @@ COPY --exclude=node_modules . .
 EXPOSE 5173
 
 CMD ["npm", "run", "docs:dev"]
+
+# ==============================================================================
+# Build stage — generates the static VitePress site
+# ==============================================================================
+FROM deps AS build
+
+# Copy source code (exclude node_modules to avoid conflict with deps stage)
+COPY --exclude=node_modules . .
+
+RUN npm run docs:build
+
+# ==============================================================================
+# Production stage — serve the static site via nginx
+# ==============================================================================
+FROM nginx:stable-alpine AS production
+
+# Copy built static files from the build stage
+COPY --from=build /app/.vitepress/dist /usr/share/nginx/html
+
+# Copy custom nginx config for VitePress clean-URL routing
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
