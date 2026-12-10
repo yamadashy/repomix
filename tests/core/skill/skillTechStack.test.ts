@@ -534,6 +534,43 @@ pytest = "*"`,
       expect(result.dependencies).toEqual([{ name: 'requests' }, { name: 'flask' }]);
     });
 
+    test('should parse quoted and dotted Pipfile keys', () => {
+      const result = detectSingle(
+        'Pipfile',
+        `[packages]
+"zope.interface" = "*"
+'backports.zoneinfo' = "*"
+requests = "*"
+ruamel.yaml = ">=0.17"
+
+[dev-packages]
+pytest = "*"`,
+      );
+
+      expect(result.dependencies).toEqual([
+        { name: 'zope.interface' },
+        { name: 'backports.zoneinfo' },
+        { name: 'requests' },
+        { name: 'ruamel.yaml' },
+      ]);
+    });
+
+    test('should decode escapes in a double-quoted Pipfile key', () => {
+      const result = detectSingle(
+        'Pipfile',
+        `[packages]
+"zope\\u002einterface" = "*"
+"path\\u002fname" = "*"
+'literal\\u002e' = "*"`,
+      );
+
+      expect(result.dependencies).toEqual([
+        { name: 'zope.interface' },
+        { name: 'path/name' },
+        { name: 'literal\\u002e' },
+      ]);
+    });
+
     test('should detect Echo and Fiber from go.mod', () => {
       const result = detectSingle(
         'go.mod',

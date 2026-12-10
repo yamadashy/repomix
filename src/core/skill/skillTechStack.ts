@@ -223,6 +223,33 @@ function parsePyprojectToml(content: string): Partial<TechStackInfo> {
   return { dependencies, frameworks: [...new Set(frameworks)] };
 }
 
+// TOML basic strings ("...") allow escapes, so a quoted key written as
+// `"zope\u002einterface"` names the `zope.interface` distribution. Literal strings ('...')
+// keep their characters verbatim, so only the double-quoted branch goes through here.
+function decodeTomlBasicString(value: string): string {
+  return value.replace(/\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[btnfr"\\])/g, (raw, body: string) => {
+    switch (body[0]) {
+      case 'u':
+      case 'U': {
+        const codePoint = Number.parseInt(body.slice(1), 16);
+        return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : raw;
+      }
+      case 'b':
+        return '\b';
+      case 't':
+        return '\t';
+      case 'n':
+        return '\n';
+      case 'f':
+        return '\f';
+      case 'r':
+        return '\r';
+      default:
+        return body;
+    }
+  });
+}
+
 function parsePipfile(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
 
@@ -231,9 +258,13 @@ function parsePipfile(content: string): Partial<TechStackInfo> {
   if (packagesMatch) {
     const lines = packagesMatch[1].split('\n');
     for (const line of lines) {
-      const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
-      if (match) {
-        dependencies.push({ name: match[1] });
+      // TOML only allows dots in a bare key as table separators, so a distribution such
+      // as `zope.interface` must be written as a quoted key. Accept both quoted forms
+      // alongside bare keys; otherwise those packages silently disappear from the skill.
+      const match = line.match(/^\s*(?:"([^"]+)"|'([^']+)'|([a-zA-Z0-9][a-zA-Z0-9._-]*))\s*=/);
+      const name = match?.[1] !== undefined ? decodeTomlBasicString(match[1]) : (match?.[2] ?? match?.[3]);
+      if (name) {
+        dependencies.push({ name });
       }
     }
   }
