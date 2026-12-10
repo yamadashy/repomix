@@ -555,6 +555,22 @@ pytest = "*"`,
       ]);
     });
 
+    test('should decode escapes in a double-quoted Pipfile key', () => {
+      const result = detectSingle(
+        'Pipfile',
+        `[packages]
+"zope\\u002einterface" = "*"
+"path\\u002fname" = "*"
+'literal\\u002e' = "*"`,
+      );
+
+      expect(result.dependencies).toEqual([
+        { name: 'zope.interface' },
+        { name: 'path/name' },
+        { name: 'literal\\u002e' },
+      ]);
+    });
+
     test('should detect Echo and Fiber from go.mod', () => {
       const result = detectSingle(
         'go.mod',
