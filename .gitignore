@@ -67,3 +67,9 @@ repomix-output.*
 # Nix
 result
 result-*
+.env.*
+*.env
+credentials.json
+*.pem
+*.key
+.credentials
