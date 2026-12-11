@@ -241,26 +241,157 @@ function parsePipfile(content: string): Partial<TechStackInfo> {
   return { dependencies };
 }
 
+// The directives a go.mod file can carry. A line that starts with one is not the body of
+// a block, so it also ends a block whose closing parenthesis is missing.
+const GO_DIRECTIVES = new Set([
+  'module',
+  'go',
+  'toolchain',
+  'godebug',
+  'require',
+  'exclude',
+  'replace',
+  'retract',
+  'tool',
+]);
+
 function parseGoMod(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  // Parse require block
-  const requireMatch = content.match(/require\s*\(([\s\S]*?)\)/);
-  if (requireMatch) {
-    const lines = requireMatch[1].split('\n');
-    for (const line of lines) {
-      const match = line.trim().match(/^([^\s]+)\s+([^\s]+)/);
-      if (match) {
-        const name = match[1];
-        const version = match[2];
-        dependencies.push({ name, version });
+  // A path or a version has to be quoted when it is not a valid token, and the quotes
+  // are not part of it: `require "github.com/a/b" "v1.2.3"`.
+  const unquote = (token: string) => token.replace(/^"(.*)"$/, '$1');
 
-        if (name.includes('gin-gonic/gin')) frameworks.push('Gin');
-        if (name.includes('labstack/echo')) frameworks.push('Echo');
-        if (name.includes('gofiber/fiber')) frameworks.push('Fiber');
+  // Go ends a token at `//` even when no space separates them, and a quoted path may
+  // hold both `//` and spaces, so the fields are read by hand instead of by splitting
+  // on whitespace: `v1.9.1// pinned` is the version `v1.9.1` plus a comment.
+  const tokens = (line: string) => {
+    const found: string[] = [];
+    let at = 0;
+    while (at < line.length) {
+      while (at < line.length && /\s/.test(line[at])) at++;
+      if (at >= line.length || line.startsWith('//', at)) break;
+
+      if (line[at] === '"') {
+        const start = at;
+        at++;
+        while (at < line.length) {
+          const char = line[at];
+          at++;
+          if (char === '\\') at++;
+          else if (char === '"') break;
+        }
+        found.push(line.slice(start, at));
+        continue;
+      }
+
+      const start = at;
+      while (at < line.length && !/\s/.test(line[at]) && !line.startsWith('//', at)) at++;
+      found.push(line.slice(start, at));
+    }
+    return found;
+  };
+
+  const add = (rawName: string, rawVersion: string) => {
+    const name = unquote(rawName);
+    const version = unquote(rawVersion);
+    dependencies.push({ name, version });
+
+    if (name.includes('gin-gonic/gin')) frameworks.push('Gin');
+    if (name.includes('labstack/echo')) frameworks.push('Echo');
+    if (name.includes('gofiber/fiber')) frameworks.push('Fiber');
+  };
+
+  // `go mod tidy` writes one `require` line for a lone module and a `require ( ... )`
+  // block for several, so both shapes are read. A comment inside the block is not a
+  // module: taken as one it reported the module `//` with the version from its text.
+  // The lines are walked once, in file order, so the list keeps the source order.
+  // `exclude ( ... )`, `replace ( ... )` and `retract ( ... )` hold lines shaped like a
+  // require entry, so those blocks are followed to the closing parenthesis instead of
+  // being read line by line.
+  let block: 'require' | 'skip' | null = null;
+  for (const line of content.split('\n')) {
+    // `require(module v1)` with no space before the parenthesis: the tokenizer splits on
+    // whitespace, so the keyword and the first field arrive as one token, the block never
+    // opens, and the entry stays unread. Separate them before the line is read.
+    const fields = tokens(line.replace(/^(\s*)(require|exclude|replace|retract)\(/, '$1$2 ('));
+    const head = fields[0] ?? '';
+    const last = fields[fields.length - 1];
+
+    // The directive is normally written at column 0, but an editor or a tool that
+    // re-indents the file leaves it after whitespace, which must not hide the module.
+    const directive = head.replace(/\($/, '');
+    // `require (` opens the block form, whether or not a space separates the two, and a
+    // block can also close on the line that opens it: `require ( github.com/a/b v1 )`.
+    // Left open, that line swallowed everything after it — the `go` directive and the
+    // lone requires below — as if it were block content.
+    const opens = head !== directive || (fields[1] ?? '').startsWith('(');
+    const closesHere = last?.endsWith(')') ?? false;
+
+    if (block === 'skip') {
+      if (closesHere) {
+        block = null;
+        continue;
+      }
+      // A directive on its own line means the block was never closed — go.mod allows no
+      // nesting — and reading on would hide every require below it.
+      if (!GO_DIRECTIVES.has(directive)) continue;
+      block = null;
+    }
+
+    if (block === 'require') {
+      if (head === ')') {
+        block = null;
+        continue;
+      }
+      // A directive on its own line means this require block was never closed — go.mod
+      // allows no nesting — so reading on would record `go 1.22` as dependency `go` and
+      // a following `require` as dependency `require`. Reset the block and let the line
+      // be read as the directive it is below.
+      // A module path is free to equal a directive keyword, and `replace tool => ./local`
+      // makes that real, so a name followed by a version stays an entry: directive
+      // recovery only covers the forms that carry a directive value instead (`go 1.22`,
+      // a lone `require`, `tool <package path>`) and would otherwise lose the block's
+      // remaining dependencies as well.
+      // An entry is exactly two fields, a module and a version. A directive written on
+      // its own line carries three (`require v2ray.com/core v4.0.0`), and counting them
+      // keeps a module path that starts with `v` and a digit from being read as a
+      // version — that read dropped the version and recorded `require` as the module.
+      const isEntry = fields.length === 2 && /^v\d/.test(unquote(fields[1]));
+      if (GO_DIRECTIVES.has(directive) && !isEntry) {
+        block = null;
+      } else if (closesHere) {
+        fields[fields.length - 1] = last.slice(0, -1);
+        block = null;
+        if (fields.length >= 2 && fields[1]) add(fields[0], fields[1]);
+        continue;
+      } else {
+        if (fields.length >= 2 && fields[1]) add(fields[0], fields[1]);
+        continue;
       }
     }
+
+    if (directive === 'require') {
+      if (!opens) {
+        if (fields.length >= 3) add(fields[1], fields[2]);
+        continue;
+      }
+      if (!closesHere) {
+        block = 'require';
+        continue;
+      }
+      // A block that opens and closes on one line: the entries sit between the
+      // parentheses, one name and one version each.
+      const inner = fields
+        .slice(1)
+        .map((field) => field.replace(/^\(/, '').replace(/\)$/, ''))
+        .filter(Boolean);
+      for (let at = 0; at + 1 < inner.length; at += 2) add(inner[at], inner[at + 1]);
+      continue;
+    }
+    // Every other block form holds lines that would otherwise read as a dependency.
+    if (opens && !closesHere) block = 'skip';
   }
 
   return { dependencies, frameworks: [...new Set(frameworks)] };
