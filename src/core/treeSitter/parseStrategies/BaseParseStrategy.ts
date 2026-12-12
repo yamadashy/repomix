@@ -16,6 +16,11 @@ export interface ParseStrategy {
     processedChunks: Set<string>,
     context: ParseContext,
   ): string | null;
+  /**
+   * Optional override for the chunk's starting source row when a capture
+   * prepends preceding syntax (e.g. Python decorators on `decorated_definition`).
+   */
+  getCaptureStartRow?(capture: { node: Node; name: string }): number;
 }
 
 /**
