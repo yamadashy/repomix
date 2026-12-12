@@ -1,7 +1,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { PathScopeError, resolveWithinRoot, toVirtualPath } from '../../src/mcp/pathScope.js';
+import { isEscapingPath, PathScopeError, resolveWithinRoot, toVirtualPath } from '../../src/mcp/pathScope.js';
 import { createTempDir } from '../testing/tempDir.js';
 
 // Resolve to a platform-native absolute root (D:\allowed\dir on Windows,
@@ -96,7 +96,7 @@ describe('resolveWithinRoot', () => {
   });
 
   test('does NOT over-reject legitimate dotted filenames (only an exact ".." segment is traversal)', async () => {
-    for (const ok of ['..foo', 'foo..bar', '...', '.hidden', 'a/...b/c', 'weird..', '~notes', '~$Report.docx']) {
+    for (const ok of ['..foo', 'foo..bar', '.hidden', 'a/...b/c', 'weird..', '~notes', '~$Report.docx']) {
       await expect(resolveWithinRoot(ROOT, ok, { realpath: idRealpath })).resolves.toBe(path.join(ROOT, ok));
     }
   });
@@ -140,6 +140,28 @@ describe('resolveWithinRoot', () => {
     await expect(resolveWithinRoot(ROOT, 'new-file.ts', { realpath: missingRealpath })).resolves.toBe(
       path.join(ROOT, 'new-file.ts'),
     );
+  });
+});
+
+describe('isEscapingPath dot/space segments', () => {
+  const DOT_SPACE = ['...', '.. ', '. .', ' ..', 'a/.. /b', 'a\\... \\b', '. '];
+
+  test('rejects segments made only of dots and spaces under Windows rules', () => {
+    for (const input of DOT_SPACE) {
+      expect(isEscapingPath(input, path.win32)).toBe(true);
+    }
+  });
+
+  test('keeps them as ordinary names under POSIX rules', () => {
+    for (const input of DOT_SPACE) {
+      expect(isEscapingPath(input, path.posix)).toBe(false);
+    }
+  });
+
+  test('still allows "." segments and dotted names under Windows rules', () => {
+    for (const input of ['.', './src/x.ts', 'a/./b', '..foo', 'a..b', 'x. y', '.hidden']) {
+      expect(isEscapingPath(input, path.win32)).toBe(false);
+    }
   });
 });
 

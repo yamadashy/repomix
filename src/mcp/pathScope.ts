@@ -15,25 +15,39 @@ export class PathScopeError extends Error {
 const isInside = (root: string, candidate: string): boolean =>
   candidate === root || candidate.startsWith(root + path.sep);
 
+// Win32 path normalization trims trailing dots and spaces from the last segment,
+// so a segment made only of dots and spaces (".. ", "...", ". .") is never a real
+// file name there. Node prefixes fs paths with "\\?\" (which skips that
+// normalization); rejecting these segments keeps the accepted names the same
+// under either behaviour.
+const isWin32DotSpaceSegment = (segment: string): boolean => segment !== '.' && /^[. ]+$/.test(segment);
+
 /**
  * True when `input` is not a plain relative path safely inside a root: an absolute
  * path per the host OS (`path.isAbsolute` covers "/x" on POSIX and "C:\x" / "\x" /
  * UNC on Windows), a "~" or "~/" home ref, or any ".." traversal segment (either
- * separator). A filename that merely starts with "~" (e.g. "~$lock.docx") is
- * allowed — only the home-ref forms are rejected. Shared by resolveWithinRoot and
- * the sandbox pattern guard so both agree on what "escapes the workspace".
+ * separator). On Windows, any segment made only of dots and spaces (".. ", "...")
+ * is refused too; on POSIX those are ordinary file names and stay allowed. A
+ * filename that merely starts with "~" (e.g. "~$lock.docx") is allowed — only the
+ * home-ref forms are rejected. Shared by resolveWithinRoot and the sandbox pattern
+ * guard so both agree on what "escapes the workspace". `pathImpl` is injectable so
+ * tests can check the Windows rules on any host.
  */
-export const isEscapingPath = (input: string): boolean =>
-  path.isAbsolute(input) ||
-  // Windows drive-RELATIVE (e.g. "C:foo", "C:"): a drive letter + colon NOT followed
-  // by a separator. path.isAbsolute misses this form, which on Windows resolves against
-  // that drive's own cwd (escaping root). Rooted "C:\x"/"C:/x" are already caught by
-  // isAbsolute on Windows and are legitimate relative filenames on POSIX, so exclude them.
-  /^[a-zA-Z]:(?![/\\])/.test(input) ||
-  input === '~' ||
-  input.startsWith('~/') ||
-  input === '..' ||
-  input.split(/[/\\]/).includes('..');
+export const isEscapingPath = (input: string, pathImpl: Pick<typeof path, 'isAbsolute' | 'sep'> = path): boolean => {
+  const segments = input.split(/[/\\]/);
+  return (
+    pathImpl.isAbsolute(input) ||
+    // Windows drive-RELATIVE (e.g. "C:foo", "C:"): a drive letter + colon NOT followed
+    // by a separator. path.isAbsolute misses this form, which on Windows resolves against
+    // that drive's own cwd (escaping root). Rooted "C:\x"/"C:/x" are already caught by
+    // isAbsolute on Windows and are legitimate relative filenames on POSIX, so exclude them.
+    /^[a-zA-Z]:(?![/\\])/.test(input) ||
+    input === '~' ||
+    input.startsWith('~/') ||
+    segments.includes('..') ||
+    (pathImpl.sep === '\\' && segments.some(isWin32DotSpaceSegment))
+  );
+};
 
 // Narrow fs types so tests can inject simple stubs. Binding to the full overloaded
 // `fs.realpath` / `fs.lstat` signatures would make such stubs fail tsc.
