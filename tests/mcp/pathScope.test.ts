@@ -101,6 +101,11 @@ describe('resolveWithinRoot', () => {
     }
   });
 
+  // Windows refuses dot-and-space-only segments (see isEscapingPath tests); on POSIX they are plain names.
+  test.skipIf(process.platform === 'win32')('accepts a dots-only file name like "..." on POSIX', async () => {
+    await expect(resolveWithinRoot(ROOT, '...', { realpath: idRealpath })).resolves.toBe(path.join(ROOT, '...'));
+  });
+
   test('rejects a symlink that resolves to a SIBLING sharing the root as a string prefix', async () => {
     // "<root>evil" shares the prefix but is not inside "<root>/" — the boundary
     // check (root + separator) must not be fooled by the bare string prefix.
@@ -217,16 +222,19 @@ describe('resolveWithinRoot when realpath(candidate) fails', () => {
     );
   });
 
-  test('keeps the lexical fallback through an inward symlink to a missing target', async () => {
+  test('keeps the lexical fallback for a missing child of an inward symlink to an existing dir', async () => {
     const link = path.join(ROOT, 'link');
+    const missingChild = path.join(link, 'new.ts');
     const realpath = async (p: string) => {
       if (p === ROOT) return ROOT;
-      if (p === link) return path.join(ROOT, 'missing');
+      if (p === link) return path.join(ROOT, 'sub');
       throw errno('ENOENT');
     };
-    await expect(resolveWithinRoot(ROOT, 'link/new.ts', { realpath, lstat: lstatOf([link]) })).resolves.toBe(
-      path.join(ROOT, 'link', 'new.ts'),
-    );
+    const lstat = async (p: string) => {
+      if (p === missingChild) throw errno('ENOENT');
+      return { isSymbolicLink: () => p === link };
+    };
+    await expect(resolveWithinRoot(ROOT, 'link/new.ts', { realpath, lstat })).resolves.toBe(missingChild);
   });
 
   test('rejects when lstat fails with anything but ENOENT/ENOTDIR', async () => {
@@ -263,6 +271,18 @@ describe('resolveWithinRoot on the real filesystem', () => {
     expect(await errorFor('link/missing.txt')).toBe(existing);
     expect(await errorFor('link/missing-dir/x.txt')).toBe(existing);
   });
+
+  // A dangling symlink cannot be realpath-resolved, so a path through it is
+  // rejected even when the link points inside the root. Junctions to a missing
+  // target are not created on Windows here, so the case runs on POSIX only.
+  test.skipIf(process.platform === 'win32')(
+    'rejects a path through a dangling symlink, even one pointing inside the root',
+    async () => {
+      const root = await setup();
+      await fsp.symlink(path.join(root, 'missing'), path.join(root, 'dangling'));
+      await expect(resolveWithinRoot(root, 'dangling/new.txt')).rejects.toThrow('resolves outside workspace root');
+    },
+  );
 
   test('still resolves a missing in-root target to its lexical path', async () => {
     const root = await setup();
