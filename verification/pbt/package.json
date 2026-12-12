@@ -1,0 +1,14 @@
+{
+  "name": "repomix-verification-pbt",
+  "private": true,
+  "type": "module",
+  "description": "fast-check harness that drives the real sortPaths and judges outputs with the Lean checker",
+  "scripts": {
+    "pbt": "tsx sortPaths.pbt.ts",
+    "explore": "tsx sortPaths.explore.ts"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0",
+    "tsx": "4.23.15"
+  }
+}

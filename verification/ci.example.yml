@@ -1,0 +1,57 @@
+# DRAFT, NOT ENABLED. This file lives under verification/ on purpose, so GitHub does not run it.
+# To enable it, move it to .github/workflows/verification.yml (and review the pins below).
+#
+# It builds the Lean proofs, rejects sorry/admit/axiom, checks which axioms the main
+# theorems depend on, and runs the fast-check harness against the real sortPaths.
+name: Formal verification (sortPaths)
+
+on:
+  pull_request:
+    paths:
+      - 'src/core/file/filePathSort.ts'
+      - 'src/shared/pathUtils.ts'
+      - 'verification/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean-pbt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs elan + the toolchain from verification/lean/lean-toolchain and runs `lake build`.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: verification/lean
+          build: true
+          test: false
+          use-mathlib-cache: false
+
+      - name: Reject sorry / admit / axiom
+        run: verification/check-no-sorry.sh
+
+      - name: Show axioms used by the main theorems (must not include sorryAx)
+        working-directory: verification/lean
+        run: |
+          lake env lean AxiomCheck.lean | tee axioms.txt
+          ! grep -q sorryAx axioms.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
+
+      # The harness imports src/ directly; src/core/file/filePathSort.ts only needs node:path,
+      # so the root dependencies are not installed.
+      - name: Install harness dependencies
+        working-directory: verification/pbt
+        run: npm ci
+
+      - name: Run property-based tests against the Lean checker
+        working-directory: verification/pbt
+        run: npm run pbt -- --runs 20000
