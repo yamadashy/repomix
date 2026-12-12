@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.3",
-    "isbot": "^5.2.4",
+    "isbot": "^5.2.5",
     "lucide-vue-next": "^1.0.0",
     "vue3-ace-editor": "^2.2.4"
   },
@@ -23,6 +23,6 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.15.0",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.171.0"
   }
 }
