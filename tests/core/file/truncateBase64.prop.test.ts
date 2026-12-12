@@ -34,16 +34,18 @@ const contentArb = fc.oneof(
 
 describe('hasLongBase64Run (property)', () => {
   test('agrees with the regex it prechecks', () => {
-    const seen = { true: 0, false: 0 };
     fc.assert(
       fc.property(contentArb, (content) => {
-        const expected = reference.test(content);
-        seen[`${expected}`]++;
-        expect(hasLongBase64Run(content)).toBe(expected);
+        expect(hasLongBase64Run(content)).toBe(reference.test(content));
       }),
     );
-    // Make sure the generator actually reaches both outcomes.
-    expect(seen.true).toBeGreaterThan(0);
-    expect(seen.false).toBeGreaterThan(0);
+  });
+
+  // Both outcomes at the 256 threshold, independent of FC_NUM_RUNS.
+  test.each(['@', '[', '`', '{', ':', '='])('a run of 255 is short and 256 is long next to %j', (separator) => {
+    const run = (length: number) => base64Chars.join('').repeat(5).slice(0, length);
+    expect(hasLongBase64Run(`${separator}${run(255)}${separator}`)).toBe(false);
+    expect(hasLongBase64Run(`${separator}${run(256)}${separator}`)).toBe(true);
+    expect(hasLongBase64Run(`${run(128)}${separator}${run(128)}`)).toBe(false);
   });
 });
