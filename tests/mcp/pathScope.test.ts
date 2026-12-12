@@ -143,6 +143,17 @@ describe('resolveWithinRoot', () => {
   });
 });
 
+describe('resolveWithinRoot with a filesystem root', () => {
+  // "/" on POSIX, the current drive root (e.g. "C:\") on Windows: both end in the separator.
+  const FS_ROOT = path.resolve('/');
+
+  test('accepts a child of the filesystem root', async () => {
+    await expect(resolveWithinRoot(FS_ROOT, 'etc/hosts', { realpath: idRealpath })).resolves.toBe(
+      path.join(FS_ROOT, 'etc', 'hosts'),
+    );
+  });
+});
+
 describe('isEscapingPath dot/space segments', () => {
   const DOT_SPACE = ['...', '.. ', '. .', ' ..', 'a/.. /b', 'a\\... \\b', '. '];
 

@@ -12,8 +12,10 @@ export class PathScopeError extends Error {
   }
 }
 
+// A filesystem/drive root ("/", "C:\") already ends in the separator; appending
+// another would reject every child, so build the prefix only when it is missing.
 const isInside = (root: string, candidate: string): boolean =>
-  candidate === root || candidate.startsWith(root + path.sep);
+  candidate === root || candidate.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
 
 // Win32 path normalization trims trailing dots and spaces from the last segment,
 // so a segment made only of dots and spaces (".. ", "...", ". .") is never a real
