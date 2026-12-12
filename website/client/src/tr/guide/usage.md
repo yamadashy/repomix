@@ -105,7 +105,7 @@ echo -e "src/index.ts\nsrc/utils.ts" | repomix --stdin
 
 `--stdin` seçeneği, Repomix'e bir dosya yolları listesi iletmenize olanak tanır ve hangi dosyaların paketleneceğini seçmede tam esneklik sağlar.
 
-`--stdin` kullanıldığında, belirtilen dosyalar include desenlerine eklenir. Bu, normal dahil etme ve dışarıda bırakma davranışının hâlâ geçerli olduğu anlamına gelir; stdin aracılığıyla belirtilen dosyalar, ignore desenleriyle eşleşiyorsa yine de dışarıda bırakılır.
+`--stdin` kullanıldığında yalnızca belirtilen dosyalar dikkate alınır ve yapılandırılmış `include` ile ignore desenlerine göre filtrelenir; stdin aracılığıyla belirtilen dosyalar, `include` (ayarlandığında) ile eşleşmezse veya ignore desenleriyle eşleşirse dışarıda bırakılır.
 
 > [!NOTE]
 > `--stdin` kullanıldığında dosya yolları göreceli veya mutlak olabilir; Repomix yol çözümlemesi ve tekilleştirmeyi otomatik olarak gerçekleştirir.

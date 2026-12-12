@@ -15,7 +15,7 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 | `--verbose` | Ayrıntılı hata ayıklama günlüğünü etkinleştir (dosya işleme, token sayısı ve yapılandırma ayrıntılarını gösterir) |
 | `--quiet` | Hatalar dışında tüm konsol çıktısını bastır (betik yazımı için kullanışlıdır) |
 | `--stdout` | Paketlenmiş çıktıyı dosya yerine doğrudan stdout'a yaz (tüm günlük kaydını bastırır) |
-| `--stdin` | Stdin'den dosya yollarını satır satır oku (belirtilen dosyalar doğrudan işlenir) |
+| `--stdin` | Stdin'den dosya yollarını satır satır oku (belirtilen dosyalar ayarlandığında `include` ve ignore desenleriyle filtrelenir) |
 | `--copy` | İşlemden sonra oluşturulan çıktıyı sistem panosuna kopyala |
 | `--token-count-tree [threshold]` | Token sayısıyla dosya ağacını göster; isteğe bağlı eşik yalnızca ≥N token içeren dosyaları gösterir (örn. `--token-count-tree 100`) |
 | `--top-files-len <number>` | Özette gösterilecek en büyük dosya sayısı (varsayılan: `5`) |

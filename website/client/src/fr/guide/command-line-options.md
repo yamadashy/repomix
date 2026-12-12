@@ -15,7 +15,7 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 | `--verbose` | Activer la journalisation de débogage détaillée (affiche le traitement des fichiers, les comptages de jetons et les détails de configuration) |
 | `--quiet` | Supprimer toute sortie console sauf les erreurs (utile pour les scripts) |
 | `--stdout` | Écrire la sortie empaquetée directement vers stdout au lieu d'un fichier (supprime toute journalisation) |
-| `--stdin` | Lire les chemins de fichiers depuis stdin, un par ligne (les fichiers spécifiés sont traités directement) |
+| `--stdin` | Lire les chemins de fichiers depuis stdin, un par ligne (les fichiers spécifiés sont filtrés par `include`, lorsqu'il est défini, et par les motifs d'exclusion) |
 | `--copy` | Copier la sortie générée dans le presse-papiers système après le traitement |
 | `--token-count-tree [threshold]` | Afficher l'arbre des fichiers avec les comptages de jetons ; seuil optionnel pour n'afficher que les fichiers avec au moins N jetons (ex : `--token-count-tree 100`) |
 | `--top-files-len <number>` | Nombre des plus gros fichiers à afficher dans le résumé (par défaut : `5`) |
