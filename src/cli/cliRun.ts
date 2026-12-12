@@ -339,9 +339,12 @@ const validateWatchOptions = (directories: string[], options: CliOptions): void 
  * realpath fails but the directory genuinely exists, use the lexical (already
  * absolute) root instead of refusing to start. A truly missing/inaccessible root
  * still fails closed. The kernel sandbox grants on the directory OBJECT, not its
- * name, so a short-name lexical root is confined identically — and because the guard
- * canonicalizes root and candidates with the same realpath+lexical-fallback, they
- * stay consistent.
+ * name, so a short-name lexical root is confined identically. resolveWithinRoot
+ * applies the same realpath-then-lexical-fallback to the root, and accepts a lexical
+ * candidate only when no symlink on its way leads outside, so they stay consistent.
+ *
+ * Invariant: the returned root is what the MCP tools use both for confinement and
+ * for toVirtualPath; the two only agree because this root is already canonical.
  */
 export const canonicalizeSandboxRoot = async (
   requestedRoot: string,

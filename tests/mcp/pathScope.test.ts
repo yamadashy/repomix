@@ -1,6 +1,8 @@
+import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { PathScopeError, resolveWithinRoot, toVirtualPath } from '../../src/mcp/pathScope.js';
+import { createTempDir } from '../testing/tempDir.js';
 
 // Resolve to a platform-native absolute root (D:\allowed\dir on Windows,
 // /allowed/dir on POSIX) so assertions match resolveWithinRoot's path.resolve.
@@ -138,6 +140,100 @@ describe('resolveWithinRoot', () => {
     await expect(resolveWithinRoot(ROOT, 'new-file.ts', { realpath: missingRealpath })).resolves.toBe(
       path.join(ROOT, 'new-file.ts'),
     );
+  });
+});
+
+describe('resolveWithinRoot when realpath(candidate) fails', () => {
+  const errno = (code: string) => Object.assign(new Error(code), { code });
+  const lstatOf = (links: string[]) => async (p: string) => {
+    if (links.includes(p)) return { isSymbolicLink: () => true };
+    if (p.startsWith(path.join(ROOT, 'missing'))) throw errno('ENOENT');
+    return { isSymbolicLink: () => false };
+  };
+
+  test('rejects a path through an outward symlink/junction when realpath throws EPERM (Windows quirk)', async () => {
+    const junction = path.join(ROOT, 'junction');
+    const realpath = async (p: string) => {
+      if (p === ROOT) return ROOT;
+      if (p === junction) return path.resolve('/outside');
+      throw errno('EPERM');
+    };
+    await expect(
+      resolveWithinRoot(ROOT, 'junction/secret.txt', { realpath, lstat: lstatOf([junction]) }),
+    ).rejects.toThrow('resolves outside workspace root');
+  });
+
+  test('rejects when the symlink itself cannot be resolved', async () => {
+    const link = path.join(ROOT, 'link');
+    const realpath = async (p: string) => {
+      if (p === ROOT) return ROOT;
+      throw errno('EPERM');
+    };
+    await expect(
+      resolveWithinRoot(ROOT, 'link/secret.txt', { realpath, lstat: lstatOf([link]) }),
+    ).rejects.toBeInstanceOf(PathScopeError);
+  });
+
+  test('keeps the lexical fallback for an EPERM path with no symlink on the way', async () => {
+    const realpath = async (p: string) => {
+      if (p === ROOT) return ROOT;
+      throw errno('EPERM');
+    };
+    await expect(resolveWithinRoot(ROOT, 'src/x.ts', { realpath, lstat: lstatOf([]) })).resolves.toBe(
+      path.join(ROOT, 'src', 'x.ts'),
+    );
+  });
+
+  test('keeps the lexical fallback through an inward symlink to a missing target', async () => {
+    const link = path.join(ROOT, 'link');
+    const realpath = async (p: string) => {
+      if (p === ROOT) return ROOT;
+      if (p === link) return path.join(ROOT, 'missing');
+      throw errno('ENOENT');
+    };
+    await expect(resolveWithinRoot(ROOT, 'link/new.ts', { realpath, lstat: lstatOf([link]) })).resolves.toBe(
+      path.join(ROOT, 'link', 'new.ts'),
+    );
+  });
+
+  test('rejects when lstat fails with anything but ENOENT/ENOTDIR', async () => {
+    const realpath = async (p: string) => {
+      if (p === ROOT) return ROOT;
+      throw errno('EPERM');
+    };
+    const lstat = async () => {
+      throw errno('EACCES');
+    };
+    await expect(resolveWithinRoot(ROOT, 'src/x.ts', { realpath, lstat })).rejects.toBeInstanceOf(PathScopeError);
+  });
+});
+
+describe('resolveWithinRoot on the real filesystem', () => {
+  // A directory junction needs no privilege on Windows; it is a plain symlink on POSIX.
+  const setup = async () => {
+    const root = await createTempDir('scope-root-', { realpath: true });
+    const outside = await createTempDir('scope-out-', { realpath: true });
+    await fsp.writeFile(path.join(outside, 'secret.txt'), 'secret');
+    await fsp.symlink(outside, path.join(root, 'link'), 'junction');
+    return root;
+  };
+
+  test('rejects an existing and a missing target behind an outward symlink with the same error', async () => {
+    const root = await setup();
+    const errorFor = (input: string) =>
+      resolveWithinRoot(root, input).then(
+        () => 'resolved',
+        (error: Error) => error.message.replace(input, '<input>'),
+      );
+    const existing = await errorFor('link/secret.txt');
+    expect(existing).toContain('resolves outside workspace root');
+    expect(await errorFor('link/missing.txt')).toBe(existing);
+    expect(await errorFor('link/missing-dir/x.txt')).toBe(existing);
+  });
+
+  test('still resolves a missing in-root target to its lexical path', async () => {
+    const root = await setup();
+    await expect(resolveWithinRoot(root, 'new-dir/new.txt')).resolves.toBe(path.join(root, 'new-dir', 'new.txt'));
   });
 });
 

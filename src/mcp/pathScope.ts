@@ -35,9 +35,61 @@ export const isEscapingPath = (input: string): boolean =>
   input === '..' ||
   input.split(/[/\\]/).includes('..');
 
-// Narrow realpath type so tests can inject a simple string→string stub. Binding
-// to the full overloaded `fs.realpath` signature would make such stubs fail tsc.
+// Narrow fs types so tests can inject simple stubs. Binding to the full overloaded
+// `fs.realpath` / `fs.lstat` signatures would make such stubs fail tsc.
 type RealpathFn = (path: string) => Promise<string>;
+type LstatFn = (path: string) => Promise<{ isSymbolicLink(): boolean }>;
+
+interface ResolveWithinRootDeps {
+  realpath: RealpathFn;
+  lstat?: LstatFn;
+}
+
+const defaultResolveDeps: ResolveWithinRootDeps = {
+  realpath: (p) => fs.realpath(p),
+  lstat: (p) => fs.lstat(p),
+};
+
+const errorCode = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code;
+
+/**
+ * Fallback for when realpath(candidate) fails (a not-yet-existing target, or a
+ * Windows realpath that throws EPERM on an accessible path). The lexical
+ * candidate is only acceptable if no existing component between the root and
+ * the candidate is a symlink (or junction, which Node reports as one) leading
+ * outside the real root. Walk the components with lstat: a symlink must itself
+ * realpath inside the root; the walk stops at the first missing component (the
+ * rest cannot exist, so nothing beyond it can redirect). Anything that cannot be
+ * checked this way is rejected.
+ */
+const isLexicalCandidateConfined = async (
+  rootResolved: string,
+  realRoot: string,
+  candidate: string,
+  deps: Required<ResolveWithinRootDeps>,
+): Promise<boolean> => {
+  const segments = path.relative(rootResolved, candidate).split(path.sep);
+  let current = rootResolved;
+  for (const segment of segments) {
+    current = path.join(current, segment);
+    let isSymlink: boolean;
+    try {
+      isSymlink = (await deps.lstat(current)).isSymbolicLink();
+    } catch (error) {
+      const code = errorCode(error);
+      if (code === 'ENOENT' || code === 'ENOTDIR') return true;
+      return false;
+    }
+    if (isSymlink) {
+      try {
+        if (!isInside(realRoot, await deps.realpath(current))) return false;
+      } catch {
+        return false;
+      }
+    }
+  }
+  return true;
+};
 
 /**
  * Resolve a relative `input` against the allowed `root` and guarantee the result
@@ -47,11 +99,16 @@ type RealpathFn = (path: string) => Promise<string>;
  * Rejected: absolute paths ("/x", "C:\x", "\x", UNC), "~" home refs, and any
  * ".." traversal segment (either separator). Symlink escapes are caught via
  * realpath. Returns the resolved absolute path (realpath when the target exists).
+ *
+ * `root` is expected to be canonical already (the CLI passes the realpath from
+ * canonicalizeSandboxRoot): callers turn the returned real path back into a
+ * root-relative display path with toVirtualPath(root, ...), which only matches
+ * when root and the real paths share the same prefix.
  */
 export const resolveWithinRoot = async (
   root: string,
   input: string,
-  deps: { realpath: RealpathFn } = { realpath: (p) => fs.realpath(p) },
+  deps: ResolveWithinRootDeps = defaultResolveDeps,
 ): Promise<string> => {
   const rootResolved = path.resolve(root);
 
@@ -68,15 +125,18 @@ export const resolveWithinRoot = async (
   }
 
   const candidate = path.resolve(rootResolved, input);
+  // One message for every path that resolves outside the root, whether or not
+  // the target behind a symlink exists.
+  const outsideError = new PathScopeError(`Path "${input}" resolves outside workspace root.`);
 
   if (!isInside(rootResolved, candidate)) {
-    throw new PathScopeError(`Path "${input}" resolves outside workspace root.`);
+    throw outsideError;
   }
 
-  // Resolve symlinks to catch a link inside root that points back out. If a path
-  // can't be resolved via realpath (e.g. the target does not exist yet, or the
-  // root itself can't be stat'd), fall back to the lexical path — it is already
-  // confined lexically above.
+  // Resolve symlinks to catch a link inside root that points back out. The root
+  // itself is operator-chosen, so a root realpath failure falls back to the
+  // lexical root. A candidate realpath failure falls back to the lexical path only
+  // when no symlink on the way can lead outside (see isLexicalCandidateConfined).
   let realRoot: string;
   try {
     realRoot = (await deps.realpath(rootResolved)) as string;
@@ -87,10 +147,14 @@ export const resolveWithinRoot = async (
   try {
     realCandidate = (await deps.realpath(candidate)) as string;
   } catch {
-    return candidate;
+    const fullDeps = { ...defaultResolveDeps, ...deps } as Required<ResolveWithinRootDeps>;
+    if (await isLexicalCandidateConfined(rootResolved, realRoot, candidate, fullDeps)) {
+      return candidate;
+    }
+    throw outsideError;
   }
   if (!isInside(realRoot, realCandidate)) {
-    throw new PathScopeError(`Path "${input}" resolves outside workspace root.`);
+    throw outsideError;
   }
   return realCandidate;
 };
