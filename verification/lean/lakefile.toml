@@ -1,0 +1,14 @@
+# Lake build configuration for the sortPaths verification prototype.
+# Only core Lean is used (no Mathlib, no Batteries) to keep the build cheap.
+name = "sortpaths_verification"
+version = "0.1.0"
+defaultTargets = ["SortPathsSpec", "sortpaths-checker"]
+
+# The library holding the specification and all proofs.
+[[lean_lib]]
+name = "SortPathsSpec"
+
+# The executable that judges JSON Lines test cases produced by the fast-check harness.
+[[lean_exe]]
+name = "sortpaths-checker"
+root = "Main"
