@@ -20,8 +20,10 @@ const standaloneBase64Pattern = new RegExp(`([A-Za-z0-9+/]{${MIN_BASE64_LENGTH_S
  * whole content. The hot loop avoids regex engine overhead and runs ~4x faster
  * than the original `replace`, which dominated `applyLightweightTransforms`
  * CPU on profiles of repos with `truncateBase64: true`.
+ *
+ * Exported only so a property test can check it against the regex.
  */
-const hasLongBase64Run = (content: string): boolean => {
+export const hasLongBase64Run = (content: string): boolean => {
   const len = content.length;
   if (len < MIN_BASE64_LENGTH_STANDALONE) return false;
   let run = 0;
