@@ -69,4 +69,12 @@ describe('filePathSort', () => {
     const expected = ['dir\\subdir\\', 'dir\\subdir\\file.txt', 'dir\\file.js', 'file.txt'];
     expect(sortPaths(input)).toEqual(expected);
   });
+
+  // Found by the property test. A file that shares a directory's name makes the
+  // comparator cyclic ("a" < "a/a" < "10" < "a"), so no order is checked here, but
+  // nothing may be lost or duplicated.
+  test('should keep every path when one path is a prefix of another', () => {
+    const input = ['a', 'a/a', '10'];
+    expect([...sortPaths(input)].sort()).toEqual([...input].sort());
+  });
 });
