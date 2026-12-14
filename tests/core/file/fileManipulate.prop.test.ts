@@ -1,49 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { type FileManipulator, getFileManipulator } from '../../../src/core/file/fileManipulate.js';
-
-// Every extension registered in the manipulators map of fileManipulate.ts.
-const extensions = [
-  '.c',
-  '.h',
-  '.hpp',
-  '.cpp',
-  '.cc',
-  '.cxx',
-  '.cs',
-  '.css',
-  '.dart',
-  '.go',
-  '.html',
-  '.java',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-  '.mjsx',
-  '.kt',
-  '.less',
-  '.php',
-  '.py',
-  '.rb',
-  '.rs',
-  '.sass',
-  '.scss',
-  '.sh',
-  '.sol',
-  '.sql',
-  '.swift',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.cts',
-  '.mtsx',
-  '.xml',
-  '.yaml',
-  '.yml',
-  '.vue',
-  '.svelte',
-];
+import {
+  type FileManipulator,
+  getFileManipulator,
+  supportedCommentExtensions,
+} from '../../../src/core/file/fileManipulate.js';
 
 const manipulatorFor = (ext: string): FileManipulator => {
   const manipulator = getFileManipulator(`file${ext}`);
@@ -97,7 +58,7 @@ const countLf = (s: string): number => s.split('\n').length - 1;
 const toLf = (s: string): string => s.replace(/\r\n/g, '\n');
 
 describe('removeComments (property)', () => {
-  describe.each(extensions)('%s', (ext) => {
+  describe.each(supportedCommentExtensions)('%s', (ext) => {
     const manipulator = manipulatorFor(ext);
 
     test('never throws and preserves the newline count', () => {

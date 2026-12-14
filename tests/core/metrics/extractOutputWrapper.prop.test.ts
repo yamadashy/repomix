@@ -86,8 +86,9 @@ const render = (files: ProcessedFile[], options: RenderOptions): string => {
 };
 
 // Splits `wrapper` into segments w0..wn such that w0 + c1 + w1 + ... + cn + wn === output,
-// where c1..cn are the non-empty contents in order, or returns null if no split exists.
-// It only reads `output`, `wrapper` and the contents, not how the wrapper was found.
+// where c1..cn are the non-empty contents in order, or returns null if it finds none.
+// It takes the earliest match like extractOutputWrapper does, so today it cannot fail when
+// the wrapper is non-null; it guards a future rewrite of the extraction.
 const interleave = (output: string, wrapper: string, contents: string[]): string[] | null => {
   const segments: string[] = [];
   let o = 0;

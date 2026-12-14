@@ -131,7 +131,9 @@ class HashCommentManipulator extends BaseManipulator {
     for (const line of lines) {
       if (heredocDelimiter !== null) {
         output.push(line);
-        const compareLine = heredocStripLeadingTabs ? line.replace(/^\t+/, '') : line;
+        // Drop a trailing CR so a CRLF file still closes the heredoc at its delimiter line.
+        const bareLine = line.endsWith('\r') ? line.slice(0, -1) : line;
+        const compareLine = heredocStripLeadingTabs ? bareLine.replace(/^\t+/, '') : bareLine;
         if (compareLine === heredocDelimiter) heredocDelimiter = null;
         continue;
       }
@@ -319,6 +321,9 @@ const manipulators: Record<string, FileManipulator> = {
   '.vue': new SfcManipulator(),
   '.svelte': new SfcManipulator(),
 };
+
+// Extensions with a comment-removing manipulator, for tests that cover every language.
+export const supportedCommentExtensions: readonly string[] = Object.keys(manipulators);
 
 export const getFileManipulator = (filePath: string): FileManipulator | null => {
   // Match extensions case-insensitively so files with uppercase extensions

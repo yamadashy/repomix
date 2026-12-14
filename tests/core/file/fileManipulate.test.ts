@@ -1032,6 +1032,12 @@ echo done  # real comment`,
 echo done`,
     },
     {
+      name: 'Shell heredoc with CRLF line endings closes at its delimiter',
+      ext: '.sh',
+      input: 'cat <<EOF\r\nbody\r\nEOF\r\n# comment',
+      expected: 'cat <<EOF\nbody\nEOF\n',
+    },
+    {
       name: 'Shell double-quoted string spanning lines keeps hash inside',
       ext: '.sh',
       input: `x="a
