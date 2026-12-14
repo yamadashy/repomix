@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797259579831,
+  "lastUpdate": 1797261714849,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18443,6 +18443,51 @@ window.BENCHMARK_DATA = {
             "range": "±13",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1008ms, Q3: 1021ms\nAll times: 999, 1001, 1002, 1002, 1006, 1008, 1010, 1011, 1014, 1014, 1016, 1017, 1018, 1019, 1021, 1021, 1029, 1037, 1039, 1051ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c922d32911e04a46c5c330f75c58ac142616fcc3",
+          "message": "Merge pull request #2121 from yamadashy/yamadashy/fix-prototype-key-language-lookup\n\nfix(core): Ignore Object.prototype names in path-keyed lookups",
+          "timestamp": "2026-12-15T00:20:31+09:00",
+          "tree_id": "cd909219bcb5031d30e69239e85f3daaa30b478b",
+          "url": "https://github.com/yamadashy/repomix/commit/c922d32911e04a46c5c330f75c58ac142616fcc3"
+        },
+        "date": 1797261713458,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 736,
+            "range": "±296",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 586ms, Q3: 882ms\nAll times: 490, 533, 542, 544, 552, 555, 571, 586, 590, 592, 618, 661, 675, 704, 708, 736, 767, 769, 799, 819, 839, 845, 882, 885, 895, 907, 915, 939, 947, 1084ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 492,
+            "range": "±63",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 485ms, Q3: 548ms\nAll times: 454, 469, 473, 479, 481, 485, 488, 489, 489, 492, 492, 521, 529, 537, 538, 548, 549, 554, 568, 569ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1109,
+            "range": "±185",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1002ms, Q3: 1187ms\nAll times: 990, 997, 999, 1000, 1002, 1002, 1007, 1009, 1012, 1016, 1109, 1112, 1146, 1161, 1173, 1187, 1218, 1221, 1224, 1289ms"
           }
         ]
       }
