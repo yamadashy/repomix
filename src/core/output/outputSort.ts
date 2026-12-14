@@ -132,8 +132,9 @@ export const prefetchSortData = async (
 const sortFilesByChangeCounts = (files: ProcessedFile[], fileChangeCounts: Record<string, number>): ProcessedFile[] => {
   // Sort files by change count (files with more changes go to the bottom)
   return [...files].sort((a, b) => {
-    const countA = fileChangeCounts[a.path] || 0;
-    const countB = fileChangeCounts[b.path] || 0;
+    // Own keys only: the counts may come from an injected plain object.
+    const countA = Object.hasOwn(fileChangeCounts, a.path) ? fileChangeCounts[a.path] : 0;
+    const countB = Object.hasOwn(fileChangeCounts, b.path) ? fileChangeCounts[b.path] : 0;
     return countA - countB;
   });
 };
