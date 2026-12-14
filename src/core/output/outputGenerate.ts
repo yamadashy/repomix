@@ -49,7 +49,8 @@ const calculateMarkdownDelimiter = (contents: ReadonlyArray<string | undefined>)
 };
 
 const calculateFileLineCounts = (processedFiles: ProcessedFile[]): Record<string, number> => {
-  const lineCounts: Record<string, number> = {};
+  // Null prototype: a plain object drops a file named `__proto__` on assignment.
+  const lineCounts: Record<string, number> = Object.create(null);
   for (const file of processedFiles) {
     // Count lines: empty files have 0 lines, otherwise count newlines + 1
     // (unless the content ends with a newline, in which case the last "line" is empty)
@@ -205,7 +206,8 @@ const generateParsableJsonOutput = async (renderContext: RenderContext): Promise
           acc[file.path] = file.content;
           return acc;
         },
-        {} as Record<string, string>,
+        // Null prototype: a plain object drops a file named `__proto__` on assignment.
+        Object.create(null) as Record<string, string>,
       ),
     }),
     ...(renderContext.gitDiffEnabled && {

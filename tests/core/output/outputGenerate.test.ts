@@ -713,6 +713,25 @@ describe('createRenderContext', () => {
     expect(contentReads()).toBe(readsAfterFirstAccess);
   });
 
+  test('keeps a line count for a file named __proto__', () => {
+    const renderContext = createRenderContext({
+      config: createMockConfig({ output: { style: 'xml' } }),
+      generationDate: new Date().toISOString(),
+      treeString: 'tree',
+      instruction: '',
+      processedFiles: [
+        { path: '__proto__', content: 'a\nb\n' },
+        { path: 'b.txt', content: 'x' },
+      ],
+      gitDiffResult: undefined,
+      gitLogResult: undefined,
+    });
+    expect(Object.entries(renderContext.fileLineCounts)).toEqual([
+      ['__proto__', 2],
+      ['b.txt', 1],
+    ]);
+  });
+
   test('computes markdownCodeBlockDelimiter only when read, and only once', () => {
     const { renderContext, contentReads } = createContextWithContentReads();
     expect(contentReads()).toBe(0);
