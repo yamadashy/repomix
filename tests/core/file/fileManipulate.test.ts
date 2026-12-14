@@ -1285,6 +1285,12 @@ a: "x
       expect(manipulator?.removeComments('//url(\na)\ny')).toBe('\na)\ny');
     });
 
+    test.each(['.scss', '.sass', '.less'])('keeps an unquoted URL after a line break in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = '.a { background: url(\nhttp://example.com/a.png); color: red; }';
+      expect(manipulator?.removeComments(input)).toBe(input);
+    });
+
     test('keeps an unquoted URL that contains `*/`', () => {
       const manipulator = getFileManipulator('test.scss');
       const input = '.a { background: url(https://example.com/a*/b.png); color: red; }';
