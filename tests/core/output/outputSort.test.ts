@@ -66,6 +66,22 @@ describe('outputSort', () => {
       expect(mockIsGitInstalled).toHaveBeenCalled();
     });
 
+    test('should treat files named after Object.prototype members as unchanged', async () => {
+      const input: ProcessedFile[] = [
+        { path: 'a.ts', content: '' },
+        { path: 'constructor', content: '' },
+        { path: 'b.ts', content: '' },
+      ];
+
+      // A plain object, as an injected getFileChangeCount may return, inherits `constructor`.
+      const result = await sortOutputFiles(input, mockConfig, {
+        getFileChangeCount: vi.fn().mockResolvedValue({ 'a.ts': 1 }),
+        isGitInstalled: vi.fn().mockResolvedValue(true),
+      });
+
+      expect(result.map((file) => file.path)).toEqual(['constructor', 'b.ts', 'a.ts']);
+    });
+
     test('should return original order when git is not installed', async () => {
       const input: ProcessedFile[] = [
         { path: `src${sep}utils${sep}file1.ts`, content: 'content1' },

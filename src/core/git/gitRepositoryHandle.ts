@@ -12,7 +12,8 @@ export const getFileChangeCount = async (
   try {
     const filenames = await deps.execGitLogFilenames(directory, maxCommits);
 
-    const fileChangeCounts: Record<string, number> = {};
+    // Null prototype: names like `constructor` must not read inherited members.
+    const fileChangeCounts: Record<string, number> = Object.create(null);
 
     for (const filename of filenames) {
       fileChangeCounts[filename] = (fileChangeCounts[filename] || 0) + 1;
@@ -21,7 +22,7 @@ export const getFileChangeCount = async (
     return fileChangeCounts;
   } catch (error) {
     logger.trace('Failed to get file change counts:', getErrorMessage(error));
-    return {};
+    return Object.create(null);
   }
 };
 

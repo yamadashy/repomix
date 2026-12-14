@@ -351,6 +351,24 @@ function helper() {}
     );
   });
 
+  test('should keep metrics for a file named __proto__ in JSON input', async () => {
+    deps.readFile.mockResolvedValue('{"files":{"__proto__":"12345678","a.js":"abcd"}}');
+
+    await toolHandler({ path: '/test/repomix-output.json' });
+
+    const packResult = deps.formatPackToolResponse.mock.calls[0][1];
+    expect(packResult.totalCharacters).toBe(12);
+    expect(Object.entries(packResult.fileCharCounts)).toEqual([
+      ['__proto__', 8],
+      ['a.js', 4],
+    ]);
+    expect(Object.entries(packResult.fileTokenCounts)).toEqual([
+      ['__proto__', 2],
+      ['a.js', 1],
+    ]);
+    expect(packResult.processedFiles.map((file: { content: string }) => file.content.length)).toEqual([8, 4]);
+  });
+
   test('should handle malformed JSON by returning zero metrics', async () => {
     const testFilePath = '/test/repomix-output.json';
     const malformedJson = '{"files": {"test.js": "content"'; // missing closing braces

@@ -167,7 +167,7 @@ function createProcessedFiles(filePaths: string[], charCounts: Record<string, nu
  */
 function extractFileMetricsXml(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
   const filePaths: string[] = [];
-  const fileCharCounts: Record<string, number> = {};
+  const fileCharCounts: Record<string, number> = Object.create(null);
   const fileRegex = /<file path="([^"]+)">([\s\S]*?)<\/file>/g;
 
   for (const match of content.matchAll(fileRegex)) {
@@ -185,7 +185,7 @@ function extractFileMetricsXml(content: string): { filePaths: string[]; fileChar
  */
 function extractFileMetricsMarkdown(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
   const filePaths: string[] = [];
-  const fileCharCounts: Record<string, number> = {};
+  const fileCharCounts: Record<string, number> = Object.create(null);
 
   // Pattern: ## File: [path] followed by code block
   const fileRegex = /## File: ([^\r\n]+)\r?\n```[^\r\n]*\r?\n([\s\S]*?)```/g;
@@ -205,7 +205,7 @@ function extractFileMetricsMarkdown(content: string): { filePaths: string[]; fil
  */
 function extractFileMetricsPlain(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
   const filePaths: string[] = [];
-  const fileCharCounts: Record<string, number> = {};
+  const fileCharCounts: Record<string, number> = Object.create(null);
 
   // Pattern: separator lines with "File: [path]" followed by content
   const fileRegex = /={16,}\r?\nFile: ([^\r\n]+)\r?\n={16,}\r?\n([\s\S]*?)(?=\r?\n={16,}\r?\n|$)/g;
@@ -225,7 +225,7 @@ function extractFileMetricsPlain(content: string): { filePaths: string[]; fileCh
  */
 function extractFileMetricsJson(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
   const filePaths: string[] = [];
-  const fileCharCounts: Record<string, number> = {};
+  const fileCharCounts: Record<string, number> = Object.create(null);
 
   try {
     const jsonData = JSON.parse(content);
@@ -290,7 +290,8 @@ It will return in that case a new output ID and the updated content.`,
         const totalTokens = Math.floor(totalCharacters / 4); // Rough estimate of tokens
 
         // Create approximate token counts (roughly 4 chars per token)
-        const fileTokenCounts: Record<string, number> = {};
+        // Null prototype here and in the extractors: a plain object drops a file named `__proto__`.
+        const fileTokenCounts: Record<string, number> = Object.create(null);
         for (const [filePath, charCount] of Object.entries(fileCharCounts)) {
           fileTokenCounts[filePath] = Math.floor(charCount / 4);
         }
