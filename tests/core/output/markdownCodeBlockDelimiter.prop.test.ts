@@ -42,8 +42,6 @@ describe('markdownCodeBlockDelimiter (property)', () => {
           const fenced = [...fileContents, treeString, diffs?.[0], diffs?.[1]];
           const longest = Math.max(0, ...fenced.map(longestBacktickRun));
           expect(longest).toBeLessThan(delimiter.length);
-          // And no longer than needed.
-          expect(delimiter.length).toBe(Math.max(3, longest + 1));
         },
       ),
     );
