@@ -1038,6 +1038,12 @@ echo done`,
       expected: 'cat <<EOF\nbody\nEOF\n',
     },
     {
+      name: 'Shell heredoc in an LF file does not close on a delimiter followed by CR',
+      ext: '.sh',
+      input: 'cat <<EOF\nEOF\r\n# keep\nEOF\n# comment',
+      expected: 'cat <<EOF\nEOF\n# keep\nEOF\n',
+    },
+    {
       name: 'Shell double-quoted string spanning lines keeps hash inside',
       ext: '.sh',
       input: `x="a
@@ -1272,6 +1278,11 @@ a: "x
       const manipulator = getFileManipulator('test.scss');
       const input = '/* The url( prefix */ .a { color: rgb(1, 2, 3); }';
       expect(manipulator?.removeComments(input)).toBe(' .a { color: rgb(1, 2, 3); }');
+    });
+
+    test.each(['.scss', '.sass', '.less'])('keeps the line break of a commented-out url( in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      expect(manipulator?.removeComments('//url(\na)\ny')).toBe('\na)\ny');
     });
 
     test('keeps an unquoted URL that contains `*/`', () => {
