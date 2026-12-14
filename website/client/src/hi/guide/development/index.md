@@ -50,7 +50,7 @@ pnpm dev
 
 ### Nix के साथ विकास
 
-यदि आपके पास flakes सक्षम वाला [Nix](https://nixos.org/download) है, तो आप Node.js 24 और Git पहले से इंस्टॉल किए हुए पुनरुत्पादनीय विकास शेल में प्रवेश कर सकते हैं:
+यदि आपके पास flakes सक्षम वाला [Nix](https://nixos.org/download) है, तो आप Node.js 26 और Git पहले से इंस्टॉल किए हुए पुनरुत्पादनीय विकास शेल में प्रवेश कर सकते हैं:
 
 ```bash
 nix develop

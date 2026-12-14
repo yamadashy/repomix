@@ -33,4 +33,18 @@ describe('FileSystemReadDirectoryTool (sandboxed)', () => {
     expect(result.isError).toBe(true);
     expect((result.content[0] as { text: string }).text).toContain('relative to workspace root');
   });
+
+  test('gives the same error for an existing and a missing directory behind an outward symlink', async () => {
+    const outside = await createTempDir('iso-dir-out-', { realpath: true });
+    await fsp.mkdir(path.join(outside, 'sub'));
+    await fsp.symlink(outside, path.join(root, 'link'), 'junction');
+    const errorText = async (input: string) => {
+      const result = await handler({ path: input });
+      expect(result.isError).toBe(true);
+      return (result.content[0] as { text: string }).text.replaceAll(input, '<input>');
+    };
+    const existing = await errorText('link/sub');
+    expect(existing).toContain('resolves outside workspace root');
+    expect(await errorText('link/missing')).toBe(existing);
+  });
 });
