@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797142006092,
+  "lastUpdate": 1797258796738,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18353,6 +18353,51 @@ window.BENCHMARK_DATA = {
             "range": "±65",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 706ms, Q3: 771ms\nAll times: 700, 703, 704, 704, 706, 706, 707, 713, 715, 718, 720, 720, 728, 729, 737, 771, 773, 782, 804, 835ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42d274d10ca16f937964e8f6f11a57e5a28878a7",
+          "message": "Merge pull request #2119 from yamadashy/yamadashy/fix-mcp-sandbox-path\n\nfix(mcp): Handle sandbox path edge cases",
+          "timestamp": "2026-12-14T23:31:51+09:00",
+          "tree_id": "e638614f18a6f0b38745685893c7340e02bb6461",
+          "url": "https://github.com/yamadashy/repomix/commit/42d274d10ca16f937964e8f6f11a57e5a28878a7"
+        },
+        "date": 1797258795514,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 683,
+            "range": "±238",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 589ms, Q3: 827ms\nAll times: 500, 509, 514, 514, 514, 551, 586, 589, 612, 616, 620, 635, 646, 651, 664, 683, 701, 705, 760, 774, 791, 818, 827, 828, 859, 867, 887, 914, 1004, 1006ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 746,
+            "range": "±18",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 740ms, Q3: 758ms\nAll times: 731, 734, 737, 740, 740, 740, 741, 743, 743, 745, 746, 746, 749, 750, 755, 758, 762, 764, 768, 769ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 814,
+            "range": "±13",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 809ms, Q3: 822ms\nAll times: 794, 796, 800, 802, 806, 809, 811, 812, 814, 814, 814, 815, 819, 821, 821, 822, 823, 825, 831, 834ms"
           }
         ]
       }
