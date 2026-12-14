@@ -15,7 +15,7 @@ const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdf
 
 // Yields the UTF-8 encoding of `content` a slice at a time. Each slice gets its own
 // Buffer, so the result does not depend on how the consumer pulls or holds chunks.
-function* encodeInChunks(content: string, chunkChars: number): Generator<Buffer> {
+export function* encodeInChunks(content: string, chunkChars: number): Generator<Buffer> {
   let start = 0;
   while (start < content.length) {
     let end = Math.min(start + chunkChars, content.length);
