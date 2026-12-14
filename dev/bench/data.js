@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797258796738,
+  "lastUpdate": 1797259579831,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18398,6 +18398,51 @@ window.BENCHMARK_DATA = {
             "range": "±13",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 809ms, Q3: 822ms\nAll times: 794, 796, 800, 802, 806, 809, 811, 812, 814, 814, 814, 815, 819, 821, 821, 822, 823, 825, 831, 834ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "73daab87f995a65d1627335caf290c962c1f927f",
+          "message": "Merge pull request #2118 from yamadashy/yamadashy/fast-check-property-tests\n\ntest: Add fast-check property tests for core string and path helpers",
+          "timestamp": "2026-12-14T23:44:48+09:00",
+          "tree_id": "993e23c42b1bdc525d83e57727e3379c08e1e7fa",
+          "url": "https://github.com/yamadashy/repomix/commit/73daab87f995a65d1627335caf290c962c1f927f"
+        },
+        "date": 1797259578525,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 1007,
+            "range": "±150",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 906ms, Q3: 1056ms\nAll times: 833, 838, 843, 879, 885, 904, 906, 906, 919, 935, 955, 968, 972, 977, 988, 1007, 1008, 1015, 1024, 1036, 1041, 1047, 1056, 1058, 1087, 1093, 1099, 1106, 1108, 1464ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 478,
+            "range": "±14",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 472ms, Q3: 486ms\nAll times: 458, 459, 462, 465, 471, 472, 474, 476, 476, 478, 478, 481, 483, 484, 485, 486, 490, 490, 492, 503ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1016,
+            "range": "±13",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1008ms, Q3: 1021ms\nAll times: 999, 1001, 1002, 1002, 1006, 1008, 1010, 1011, 1014, 1014, 1016, 1017, 1018, 1019, 1021, 1021, 1029, 1037, 1039, 1051ms"
           }
         ]
       }
