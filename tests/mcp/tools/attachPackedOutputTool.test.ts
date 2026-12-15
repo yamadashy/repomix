@@ -469,6 +469,11 @@ describe('extractFileMetrics', () => {
     });
   });
 
+  test('XML: keeps a path containing a line break', () => {
+    const xml = '<files>\n<file path="a\nb.ts">\nx\n</file>\n\n</files>\n';
+    expect(extractFileMetricsXml(xml)).toEqual({ filePaths: ['a\nb.ts'], fileCharCounts: { 'a\nb.ts': 1 } });
+  });
+
   test('XML: reads parsable-style output', () => {
     const xml =
       '<repomix><files>intro<file path="a.js">x &lt;/file&gt;</file><file path="b.js"></file></files></repomix>';

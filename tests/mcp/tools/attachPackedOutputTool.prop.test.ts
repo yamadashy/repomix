@@ -38,13 +38,14 @@ const textArb = fc
   .array(fc.oneof(markupArb, fc.string({ unit: 'grapheme', maxLength: 5 })), { maxLength: 12 })
   .map((parts) => parts.join(''));
 
-// File paths never contain line breaks.
-const pathArb = textArb.filter((path) => path.length > 0 && !/[\r\n]/.test(path));
-
-const filesArb = fc.uniqueArray(fc.record({ path: pathArb, content: textArb }), {
-  selector: (file) => file.path,
-  maxLength: 5,
-});
+// The Markdown and plain headers end at a line break, so only XML gets paths with one.
+const filesWithPaths = (pathArb: fc.Arbitrary<string>) =>
+  fc.uniqueArray(fc.record({ path: pathArb, content: textArb }), {
+    selector: (file) => file.path,
+    maxLength: 5,
+  });
+const filesArb = filesWithPaths(textArb.filter((path) => path.length > 0 && !/[\r\n]/.test(path)));
+const xmlFilesArb = filesWithPaths(textArb.filter((path) => path.length > 0));
 
 const render = (renderer: (context: RenderContext) => string, files: ProcessedFile[]): string =>
   trimAndTerminateOutput(
@@ -71,7 +72,7 @@ describe('extractFileMetrics (property)', () => {
       fc.property(
         // The extractor cannot tell a `">` in a path from the end of the start tag,
         // nor a line `</file>` followed by another file or closing tag from the real end.
-        filesArb.filter((files) =>
+        xmlFilesArb.filter((files) =>
           files.every(
             (file) => !file.path.includes('">') && !/\n<\/file>\s*<(?:file path="|\/)/.test(`${file.content}\n</file>`),
           ),

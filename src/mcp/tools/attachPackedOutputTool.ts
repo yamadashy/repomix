@@ -172,13 +172,13 @@ export function extractFileMetricsXml(content: string): {
   const filePaths: string[] = [];
   const fileCharCounts: Record<string, number> = Object.create(null);
   // The template style writes the path and contents unescaped as
-  // `<file path="...">\n{content}\n</file>`, so a path may contain `"` and the
+  // `<file path="...">\n{content}\n</file>`, so a path may contain `"` or a line break and the
   // contents may contain `</file>`. The path runs up to the `">` that closes the
   // start tag. A newline right after the start tag (group 2) must be matched by
   // one right before `</file>`, and that `</file>` must be followed by the next
   // file or a closing tag. The parsable style escapes both and has no newlines,
   // so group 2 is empty there.
-  const fileRegex = /<file path="((?:[^"\r\n]|"(?!>))+)">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
+  const fileRegex = /<file path="((?:[^"]|"(?!>))+)">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
 
   for (const match of content.matchAll(fileRegex)) {
     const filePath = match[1];
