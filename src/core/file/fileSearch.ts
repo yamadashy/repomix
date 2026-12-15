@@ -122,8 +122,9 @@ export const escapeGlobPattern = (pattern: string): string => {
  * pattern, which shapes the escaping:
  * - Backslashes, quotes, `+`, `$`, `^`, U+00A0 and U+FEFF go in an escaped bracket class
  *   (`[\\']`): brace expansion strips bare quotes and those two spaces, picomatch's fast
- *   path mis-escapes runs such as `^^` or `$$` and reads `+` after a class as a repeat,
- *   and glob-parent would keep a backslash escape in a directory name it reads.
+ *   path escapes only the first character of runs such as `^^` or `$$`, picomatch reads
+ *   `+` after a class as a repeat, and glob-parent would keep a backslash escape in a
+ *   directory name it reads.
  * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
  *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
  * globby's convertPathToPattern is not used because on POSIX it treats an existing
