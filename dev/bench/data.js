@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797346005159,
+  "lastUpdate": 1797349165292,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18533,6 +18533,51 @@ window.BENCHMARK_DATA = {
             "range": "±273",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1029ms, Q3: 1302ms\nAll times: 998, 1013, 1026, 1028, 1029, 1029, 1030, 1042, 1109, 1122, 1122, 1141, 1159, 1218, 1266, 1302, 1338, 1404, 1535, 1761ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dfa769a592135c4064cd7cd63278f9c6f34edf14",
+          "message": "Merge pull request #2125 from yamadashy/yamadashy/docs-fix-output-patterns\n\ndocs(config): Clarify that output.patterns and input.processors use minimatch",
+          "timestamp": "2026-12-16T00:37:25+09:00",
+          "tree_id": "75f3954c9255f246fe279bb0edb7275aa4a9bf1c",
+          "url": "https://github.com/yamadashy/repomix/commit/dfa769a592135c4064cd7cd63278f9c6f34edf14"
+        },
+        "date": 1797349164102,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 1089,
+            "range": "±242",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 981ms, Q3: 1223ms\nAll times: 803, 844, 857, 884, 927, 934, 958, 981, 1002, 1010, 1014, 1031, 1075, 1082, 1086, 1089, 1105, 1144, 1163, 1178, 1192, 1219, 1223, 1258, 1290, 1294, 1382, 1391, 1534, 1536ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 530,
+            "range": "±43",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 507ms, Q3: 550ms\nAll times: 496, 497, 501, 502, 507, 507, 512, 513, 520, 520, 530, 532, 534, 535, 538, 550, 552, 566, 596, 602ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1011,
+            "range": "±17",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1002ms, Q3: 1019ms\nAll times: 980, 993, 1000, 1000, 1001, 1002, 1002, 1003, 1005, 1006, 1011, 1012, 1012, 1013, 1013, 1019, 1052, 1147, 1172, 1173ms"
           }
         ]
       }
