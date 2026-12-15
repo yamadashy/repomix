@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { searchFiles } from '../../../src/core/file/fileSearch.js';
@@ -78,5 +79,16 @@ describe('fileSearch stdin paths', () => {
   (isWindows ? it.skip : it)('does not read ? or * as wildcards', async () => {
     expect(await searchLiteral(['q?.ts', 'qa.ts'], 'q?.ts')).toEqual(['q?.ts']);
     expect(await searchLiteral(['*.md', 'readme.md'], '*.md')).toEqual(['*.md']);
+  });
+  it('does not match a bracketed spelling of a quote', async () => {
+    expect(await searchLiteral(["dir/a'b.ts", "dir/a[']b.ts"], "dir/a'b.ts")).toEqual(["dir/a'b.ts"]);
+  });
+
+  // Symlinks need extra privileges on Windows.
+  (isWindows ? it.skip : it)('finds a file below an in-root symlinked directory with + in its name', async () => {
+    await writeFixture(tmpDir, { 'real/x.ts': 'export {};\n' });
+    await fs.symlink(path.join(tmpDir, 'real'), path.join(tmpDir, 'a+b'));
+    const { filePaths } = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir }), [path.join(tmpDir, 'a+b/x.ts')]);
+    expect(filePaths).toEqual(['a+b/x.ts']);
   });
 });

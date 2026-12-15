@@ -119,21 +119,42 @@ export const escapeGlobPattern = (pattern: string): string => {
  * only starts an extglob before `(`, which is escaped.
  *
  * fast-glob expands braces and then reads the directory glob-parent derives from the
- * pattern, which shapes the escaping:
- * - Backslashes, quotes, `+`, `$`, `^`, U+00A0 and U+FEFF go in an escaped bracket class
- *   (`[\\']`): brace expansion strips bare quotes and those two spaces, picomatch's fast
- *   path escapes only the first character of runs such as `^^` or `$$`, picomatch reads
- *   `+` after a class as a repeat, and glob-parent would keep a backslash escape in a
- *   directory name it reads.
+ * pattern, which shapes the escaping. Some characters go in an `@(\x)` group, which
+ * matches only that character but turns its path segment into a glob, so it is used in
+ * directory names only where needed (fast-glob does not follow symlinks below the start
+ * of a glob):
+ * - In the file name, backslashes, quotes, `+`, `$`, `^`, U+00A0 and U+FEFF: picomatch's
+ *   fast path escapes only the first character of runs such as `^^` or `$$` and reads `+`
+ *   after a group as a repeat, and brace expansion strips quotes and those two spaces.
+ * - In directory names, backslashes (glob-parent keeps `\\` in the directory it reads),
+ *   double quotes (picomatch drops an unpaired one), and single quotes, backticks, U+00A0
+ *   and U+FEFF when the path has braces for brace expansion to strip, and a `+` right
+ *   after a group.
  * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
  *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
+ * A bracket class such as `[']` is not used: picomatch also matches its literal spelling.
  * globby's convertPathToPattern is not used because on POSIX it treats an existing
  * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
  */
 export const escapeGlobLiteralPath = (filePath: string): string => {
-  const escaped = filePath.replace(/([()[\]{}*?!|])|[\\'"`+$^\u00a0\ufeff]/g, (char, metachar?: string) =>
-    metachar ? `\\${metachar}` : `[\\${char}]`,
-  );
+  const fileNameStart = filePath.lastIndexOf('/') + 1;
+  const hasBraces = /\{.*\}/.test(filePath);
+  let afterLastGroup = -1;
+  const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
+    if (/[()[\]{}*?!|]/.test(char)) {
+      return `\\${char}`;
+    }
+    const needsGroup =
+      offset >= fileNameStart ||
+      /[\\"]/.test(char) ||
+      (hasBraces && /['`\u00a0\ufeff]/.test(char)) ||
+      (char === '+' && offset === afterLastGroup);
+    if (!needsGroup) {
+      return char;
+    }
+    afterLastGroup = offset + 1;
+    return `@(\\${char})`;
+  });
   return /[\]}]$/.test(filePath) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
 };
 

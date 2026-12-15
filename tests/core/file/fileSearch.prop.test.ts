@@ -78,8 +78,8 @@ const segmentArb = fc
 // Relative POSIX paths as fileSearch builds them for stdin entries.
 const filePathArb = fc.array(segmentArb, { minLength: 1, maxLength: 3 }).map((segments) => segments.join('/'));
 
-// Paths a glob reading of `filePath` could select: its brace expansions, and its metacharacters
-// replaced by plain characters.
+// Paths a glob reading of `filePath` could select: its brace expansions, bracketed spellings,
+// and its metacharacters replaced by plain characters.
 const braceExpansions = (filePath: string): string[] => {
   try {
     return micromatch.braces(filePath, { expand: true });
@@ -88,8 +88,16 @@ const braceExpansions = (filePath: string): string[] => {
     return [];
   }
 };
+// Each special character spelled as a bracket class or group, which a glob could also match.
+const bracketedSpellings = (filePath: string): string[] =>
+  [...filePath.matchAll(/[\\()[\]{}*?!+@|'"`$^\u00a0\ufeff]/g)].flatMap(({ 0: char, index }) =>
+    [`[${char}]`, `[\\${char}]`, `@(${char})`].map(
+      (spelling) => filePath.slice(0, index) + spelling + filePath.slice(index + 1),
+    ),
+  );
 const decoysFor = (filePath: string): string[] => [
   ...braceExpansions(filePath),
+  ...bracketedSpellings(filePath),
   filePath.replace(/[\\()[\]{}*?!+@|,]/g, 'a'),
   filePath.replace(/[\\()[\]{}*?!+@|,]/g, ''),
   filePath.replace(/^!/, ''),
