@@ -16,19 +16,31 @@ const isCwdRelativePath = (relativePath: string): boolean =>
   !relativePath.startsWith(`..${path.sep}`) &&
   !path.isAbsolute(relativePath);
 
+// Two labels clash when they are equal or one is a parent directory of the other: with
+// labels `pkg` and `pkg/sub`, `sub/a.ts` in the first root and `a.ts` in the second would
+// both display as `pkg/sub/a.ts`.
+const labelsClash = (a: string, b: string): boolean => a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+
 const uniquifyLabelsWithSuffixes = (labels: string[]): string[] => {
-  const seen = new Set<string>();
-  return labels.map((label, index) => {
-    const baseLabel = label || `root-${index + 1}`;
+  const assigned: string[] = [];
+  const result: string[] = [];
+  // Deeper labels are assigned first, so a clash suffixes the shorter (parent) label: a
+  // suffix on the nested label would keep the parent as its prefix. Equal depths keep the
+  // input order.
+  const depth = (label: string): number => label.split('/').length;
+  const order = labels.map((_, index) => index).sort((a, b) => depth(labels[b]) - depth(labels[a]) || a - b);
+  for (const index of order) {
+    const baseLabel = labels[index] || `root-${index + 1}`;
     let candidate = baseLabel;
     let suffix = 2;
-    while (seen.has(candidate)) {
+    while (assigned.some((label) => labelsClash(label, candidate))) {
       candidate = `${baseLabel}-${suffix}`;
       suffix++;
     }
-    seen.add(candidate);
-    return candidate;
-  });
+    assigned.push(candidate);
+    result[index] = candidate;
+  }
+  return result;
 };
 
 /**
@@ -37,7 +49,9 @@ const uniquifyLabelsWithSuffixes = (labels: string[]): string[] => {
  * - Roots inside cwd use their cwd-relative path (e.g. `packages/a`).
  * - Roots outside cwd use only their basename, to avoid leaking host/parent
  *   directory names into the output.
- * - On collision, labels fall back to a numeric suffix (`app`, `app-2`, ...).
+ * - On collision, labels fall back to a numeric suffix (`app`, `app-2`, ...). A label
+ *   that is a parent directory of another label also collides, and the parent one is
+ *   suffixed (`pkg-2` next to `pkg/sub`), so display paths never overlap across roots.
  *   - The suffixed label is a display path that does not exist on disk, but
  *     collisions (same label across roots) are expected to be uncommon.
  */
