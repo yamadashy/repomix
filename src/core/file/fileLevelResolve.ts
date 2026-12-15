@@ -31,10 +31,11 @@ export interface FileLevelOutputConfig {
  * before rewriting the path to its display form (which, with multiple roots or
  * `output.filePathStyle`, would otherwise shift what the globs match).
  *
- * Globs are matched with minimatch (`{ dot: true }`), not the globby engine
- * include/ignore use, so a directory name with literal brackets must be escaped
- * (`app/\[slug\]/**`). Matching runs against the posix (forward-slash) form of
- * the path so Windows backslash paths still match forward-slash globs.
+ * Globs are matched with minimatch (`{ dot: true }`) as written. Unlike
+ * `include`, they are not auto-escaped (see `escapeGlobPattern` in fileSearch),
+ * so a directory name with literal brackets must be escaped (`app/\[slug\]/**`).
+ * Matching runs against the posix (forward-slash) form of the path so Windows
+ * backslash paths still match forward-slash globs.
  */
 export const resolveFileLevel = (filePath: string, output: FileLevelOutputConfig): FileInclusionLevel => {
   const patterns = output.patterns;
