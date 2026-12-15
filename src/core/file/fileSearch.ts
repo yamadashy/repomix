@@ -138,7 +138,8 @@ export const escapeGlobPattern = (pattern: string): string => {
  */
 export const escapeGlobLiteralPath = (filePath: string): string => {
   const fileNameStart = filePath.lastIndexOf('/') + 1;
-  const hasBraces = /\{.*\}/.test(filePath);
+  // A `{` before a `}` (indexOf instead of /\{.*\}/, which backtracks on long `{{{` runs).
+  const hasBraces = filePath.indexOf('{') !== -1 && filePath.lastIndexOf('}') > filePath.indexOf('{');
   let afterLastGroup = -1;
   const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
     if (/[()[\]{}*?!|]/.test(char)) {
