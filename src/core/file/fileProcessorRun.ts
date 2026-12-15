@@ -122,9 +122,10 @@ const describeProcessorError = (error: unknown, timeout: number): string => {
 };
 
 /**
- * Find the first processor whose glob matches the file. Globs are matched the
- * same way as include/ignore (minimatch `{ dot: true }` against the posix path),
- * so `input.processors` patterns behave exactly like include/ignore patterns.
+ * Find the first processor whose glob matches the file. Globs are matched with
+ * minimatch (`{ dot: true }` against the posix path), not the globby engine
+ * include/ignore use, so a directory name with literal brackets must be escaped
+ * (`app/\[slug\]/**`).
  * First match wins — a file is transformed by at most one processor.
  */
 const matchProcessor = (filePath: string, processors: FileProcessor[]): FileProcessor | undefined => {
