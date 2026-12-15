@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797261714849,
+  "lastUpdate": 1797346005159,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18488,6 +18488,51 @@ window.BENCHMARK_DATA = {
             "range": "±185",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1002ms, Q3: 1187ms\nAll times: 990, 997, 999, 1000, 1002, 1002, 1007, 1009, 1012, 1016, 1109, 1112, 1146, 1161, 1173, 1187, 1218, 1221, 1224, 1289ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fe4c244a4a215cdb2b1902e97597635411000905",
+          "message": "Merge pull request #2122 from yamadashy/test/prop-comments-chunks-wrapper\n\ntest: Add property tests for comment removal, chunked encoding and output wrapper",
+          "timestamp": "2026-12-15T23:44:45+09:00",
+          "tree_id": "cd21f5291939b2770b157ed6a0de8ce846e7758d",
+          "url": "https://github.com/yamadashy/repomix/commit/fe4c244a4a215cdb2b1902e97597635411000905"
+        },
+        "date": 1797346004049,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 812,
+            "range": "±281",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 651ms, Q3: 932ms\nAll times: 578, 586, 593, 614, 627, 635, 636, 651, 651, 703, 755, 765, 788, 793, 798, 812, 813, 820, 834, 868, 892, 909, 932, 932, 1026, 1050, 1086, 1110, 1161, 1231ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 774,
+            "range": "±14",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 764ms, Q3: 778ms\nAll times: 759, 762, 762, 763, 763, 764, 765, 769, 770, 771, 774, 774, 775, 776, 776, 778, 780, 780, 784, 835ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1122,
+            "range": "±273",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1029ms, Q3: 1302ms\nAll times: 998, 1013, 1026, 1028, 1029, 1029, 1030, 1042, 1109, 1122, 1122, 1141, 1159, 1218, 1266, 1302, 1338, 1404, 1535, 1761ms"
           }
         ]
       }
