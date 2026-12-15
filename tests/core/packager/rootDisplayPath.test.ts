@@ -56,6 +56,13 @@ describe('rootDisplayPath', () => {
       expect(buildRootLabels(roots, cwd)).toEqual(['pkg-2', 'pkg/sub']);
     });
 
+    // Only POSIX allows a backslash in a directory name.
+    (process.platform === 'win32' ? it.skip : it)('checks collisions on labels trimmed of slashes', () => {
+      const roots = [path.join(cwd, '\\pkg'), path.join(cwd, '\\pkg', 'sub'), path.join(cwd, 'pkg-2')];
+      const labels = buildRootLabels(roots, cwd);
+      expect(labels).toEqual(['pkg-2', 'pkg/sub', 'pkg-2-2']);
+    });
+
     it('returns the single label unchanged for one root', () => {
       expect(buildRootLabels([path.join(cwd, 'frontend')], cwd)).toEqual(['frontend']);
     });

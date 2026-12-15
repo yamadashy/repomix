@@ -60,9 +60,12 @@ export const buildRootLabels = (rootDirs: string[], cwd: string): string[] => {
   const labels = rootDirs.map((rootDir) => {
     const resolvedRootDir = path.resolve(rootDir);
     const relativeRootDir = path.relative(resolvedCwd, resolvedRootDir);
-    return isCwdRelativePath(relativeRootDir)
+    const label = isCwdRelativePath(relativeRootDir)
       ? toPosixPath(relativeRootDir)
       : toPosixPath(path.basename(resolvedRootDir) || resolvedRootDir);
+    // Trim slashes as joinDisplayPath does (a POSIX directory named `\pkg` gives `/pkg`),
+    // so collisions are checked on the label that is displayed.
+    return label.replace(/^\/+|\/+$/g, '');
   });
 
   // uniquifyLabelsWithSuffixes leaves already-unique labels untouched and only
