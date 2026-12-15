@@ -177,8 +177,10 @@ export function extractFileMetricsXml(content: string): {
   // start tag. A newline right after the start tag (group 2) must be matched by
   // one right before `</file>`, and that `</file>` must be followed by the next
   // file or a closing tag. The parsable style escapes both and has no newlines,
-  // so group 2 is empty there.
-  const fileRegex = /<file path="((?:[^"]|"(?!>))+)">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
+  // so group 2 is empty there. The path is capped at 4096 characters (PATH_MAX): a path can
+  // contain line breaks, so without a cap every unfinished `<file path="` would scan to the
+  // end of the output, which is quadratic on output with many of them.
+  const fileRegex = /<file path="((?:[^"]|"(?!>)){1,4096})">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
 
   for (const match of content.matchAll(fileRegex)) {
     const filePath = match[1];

@@ -474,6 +474,14 @@ describe('extractFileMetrics', () => {
     expect(extractFileMetricsXml(xml)).toEqual({ filePaths: ['a\nb.ts'], fileCharCounts: { 'a\nb.ts': 1 } });
   });
 
+  test('XML: stays fast on many unfinished file headers', () => {
+    // Without the path length cap this took several seconds.
+    const xml = `<files>\n<file path="a.js">\nx\n</file>\n\n</files>\n${'<file path="\n'.repeat(16000)}`;
+    const start = performance.now();
+    expect(extractFileMetricsXml(xml).filePaths).toEqual(['a.js']);
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+
   test('XML: reads parsable-style output', () => {
     const xml =
       '<repomix><files>intro<file path="a.js">x &lt;/file&gt;</file><file path="b.js"></file></files></repomix>';
