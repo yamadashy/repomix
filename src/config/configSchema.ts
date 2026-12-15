@@ -19,7 +19,7 @@ export const defaultFilePathMap: Record<RepomixOutputStyle, string> = {
 } as const;
 
 // Per-file inclusion level pattern (output.patterns).
-// Each entry targets files by glob (matched the same way as include/ignore) and
+// Each entry targets files by minimatch glob (not auto-escaped like include) and
 // overrides the global output.compress setting for matching files. Patterns are
 // evaluated in array order and the first match wins. `directoryStructureOnly`
 // takes precedence over `compress`: the file is listed in the directory
@@ -38,7 +38,7 @@ export const fileProcessorOnErrorSchema = v.picklist(['fail', 'skip']);
 export type FileProcessorOnError = v.InferOutput<typeof fileProcessorOnErrorSchema>;
 
 // Per-file external command transform (input.processors).
-// Each entry targets files by glob (matched the same way as include/ignore) and
+// Each entry targets files by minimatch glob (not auto-escaped like include) and
 // replaces matching files' content with the command's stdout before packing.
 // Entries are evaluated in array order and the first match wins (one processor
 // per file, no chaining). `command` must contain a `{file}` placeholder, which
