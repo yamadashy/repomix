@@ -113,6 +113,30 @@ export const escapeGlobPattern = (pattern: string): string => {
 };
 
 /**
+ * Escapes a literal relative file path so that globby matches exactly that file.
+ * Unlike escapeGlobPattern (which keeps include patterns as globs), every glob
+ * metacharacter is escaped, including `{}`, `*`, `?`, `|` and `!`. `@` stays as it is: it
+ * only starts an extglob before `(`, which is escaped.
+ *
+ * fast-glob expands braces and then reads the directory glob-parent derives from the
+ * pattern, which shapes the escaping:
+ * - Backslashes, quotes, `+`, `$`, `^`, U+00A0 and U+FEFF go in an escaped bracket class
+ *   (`[\\']`): brace expansion strips bare quotes and those two spaces, picomatch's fast
+ *   path mis-escapes runs such as `^^` or `$$` and reads `+` after a class as a repeat,
+ *   and glob-parent would keep a backslash escape in a directory name it reads.
+ * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
+ *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
+ * globby's convertPathToPattern is not used because on POSIX it treats an existing
+ * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
+ */
+export const escapeGlobLiteralPath = (filePath: string): string => {
+  const escaped = filePath.replace(/([()[\]{}*?!|])|[\\'"`+$^\u00a0\ufeff]/g, (char, metachar?: string) =>
+    metachar ? `\\${metachar}` : `[\\${char}]`,
+  );
+  return /[\]}]$/.test(filePath) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
+};
+
+/**
  * Normalizes glob patterns by removing trailing slashes and ensuring consistent directory pattern handling.
  * Makes "**\/folder", "**\/folder/", and "**\/folder/**\/*" behave identically.
  *
@@ -264,8 +288,8 @@ export const searchFiles = async (
 
         const relativePaths = explicitFiles.map((filePath) => {
           const relativePath = path.relative(rootDir, filePath).split(path.sep).join('/');
-          // Escape the path to handle special characters
-          return escapeGlobPattern(relativePath);
+          // Escape the path so it matches only this literal file, never as a glob
+          return escapeGlobLiteralPath(relativePath);
         });
 
         logger.trace('[stdin mode] Explicit files (relative, escaped):', relativePaths);
