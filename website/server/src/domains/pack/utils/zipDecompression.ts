@@ -214,7 +214,7 @@ export const decompressZipWithLimits = async (
       continue;
     }
     if (entry.compression !== 8) {
-      throw new Error(`unknown compression type ${entry.compression}`);
+      throw invalidZip(`unknown compression method ${entry.compression} for ${entry.name}`);
     }
 
     if (raw.length === 0) {
@@ -232,7 +232,16 @@ export const decompressZipWithLimits = async (
     });
     for (let offset = 0; offset < raw.length; offset += INFLATE_INPUT_CHUNK_SIZE) {
       const end = Math.min(offset + INFLATE_INPUT_CHUNK_SIZE, raw.length);
-      inflater.push(raw.subarray(offset, end), end === raw.length);
+      try {
+        inflater.push(raw.subarray(offset, end), end === raw.length);
+      } catch (error) {
+        // Limit violations from the ondata callback are already AppErrors;
+        // anything else thrown here is fflate rejecting the compressed bytes
+        // (invalid block type, bad distance, unexpected EOF), i.e. bad input.
+        if (error instanceof AppError) throw error;
+        const detail = error instanceof Error ? error.message : 'unknown error';
+        throw invalidZip(`corrupt deflate data for ${entry.name}: ${detail}`);
+      }
       inflatedInput += end - offset;
       if (inflatedInput >= YIELD_EVERY_INPUT_BYTES) {
         inflatedInput = 0;
