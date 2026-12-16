@@ -32,12 +32,7 @@ export function getClientInfo(c: Context): ClientInfo {
 }
 
 function resolveClientInfo(c: Context): ClientInfo {
-  // Get client IP from various headers (prioritized order)
-  const ip =
-    c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ||
-    c.req.header('x-real-ip') ||
-    c.req.header('cf-connecting-ip') ||
-    '0.0.0.0';
+  const ip = resolveClientIp(c);
 
   const userAgent = c.req.header('user-agent');
   const referer = c.req.header('referer');
@@ -55,6 +50,8 @@ function resolveClientInfo(c: Context): ClientInfo {
   // arbitrary values, so `source` and the `cf.*` values must never be used for
   // auth, rate-limiting, or any access-control decision. Trust is anchored by
   // `cloudflareGuardMiddleware` + `CLOUDFLARE_ORIGIN_SECRET`, not by these.
+  // (`cf-connecting-ip`, used for `ip` above, relies on that same guard; see
+  // resolveClientIp.)
   const cfRay = c.req.header('cf-ray');
   const cfCountry = c.req.header('cf-ipcountry');
   const cfAsn = c.req.header('cf-asn');
@@ -69,4 +66,29 @@ function resolveClientInfo(c: Context): ClientInfo {
     cfAsn,
     source,
   };
+}
+
+// Production runs Cloudflare -> Cloud Run, and `/api/*` only accepts requests
+// that carry the Cloudflare origin secret (`cloudflareGuardMiddleware`), so
+// `cf-connecting-ip` is set by Cloudflare itself and is the trustworthy source.
+//
+// The leftmost `x-forwarded-for` value must not be used: Cloudflare and Cloud
+// Run append to a client-supplied header instead of replacing it, so the
+// leftmost entry is whatever the client sent. Outside Cloudflare (local dev,
+// etc.) fall back to `x-real-ip`, then the rightmost (proxy-appended) hop.
+function resolveClientIp(c: Context): string {
+  const cfConnectingIp = c.req.header('cf-connecting-ip')?.trim();
+  if (cfConnectingIp) return cfConnectingIp;
+
+  const realIp = c.req.header('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
+  const forwardedFor = c.req.header('x-forwarded-for');
+  if (forwardedFor) {
+    const hops = forwardedFor.split(',');
+    const lastHop = hops[hops.length - 1]?.trim();
+    if (lastHop) return lastHop;
+  }
+
+  return '0.0.0.0';
 }
