@@ -165,14 +165,26 @@ function createProcessedFiles(filePaths: string[], charCounts: Record<string, nu
 /**
  * Extract file metrics from XML format
  */
-function extractFileMetricsXml(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
+export function extractFileMetricsXml(content: string): {
+  filePaths: string[];
+  fileCharCounts: Record<string, number>;
+} {
   const filePaths: string[] = [];
   const fileCharCounts: Record<string, number> = Object.create(null);
-  const fileRegex = /<file path="([^"]+)">([\s\S]*?)<\/file>/g;
+  // The template style writes the path and contents unescaped as
+  // `<file path="...">\n{content}\n</file>`, so a path may contain `"` or a line break and the
+  // contents may contain `</file>`. The path runs up to the `">` that closes the
+  // start tag. A newline right after the start tag (group 2) must be matched by
+  // one right before `</file>`, and that `</file>` must be followed by the next
+  // file or a closing tag. The parsable style escapes both and has no newlines,
+  // so group 2 is empty there. The path is capped at 4096 characters (PATH_MAX): a path can
+  // contain line breaks, so without a cap every unfinished `<file path="` would scan to the
+  // end of the output, which is quadratic on output with many of them.
+  const fileRegex = /<file path="((?:[^"]|"(?!>)){1,4096})">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
 
   for (const match of content.matchAll(fileRegex)) {
     const filePath = match[1];
-    const fileContent = match[2];
+    const fileContent = match[3];
     filePaths.push(filePath);
     fileCharCounts[filePath] = fileContent.length;
   }
@@ -183,16 +195,21 @@ function extractFileMetricsXml(content: string): { filePaths: string[]; fileChar
 /**
  * Extract file metrics from Markdown format
  */
-function extractFileMetricsMarkdown(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
+export function extractFileMetricsMarkdown(content: string): {
+  filePaths: string[];
+  fileCharCounts: Record<string, number>;
+} {
   const filePaths: string[] = [];
   const fileCharCounts: Record<string, number> = Object.create(null);
 
-  // Pattern: ## File: [path] followed by code block
-  const fileRegex = /## File: ([^\r\n]+)\r?\n```[^\r\n]*\r?\n([\s\S]*?)```/g;
+  // Pattern: ## File: [path] followed by code block. The fence is longer than
+  // any backtick run in the contents, so the block ends at the first line that
+  // starts with the same fence (not followed by another backtick).
+  const fileRegex = /## File: ([^\r\n]+)\r?\n(`{3,})[^\r\n]*\r?\n([\s\S]*?)\r?\n\2(?!`)/g;
 
   for (const match of content.matchAll(fileRegex)) {
     const filePath = match[1];
-    const fileContent = match[2];
+    const fileContent = match[3];
     filePaths.push(filePath);
     fileCharCounts[filePath] = fileContent.length;
   }
@@ -203,16 +220,28 @@ function extractFileMetricsMarkdown(content: string): { filePaths: string[]; fil
 /**
  * Extract file metrics from Plain text format
  */
-function extractFileMetricsPlain(content: string): { filePaths: string[]; fileCharCounts: Record<string, number> } {
+export function extractFileMetricsPlain(content: string): {
+  filePaths: string[];
+  fileCharCounts: Record<string, number>;
+} {
   const filePaths: string[] = [];
   const fileCharCounts: Record<string, number> = Object.create(null);
 
-  // Pattern: separator lines with "File: [path]" followed by content
-  const fileRegex = /={16,}\r?\nFile: ([^\r\n]+)\r?\n={16,}\r?\n([\s\S]*?)(?=\r?\n={16,}\r?\n|$)/g;
+  // Pattern: separator lines with "File: [path]" followed by content and a blank
+  // line. The content ends where the next file header or the next section
+  // heading (a 64 "=" line after one to four more line breaks) starts, so a
+  // line of "=" inside the content does not end it. The renderer puts four line
+  // breaks before "End of Codebase" and fewer before the optional sections, so
+  // when one of those follows, up to three line breaks at the end of the last
+  // file are not counted. The repeats are bounded so that long runs of blank
+  // lines do not make the match quadratic.
+  const fileRegex =
+    /={16,}\r?\nFile: ([^\r\n]+)\r?\n={16,}\r?\n([\s\S]*?)(?:\r?\n\r?\n(?=={16,}\r?\nFile: |(?:\r?\n){1,4}={64}\r?\n)|$)/g;
 
   for (const match of content.matchAll(fileRegex)) {
     const filePath = match[1];
-    const fileContent = match[2].trim();
+    // A file cut off at the end of the text has no closing blank line to strip
+    const fileContent = match.index + match[0].length === content.length ? match[2].trimEnd() : match[2];
     filePaths.push(filePath);
     fileCharCounts[filePath] = fileContent.length;
   }

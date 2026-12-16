@@ -34,6 +34,35 @@ describe('rootDisplayPath', () => {
       expect(buildRootLabels(roots, cwd)).toEqual(['app', 'app-2']);
     });
 
+    it('suffixes an outside-cwd label that is a parent of an inside-cwd label', () => {
+      // Labels `pkg/sub` and `pkg` would show `a.ts` of the first root and `sub/a.ts` of
+      // the second as the same `pkg/sub/a.ts`.
+      const roots = [path.join(cwd, 'pkg', 'sub'), path.join(base, 'other', 'pkg')];
+      const labels = buildRootLabels(roots, cwd);
+      expect(labels).toEqual(['pkg/sub', 'pkg-2']);
+      const displayPath = (rootIndex: number, filePath: string) =>
+        buildFileDisplayPath({
+          rootDir: roots[rootIndex],
+          filePath,
+          cwd,
+          filePathStyle: 'target-relative',
+          rootLabel: labels[rootIndex],
+        });
+      expect(displayPath(0, 'a.ts')).not.toBe(displayPath(1, 'sub/a.ts'));
+    });
+
+    it('suffixes the parent label when one root is nested in another inside cwd', () => {
+      const roots = [path.join(cwd, 'pkg'), path.join(cwd, 'pkg', 'sub')];
+      expect(buildRootLabels(roots, cwd)).toEqual(['pkg-2', 'pkg/sub']);
+    });
+
+    // Only POSIX allows a backslash in a directory name.
+    (process.platform === 'win32' ? it.skip : it)('checks collisions on labels trimmed of slashes', () => {
+      const roots = [path.join(cwd, '\\pkg'), path.join(cwd, '\\pkg', 'sub'), path.join(cwd, 'pkg-2')];
+      const labels = buildRootLabels(roots, cwd);
+      expect(labels).toEqual(['pkg-2', 'pkg/sub', 'pkg-2-2']);
+    });
+
     it('returns the single label unchanged for one root', () => {
       expect(buildRootLabels([path.join(cwd, 'frontend')], cwd)).toEqual(['frontend']);
     });

@@ -3,7 +3,12 @@ import type fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { registerAttachPackedOutputTool } from '../../../src/mcp/tools/attachPackedOutputTool.js';
+import {
+  extractFileMetricsMarkdown,
+  extractFileMetricsPlain,
+  extractFileMetricsXml,
+  registerAttachPackedOutputTool,
+} from '../../../src/mcp/tools/attachPackedOutputTool.js';
 import { type MockedDeps, mockOverloaded } from '../../testing/depsDoubles.js';
 import { createMcpServerDouble, type McpServerDouble } from '../../testing/mcpServerDoubles.js';
 
@@ -246,8 +251,8 @@ function helper() {}
 
     const expectedFilePaths = ['src/index.js', 'src/utils.js'];
     const expectedCharCounts = {
-      'src/index.js': "console.log('Hello');\n".length,
-      'src/utils.js': 'function helper() {}\n'.length,
+      'src/index.js': "console.log('Hello');".length,
+      'src/utils.js': 'function helper() {}'.length,
     };
     const totalCharacters = Object.values(expectedCharCounts).reduce((a, b) => a + b, 0);
 
@@ -406,8 +411,8 @@ function helper() {}
         totalFiles: 2,
         safeFilePaths: ['src/index.js', 'src/utils.js'],
         fileCharCounts: {
-          'src/index.js': "console.log('Hello');\r\n".length,
-          'src/utils.js': 'function helper() {}\r\n'.length,
+          'src/index.js': "console.log('Hello');".length,
+          'src/utils.js': 'function helper() {}'.length,
         },
       }),
       testFilePath,
@@ -438,5 +443,76 @@ function helper() {}
       undefined,
       true,
     );
+  });
+});
+
+describe('extractFileMetrics', () => {
+  test('XML: counts contents without the newlines around them', () => {
+    const xml = '<files>\nintro\n\n<file path="a.js">\nconst a = 1;\n</file>\n\n</files>\n';
+    expect(extractFileMetricsXml(xml)).toEqual({ filePaths: ['a.js'], fileCharCounts: { 'a.js': 12 } });
+  });
+
+  test('XML: keeps a file whose contents contain </file>', () => {
+    const content = 'const s = "</file>";\n</file>\nnext';
+    const xml = `<files>\n<file path="a.js">\n${content}\n</file>\n\n<file path="b.js">\nb\n</file>\n\n</files>\n`;
+    expect(extractFileMetricsXml(xml)).toEqual({
+      filePaths: ['a.js', 'b.js'],
+      fileCharCounts: { 'a.js': content.length, 'b.js': 1 },
+    });
+  });
+
+  test('XML: keeps a path containing a double quote', () => {
+    const xml = '<files>\n<file path="say "hi".txt">\nhi\n</file>\n\n</files>\n';
+    expect(extractFileMetricsXml(xml)).toEqual({
+      filePaths: ['say "hi".txt'],
+      fileCharCounts: { 'say "hi".txt': 2 },
+    });
+  });
+
+  test('XML: keeps a path containing a line break', () => {
+    const xml = '<files>\n<file path="a\nb.ts">\nx\n</file>\n\n</files>\n';
+    expect(extractFileMetricsXml(xml)).toEqual({ filePaths: ['a\nb.ts'], fileCharCounts: { 'a\nb.ts': 1 } });
+  });
+
+  test('XML: stays fast on many unfinished file headers', () => {
+    // Without the path length cap this took several seconds.
+    const xml = `<files>\n<file path="a.js">\nx\n</file>\n\n</files>\n${'<file path="\n'.repeat(16000)}`;
+    const start = performance.now();
+    expect(extractFileMetricsXml(xml).filePaths).toEqual(['a.js']);
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+
+  test('XML: reads parsable-style output', () => {
+    const xml =
+      '<repomix><files>intro<file path="a.js">x &lt;/file&gt;</file><file path="b.js"></file></files></repomix>';
+    expect(extractFileMetricsXml(xml)).toEqual({
+      filePaths: ['a.js', 'b.js'],
+      fileCharCounts: { 'a.js': 'x &lt;/file&gt;'.length, 'b.js': 0 },
+    });
+  });
+
+  test('Markdown: counts a file whose contents contain a ``` fence up to the longer closing fence', () => {
+    const content = '# Title\n\n```js\nconsole.log(1);\n```\n\nEnd';
+    const markdown = `# Files\n\n## File: README.md\n\`\`\`\`markdown\n${content}\n\`\`\`\`\n\n## File: b.js\n\`\`\`\`javascript\nb\n\`\`\`\`\n`;
+    expect(extractFileMetricsMarkdown(markdown)).toEqual({
+      filePaths: ['README.md', 'b.js'],
+      fileCharCounts: { 'README.md': content.length, 'b.js': 1 },
+    });
+  });
+
+  test('Plain: keeps a line of 16 or more "=" inside the contents', () => {
+    const separator = '='.repeat(16);
+    const content = `Title\n${'='.repeat(20)}\nbody`;
+    const plain = `${separator}\nFile: a.md\n${separator}\n${content}\n\n${separator}\nFile: b.md\n${separator}\nb\n\n\n\n\n\n${'='.repeat(64)}\nEnd of Codebase\n${'='.repeat(64)}\n`;
+    expect(extractFileMetricsPlain(plain)).toEqual({
+      filePaths: ['a.md', 'b.md'],
+      fileCharCounts: { 'a.md': content.length, 'b.md': 1 },
+    });
+  });
+
+  test('Plain: counts leading whitespace of the contents', () => {
+    const separator = '='.repeat(16);
+    const plain = `${separator}\nFile: a.py\n${separator}\n    pass\n\n\n${'='.repeat(64)}\nEnd of Codebase\n${'='.repeat(64)}\n`;
+    expect(extractFileMetricsPlain(plain)).toEqual({ filePaths: ['a.py'], fileCharCounts: { 'a.py': 8 } });
   });
 });
