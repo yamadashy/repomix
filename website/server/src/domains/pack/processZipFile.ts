@@ -177,7 +177,7 @@ export async function extractZipWithSecurity(
       // by relative path instead.
       const normalizedPath = path.resolve(destPath, entryPath);
       const relativePath = path.relative(destPath, normalizedPath);
-      if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+      if (relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
         throw new AppError(
           `Security violation: Potential directory traversal attack detected in path: ${entryPath}`,
           400,

@@ -176,12 +176,14 @@ describe('extractZipWithSecurity', () => {
     const large = sourceLikeText(100_000);
     const expected: Record<string, Uint8Array> = {
       'README.md': strToU8('# hello\n'),
+      '..dotdot-prefixed': strToU8('not a traversal\n'),
       'src/index.ts': large,
       'src/nested/deep/empty.txt': new Uint8Array(0),
       'stored.bin': Uint8Array.from({ length: 50_000 }, (_, i) => (i * 31) % 256),
     };
     const zipped = zipSync({
       'README.md': expected['README.md'],
+      '..dotdot-prefixed': expected['..dotdot-prefixed'],
       'src/': {},
       'src/index.ts': expected['src/index.ts'],
       'src/nested/deep/empty.txt': expected['src/nested/deep/empty.txt'],
