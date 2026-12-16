@@ -2,14 +2,6 @@
    <sup>Special thanks to:</sup>
    <br>
    <br>
-   <a href="https://go.warp.dev/repomix">
-      <img alt="Warp sponsorship" width="400" src="https://raw.githubusercontent.com/warpdotdev/brand-assets/main/Github/Sponsor/Warp-Github-LG-01.png">
-   </a>
-
-### [Warp, built for coding with multiple AI agents](https://go.warp.dev/repomix)
-[Available for MacOS, Linux, & Windows](https://go.warp.dev/repomix)<br>
-
-   <br>
    <a href="https://coderabbit.link/repomix">
       <picture>
          <source media="(prefers-color-scheme: dark)" srcset="website/client/src/public/images/sponsors/coderabbit/dark.png">
