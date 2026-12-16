@@ -84,6 +84,7 @@ Paketlenmiş dosyayı sonraki iş akışı adımlarında kullanabilmek veya indi
 | `style`           | Çıktı stili (xml, markdown, json, plain)              | `xml`                |
 | `additional-args` | Repomix için ek CLI argümanları                        | `""`                 |
 | `repomix-version` | Yüklenecek npm paketinin sürümü                        | `latest`             |
+| `node-version`    | Kullanılacak Node.js sürümü                            | `26`                 |
 
 ## Action Çıktıları
 

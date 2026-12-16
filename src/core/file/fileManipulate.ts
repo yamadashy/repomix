@@ -51,13 +51,16 @@ const stripCssComments = (content: string): string =>
     preserveNewlines: true,
   });
 
-// Scans block comments, quoted strings and unquoted `url(...)` calls in source order; only the
-// last are masked. Consuming block comments first means a `url(` mentioned inside one cannot
-// swallow the comment's `*/` and take the code after it along, while a real URL may still
-// contain `*/`. The `\s` in the lookahead stops `\s*` from backtracking into a quoted
-// `url( "...")`, whose body the strip profile already treats as a string. An unclosed `/*`
-// runs to the end of input, so the scan stays linear instead of re-searching from every `/*`.
-const CSS_URL_SCAN = /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\(\s*(?!['"\s])[^)\n]*\)/gi;
+// Scans block comments, quoted strings, unquoted `url(...)` calls and `//` line comments in
+// source order; only the `url(...)` calls are masked. Consuming block comments first means a
+// `url(` mentioned inside one cannot swallow the comment's `*/` and take the code after it
+// along, while a real URL may still contain `*/`. Consuming a line comment keeps a `url(` in it
+// unmasked, so a call spanning lines cannot carry the comment's line break into a placeholder
+// that the comment then removes. The `\s` in the lookahead stops `\s*` from backtracking into a
+// quoted `url( "...")`, whose body the strip profile already treats as a string. An unclosed
+// `/*` runs to the end of input, so the scan stays linear instead of re-searching from every `/*`.
+const CSS_URL_SCAN =
+  /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\(\s*(?!['"\s])[^)\n]*\)|\/\/[^\n]*/gi;
 
 // SCSS, Sass and Less do have `//` line comments, so block-only stripping is not an option,
 // but their strip profile cuts at the `//` of an unquoted `url(http://...)` or `url(//cdn...)`.
@@ -126,12 +129,15 @@ class HashCommentManipulator extends BaseManipulator {
     let inDouble = false;
     let heredocDelimiter: string | null = null;
     let heredocStripLeadingTabs = false;
+    let heredocCrlf = false;
     let blockScalarIndent: number | null = null;
 
     for (const line of lines) {
       if (heredocDelimiter !== null) {
         output.push(line);
-        const compareLine = heredocStripLeadingTabs ? line.replace(/^\t+/, '') : line;
+        // A heredoc opened on a CRLF line closes at `EOF\r`; in an LF file that CR is body text.
+        const bareLine = heredocCrlf && line.endsWith('\r') ? line.slice(0, -1) : line;
+        const compareLine = heredocStripLeadingTabs ? bareLine.replace(/^\t+/, '') : bareLine;
         if (compareLine === heredocDelimiter) heredocDelimiter = null;
         continue;
       }
@@ -156,6 +162,7 @@ class HashCommentManipulator extends BaseManipulator {
         const match = line.match(HEREDOC_START);
         if (match) {
           heredocStripLeadingTabs = match[1] === '-';
+          heredocCrlf = line.endsWith('\r');
           heredocDelimiter = match[3];
         }
       } else if (this.language === 'yaml' && !inSingle && !inDouble && YAML_BLOCK_SCALAR_START.test(processed.text)) {
@@ -319,6 +326,9 @@ const manipulators: Record<string, FileManipulator> = {
   '.vue': new SfcManipulator(),
   '.svelte': new SfcManipulator(),
 };
+
+// Extensions with a comment-removing manipulator, for tests that cover every language.
+export const supportedCommentExtensions: readonly string[] = Object.keys(manipulators);
 
 export const getFileManipulator = (filePath: string): FileManipulator | null => {
   // Match extensions case-insensitively so files with uppercase extensions

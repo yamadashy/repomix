@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
 import { sortOutputFiles } from '../../../src/core/output/outputSort.js';
+import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig } from '../../testing/testUtils.js';
 
 describe('outputSort', () => {
@@ -15,12 +15,8 @@ describe('outputSort', () => {
   let repoDir: string;
 
   beforeEach(async () => {
-    repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-output-sort-'));
+    repoDir = await createTempDir('repomix-output-sort-');
     await fs.mkdir(path.join(repoDir, '.git'));
-  });
-
-  afterEach(async () => {
-    await fs.rm(repoDir, { recursive: true, force: true });
   });
 
   describe('sort by git changes', () => {
@@ -68,6 +64,22 @@ describe('outputSort', () => {
 
       expect(mockGetFileChangeCount).toHaveBeenCalledWith(expect.any(String), 150);
       expect(mockIsGitInstalled).toHaveBeenCalled();
+    });
+
+    test('should treat files named after Object.prototype members as unchanged', async () => {
+      const input: ProcessedFile[] = [
+        { path: 'a.ts', content: '' },
+        { path: 'constructor', content: '' },
+        { path: 'b.ts', content: '' },
+      ];
+
+      // A plain object, as an injected getFileChangeCount may return, inherits `constructor`.
+      const result = await sortOutputFiles(input, mockConfig, {
+        getFileChangeCount: vi.fn().mockResolvedValue({ 'a.ts': 1 }),
+        isGitInstalled: vi.fn().mockResolvedValue(true),
+      });
+
+      expect(result.map((file) => file.path)).toEqual(['constructor', 'b.ts', 'a.ts']);
     });
 
     test('should return original order when git is not installed', async () => {

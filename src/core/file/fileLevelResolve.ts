@@ -1,5 +1,6 @@
 import { minimatch } from 'minimatch';
 import type { OutputPattern } from '../../config/configSchema.js';
+import { toPosixPath } from '../../shared/pathUtils.js';
 
 /**
  * The effective inclusion level for a single file in the packed output:
@@ -26,20 +27,21 @@ export interface FileLevelOutputConfig {
  * that matches without setting either flag forces full content for that file.
  *
  * `filePath` is expected to be the file's per-root-relative path — the same
- * basis `include`/`ignore` match against — so `output.patterns` globs match
- * exactly like include/ignore. The packager resolves the level before rewriting
- * the path to its display form (which, with multiple roots or
+ * basis `include`/`ignore` match against. The packager resolves the level
+ * before rewriting the path to its display form (which, with multiple roots or
  * `output.filePathStyle`, would otherwise shift what the globs match).
  *
- * Globs are matched the same way as include/ignore patterns in fileSearch:
- * minimatch with `{ dot: true }`, against the posix (forward-slash) form of the
- * path so Windows backslash paths still match forward-slash globs.
+ * Globs are matched with minimatch (`{ dot: true }`) as written. Unlike
+ * `include`, they are not auto-escaped (see `escapeGlobPattern` in fileSearch),
+ * so a directory name with literal brackets must be escaped (`app/\[slug\]/**`).
+ * Matching runs against the posix (forward-slash) form of the path so Windows
+ * backslash paths still match forward-slash globs.
  */
 export const resolveFileLevel = (filePath: string, output: FileLevelOutputConfig): FileInclusionLevel => {
   const patterns = output.patterns;
 
   if (patterns && patterns.length > 0) {
-    const normalizedPath = filePath.replace(/\\/g, '/');
+    const normalizedPath = toPosixPath(filePath);
 
     for (const entry of patterns) {
       if (minimatch(normalizedPath, entry.pattern, { dot: true })) {

@@ -1,13 +1,12 @@
 /**
  * Shared utilities for output style generation.
  */
-import Handlebars from 'handlebars';
 
 /**
  * Map of file extensions to syntax highlighting language names.
  * Based on GitHub Linguist: https://github.com/github-linguist/linguist
  */
-const extensionToLanguageMap: Record<string, string> = {
+export const extensionToLanguageMap: Readonly<Record<string, string>> = {
   // JavaScript/TypeScript
   js: 'javascript',
   mjs: 'javascript',
@@ -226,24 +225,22 @@ export const getLanguageFromFilePath = (filePath: string): string => {
   // matched, subdirectory ones silently fell back to no language hint).
   const basename = filePath.split(/[\\/]/).pop() ?? '';
   const extension = basename.split('.').pop()?.toLowerCase();
-  return extension ? extensionToLanguageMap[extension] || '' : '';
+  // Own keys only: names like `constructor` or `__proto__` would otherwise
+  // resolve to Object.prototype members and leak into the code fence.
+  return extension && Object.hasOwn(extensionToLanguageMap, extension) ? extensionToLanguageMap[extension] : '';
 };
 
-// Track if Handlebars helpers have been registered
-let handlebarsHelpersRegistered = false;
-
 /**
- * Register common Handlebars helpers for output generation.
- * This function is idempotent - calling it multiple times has no effect.
+ * Renders each item and concatenates the results, treating a missing list as empty.
+ * Used by the output style renderers in place of a template engine's `each` block.
  */
-export const registerHandlebarsHelpers = (): void => {
-  if (handlebarsHelpersRegistered) {
-    return;
+export const renderEach = <T>(items: ReadonlyArray<T> | undefined, render: (item: T) => string): string => {
+  if (!items) {
+    return '';
   }
-
-  Handlebars.registerHelper('getFileExtension', (filePath: string) => {
-    return getLanguageFromFilePath(filePath);
-  });
-
-  handlebarsHelpersRegistered = true;
+  let result = '';
+  for (const item of items) {
+    result += render(item);
+  }
+  return result;
 };

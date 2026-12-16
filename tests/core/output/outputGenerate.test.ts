@@ -1,9 +1,14 @@
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { DOMParser } from '@xmldom/xmldom';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
-import { buildOutputGeneratorContext, generateOutput } from '../../../src/core/output/outputGenerate.js';
+import {
+  buildOutputGeneratorContext,
+  createRenderContext,
+  generateOutput,
+  trimAndTerminateOutput,
+} from '../../../src/core/output/outputGenerate.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
 import { createMockConfig } from '../../testing/testUtils.js';
 
@@ -18,7 +23,7 @@ const createStrictXmlParser = () => {
 describe('outputGenerate', () => {
   const mockDeps = {
     buildOutputGeneratorContext: vi.fn(),
-    generateHandlebarOutput: vi.fn(),
+    generateTemplateOutput: vi.fn(),
     generateParsableXmlOutput: vi.fn(),
     generateParsableJsonOutput: vi.fn(),
     sortOutputFiles: vi.fn(),
@@ -49,7 +54,7 @@ describe('outputGenerate', () => {
       instruction: '',
       filesEnabled: true,
     });
-    mockDeps.generateHandlebarOutput.mockResolvedValue('mock output');
+    mockDeps.generateTemplateOutput.mockResolvedValue('mock output');
 
     const output = await generateOutput(
       [process.cwd()],
@@ -133,6 +138,79 @@ describe('outputGenerate', () => {
     expect(fileElements[0].textContent).toBe(mockProcessedFiles[0].content);
     expect(fileElements[1].getAttribute('path')).toBe(mockProcessedFiles[1].path);
     expect(fileElements[1].textContent).toBe(mockProcessedFiles[1].content);
+  });
+
+  test('parsable xml keeps awkward file paths and contents intact', async () => {
+    const mockConfig = createMockConfig({ output: { style: 'xml', parsableStyle: true } });
+    const mockProcessedFiles: ProcessedFile[] = [
+      // A file named `true` used to lose its path: `<file path>` is not well-formed XML
+      { path: 'true', content: 'x' },
+      { path: 'false', content: '' },
+      { path: `dir/a&b "c" 'd' <e>.ts`, content: `const s = "<a>" && '&amp;'; // ]]> end\n\ttab` },
+    ];
+
+    const output = await generateOutput([process.cwd()], mockConfig, mockProcessedFiles, []);
+
+    const doc = createStrictXmlParser().parseFromString(output, 'text/xml');
+    const fileElements = doc.documentElement?.getElementsByTagName('file');
+    if (!fileElements) throw new Error('documentElement is null');
+
+    expect(fileElements.length).toBe(mockProcessedFiles.length);
+    // generateOutput sorts files, so match them by path instead of by position
+    const contentByPath = new Map(
+      Array.from(fileElements, (element) => [element.getAttribute('path'), element.textContent]),
+    );
+    for (const file of mockProcessedFiles) {
+      expect(contentByPath.get(file.path)).toBe(file.content);
+    }
+  });
+
+  test('parsable xml round-trips header text, git diffs and git logs', async () => {
+    const mockConfig = createMockConfig({
+      output: {
+        style: 'xml',
+        parsableStyle: true,
+        headerText: 'Header & <h> "q"',
+        git: { includeDiffs: true, includeLogs: true },
+      },
+    });
+    const gitDiffResult = {
+      workTreeDiffContent: 'diff --git a/a.ts b/a.ts\n-if (a < b && c > d)\n+if ("x")',
+      stagedDiffContent: '',
+    };
+    const gitLogResult = {
+      logContent: 'unused',
+      commits: [
+        { date: '2026-01-02 03:04:05 +0900', message: 'feat: <first> & "second"', files: ['a&b.ts', 'true'] },
+        { date: '2026-01-01 00:00:00 +0000', message: 'chore: empty commit', files: [] },
+      ],
+    };
+
+    const output = await generateOutput(
+      [process.cwd()],
+      mockConfig,
+      [{ path: 'a.ts', content: 'a' }],
+      [],
+      gitDiffResult,
+      gitLogResult,
+    );
+
+    const repomix = createStrictXmlParser().parseFromString(output, 'text/xml').documentElement;
+    if (!repomix) throw new Error('documentElement is null');
+    const textOf = (tagName: string) => repomix.getElementsByTagName(tagName)[0]?.textContent;
+
+    expect(textOf('user_provided_header')).toBe('Header & <h> "q"');
+    expect(textOf('git_diff_work_tree')).toBe(gitDiffResult.workTreeDiffContent);
+    expect(textOf('git_diff_staged')).toBe('');
+
+    const commitElements = Array.from(repomix.getElementsByTagName('git_log_commit'));
+    expect(
+      commitElements.map((commit) => ({
+        date: commit.getElementsByTagName('date')[0]?.textContent,
+        message: commit.getElementsByTagName('message')[0]?.textContent,
+        files: Array.from(commit.getElementsByTagName('files'), (file) => file.textContent),
+      })),
+    ).toEqual(gitLogResult.commits);
   });
 
   test('generateOutput should write correct content to file (parsable markdown style)', async () => {
@@ -358,10 +436,6 @@ describe('outputGenerate', () => {
 });
 
 describe('buildOutputGeneratorContext', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   const baseConfig = (overrides = {}) =>
     createMockConfig({
       cwd: '/repo',
@@ -550,5 +624,137 @@ describe('buildOutputGeneratorContext', () => {
     );
     await expect(promise).rejects.toBeInstanceOf(RepomixError);
     await expect(promise).rejects.toThrow(/Failed to build full directory structure.*list failed/);
+  });
+});
+
+describe('trimAndTerminateOutput', () => {
+  // Every code point String.prototype.trim strips: WhiteSpace (incl. Zs) and LineTerminator.
+  const trimmedCodePoints = [
+    0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007,
+    0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff,
+  ];
+  // Similar characters that trim keeps.
+  const keptCodePoints = [0x85, 0x180e, 0x200b, 0x200c, 0x200d, 0x2060];
+
+  test('the table covers exactly the code points trim strips', () => {
+    const stripped: number[] = [];
+    for (let code = 0; code <= 0xffff; code++) {
+      if (String.fromCharCode(code).trim() === '') stripped.push(code);
+    }
+    expect(stripped).toEqual(trimmedCodePoints);
+  });
+
+  const edgeStrings: string[] = [
+    '',
+    '\n',
+    '\n\n\n',
+    ' \t\r\n',
+    'a',
+    'a\n',
+    'a\n\n\n',
+    '\n\na\n',
+    'a \t\r\n',
+    'a\r\n',
+    'a\n\r',
+    'a\n \t',
+    '  a',
+    '\t\na b\n',
+    'a\n\u00a0',
+    '\ufeffa\n',
+    'a\u2028',
+    'a\u2029\n',
+    'a\n\u3000\n',
+    '\ud83d\ude00\n',
+    'a\ud83d\n',
+    `${'x'.repeat(100)}\n\n`,
+  ];
+  for (const code of [...trimmedCodePoints, ...keptCodePoints]) {
+    const c = String.fromCharCode(code);
+    edgeStrings.push(c, `${c}a${c}`, `a${c}\n`, `a\n${c}`, `${c}\n${c}`, `a${c}`, `\n${c}a\n${c}\n`);
+  }
+
+  test.each(edgeStrings.map((input) => [JSON.stringify(input), input]))(
+    'matches trim() + newline for %s',
+    (_, input) => {
+      expect(trimAndTerminateOutput(input)).toBe(`${input.trim()}\n`);
+    },
+  );
+});
+
+describe('createRenderContext', () => {
+  const createContextWithContentReads = () => {
+    let contentReads = 0;
+    const file = (filePath: string, content: string) => ({
+      path: filePath,
+      get content() {
+        contentReads++;
+        return content;
+      },
+    });
+    const renderContext = createRenderContext({
+      config: createMockConfig({ output: { style: 'xml' } }),
+      generationDate: new Date().toISOString(),
+      treeString: 'tree',
+      instruction: '',
+      processedFiles: [file('a.md', 'one\n````js\ntwo\n'), file('b.txt', 'x')],
+      gitDiffResult: undefined,
+      gitLogResult: undefined,
+    });
+    return { renderContext, contentReads: () => contentReads };
+  };
+
+  test('computes fileLineCounts only when read, and only once', () => {
+    const { renderContext, contentReads } = createContextWithContentReads();
+    expect(contentReads()).toBe(0);
+    expect(renderContext.fileLineCounts).toEqual({ 'a.md': 3, 'b.txt': 1 });
+    const readsAfterFirstAccess = contentReads();
+    expect(readsAfterFirstAccess).toBeGreaterThan(0);
+    expect(renderContext.fileLineCounts).toBe(renderContext.fileLineCounts);
+    expect(contentReads()).toBe(readsAfterFirstAccess);
+  });
+
+  test('keeps a line count for a file named __proto__', () => {
+    const renderContext = createRenderContext({
+      config: createMockConfig({ output: { style: 'xml' } }),
+      generationDate: new Date().toISOString(),
+      treeString: 'tree',
+      instruction: '',
+      processedFiles: [
+        { path: '__proto__', content: 'a\nb\n' },
+        { path: 'b.txt', content: 'x' },
+      ],
+      gitDiffResult: undefined,
+      gitLogResult: undefined,
+    });
+    expect(Object.entries(renderContext.fileLineCounts)).toEqual([
+      ['__proto__', 2],
+      ['b.txt', 1],
+    ]);
+  });
+
+  test('computes markdownCodeBlockDelimiter only when read, and only once', () => {
+    const { renderContext, contentReads } = createContextWithContentReads();
+    expect(contentReads()).toBe(0);
+    expect(renderContext.markdownCodeBlockDelimiter).toBe('`````');
+    const readsAfterFirstAccess = contentReads();
+    expect(readsAfterFirstAccess).toBeGreaterThan(0);
+    expect(renderContext.markdownCodeBlockDelimiter).toBe('`````');
+    expect(contentReads()).toBe(readsAfterFirstAccess);
+  });
+
+  test('takes the markdown delimiter from the longest backtick run in contents, tree and diffs', () => {
+    const renderContext = createRenderContext({
+      config: createMockConfig(),
+      generationDate: new Date().toISOString(),
+      treeString: 'no ticks',
+      instruction: '',
+      processedFiles: [
+        { path: 'a', content: '` `` ```' },
+        { path: 'b', content: '' },
+      ],
+      gitDiffResult: { workTreeDiffContent: '``````', stagedDiffContent: '`' },
+      gitLogResult: undefined,
+    });
+    expect(renderContext.markdownCodeBlockDelimiter).toBe('```````');
   });
 });

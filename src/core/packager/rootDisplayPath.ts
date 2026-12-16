@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { RepomixOutputFilePathStyle } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
+import { toPosixPath } from '../../shared/pathUtils.js';
 
 /**
  * Helpers for building stable, unique per-root display labels and display
@@ -9,27 +10,37 @@ import { RepomixError } from '../../shared/errorHandle.js';
  * and avoid key collisions in styles that key files by path (e.g. JSON).
  */
 
-const toDisplayPath = (filePath: string): string => filePath.replaceAll(path.win32.sep, path.posix.sep);
-
 const isCwdRelativePath = (relativePath: string): boolean =>
   relativePath !== '' &&
   relativePath !== '..' &&
   !relativePath.startsWith(`..${path.sep}`) &&
   !path.isAbsolute(relativePath);
 
+// Two labels clash when they are equal or one is a parent directory of the other: with
+// labels `pkg` and `pkg/sub`, `sub/a.ts` in the first root and `a.ts` in the second would
+// both display as `pkg/sub/a.ts`.
+const labelsClash = (a: string, b: string): boolean => a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+
 const uniquifyLabelsWithSuffixes = (labels: string[]): string[] => {
-  const seen = new Set<string>();
-  return labels.map((label, index) => {
-    const baseLabel = label || `root-${index + 1}`;
+  const assigned: string[] = [];
+  const result: string[] = [];
+  // Deeper labels are assigned first, so a clash suffixes the shorter (parent) label: a
+  // suffix on the nested label would keep the parent as its prefix. Equal depths keep the
+  // input order.
+  const depth = (label: string): number => label.split('/').length;
+  const order = labels.map((_, index) => index).sort((a, b) => depth(labels[b]) - depth(labels[a]) || a - b);
+  for (const index of order) {
+    const baseLabel = labels[index] || `root-${index + 1}`;
     let candidate = baseLabel;
     let suffix = 2;
-    while (seen.has(candidate)) {
+    while (assigned.some((label) => labelsClash(label, candidate))) {
       candidate = `${baseLabel}-${suffix}`;
       suffix++;
     }
-    seen.add(candidate);
-    return candidate;
-  });
+    assigned.push(candidate);
+    result[index] = candidate;
+  }
+  return result;
 };
 
 /**
@@ -38,7 +49,9 @@ const uniquifyLabelsWithSuffixes = (labels: string[]): string[] => {
  * - Roots inside cwd use their cwd-relative path (e.g. `packages/a`).
  * - Roots outside cwd use only their basename, to avoid leaking host/parent
  *   directory names into the output.
- * - On collision, labels fall back to a numeric suffix (`app`, `app-2`, ...).
+ * - On collision, labels fall back to a numeric suffix (`app`, `app-2`, ...). A label
+ *   that is a parent directory of another label also collides, and the parent one is
+ *   suffixed (`pkg-2` next to `pkg/sub`), so display paths never overlap across roots.
  *   - The suffixed label is a display path that does not exist on disk, but
  *     collisions (same label across roots) are expected to be uncommon.
  */
@@ -47,9 +60,12 @@ export const buildRootLabels = (rootDirs: string[], cwd: string): string[] => {
   const labels = rootDirs.map((rootDir) => {
     const resolvedRootDir = path.resolve(rootDir);
     const relativeRootDir = path.relative(resolvedCwd, resolvedRootDir);
-    return isCwdRelativePath(relativeRootDir)
-      ? toDisplayPath(relativeRootDir)
-      : toDisplayPath(path.basename(resolvedRootDir) || resolvedRootDir);
+    const label = isCwdRelativePath(relativeRootDir)
+      ? toPosixPath(relativeRootDir)
+      : toPosixPath(path.basename(resolvedRootDir) || resolvedRootDir);
+    // Trim slashes as joinDisplayPath does (a POSIX directory named `\pkg` gives `/pkg`),
+    // so collisions are checked on the label that is displayed.
+    return label.replace(/^\/+|\/+$/g, '');
   });
 
   // uniquifyLabelsWithSuffixes leaves already-unique labels untouched and only
@@ -63,8 +79,8 @@ export const buildRootLabels = (rootDirs: string[], cwd: string): string[] => {
  * and trimming redundant slashes.
  */
 export const joinDisplayPath = (rootLabel: string, filePath: string): string => {
-  const normalizedRootLabel = toDisplayPath(rootLabel).replace(/^\/+|\/+$/g, '') || 'root';
-  const normalizedFilePath = toDisplayPath(filePath).replace(/^\/+/, '');
+  const normalizedRootLabel = toPosixPath(rootLabel).replace(/^\/+|\/+$/g, '') || 'root';
+  const normalizedFilePath = toPosixPath(filePath).replace(/^\/+/, '');
   return normalizedFilePath ? `${normalizedRootLabel}/${normalizedFilePath}` : normalizedRootLabel;
 };
 
@@ -86,10 +102,10 @@ export const buildFileDisplayPath = ({
   switch (filePathStyle) {
     case 'cwd-relative': {
       const absolutePath = path.resolve(rootDir, filePath);
-      return toDisplayPath(path.relative(path.resolve(cwd), absolutePath)) || '.';
+      return toPosixPath(path.relative(path.resolve(cwd), absolutePath)) || '.';
     }
     case 'target-relative':
-      return rootLabel ? joinDisplayPath(rootLabel, filePath) : toDisplayPath(filePath);
+      return rootLabel ? joinDisplayPath(rootLabel, filePath) : toPosixPath(filePath);
     default:
       // Exhaustive: adding a new style to repomixOutputFilePathStyleSchema must
       // be handled here explicitly rather than silently falling through.

@@ -84,6 +84,7 @@ Para que el archivo empaquetado esté disponible para pasos posteriores o para d
 | `style`            | Formato de salida (xml, markdown, json, plain)     | `xml`             |
 | `additional-args`  | Argumentos extra para repomix CLI            | `""`         |
 | `repomix-version`  | Versión del paquete npm a instalar           | `latest`          |
+| `node-version`     | Versión de Node.js a usar                    | `26`              |
 
 ## Salidas de la Action
 

@@ -9,6 +9,7 @@ import pc from 'picocolors';
 import type { FileProcessor, RepomixConfigMerged } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { toPosixPath } from '../../shared/pathUtils.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import type { RawFile } from './fileTypes.js';
 
@@ -121,13 +122,14 @@ const describeProcessorError = (error: unknown, timeout: number): string => {
 };
 
 /**
- * Find the first processor whose glob matches the file. Globs are matched the
- * same way as include/ignore (minimatch `{ dot: true }` against the posix path),
- * so `input.processors` patterns behave exactly like include/ignore patterns.
+ * Find the first processor whose glob matches the file. Globs are matched with
+ * minimatch (`{ dot: true }` against the posix path) as written. Unlike
+ * `include`, they are not auto-escaped (see `escapeGlobPattern` in fileSearch),
+ * so a directory name with literal brackets must be escaped (`app/\[slug\]/**`).
  * First match wins — a file is transformed by at most one processor.
  */
 const matchProcessor = (filePath: string, processors: FileProcessor[]): FileProcessor | undefined => {
-  const normalizedPath = filePath.replace(/\\/g, '/');
+  const normalizedPath = toPosixPath(filePath);
   return processors.find((processor) => minimatch(normalizedPath, processor.pattern, { dot: true }));
 };
 

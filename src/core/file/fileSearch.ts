@@ -8,9 +8,9 @@ import { defaultIgnoreList } from '../../config/defaultIgnore.js';
 import { mapWithConcurrency } from '../../shared/asyncMap.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { toPosixPath } from '../../shared/pathUtils.js';
 import { redactUrl } from '../../shared/urlRedact.js';
 import { sortPaths } from './filePathSort.js';
-
 import { checkDirectoryPermissions, type PermissionCheckResult, PermissionError } from './permissionCheck.js';
 
 // A leading `!` marks a negation; `\!` is an escaped literal `!` and is not one. Like fast-glob,
@@ -44,7 +44,7 @@ const IGNORE_CONTROL_FILE_NAMES = new Set(['.gitignore', '.ignore', '.repomixign
 // Whether a path is an ignore-control file whose rules globby loads. Such files must stay
 // visible to the ignore machinery even when an ignore pattern also matches them.
 export const isIgnoreControlFile = (filePath: string): boolean =>
-  IGNORE_CONTROL_FILE_NAMES.has(path.posix.basename(filePath.replace(/\\/g, '/')));
+  IGNORE_CONTROL_FILE_NAMES.has(path.posix.basename(toPosixPath(filePath)));
 
 interface FileSearchDeps {
   stat: (filePath: string) => Promise<Stats>;
@@ -126,6 +126,53 @@ export const normalizeIncludePattern = (pattern: string): string => {
 };
 
 /**
+ * Escapes a literal relative file path so that globby matches exactly that file.
+ * Unlike escapeGlobPattern (which keeps include patterns as globs), every glob
+ * metacharacter is escaped, including `{}`, `*`, `?`, `|` and `!`. `@` stays as it is: it
+ * only starts an extglob before `(`, which is escaped.
+ *
+ * fast-glob expands braces and then reads the directory glob-parent derives from the
+ * pattern, which shapes the escaping. Some characters go in an `@(\x)` group, which
+ * matches only that character but turns its path segment into a glob, so it is used in
+ * directory names only where needed (fast-glob does not follow symlinks below the start
+ * of a glob):
+ * - In the file name, backslashes, quotes, `+`, `$`, `^`, U+00A0 and U+FEFF: picomatch's
+ *   fast path escapes only the first character of runs such as `^^` or `$$` and reads `+`
+ *   after a group as a repeat, and brace expansion strips quotes and those two spaces.
+ * - In directory names, backslashes (glob-parent keeps `\\` in the directory it reads),
+ *   double quotes (picomatch drops an unpaired one), and single quotes, backticks, U+00A0
+ *   and U+FEFF when the path has braces for brace expansion to strip, and a `+` right
+ *   after a group.
+ * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
+ *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
+ * A bracket class such as `[']` is not used: picomatch also matches its literal spelling.
+ * globby's convertPathToPattern is not used because on POSIX it treats an existing
+ * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
+ */
+export const escapeGlobLiteralPath = (filePath: string): string => {
+  const fileNameStart = filePath.lastIndexOf('/') + 1;
+  // A `{` before a `}` (indexOf instead of /\{.*\}/, which backtracks on long `{{{` runs).
+  const hasBraces = filePath.indexOf('{') !== -1 && filePath.lastIndexOf('}') > filePath.indexOf('{');
+  let afterLastGroup = -1;
+  const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
+    if (/[()[\]{}*?!|]/.test(char)) {
+      return `\\${char}`;
+    }
+    const needsGroup =
+      offset >= fileNameStart ||
+      /[\\"]/.test(char) ||
+      (hasBraces && /['`\u00a0\ufeff]/.test(char)) ||
+      (char === '+' && offset === afterLastGroup);
+    if (!needsGroup) {
+      return char;
+    }
+    afterLastGroup = offset + 1;
+    return `@(\\${char})`;
+  });
+  return /[\]}]$/.test(filePath) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
+};
+
+/**
  * Normalizes glob patterns by removing trailing slashes and ensuring consistent directory pattern handling.
  * Makes "**\/folder", "**\/folder/", and "**\/folder/**\/*" behave identically.
  *
@@ -164,8 +211,6 @@ export const expandIgnorePattern = (pattern: string): string[] => {
   }
   return [normalized];
 };
-
-const toPosixPath = (value: string): string => value.replace(/\\/g, '/');
 
 // Canonical posix form of a deferred ignore pattern: forward slashes and no
 // trailing slash. Detection (isIgnoreControlFilePattern) and post-filtering
@@ -279,8 +324,8 @@ export const searchFiles = async (
 
         const relativePaths = explicitFiles.map((filePath) => {
           const relativePath = path.relative(rootDir, filePath).split(path.sep).join('/');
-          // Escape the path to handle special characters
-          return escapeGlobPattern(relativePath);
+          // Escape the path so it matches only this literal file, never as a glob
+          return escapeGlobLiteralPath(relativePath);
         });
 
         logger.trace('[stdin mode] Explicit files (relative, escaped):', relativePaths);

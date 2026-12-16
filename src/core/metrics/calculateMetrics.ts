@@ -261,13 +261,14 @@ export const calculateMetrics = async (
     const totalCharacters = outputParts.reduce((sum, part) => sum + part.length, 0);
 
     // Build character counts for all files
-    const fileCharCounts: Record<string, number> = {};
+    // Null prototype: a plain object drops a file named `__proto__` on assignment.
+    const fileCharCounts: Record<string, number> = Object.create(null);
     for (const file of processedFiles) {
       fileCharCounts[file.path] = file.content.length;
     }
 
     // Build per-file token counts
-    const fileTokenCounts: Record<string, number> = {};
+    const fileTokenCounts: Record<string, number> = Object.create(null);
     for (const file of fileMetrics) {
       fileTokenCounts[file.path] = file.tokenCount;
     }

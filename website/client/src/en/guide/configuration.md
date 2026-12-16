@@ -341,7 +341,7 @@ For more details and examples, see the [Code Compression Guide](code-compress).
 
 ### Per-file Inclusion Levels
 
-While `output.compress` applies a single level to every file, `output.patterns` lets you control the detail level **per glob** from your configuration file. Each entry targets files by glob (matched the same way as `include`/`ignore`) and overrides the global `output.compress` setting for matching files.
+While `output.compress` applies a single level to every file, `output.patterns` lets you control the detail level **per glob** from your configuration file. Each entry targets files by glob and overrides the global `output.compress` setting for matching files. Patterns use [minimatch](https://github.com/isaacs/minimatch) glob syntax. To match a directory name containing literal brackets, escape them, e.g. `app/\[slug\]/**` (`"app/\\[slug\\]/**"` in JSON); names like `(group)` match as-is.
 
 ```json5
 {
@@ -372,7 +372,7 @@ This option is config-file only; there is no equivalent CLI flag.
 
 ### File Processors
 
-`input.processors` runs an external command to transform a file's content **before** it is packed. Each entry targets files by glob (matched the same way as `include`/`ignore`) and replaces the matching files' content with the command's standard output. This is useful for token-reducing or format-converting transforms, for example converting JSON to [TOON](https://github.com/toon-format/toon), minifying SVGs, or converting notebooks to plain scripts.
+`input.processors` runs an external command to transform a file's content **before** it is packed. Each entry targets files by glob and replaces the matching files' content with the command's standard output. This is useful for token-reducing or format-converting transforms, for example converting JSON to [TOON](https://github.com/toon-format/toon), minifying SVGs, or converting notebooks to plain scripts. Patterns use [minimatch](https://github.com/isaacs/minimatch) glob syntax. To match a directory name containing literal brackets, escape them, e.g. `app/\[slug\]/**` (`"app/\\[slug\\]/**"` in JSON); names like `(group)` match as-is.
 
 ```json5
 {

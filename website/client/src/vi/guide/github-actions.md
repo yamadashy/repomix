@@ -74,6 +74,7 @@ Hành động Repomix hỗ trợ các tùy chọn cấu hình sau:
 | `compress-code` | Nén mã bằng cách chỉ bao gồm chữ ký hàm | `false` |
 | `security-check` | Bật kiểm tra bảo mật | `true` |
 | `token-count` | Bật đếm token | `true` |
+| `node-version` | Phiên bản Node.js sử dụng | `26` |
 
 ## Ví dụ quy trình công việc
 

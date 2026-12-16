@@ -1,7 +1,7 @@
 # ==============================================================================
 # Base stage
 # ==============================================================================
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 
 # Install Git (required for VitePress)
 RUN apk add --no-cache git

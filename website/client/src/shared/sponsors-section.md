@@ -6,19 +6,6 @@
 <!-- Image width/height attributes reserve layout space before load (CLS).
      The values only need to match the source image's aspect ratio;
      style="height: auto" keeps the ratio when max-width shrinks the image. -->
-<!-- Served via jsDelivr instead of raw.githubusercontent.com: it still tracks
-     the sponsor's repo (updates propagate automatically, with up to ~12h of
-     CDN cache delay) but with proper long-lived cache headers. -->
-   <a href="https://go.warp.dev/repomix" target="_blank">
-      <img alt="Warp sponsorship" width="400" height="225" style="height: auto" loading="lazy" src="https://cdn.jsdelivr.net/gh/warpdotdev/brand-assets/Github/Sponsor/Warp-Github-LG-01.png">
-   </a>
-
-  [Warp, built for coding with multiple AI agents](https://go.warp.dev/repomix)  
-  [Available for MacOS, Linux, & Windows](https://go.warp.dev/repomix)
-
-   <br>
-   <br>
-
    <a href="https://coderabbit.link/repomix" target="_blank">
       <picture>
          <source media="(prefers-color-scheme: dark)" srcset="/images/sponsors/coderabbit/dark.png">

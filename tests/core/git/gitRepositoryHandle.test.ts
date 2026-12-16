@@ -1,16 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getFileChangeCount, isGitInstalled, isGitRepository } from '../../../src/core/git/gitRepositoryHandle.js';
 import { logger } from '../../../src/shared/logger.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 
 describe('gitRepositoryHandle', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
     silenceLogger();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   describe('getFileChangeCount', () => {
@@ -29,6 +24,18 @@ describe('gitRepositoryHandle', () => {
         'file3.ts': 1,
       });
       expect(mockExecGitLogFilenames).toHaveBeenCalledWith('/test/dir', 5);
+    });
+
+    test('should count files named after Object.prototype members', async () => {
+      const result = await getFileChangeCount('/test/dir', 5, {
+        execGitLogFilenames: vi.fn().mockResolvedValue(['constructor', '__proto__', 'constructor', 'toString']),
+      });
+
+      expect(Object.entries(result)).toEqual([
+        ['constructor', 2],
+        ['__proto__', 1],
+        ['toString', 1],
+      ]);
     });
 
     test('should return empty object when git command fails', async () => {
