@@ -19,6 +19,11 @@ describe('getClientInfo ip resolution', () => {
     expect(ip).toBe('203.0.113.7');
   });
 
+  test('ignores a whitespace-only cf-connecting-ip', async () => {
+    const ip = await resolveIp({ 'cf-connecting-ip': '   ', 'x-real-ip': '192.0.2.20' });
+    expect(ip).toBe('192.0.2.20');
+  });
+
   test('falls back to x-real-ip without cf-connecting-ip', async () => {
     const ip = await resolveIp({
       'x-forwarded-for': '198.51.100.1, 192.0.2.10',

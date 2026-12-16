@@ -50,6 +50,8 @@ function resolveClientInfo(c: Context): ClientInfo {
   // arbitrary values, so `source` and the `cf.*` values must never be used for
   // auth, rate-limiting, or any access-control decision. Trust is anchored by
   // `cloudflareGuardMiddleware` + `CLOUDFLARE_ORIGIN_SECRET`, not by these.
+  // (`cf-connecting-ip`, used for `ip` above, relies on that same guard; see
+  // resolveClientIp.)
   const cfRay = c.req.header('cf-ray');
   const cfCountry = c.req.header('cf-ipcountry');
   const cfAsn = c.req.header('cf-asn');
