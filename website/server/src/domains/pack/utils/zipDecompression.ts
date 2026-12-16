@@ -58,7 +58,10 @@ const compressionRatioError = (ratio: number, limits: ZipExtractionLimits) =>
     400,
   );
 
-const invalidZip = (detail: string) => new Error(`invalid zip data (${detail})`);
+// Malformed archive structure is a client error. Every offset the parser reads
+// is bounds-checked first, so a crafted header surfaces here instead of as a
+// RangeError from the DataView.
+const invalidZip = (detail: string) => new AppError(`Failed to extract ZIP file: invalid zip data (${detail})`, 400);
 
 /**
  * Read the central directory, the authoritative entry list. Local headers are
@@ -108,11 +111,15 @@ const readCentralDirectory = (buffer: Uint8Array): { entryCount: number; entries
       // ZIP64 extended information extra field: only the values that are
       // saturated in the fixed header are present, in this order.
       if (compressedSize === ZIP64_MARKER || declaredSize === ZIP64_MARKER || localHeaderOffset === ZIP64_MARKER) {
-        for (let p = extraStart; p + 4 <= extraStart + extraLength; p += 4 + u16(p + 2)) {
+        const extraEnd = extraStart + extraLength;
+        for (let p = extraStart; p + 4 <= extraEnd; p += 4 + u16(p + 2)) {
           if (u16(p) !== 0x0001) continue;
           let field = p + 4;
+          // The field's own size is attacker-controlled; never read past the
+          // extra block (which is already known to lie inside the buffer).
+          const fieldEnd = Math.min(p + 4 + u16(p + 2), extraEnd);
           const readField = () => {
-            if (field + 8 > p + 4 + u16(p + 2)) throw invalidZip('bad zip64 extra field');
+            if (field + 8 > fieldEnd) throw invalidZip('bad zip64 extra field');
             const value = u64(field);
             field += 8;
             return value;

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from 'fflate';
+import { deflateSync, strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { extractZipWithSecurity } from '../src/domains/pack/processZipFile.js';
 import { AppError } from '../src/utils/errorHandler.js';
@@ -66,6 +66,104 @@ const zeroBomb = (megabytes: number): Uint8Array<ArrayBuffer> => {
 // Text that compresses at a realistic ratio, well under the 100:1 limit.
 const sourceLikeText = (lines: number): Uint8Array =>
   strToU8(Array.from({ length: lines }, (_, i) => `const v${i} = ${(i * 7919) % 100_003};\n`).join(''));
+
+// Little-endian byte writer for hand-built archives.
+const bytes = (...fields: Array<[number, 2 | 4 | 8] | Uint8Array>): Uint8Array<ArrayBuffer> => {
+  const length = fields.reduce((sum, f) => sum + (f instanceof Uint8Array ? f.length : f[1]), 0);
+  const out = new Uint8Array(length);
+  const view = new DataView(out.buffer);
+  let offset = 0;
+  for (const f of fields) {
+    if (f instanceof Uint8Array) {
+      out.set(f, offset);
+      offset += f.length;
+      continue;
+    }
+    const [value, size] = f;
+    if (size === 2) view.setUint16(offset, value, true);
+    else if (size === 4) view.setUint32(offset, value, true);
+    else view.setBigUint64(offset, BigInt(value), true);
+    offset += size;
+  }
+  return out;
+};
+
+const joinBytes = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => bytes(...parts);
+
+// An archive in full ZIP64 form: every size and offset in the central directory
+// is saturated to 0xffffffff and carried in the ZIP64 extra field, and the
+// entry count and directory offset come from the ZIP64 end records.
+const buildZip64Archive = (entries: Array<{ name: string; data: Uint8Array; deflate?: boolean }>) => {
+  const locals: Uint8Array[] = [];
+  const centrals: Uint8Array[] = [];
+  let offset = 0;
+  for (const { name, data, deflate } of entries) {
+    const nameBytes = strToU8(name);
+    const payload = deflate ? deflateSync(data) : data;
+    const method = deflate ? 8 : 0;
+    const local = bytes(
+      [0x04034b50, 4],
+      [45, 2],
+      [0x800, 2],
+      [method, 2],
+      [0, 2],
+      [0, 2],
+      [0, 4],
+      [payload.length, 4],
+      [data.length, 4],
+      [nameBytes.length, 2],
+      [0, 2],
+      nameBytes,
+      payload,
+    );
+    const zip64Extra = bytes([0x0001, 2], [24, 2], [data.length, 8], [payload.length, 8], [offset, 8]);
+    centrals.push(
+      bytes(
+        [0x02014b50, 4],
+        [45, 2],
+        [45, 2],
+        [0x800, 2],
+        [method, 2],
+        [0, 2],
+        [0, 2],
+        [0, 4],
+        [0xffffffff, 4],
+        [0xffffffff, 4],
+        [nameBytes.length, 2],
+        [zip64Extra.length, 2],
+        [0, 2],
+        [0, 2],
+        [0, 2],
+        [0, 4],
+        [0xffffffff, 4],
+        nameBytes,
+        zip64Extra,
+      ),
+    );
+    locals.push(local);
+    offset += local.length;
+  }
+  const central = joinBytes(centrals);
+  const zip64EocdOffset = offset + central.length;
+  return joinBytes([
+    ...locals,
+    central,
+    bytes(
+      [0x06064b50, 4],
+      [44, 8],
+      [45, 2],
+      [45, 2],
+      [0, 4],
+      [0, 4],
+      [entries.length, 8],
+      [entries.length, 8],
+      [central.length, 8],
+      [offset, 8],
+    ),
+    bytes([0x07064b50, 4], [0, 4], [zip64EocdOffset, 8], [1, 4]),
+    bytes([0x06054b50, 4], [0, 2], [0, 2], [0xffff, 2], [0xffff, 2], [0xffffffff, 4], [0xffffffff, 4], [0, 2]),
+  ]);
+};
 
 const listFiles = async (dir: string, base = dir): Promise<string[]> => {
   const result: string[] = [];
@@ -241,6 +339,75 @@ describe('extractZipWithSecurity', () => {
 
     expect(error).toBeInstanceOf(AppError);
     expect((error as AppError).message).toBe('Failed to extract ZIP file: unknown compression type 99');
+    expect(await fs.readdir(destPath)).toEqual([]);
+  });
+
+  test('extracts a ZIP64 archive whose sizes and offsets live in the extra field', async () => {
+    const readme = strToU8('# zip64\n');
+    const source = sourceLikeText(10_000);
+    const zipped = buildZip64Archive([
+      { name: 'README.md', data: readme },
+      { name: 'src/index.ts', data: source, deflate: true },
+    ]);
+
+    await extractZipWithSecurity(toFile(zipped), destPath);
+
+    expect(await listFiles(destPath)).toEqual(['README.md', 'src/index.ts']);
+    expect(new Uint8Array(await fs.readFile(path.join(destPath, 'README.md')))).toEqual(readme);
+    expect(new Uint8Array(await fs.readFile(path.join(destPath, 'src/index.ts')))).toEqual(source);
+  });
+
+  test('rejects a ZIP64 extra field whose declared size runs past the end of the archive', async () => {
+    // The central directory entry sits in the EOCD comment at the very end of
+    // the file, and its ZIP64 extra field header claims 0xffff bytes while only
+    // the 4-byte header is present. Reading the saturated sizes from it would
+    // run off the end of the buffer.
+    const name = strToU8('a');
+    const centralEntry = bytes(
+      [0x02014b50, 4],
+      [45, 2],
+      [45, 2],
+      [0, 2],
+      [0, 2],
+      [0, 2],
+      [0, 2],
+      [0, 4],
+      [0xffffffff, 4],
+      [0xffffffff, 4],
+      [name.length, 2],
+      [4, 2],
+      [0, 2],
+      [0, 2],
+      [0, 2],
+      [0, 4],
+      [0xffffffff, 4],
+      name,
+      bytes([0x0001, 2], [0xffff, 2]),
+    );
+    const zipped = joinBytes([
+      bytes([0x06054b50, 4], [0, 2], [0, 2], [1, 2], [1, 2], [centralEntry.length, 4], [22, 4]),
+      bytes([centralEntry.length, 2]),
+      centralEntry,
+    ]);
+
+    const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).statusCode).toBe(400);
+    expect((error as AppError).message).toBe('Failed to extract ZIP file: invalid zip data (bad zip64 extra field)');
+  });
+
+  test.each([
+    ['the same name twice', ['a.txt', 'a.txt']],
+    ['names that normalize to the same path', ['a.txt', './a.txt']],
+  ])('rejects duplicate entries: %s', async (_label, names) => {
+    const zipped = buildZip64Archive(names.map((name) => ({ name, data: strToU8(name) })));
+
+    const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).statusCode).toBe(400);
+    expect((error as AppError).message).toMatch(/^Duplicate file path detected/);
     expect(await fs.readdir(destPath)).toEqual([]);
   });
 });
