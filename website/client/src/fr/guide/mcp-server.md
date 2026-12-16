@@ -252,7 +252,7 @@ Cet outil recherche des motifs dans un fichier de sortie Repomix en utilisant un
 
 ### file_system_read_file et file_system_read_directory
 
-Ces deux outils système de fichiers ne sont disponibles qu'en [mode bac à sable](#mode-bac-à-sable) (`--sandbox`), où la racine du répertoire de travail délimite ce qu'ils peuvent atteindre. Sans `--sandbox`, ils ne sont pas enregistrés.
+Ces deux outils système de fichiers ne sont disponibles qu'en [mode bac à sable](#mode-bac-a-sable) (`--sandbox`), où la racine du répertoire de travail délimite ce qu'ils peuvent atteindre. Sans `--sandbox`, ils ne sont pas enregistrés.
 
 1. `file_system_read_file`
   - Lit le contenu d'un fichier à un chemin relatif à la racine du répertoire de travail (par ex. `src/index.ts`)
