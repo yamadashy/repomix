@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { strToU8, Zip, ZipDeflate, zipSync } from 'fflate';
+import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { extractZipWithSecurity } from '../src/domains/pack/processZipFile.js';
 import { AppError } from '../src/utils/errorHandler.js';
@@ -20,14 +20,16 @@ const toFile = (bytes: Uint8Array<ArrayBuffer>, name = 'upload.zip'): File =>
 // Builds an archive the way streaming zippers (e.g. macOS Archive Utility) do:
 // entries carry a data descriptor, so no sizes are declared up front and only
 // the inflated byte count can catch an oversized entry.
-const buildStreamedZip = (entries: Array<{ name: string; chunks: Uint8Array[] }>): Uint8Array<ArrayBuffer> => {
+const buildStreamedZip = (
+  entries: Array<{ name: string; chunks: Uint8Array[]; stored?: boolean }>,
+): Uint8Array<ArrayBuffer> => {
   const parts: Uint8Array[] = [];
   const zip = new Zip((err, chunk) => {
     if (err) throw err;
     parts.push(chunk);
   });
-  for (const { name, chunks } of entries) {
-    const entry = new ZipDeflate(name, { level: 9 });
+  for (const { name, chunks, stored } of entries) {
+    const entry = stored ? new ZipPassThrough(name) : new ZipDeflate(name, { level: 9 });
     zip.add(entry);
     chunks.forEach((chunk, index) => {
       entry.push(chunk, index === chunks.length - 1);
@@ -43,9 +45,22 @@ const buildStreamedZip = (entries: Array<{ name: string; chunks: Uint8Array[] }>
   return out;
 };
 
+// The central directory declares each entry's size, so a lying archive
+// understates it to get past the up-front check; only the inflated byte count
+// can catch it then.
+const understateDeclaredSizes = (zipped: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> => {
+  const view = new DataView(zipped.buffer, zipped.byteOffset, zipped.byteLength);
+  for (let offset = 0; offset + 46 <= zipped.length; offset++) {
+    if (view.getUint32(offset, true) === 0x02014b50) view.setUint32(offset + 24, 1, true);
+  }
+  return zipped;
+};
+
 const zeroBomb = (megabytes: number): Uint8Array<ArrayBuffer> => {
   const megabyte = new Uint8Array(1_000_000);
-  return buildStreamedZip([{ name: 'bomb.txt', chunks: Array.from({ length: megabytes }, () => megabyte) }]);
+  return understateDeclaredSizes(
+    buildStreamedZip([{ name: 'bomb.txt', chunks: Array.from({ length: megabytes }, () => megabyte) }]),
+  );
 };
 
 // Text that compresses at a realistic ratio, well under the 100:1 limit.
@@ -114,8 +129,11 @@ describe('extractZipWithSecurity', () => {
 
   test('rejects an entry whose declared size exceeds the cap before inflating it', async () => {
     const zipped = zipSync({ 'a.txt': strToU8('hello') });
-    // Local file header: uncompressed size lives at offset 22.
-    new DataView(zipped.buffer, zipped.byteOffset).setUint32(22, 0xfffffff0, true);
+    // Central directory header: uncompressed size lives at offset 24.
+    const view = new DataView(zipped.buffer, zipped.byteOffset);
+    let central = zipped.length - 4;
+    while (view.getUint32(central, true) !== 0x02014b50) central--;
+    view.setUint32(central + 24, 0xfffffff0, true);
 
     const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
 
@@ -191,5 +209,20 @@ describe('extractZipWithSecurity', () => {
     expect(await listFiles(destPath)).toEqual(['a.txt', 'dir/b.txt']);
     expect(new Uint8Array(await fs.readFile(path.join(destPath, 'a.txt')))).toEqual(content);
     expect(await fs.readFile(path.join(destPath, 'dir/b.txt'), 'utf-8')).toBe('b\n');
+  });
+
+  test('keeps a stored nested archive intact when entries use data descriptors', async () => {
+    // A stored .jar/.zip contains local header signatures in its raw bytes,
+    // so entry boundaries must come from the central directory, not a scan.
+    const nested = zipSync({ 'x.txt': strToU8('inside the jar\n') }, { level: 0 });
+    const zipped = buildStreamedZip([
+      { name: 'vendor/lib.jar', chunks: [nested], stored: true },
+      { name: 'b.txt', chunks: [strToU8('b\n')] },
+    ]);
+
+    await extractZipWithSecurity(toFile(zipped), destPath);
+
+    expect(await listFiles(destPath)).toEqual(['b.txt', 'vendor/lib.jar']);
+    expect(new Uint8Array(await fs.readFile(path.join(destPath, 'vendor/lib.jar')))).toEqual(nested);
   });
 });
