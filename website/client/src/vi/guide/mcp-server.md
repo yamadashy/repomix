@@ -254,7 +254,7 @@ Công cụ này tìm kiếm các pattern trong một file đầu ra Repomix sử
 
 ### file_system_read_file và file_system_read_directory
 
-Hai công cụ hệ thống file này chỉ khả dụng ở [chế độ sandbox](#chế-độ-sandbox) (`--sandbox`), nơi gốc workspace giới hạn phạm vi mà chúng có thể truy cập. Nếu không có `--sandbox`, chúng sẽ không được đăng ký.
+Hai công cụ hệ thống file này chỉ khả dụng ở [chế độ sandbox](#che-đo-sandbox) (`--sandbox`), nơi gốc workspace giới hạn phạm vi mà chúng có thể truy cập. Nếu không có `--sandbox`, chúng sẽ không được đăng ký.
 
 1. `file_system_read_file`
   - Đọc nội dung file tại một đường dẫn tương đối với gốc workspace (ví dụ `src/index.ts`)
