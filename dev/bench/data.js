@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797349165292,
+  "lastUpdate": 1797432999202,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18578,6 +18578,51 @@ window.BENCHMARK_DATA = {
             "range": "±17",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1002ms, Q3: 1019ms\nAll times: 980, 993, 1000, 1000, 1001, 1002, 1002, 1003, 1005, 1006, 1011, 1012, 1012, 1013, 1013, 1019, 1052, 1147, 1172, 1173ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "12fbd658a31cd534fbd89d49ce24ad5a185f434c",
+          "message": "Merge pull request #2124 from yamadashy/yamadashy/fix-escape-glob-pattern\n\nfix: Match stdin paths literally, keep multi-root display paths unique, and fix attach_packed_output metrics",
+          "timestamp": "2026-12-16T23:55:09+09:00",
+          "tree_id": "c85d17df23c0e0a1f0a5eedc5500801ef5086e34",
+          "url": "https://github.com/yamadashy/repomix/commit/12fbd658a31cd534fbd89d49ce24ad5a185f434c"
+        },
+        "date": 1797432997799,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 570,
+            "range": "±123",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 537ms, Q3: 660ms\nAll times: 478, 492, 501, 507, 513, 527, 529, 537, 539, 546, 549, 549, 553, 561, 562, 570, 588, 593, 599, 611, 612, 614, 660, 678, 688, 689, 716, 763, 786, 840ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 703,
+            "range": "±14",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 694ms, Q3: 708ms\nAll times: 689, 689, 691, 693, 693, 694, 696, 700, 702, 703, 703, 705, 705, 706, 708, 708, 714, 722, 733, 814ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 850,
+            "range": "±18",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 840ms, Q3: 858ms\nAll times: 822, 827, 832, 837, 840, 840, 841, 843, 849, 850, 850, 853, 854, 854, 855, 858, 862, 862, 866, 918ms"
           }
         ]
       }
