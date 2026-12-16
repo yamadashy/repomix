@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { unzip } from 'fflate';
+import { Unzip, UnzipInflate } from 'fflate';
 import { runDefaultAction, setLogLevel } from 'repomix';
 import type { PackOptions, PackProgressCallback, PackResult, ProcessPackResult } from '../../types.js';
 import { AppError } from '../../utils/errorHandler.js';
@@ -146,68 +146,154 @@ export async function processZipFile(
   }
 }
 
+// Compressed bytes fed to the streaming decoder per push. Each push inflates at
+// most this many input bytes, so a single step can only produce roughly
+// 1032x this much output (DEFLATE's maximum ratio) before the limits below are
+// re-checked.
+const ZIP_INPUT_CHUNK_SIZE = 16 * 1024;
+
+type ZipExtractionLimits = typeof ZIP_SECURITY_LIMITS;
+
+const tooManyFilesError = (count: number, limits: ZipExtractionLimits) =>
+  new AppError(`ZIP contains too many files (${count}). Maximum allowed: ${limits.MAX_FILES}`, 413);
+
+const uncompressedSizeError = (size: number, limits: ZipExtractionLimits) =>
+  new AppError(
+    `Uncompressed size (${(size / 1_000_000).toFixed(2)}MB) exceeds maximum limit of ${
+      limits.MAX_UNCOMPRESSED_SIZE / 1_000_000
+    }MB`,
+    413,
+  );
+
+const compressionRatioError = (ratio: number, limits: ZipExtractionLimits) =>
+  new AppError(
+    `Suspicious compression ratio (${ratio.toFixed(2)}:1). Maximum allowed: ${limits.MAX_COMPRESSION_RATIO}:1`,
+    400,
+  );
+
+/**
+ * Decompress every entry of a ZIP archive while enforcing the entry count and
+ * size limits as data is produced, so an archive that expands far beyond its
+ * upload size is rejected before the expanded bytes are ever held in memory.
+ *
+ * Declared sizes in the entry headers are checked up front for a cheap early
+ * rejection, but they are attacker-controlled (and absent when an entry uses a
+ * data descriptor), so the real cap is the running count of inflated bytes.
+ */
+const decompressZipWithLimits = (
+  buffer: Uint8Array,
+  compressedSize: number,
+  limits: ZipExtractionLimits,
+): Array<{ path: string; data: Uint8Array }> => {
+  const entries: Array<{ path: string; chunks: Uint8Array[] }> = [];
+  let declaredTotal = 0;
+  let inflatedTotal = 0;
+  let failure: Error | undefined;
+
+  const fail = (error: Error) => {
+    failure ??= error;
+  };
+
+  const checkSize = (size: number): Error | undefined => {
+    if (size > limits.MAX_UNCOMPRESSED_SIZE) {
+      return uncompressedSizeError(size, limits);
+    }
+    if (compressedSize > 0 && size / compressedSize > limits.MAX_COMPRESSION_RATIO) {
+      return compressionRatioError(size / compressedSize, limits);
+    }
+    return undefined;
+  };
+
+  const unzipper = new Unzip((file) => {
+    if (failure) return;
+
+    if (entries.length + 1 > limits.MAX_FILES) {
+      fail(tooManyFilesError(entries.length + 1, limits));
+      return;
+    }
+
+    if (file.originalSize !== undefined) {
+      declaredTotal += file.originalSize;
+      const declaredError = checkSize(declaredTotal);
+      if (declaredError) {
+        fail(declaredError);
+        return;
+      }
+    }
+
+    const entry = { path: file.name, chunks: [] as Uint8Array[] };
+    entries.push(entry);
+
+    file.ondata = (err, data) => {
+      if (failure) return;
+      if (err) {
+        fail(err);
+        return;
+      }
+      inflatedTotal += data.length;
+      const sizeError = checkSize(inflatedTotal);
+      if (sizeError) {
+        // Drop the chunk and stop; the push loop below aborts before feeding
+        // the decoder any more input.
+        fail(sizeError);
+        return;
+      }
+      if (data.length > 0) entry.chunks.push(data);
+    };
+    file.start();
+  });
+  unzipper.register(UnzipInflate);
+
+  for (let offset = 0; offset < buffer.length; offset += ZIP_INPUT_CHUNK_SIZE) {
+    const end = Math.min(offset + ZIP_INPUT_CHUNK_SIZE, buffer.length);
+    unzipper.push(buffer.subarray(offset, end), end === buffer.length);
+    if (failure) throw failure;
+  }
+
+  return entries.map(({ path: entryPath, chunks }) => {
+    if (chunks.length === 1) return { path: entryPath, data: chunks[0] };
+    const data = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let position = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, position);
+      position += chunk.length;
+    }
+    return { path: entryPath, data };
+  });
+};
+
 /**
  * Enhanced ZIP extraction with security checks using fflate
  */
-async function extractZipWithSecurity(file: File, destPath: string): Promise<void> {
+export async function extractZipWithSecurity(
+  file: File,
+  destPath: string,
+  limits: ZipExtractionLimits = ZIP_SECURITY_LIMITS,
+): Promise<void> {
   try {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = new Uint8Array(arrayBuffer);
 
-    // Unzip using fflate with promise wrapper
-    const files = await new Promise<Record<string, Uint8Array>>((resolve, reject) => {
-      unzip(buffer, (err, data) => {
-        if (err) reject(err);
-        else resolve(data);
-      });
-    });
-
-    const filePaths = Object.keys(files);
-
-    // 1. Check number of files
-    if (filePaths.length > ZIP_SECURITY_LIMITS.MAX_FILES) {
-      throw new AppError(
-        `ZIP contains too many files (${filePaths.length}). Maximum allowed: ${ZIP_SECURITY_LIMITS.MAX_FILES}`,
-        413,
-      );
-    }
-
-    // 2. Calculate total uncompressed size
-    const totalUncompressedSize = Object.values(files).reduce((sum, data) => sum + data.length, 0);
-
-    if (totalUncompressedSize > ZIP_SECURITY_LIMITS.MAX_UNCOMPRESSED_SIZE) {
-      throw new AppError(
-        `Uncompressed size (${(totalUncompressedSize / 1_000_000).toFixed(2)}MB) exceeds maximum limit of ${
-          ZIP_SECURITY_LIMITS.MAX_UNCOMPRESSED_SIZE / 1_000_000
-        }MB`,
-        413,
-      );
-    }
-
-    // 3. Check compression ratio (ZIP bomb detection)
-    if (file.size > 0) {
-      const compressionRatio = totalUncompressedSize / file.size;
-      if (compressionRatio > ZIP_SECURITY_LIMITS.MAX_COMPRESSION_RATIO) {
-        throw new AppError(
-          `Suspicious compression ratio (${compressionRatio.toFixed(2)}:1). Maximum allowed: ${ZIP_SECURITY_LIMITS.MAX_COMPRESSION_RATIO}:1`,
-          400,
-        );
-      }
-    }
+    // 1-3. Entry count, total uncompressed size and compression ratio are all
+    // enforced while decompressing (see decompressZipWithLimits).
+    const files = decompressZipWithLimits(buffer, file.size, limits);
 
     // 4. Validate all entries for path traversal, file extensions, and nesting level
     const processedPaths = new Set<string>();
 
-    for (const entryPath of filePaths) {
-      // Skip directories (fflate doesn't include directory entries, only files)
+    for (const { path: entryPath } of files) {
+      // Skip directory entries
       if (entryPath.endsWith('/')) continue;
 
       // Never materialize an uploaded git repository (see isGitInternalEntry).
       if (isGitInternalEntry(entryPath)) continue;
 
-      // 4.1 Check for unsafe paths (directory traversal prevention)
-      const normalizedPath = path.normalize(path.join(destPath, entryPath));
-      if (!normalizedPath.startsWith(destPath)) {
+      // 4.1 Check for unsafe paths (directory traversal prevention). A plain
+      // prefix check would accept a sibling such as `<destPath>x/…`, so compare
+      // by relative path instead.
+      const normalizedPath = path.resolve(destPath, entryPath);
+      const relativePath = path.relative(destPath, normalizedPath);
+      if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
         throw new AppError(
           `Security violation: Potential directory traversal attack detected in path: ${entryPath}`,
           400,
@@ -215,18 +301,15 @@ async function extractZipWithSecurity(file: File, destPath: string): Promise<voi
       }
 
       // 4.2 Check path length
-      if (entryPath.length > ZIP_SECURITY_LIMITS.MAX_PATH_LENGTH) {
-        throw new AppError(
-          `File path exceeds maximum length: ${entryPath.length} > ${ZIP_SECURITY_LIMITS.MAX_PATH_LENGTH}`,
-          400,
-        );
+      if (entryPath.length > limits.MAX_PATH_LENGTH) {
+        throw new AppError(`File path exceeds maximum length: ${entryPath.length} > ${limits.MAX_PATH_LENGTH}`, 400);
       }
 
       // 4.3 Check nesting level
       const nestingLevel = entryPath.split('/').length - 1;
-      if (nestingLevel > ZIP_SECURITY_LIMITS.MAX_NESTING_LEVEL) {
+      if (nestingLevel > limits.MAX_NESTING_LEVEL) {
         throw new AppError(
-          `Directory nesting level exceeds maximum: ${nestingLevel} > ${ZIP_SECURITY_LIMITS.MAX_NESTING_LEVEL}`,
+          `Directory nesting level exceeds maximum: ${nestingLevel} > ${limits.MAX_NESTING_LEVEL}`,
           400,
         );
       }
@@ -241,7 +324,7 @@ async function extractZipWithSecurity(file: File, destPath: string): Promise<voi
     // If all checks pass, extract the files
     await fs.mkdir(destPath, { recursive: true });
 
-    for (const [filePath, data] of Object.entries(files)) {
+    for (const { path: filePath, data } of files) {
       if (filePath.endsWith('/')) continue; // Skip directories
       if (isGitInternalEntry(filePath)) continue; // Dropped above; must not reach disk
 
