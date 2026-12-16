@@ -160,7 +160,7 @@ export async function extractZipWithSecurity(
 
     // 1-3. Entry count, total uncompressed size and compression ratio are all
     // enforced while decompressing (see decompressZipWithLimits).
-    const files = decompressZipWithLimits(buffer, file.size, limits);
+    const files = await decompressZipWithLimits(buffer, file.size, limits);
 
     // 4. Validate all entries for path traversal, file extensions, and nesting level
     const processedPaths = new Set<string>();

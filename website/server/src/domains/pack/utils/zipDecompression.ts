@@ -1,3 +1,4 @@
+import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { Inflate, strFromU8 } from 'fflate';
 import { AppError } from '../../../utils/errorHandler.js';
 
@@ -19,6 +20,10 @@ export interface ZipEntry {
 // roughly 1032x this size (DEFLATE's maximum ratio) before the limits are
 // checked again.
 const INFLATE_INPUT_CHUNK_SIZE = 16 * 1024;
+
+// Inflation is synchronous, so yield to the event loop after this many input
+// bytes to keep other requests responsive while a large upload is expanded.
+const YIELD_EVERY_INPUT_BYTES = 1024 * 1024;
 
 const SIG_EOCD = 0x06054b50;
 const SIG_ZIP64_EOCD_LOCATOR = 0x07064b50;
@@ -166,11 +171,11 @@ const concat = (chunks: Uint8Array[]): Uint8Array => {
  * before anything is inflated, but declared sizes come from the archive, so
  * the real cap is the running count of inflated bytes.
  */
-export const decompressZipWithLimits = (
+export const decompressZipWithLimits = async (
   buffer: Uint8Array,
   compressedSize: number,
   limits: ZipExtractionLimits,
-): ZipEntry[] => {
+): Promise<ZipEntry[]> => {
   const checkSize = (size: number) => {
     if (size > limits.MAX_UNCOMPRESSED_SIZE) {
       throw uncompressedSizeError(size, limits);
@@ -189,6 +194,7 @@ export const decompressZipWithLimits = (
   checkSize(centralEntries.reduce((sum, entry) => sum + entry.declaredSize, 0));
 
   let inflatedTotal = 0;
+  let inflatedInput = 0;
   const result: ZipEntry[] = [];
 
   for (const entry of centralEntries) {
@@ -220,6 +226,11 @@ export const decompressZipWithLimits = (
     for (let offset = 0; offset < raw.length; offset += INFLATE_INPUT_CHUNK_SIZE) {
       const end = Math.min(offset + INFLATE_INPUT_CHUNK_SIZE, raw.length);
       inflater.push(raw.subarray(offset, end), end === raw.length);
+      inflatedInput += end - offset;
+      if (inflatedInput >= YIELD_EVERY_INPUT_BYTES) {
+        inflatedInput = 0;
+        await yieldToEventLoop();
+      }
     }
     result.push({ path: entry.name, data: concat(chunks) });
   }

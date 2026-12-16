@@ -225,4 +225,20 @@ describe('extractZipWithSecurity', () => {
     expect(await listFiles(destPath)).toEqual(['b.txt', 'vendor/lib.jar']);
     expect(new Uint8Array(await fs.readFile(path.join(destPath, 'vendor/lib.jar')))).toEqual(nested);
   });
+
+  test('rejects an entry with an unsupported compression method', async () => {
+    const zipped = zipSync({ 'a.txt': strToU8('hello') });
+    // Set the method to 99 in both the local and the central directory header.
+    const view = new DataView(zipped.buffer, zipped.byteOffset);
+    view.setUint16(8, 99, true);
+    let central = zipped.length - 4;
+    while (view.getUint32(central, true) !== 0x02014b50) central--;
+    view.setUint16(central + 10, 99, true);
+
+    const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).message).toBe('Failed to extract ZIP file: unknown compression type 99');
+    expect(await fs.readdir(destPath)).toEqual([]);
+  });
 });
