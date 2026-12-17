@@ -163,6 +163,42 @@ describe('readRepomixOutputTool', () => {
     // The structured content is handled internally by the MCP framework
   });
 
+  it('should report the actual end line when endLine exceeds total lines', async () => {
+    deps.getOutputFilePath.mockReturnValue('/path/to/file.xml');
+    deps.access.mockResolvedValue(undefined);
+    deps.readFile.mockResolvedValue('one\ntwo\nthree');
+
+    const result = await toolHandler({ outputId: 'test-id', startLine: 2, endLine: 100 });
+
+    expect(result.isError).toBeUndefined();
+    const parsedResult = JSON.parse(result.content[0].text);
+    expect(parsedResult).toEqual({
+      content: 'two\nthree',
+      totalLines: 3,
+      linesRead: 2,
+      startLine: 2,
+      endLine: 3,
+    });
+  });
+
+  it('should report the actual end line when only an oversized endLine is provided', async () => {
+    deps.getOutputFilePath.mockReturnValue('/path/to/file.xml');
+    deps.access.mockResolvedValue(undefined);
+    deps.readFile.mockResolvedValue('one\ntwo\nthree');
+
+    const result = await toolHandler({ outputId: 'test-id', endLine: 100 });
+
+    expect(result.isError).toBeUndefined();
+    const parsedResult = JSON.parse(result.content[0].text);
+    expect(parsedResult).toEqual({
+      content: 'one\ntwo\nthree',
+      totalLines: 3,
+      linesRead: 3,
+      startLine: 1,
+      endLine: 3,
+    });
+  });
+
   it('should return an error if startLine exceeds total lines', async () => {
     deps.getOutputFilePath.mockReturnValue('/path/to/file.xml');
     deps.access.mockResolvedValue(undefined);

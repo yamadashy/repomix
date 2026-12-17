@@ -156,8 +156,8 @@ export const registerReadRepomixOutputTool = (
           content: processedContent,
           totalLines,
           linesRead,
-          startLine: startLine || actualStartLine,
-          endLine: endLine || actualEndLine,
+          startLine: actualStartLine,
+          endLine: actualEndLine,
         } satisfies z.infer<typeof readRepomixOutputOutputSchema>);
       } catch (error) {
         logger.error(`Error reading Repomix output: ${error}`);
