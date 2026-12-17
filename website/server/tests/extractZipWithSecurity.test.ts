@@ -338,7 +338,10 @@ describe('extractZipWithSecurity', () => {
     const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(AppError);
-    expect((error as AppError).message).toBe('Failed to extract ZIP file: unknown compression type 99');
+    expect((error as AppError).statusCode).toBe(400);
+    expect((error as AppError).message).toBe(
+      'Failed to extract ZIP file: invalid zip data (unknown compression method 99 for a.txt)',
+    );
     expect(await fs.readdir(destPath)).toEqual([]);
   });
 
@@ -408,6 +411,25 @@ describe('extractZipWithSecurity', () => {
     expect(error).toBeInstanceOf(AppError);
     expect((error as AppError).statusCode).toBe(400);
     expect((error as AppError).message).toMatch(/^Duplicate file path detected/);
+    expect(await fs.readdir(destPath)).toEqual([]);
+  });
+
+  test('rejects an entry with a corrupt deflate stream as invalid input', async () => {
+    const zipped = zipSync({ 'a.txt': sourceLikeText(100) }, { level: 9 });
+    const view = new DataView(zipped.buffer, zipped.byteOffset, zipped.byteLength);
+    expect(view.getUint16(8, true)).toBe(8);
+    // First byte of the entry's data: BFINAL=1 with the reserved block type 3,
+    // which no valid deflate stream contains.
+    const dataStart = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+    zipped[dataStart] = 0x07;
+
+    const error = await extractZipWithSecurity(toFile(zipped), destPath).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).statusCode).toBe(400);
+    expect((error as AppError).message).toMatch(
+      /^Failed to extract ZIP file: invalid zip data \(corrupt deflate data for a\.txt: /,
+    );
     expect(await fs.readdir(destPath)).toEqual([]);
   });
 });
