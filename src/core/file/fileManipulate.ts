@@ -12,16 +12,19 @@ const rtrimLines = (content: string): string =>
     .map((line) => line.trimEnd())
     .join('\n');
 
+export const removeEmptyLines = (content: string): string =>
+  content
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .join('\n');
+
 class BaseManipulator implements FileManipulator {
   removeComments(content: string): string {
     return content;
   }
 
   removeEmptyLines(content: string): string {
-    return content
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .join('\n');
+    return removeEmptyLines(content);
   }
 }
 

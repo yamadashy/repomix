@@ -203,7 +203,7 @@ describe('fileProcess', () => {
       expect(result).toEqual([{ path: 'test.js', content: 'line1\nline2\nline3' }]);
     });
 
-    it('should not remove empty lines for files without a manipulator', () => {
+    it('should remove empty lines for files without a manipulator', () => {
       const files: ProcessedFile[] = [{ path: 'test.unknown', content: 'line1\n\nline2' }];
       const config = createMockConfig({
         output: {
@@ -215,7 +215,7 @@ describe('fileProcess', () => {
         getFileManipulator: mockGetFileManipulator,
       });
 
-      expect(result).toEqual([{ path: 'test.unknown', content: 'line1\n\nline2' }]);
+      expect(result).toEqual([{ path: 'test.unknown', content: 'line1\nline2' }]);
     });
 
     it('should trim content', () => {
@@ -426,6 +426,27 @@ describe('fileProcess', () => {
 
       // After trim, content is "foo\nbar" → line numbers should be just 1 and 2.
       expect(result[0].content).toBe('1: foo\n2: bar');
+    });
+
+    it('removeEmptyLines also strips blank lines from files without a comment manipulator', () => {
+      const files: ProcessedFile[] = [
+        { path: 'README.md', content: '# Title\n\nsome text\n\n\nmore' },
+        { path: 'notes.txt', content: 'a\n\nb' },
+        { path: 'config.json', content: '{\n\n  "a": 1\n}' },
+      ];
+      const config = createMockConfig({
+        output: { removeEmptyLines: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result).toEqual([
+        { path: 'README.md', content: '# Title\nsome text\nmore' },
+        { path: 'notes.txt', content: 'a\nb' },
+        { path: 'config.json', content: '{\n  "a": 1\n}' },
+      ]);
     });
   });
 });
