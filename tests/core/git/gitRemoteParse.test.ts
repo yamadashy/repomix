@@ -392,6 +392,11 @@ describe('remoteAction functions', () => {
       expect(parseGitHubRepoInfo('https://github.com.evil.com/user/repo')).toBeNull();
     });
 
+    test('should return null for GitHub blob and raw URLs so the clone path resolves the ref', () => {
+      expect(parseGitHubRepoInfo('https://github.com/yamadashy/repomix/blob/develop/src/index.ts')).toBeNull();
+      expect(parseGitHubRepoInfo('https://github.com/yamadashy/repomix/raw/develop/README.md')).toBeNull();
+    });
+
     test('should accept legitimate GitHub URLs', () => {
       expect(parseGitHubRepoInfo('https://github.com/user/repo')).not.toBeNull();
       expect(parseGitHubRepoInfo('https://www.github.com/user/repo')).not.toBeNull();

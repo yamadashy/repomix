@@ -213,6 +213,14 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
           const owner = pathParts[0];
           const repo = pathParts[1].replace(/\.git$/, '');
 
+          // A blob/raw URL points at a file, so the ref and the file path after it
+          // cannot be split here (a branch name may contain '/'). An archive request
+          // without a ref would silently download HEAD, so let the clone path resolve
+          // the ref against the remote instead.
+          if (pathParts[2] === 'blob' || pathParts[2] === 'raw') {
+            return null;
+          }
+
           const result: GitHubRepoInfo = { owner, repo };
 
           // Extract ref from URL patterns like /tree/branch or /commit/sha
