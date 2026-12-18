@@ -12,11 +12,15 @@ const rtrimLines = (content: string): string =>
     .map((line) => line.trimEnd())
     .join('\n');
 
-export const removeEmptyLines = (content: string): string =>
-  content
-    .split('\n')
+export const removeEmptyLines = (content: string): string => {
+  // Split on every terminator kind so blank lines in CR-only files go too,
+  // then join with the file's first terminator to keep its line-ending style.
+  const eol = content.match(/\r\n|\r|\n/)?.[0] ?? '\n';
+  return content
+    .split(/\r\n|\r|\n/)
     .filter((line) => line.trim() !== '')
-    .join('\n');
+    .join(eol);
+};
 
 class BaseManipulator implements FileManipulator {
   removeComments(content: string): string {
