@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isPathWithin } from '../shared/pathUtils.js';
 
 /**
  * Raised when a caller-supplied path is not a valid plain-relative path inside
@@ -12,10 +13,7 @@ export class PathScopeError extends Error {
   }
 }
 
-// A filesystem/drive root ("/", "C:\") already ends in the separator; appending
-// another would reject every child, so build the prefix only when it is missing.
-const isInside = (root: string, candidate: string): boolean =>
-  candidate === root || candidate.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+const isInside = (root: string, candidate: string): boolean => isPathWithin(root, candidate);
 
 // Win32 path normalization trims trailing dots and spaces from the last segment,
 // so a segment made only of dots and spaces (".. ", "...", ". .") is never a real
