@@ -34,8 +34,8 @@
   "license": "MIT",
   "devDependencies": {
     "@types/chrome": "^0.3.10",
-    "@types/node": "^26.6.11",
-    "jsdom": "^31.0.1",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.2.0",
     "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
