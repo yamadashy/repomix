@@ -421,7 +421,7 @@ describe('fileProcess', () => {
       expect(result[0].content).not.toMatch(/\n\n/);
     });
 
-    it('trim happens before showLineNumbers (so leading/trailing blanks do not get numbered)', () => {
+    it('showLineNumbers drops surrounding blank lines but labels lines with their source line numbers', () => {
       const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n\nfoo\nbar\n\n' }];
       const config = createMockConfig({
         output: { showLineNumbers: true },
@@ -431,8 +431,46 @@ describe('fileProcess', () => {
         getFileManipulator: mockGetFileManipulator,
       });
 
-      // After trim, content is "foo\nbar" → line numbers should be just 1 and 2.
-      expect(result[0].content).toBe('1: foo\n2: bar');
+      expect(result[0].content).toBe('3: foo\n4: bar');
+    });
+
+    it('showLineNumbers keeps the indentation of the first line', () => {
+      const files: ProcessedFile[] = [{ path: 'test.py', content: '\n\n    def f():\n        pass\n' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('3:     def f():\n4:         pass');
+    });
+
+    it('showLineNumbers pads to the width of the last source line number', () => {
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: `${'\n'.repeat(8)}a\nb` }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe(' 9: a\n10: b');
+    });
+
+    it('showLineNumbers labels whitespace-only content as line 1', () => {
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n  \n' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('1: ');
     });
   });
 });
