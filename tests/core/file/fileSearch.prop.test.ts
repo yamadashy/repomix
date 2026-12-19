@@ -147,10 +147,13 @@ const isCreatablePath = (filePath: string): boolean =>
     .every((segment) => segment !== '' && segment !== '.' && segment !== '..' && isCreatableSegment(segment));
 const outputPathArb = filePathArb.filter(isCreatablePath);
 
-// A case- and normalization-insensitive key: two names with the same key are one file on
-// macOS and Windows file systems. Uppercasing first also merges forms that lowercase apart
-// (`ς` and `σ`); merging too much only skips a candidate.
-const fileSystemKey = (filePath: string): string => filePath.normalize('NFC').toUpperCase().toLowerCase();
+// Case- and normalization-insensitive keys: two names sharing a key are one file on macOS and
+// Windows file systems. Both case mappings are used, since some names meet only in one of them
+// (`ς`/`σ` uppercase alike, `ß`/`ẞ` lowercase alike); merging too much only skips a candidate.
+const fileSystemKeys = (filePath: string): string[] => {
+  const normalized = filePath.normalize('NFC');
+  return [`l:${normalized.toLowerCase()}`, `u:${normalized.toUpperCase()}`];
+};
 
 // Each run writes files and scans them twice, so the timeout grows with the run count
 // (`npm run test-prop-deep` would otherwise exceed the default 15s).
@@ -204,12 +207,17 @@ describe('searchFiles output self-ignore (property)', () => {
               .split('/')
               .some((_, i, segments) => {
                 const directory = segments.slice(0, i + 1).join('/');
-                const spelling = directorySpellings.get(fileSystemKey(directory));
-                return directory !== '.' && spelling !== undefined && spelling !== directory;
+                return (
+                  directory !== '.' &&
+                  fileSystemKeys(directory).some((key) => {
+                    const spelling = directorySpellings.get(key);
+                    return spelling !== undefined && spelling !== directory;
+                  })
+                );
               });
           for (const filePath of candidates) {
-            const key = fileSystemKey(filePath);
-            if (createdKeys.has(key) || !isCreatablePath(filePath) || hasOtherSpelling(filePath)) {
+            const keys = fileSystemKeys(filePath);
+            if (keys.some((key) => createdKeys.has(key)) || !isCreatablePath(filePath) || hasOtherSpelling(filePath)) {
               continue;
             }
             try {
@@ -217,11 +225,15 @@ describe('searchFiles output self-ignore (property)', () => {
               const segments = filePath.split('/').slice(0, -1);
               for (let i = 1; i <= segments.length; i++) {
                 const directory = segments.slice(0, i).join('/');
-                directorySpellings.set(fileSystemKey(directory), directory);
+                for (const key of fileSystemKeys(directory)) {
+                  directorySpellings.set(key, directory);
+                }
               }
               await fs.writeFile(path.join(rootDir, filePath), 'x', { flag: 'wx' });
               created.add(filePath);
-              createdKeys.add(key);
+              for (const key of keys) {
+                createdKeys.add(key);
+              }
             } catch {
               // A decoy whose directory is an existing file (or the reverse) is skipped.
             }
