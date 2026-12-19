@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797660539317,
+  "lastUpdate": 1797668107029,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18713,6 +18713,51 @@ window.BENCHMARK_DATA = {
             "range": "±12",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 868ms, Q3: 880ms\nAll times: 862, 865, 867, 867, 868, 868, 869, 869, 870, 871, 874, 874, 875, 878, 879, 880, 885, 887, 891, 891ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3ff0db48404ffd7de46ef78467aacc184b3cb6ba",
+          "message": "Merge pull request #2149 from yamadashy/renovate/github-actions-non-major-dependencies\n\nchore(deps): update anthropics/claude-code-action action to v1.0.298",
+          "timestamp": "2026-12-19T17:13:41+09:00",
+          "tree_id": "e78d2dbef28ce4d1fc446e89faf89afbfb70e954",
+          "url": "https://github.com/yamadashy/repomix/commit/3ff0db48404ffd7de46ef78467aacc184b3cb6ba"
+        },
+        "date": 1797668106175,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 543,
+            "range": "±53",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 526ms, Q3: 579ms\nAll times: 503, 504, 511, 516, 517, 518, 524, 526, 527, 528, 530, 534, 535, 541, 542, 543, 543, 550, 550, 551, 551, 560, 579, 583, 601, 603, 620, 636, 666, 675ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 476,
+            "range": "±8",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 472ms, Q3: 480ms\nAll times: 465, 469, 469, 470, 472, 472, 472, 474, 476, 476, 476, 477, 477, 480, 480, 480, 482, 485, 486, 490ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 795,
+            "range": "±12",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 792ms, Q3: 804ms\nAll times: 771, 777, 783, 786, 788, 792, 792, 794, 794, 794, 795, 796, 798, 801, 801, 804, 804, 806, 813, 840ms"
           }
         ]
       }
