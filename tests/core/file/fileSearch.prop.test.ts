@@ -1,7 +1,13 @@
+import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import path from 'node:path';
+import process from 'node:process';
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { escapeGlobLiteralPath } from '../../../src/core/file/fileSearch.js';
+import { escapeGlobLiteralPath, searchFiles } from '../../../src/core/file/fileSearch.js';
+import { silenceLogger } from '../../testing/loggerDoubles.js';
+import { createTempDir } from '../../testing/tempDir.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
 // globby hands patterns to fast-glob, which expands braces with micromatch and then matches
 // with micromatch regexes. micromatch is loaded from globby's own dependency tree (it ships no
@@ -114,6 +120,74 @@ describe('escapeGlobLiteralPath (property)', () => {
             expect(fastGlobSelects(pattern, other)).toBe(false);
           }
         }
+      }),
+    );
+  });
+});
+
+// Windows file names cannot contain these characters or end in a dot or space, so those runs
+// keep only names every CI platform can create. Left out everywhere, as globby never lists them
+// whatever the output path: backslashes (its ignore-file filter rejects such paths) and line
+// terminators (picomatch's `*` does not match a name made only of them).
+const isCreatableSegment = (segment: string): boolean =>
+  !/[\\\n\r\u2028\u2029]/.test(segment) &&
+  (process.platform !== 'win32' ||
+    (!/[<>:"|?*]/.test(segment) && ![...segment].some((char) => char < ' ') && !/[. ]$/.test(segment)));
+// Decoys can lose a whole segment (e.g. `{/a` without its brace), so they are re-checked too.
+const isCreatablePath = (filePath: string): boolean =>
+  filePath
+    .split('/')
+    .every((segment) => segment !== '' && segment !== '.' && segment !== '..' && isCreatableSegment(segment));
+const outputPathArb = filePathArb.filter(isCreatablePath);
+
+// A case- and normalization-insensitive key: two names with the same key are one file on
+// macOS and Windows file systems.
+const fileSystemKey = (filePath: string): string => filePath.normalize('NFC').toLowerCase();
+
+// Each run writes files and scans them twice, so the timeout grows with the run count
+// (`npm run test-prop-deep` would otherwise exceed the default 15s).
+const fileSystemTestTimeout = Math.max(15_000, (fc.readConfigureGlobal().numRuns ?? 100) * 30);
+
+describe('searchFiles output self-ignore (property)', () => {
+  test('ignores only the output file, read as a literal path', { timeout: fileSystemTestTimeout }, async () => {
+    silenceLogger();
+    const tempDir = await createTempDir('repomix-output-ignore-prop-');
+    let runIndex = 0;
+    await fc.assert(
+      fc.asyncProperty(outputPathArb, fc.array(outputPathArb, { maxLength: 3 }), async (outputPath, others) => {
+        const rootDir = path.join(tempDir, String(runIndex++));
+        // Create the output file first, then decoys that a glob reading of its path would
+        // select, skipping any that clash with an existing file or directory.
+        const created = new Set<string>();
+        const createdKeys = new Set<string>();
+        for (const filePath of [outputPath, ...decoysFor(outputPath), ...others]) {
+          const key = fileSystemKey(filePath);
+          if (createdKeys.has(key) || !isCreatablePath(filePath)) {
+            continue;
+          }
+          try {
+            await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
+            await fs.writeFile(path.join(rootDir, filePath), 'x', { flag: 'wx' });
+            created.add(filePath);
+            createdKeys.add(key);
+          } catch {
+            // A decoy whose directory is an existing file (or the reverse) is skipped.
+          }
+        }
+        const baseConfig = {
+          cwd: rootDir,
+          ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false },
+        };
+
+        const withoutOutput = await searchFiles(rootDir, createMockConfig({ ...baseConfig, output: { filePath: '' } }));
+        const withOutput = await searchFiles(
+          rootDir,
+          createMockConfig({ ...baseConfig, output: { filePath: outputPath } }),
+        );
+
+        expect(withoutOutput.filePaths.sort()).toEqual([...created].sort());
+        expect(withOutput.filePaths.sort()).toEqual([...created].filter((filePath) => filePath !== outputPath).sort());
+        await fs.rm(rootDir, { recursive: true, force: true });
       }),
     );
   });
