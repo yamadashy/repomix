@@ -47,6 +47,26 @@ class StripCommentsManipulator extends BaseManipulator {
   }
 }
 
+// The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
+// literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
+// rest of the line (#2044). The opt-in `js-scanner` scans those constructs instead. `jsx`
+// must be off for `.ts`/`.mts`/`.cts`, where `<T>value` is a type assertion, not JSX.
+const stripJsComments = (content: string, jsx: boolean): string =>
+  strip(content, { language: 'js-scanner', jsx, preserveNewlines: true });
+
+class JsScannerManipulator extends BaseManipulator {
+  private jsx: boolean;
+
+  constructor(jsx: boolean) {
+    super();
+    this.jsx = jsx;
+  }
+
+  removeComments(content: string): string {
+    return rtrimLines(stripJsComments(content, this.jsx));
+  }
+}
+
 // CSS has no `//` line comments, but its strip profile is the JavaScript one, so a bare
 // `//` — most often an unquoted `url(http://...)` — was cut as a comment together with the
 // rest of the line. Strip block comments only.
@@ -244,7 +264,7 @@ class HashCommentManipulator extends BaseManipulator {
 // and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
 const SFC_SECTION =
   /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-const STYLE_LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
+const LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
 
 // Vue and Svelte single-file components mix three languages. Running each language's
 // stripper over the whole file let the JavaScript one cut every `//` in the markup
@@ -278,10 +298,12 @@ class SfcManipulator extends BaseManipulator {
   }
 
   private stripSection(tagName: string, attributes: string, body: string): string {
+    const lang = attributes.match(LANG_ATTR)?.[1].toLowerCase();
     if (tagName === 'script') {
-      return strip(body, { language: 'javascript', preserveNewlines: true });
+      // `lang="ts"` turns JSX off so `<T>value` stays a type assertion; plain JS, `jsx` and
+      // `tsx` scripts keep it on.
+      return stripJsComments(body, lang !== 'ts');
     }
-    const lang = attributes.match(STYLE_LANG_ATTR)?.[1].toLowerCase();
     if (lang === 'scss' || lang === 'sass' || lang === 'less') {
       return stripCssPreprocessorComments(body);
     }
@@ -302,10 +324,10 @@ const manipulators: Record<string, FileManipulator> = {
   '.go': new StripCommentsManipulator('go'),
   '.html': new StripCommentsManipulator('html'),
   '.java': new StripCommentsManipulator('java'),
-  '.js': new StripCommentsManipulator('javascript'),
-  '.jsx': new StripCommentsManipulator('javascript'),
-  '.mjs': new StripCommentsManipulator('javascript'),
-  '.cjs': new StripCommentsManipulator('javascript'),
+  '.js': new JsScannerManipulator(true),
+  '.jsx': new JsScannerManipulator(true),
+  '.mjs': new JsScannerManipulator(true),
+  '.cjs': new JsScannerManipulator(true),
   '.mjsx': new StripCommentsManipulator('javascript'),
   '.kt': new StripCommentsManipulator('c'),
   '.less': new CssPreprocessorManipulator(),
@@ -319,10 +341,10 @@ const manipulators: Record<string, FileManipulator> = {
   '.sol': new StripCommentsManipulator('c'),
   '.sql': new StripCommentsManipulator('sql'),
   '.swift': new StripCommentsManipulator('swift'),
-  '.ts': new StripCommentsManipulator('javascript'),
-  '.tsx': new StripCommentsManipulator('javascript'),
-  '.mts': new StripCommentsManipulator('javascript'),
-  '.cts': new StripCommentsManipulator('javascript'),
+  '.ts': new JsScannerManipulator(false),
+  '.tsx': new JsScannerManipulator(true),
+  '.mts': new JsScannerManipulator(false),
+  '.cts': new JsScannerManipulator(false),
   '.mtsx': new StripCommentsManipulator('javascript'),
   '.xml': new StripCommentsManipulator('xml'),
   '.yaml': new HashCommentManipulator('yaml'),

@@ -1407,6 +1407,82 @@ const url = 'http://example.com';
     });
   });
 
+  describe('JS-family files keep `//` and `/*` that are not comments (#2044)', () => {
+    test.each(['.js', '.ts', '.tsx'])('keeps a URL after an empty string literal in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const a = '';\nconst b = 'https://example.com'; // docs";
+      expect(manipulator?.removeComments(input)).toBe("const a = '';\nconst b = 'https://example.com';");
+    });
+
+    test.each(['.js', '.ts', '.tsx'])('keeps regex literals and template literals in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = [
+        "const quote = /'/;",
+        "const url = 'https://example.com'; // trailing",
+        'const re = /[/*]/;',
+        'const kept = 1;',
+        '/* real */',
+        'const Box = styled.div`background: url(//cdn.example.com/a.png);`;',
+      ].join('\n');
+      expect(manipulator?.removeComments(input)).toBe(
+        [
+          "const quote = /'/;",
+          "const url = 'https://example.com';",
+          'const re = /[/*]/;',
+          'const kept = 1;',
+          '',
+          'const Box = styled.div`background: url(//cdn.example.com/a.png);`;',
+        ].join('\n'),
+      );
+    });
+
+    test.each(['.jsx', '.tsx'])('keeps `//` in JSX text in %s', (ext) => {
+      const manipulator = getFileManipulator(`App${ext}`);
+      const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';
+      expect(manipulator?.removeComments(input)).toBe('const App = () => <p>Docs at https://example.com</p>;');
+    });
+
+    test('reads `<T>value` in a .ts file as a type assertion, not JSX', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = "const a = <string>b; // comment\nconst c = 'https://example.com';";
+      expect(manipulator?.removeComments(input)).toBe("const a = <string>b;\nconst c = 'https://example.com';");
+    });
+
+    test.each([
+      ['App.vue', '<script setup lang="ts">'],
+      ['App.svelte', '<script lang="ts">'],
+      ['App.vue', '<script>'],
+    ])('keeps a URL after an empty string literal in the script of %s (%s)', (fileName, openTag) => {
+      const manipulator = getFileManipulator(fileName);
+      const input = `${openTag}\nconst a = '';\nconst b = 'https://example.com'; // docs\nconst re = /[/*]/;\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(
+        `${openTag}\nconst a = '';\nconst b = 'https://example.com';\nconst re = /[/*]/;\n</script>`,
+      );
+    });
+
+    test('keeps JSX text in a Vue script with lang="tsx"', () => {
+      const manipulator = getFileManipulator('App.vue');
+      const input = '<script lang="tsx">\nconst v = <p>Docs at https://example.com</p>; // comment\n</script>';
+      expect(manipulator?.removeComments(input)).toBe(
+        '<script lang="tsx">\nconst v = <p>Docs at https://example.com</p>;\n</script>',
+      );
+    });
+
+    test('leaves Python comment removal unchanged', () => {
+      const manipulator = getFileManipulator('test.py');
+      const input = [
+        '# comment',
+        "url = 'https://example.com'  # trailing",
+        'def f():',
+        '    """docstring"""',
+        "    return ''",
+      ].join('\n');
+      expect(manipulator?.removeComments(input)).toBe(
+        ['', "url = 'https://example.com'", 'def f():', '', "    return ''"].join('\n'),
+      );
+    });
+  });
+
   describe('JS/TS module extension variants', () => {
     // .mjs/.cjs/.mjsx/.mts/.cts/.mtsx are ESM/CommonJS variants of .js/.ts and are
     // treated as JavaScript/TypeScript everywhere else (tree-sitter languageConfig,
