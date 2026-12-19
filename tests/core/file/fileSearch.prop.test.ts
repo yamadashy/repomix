@@ -148,8 +148,9 @@ const isCreatablePath = (filePath: string): boolean =>
 const outputPathArb = filePathArb.filter(isCreatablePath);
 
 // A case- and normalization-insensitive key: two names with the same key are one file on
-// macOS and Windows file systems.
-const fileSystemKey = (filePath: string): string => filePath.normalize('NFC').toLowerCase();
+// macOS and Windows file systems. Uppercasing first also merges forms that lowercase apart
+// (`ς` and `σ`); merging too much only skips a candidate.
+const fileSystemKey = (filePath: string): string => filePath.normalize('NFC').toUpperCase().toLowerCase();
 
 // Each run writes files and scans them twice, so the timeout grows with the run count
 // (`npm run test-prop-deep` would otherwise exceed the default 15s).
