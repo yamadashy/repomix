@@ -1460,14 +1460,15 @@ const url = 'http://example.com';
       );
     });
 
-    test.each(['<script lang="typescript">', '<script data-lang="tsx" lang="ts">'])(
-      'reads `<T>value` as a type assertion in a Svelte script opened by %s',
-      (openTag) => {
-        const manipulator = getFileManipulator('App.svelte');
-        const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\n</script>`;
-        expect(manipulator?.removeComments(input)).toBe(`${openTag}\nconst value = <Foo | Bar>x;\n</script>`);
-      },
-    );
+    test.each([
+      '<script lang="typescript">',
+      '<script data-lang="tsx" lang="ts">',
+      `<script title="x lang='tsx'" lang="ts">`,
+    ])('reads `<T>value` as a type assertion in a Svelte script opened by %s', (openTag) => {
+      const manipulator = getFileManipulator('App.svelte');
+      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(`${openTag}\nconst value = <Foo | Bar>x;\n</script>`);
+    });
 
     test('keeps JSX text in a Vue script with lang="tsx"', () => {
       const manipulator = getFileManipulator('App.vue');

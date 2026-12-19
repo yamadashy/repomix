@@ -264,8 +264,19 @@ class HashCommentManipulator extends BaseManipulator {
 // and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
 const SFC_SECTION =
   /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-// The lookbehind keeps `data-lang` and similar attribute names from matching.
-const LANG_ATTR = /(?<![\w-])lang\s*=\s*["']?([\w-]+)/i;
+// One attribute of an opening tag: a name with an optional quoted or bare value. Walking
+// whole attributes keeps `data-lang="tsx"` or a `lang=` inside another attribute's value
+// from being read as the `lang` attribute.
+const TAG_ATTRIBUTE = /([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+
+const getLangAttribute = (attributes: string): string | undefined => {
+  for (const [, name, doubleQuoted, singleQuoted, bare] of attributes.matchAll(TAG_ATTRIBUTE)) {
+    if (name.toLowerCase() === 'lang') {
+      return (doubleQuoted ?? singleQuoted ?? bare)?.trim().toLowerCase();
+    }
+  }
+  return undefined;
+};
 
 // Vue and Svelte single-file components mix three languages. Running each language's
 // stripper over the whole file let the JavaScript one cut every `//` in the markup
@@ -299,7 +310,7 @@ class SfcManipulator extends BaseManipulator {
   }
 
   private stripSection(tagName: string, attributes: string, body: string): string {
-    const lang = attributes.match(LANG_ATTR)?.[1].toLowerCase();
+    const lang = getLangAttribute(attributes);
     if (tagName === 'script') {
       // `lang="ts"` (or Svelte's `lang="typescript"`) turns JSX off so `<T>value` stays a type
       // assertion; plain JS, `jsx` and `tsx` scripts keep it on.
