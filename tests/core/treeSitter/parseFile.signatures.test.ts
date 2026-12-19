@@ -22,6 +22,8 @@ describe('parseFile signatures', () => {
     test('does not include an earlier class body on the same line', async () => {
       // parseFile keeps one chunk per start row, so only the first header remains
       expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe('export class A');
+      expect(await compress('class A { x = 42; } class B\n  extends Base {}\n', 'a.ts')).toBe('class B\nextends Base');
+      expect(await compress('switch (x) {\n  case 1: class A {}\n}\n', 'a.ts')).toBe('class A');
     });
 
     test('drops the opening brace of a class header with CRLF line endings', async () => {

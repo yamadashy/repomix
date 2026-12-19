@@ -196,14 +196,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const nameRow = classNode?.childForFieldName('name')?.startPosition.row;
     const cleanedLines = selectedLines.map((line, index) => {
       const row = startRow + index;
+      // Start at the statement holding the class when it begins on this row, so an earlier
+      // statement on the same line (`class A { x = 1; } class B {`) is not included
+      const lineStart = row === startRow && classNode ? this.getStatementStartColumn(classNode, row) : 0;
       if (bodyStart?.row === row) {
-        // Start at the statement holding the class when it begins on this row, so an earlier
-        // statement on the same line (`class A { x = 1; } class B {`) is not included
-        const lineStart = row === startRow && classNode ? this.getStatementStartColumn(classNode, row) : 0;
         return lines[row].slice(lineStart, bodyStart.column).trim();
       }
       if (bodyStart && nameRow !== undefined && nameRow <= row && row < bodyStart.row) {
-        return line.trim();
+        return (row === startRow ? lines[row].slice(lineStart) : line).trim();
       }
       return line.replace(/\{[\s\S]*$/, '').trim();
     });
@@ -223,7 +223,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     while (
       current.parent &&
       current.parent.startPosition.row === row &&
-      !['program', 'statement_block', 'class_body'].includes(current.parent.type)
+      !['program', 'statement_block', 'class_body', 'switch_case', 'switch_default'].includes(current.parent.type)
     ) {
       current = current.parent;
     }
