@@ -1408,7 +1408,7 @@ const url = 'http://example.com';
   });
 
   describe('JS-family files keep `//` and `/*` that are not comments (#2044)', () => {
-    test.each(['.js', '.ts', '.tsx'])('keeps a URL after an empty string literal in %s', (ext) => {
+    test.each(['.js', '.ts', '.tsx', '.mjsx', '.mtsx'])('keeps a URL after an empty string literal in %s', (ext) => {
       const manipulator = getFileManipulator(`test${ext}`);
       const input = "const a = '';\nconst b = 'https://example.com'; // docs";
       expect(manipulator?.removeComments(input)).toBe("const a = '';\nconst b = 'https://example.com';");
@@ -1436,7 +1436,7 @@ const url = 'http://example.com';
       );
     });
 
-    test.each(['.jsx', '.tsx'])('keeps `//` in JSX text in %s', (ext) => {
+    test.each(['.jsx', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
       const manipulator = getFileManipulator(`App${ext}`);
       const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';
       expect(manipulator?.removeComments(input)).toBe('const App = () => <p>Docs at https://example.com</p>;');
@@ -1459,6 +1459,15 @@ const url = 'http://example.com';
         `${openTag}\nconst a = '';\nconst b = 'https://example.com';\nconst re = /[/*]/;\n</script>`,
       );
     });
+
+    test.each(['<script lang="typescript">', '<script data-lang="tsx" lang="ts">'])(
+      'reads `<T>value` as a type assertion in a Svelte script opened by %s',
+      (openTag) => {
+        const manipulator = getFileManipulator('App.svelte');
+        const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\n</script>`;
+        expect(manipulator?.removeComments(input)).toBe(`${openTag}\nconst value = <Foo | Bar>x;\n</script>`);
+      },
+    );
 
     test('keeps JSX text in a Vue script with lang="tsx"', () => {
       const manipulator = getFileManipulator('App.vue');

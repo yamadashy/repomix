@@ -264,7 +264,8 @@ class HashCommentManipulator extends BaseManipulator {
 // and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
 const SFC_SECTION =
   /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-const LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
+// The lookbehind keeps `data-lang` and similar attribute names from matching.
+const LANG_ATTR = /(?<![\w-])lang\s*=\s*["']?([\w-]+)/i;
 
 // Vue and Svelte single-file components mix three languages. Running each language's
 // stripper over the whole file let the JavaScript one cut every `//` in the markup
@@ -300,9 +301,9 @@ class SfcManipulator extends BaseManipulator {
   private stripSection(tagName: string, attributes: string, body: string): string {
     const lang = attributes.match(LANG_ATTR)?.[1].toLowerCase();
     if (tagName === 'script') {
-      // `lang="ts"` turns JSX off so `<T>value` stays a type assertion; plain JS, `jsx` and
-      // `tsx` scripts keep it on.
-      return stripJsComments(body, lang !== 'ts');
+      // `lang="ts"` (or Svelte's `lang="typescript"`) turns JSX off so `<T>value` stays a type
+      // assertion; plain JS, `jsx` and `tsx` scripts keep it on.
+      return stripJsComments(body, lang !== 'ts' && lang !== 'typescript');
     }
     if (lang === 'scss' || lang === 'sass' || lang === 'less') {
       return stripCssPreprocessorComments(body);
@@ -328,7 +329,7 @@ const manipulators: Record<string, FileManipulator> = {
   '.jsx': new JsScannerManipulator(true),
   '.mjs': new JsScannerManipulator(true),
   '.cjs': new JsScannerManipulator(true),
-  '.mjsx': new StripCommentsManipulator('javascript'),
+  '.mjsx': new JsScannerManipulator(true),
   '.kt': new StripCommentsManipulator('c'),
   '.less': new CssPreprocessorManipulator(),
   '.php': new StripCommentsManipulator('php'),
@@ -345,7 +346,7 @@ const manipulators: Record<string, FileManipulator> = {
   '.tsx': new JsScannerManipulator(true),
   '.mts': new JsScannerManipulator(false),
   '.cts': new JsScannerManipulator(false),
-  '.mtsx': new StripCommentsManipulator('javascript'),
+  '.mtsx': new JsScannerManipulator(true),
   '.xml': new StripCommentsManipulator('xml'),
   '.yaml': new HashCommentManipulator('yaml'),
   '.yml': new HashCommentManipulator('yaml'),
