@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797668107029,
+  "lastUpdate": 1797670496891,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18758,6 +18758,51 @@ window.BENCHMARK_DATA = {
             "range": "±12",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 792ms, Q3: 804ms\nAll times: 771, 777, 783, 786, 788, 792, 792, 794, 794, 794, 795, 796, 798, 801, 801, 804, 804, 806, 813, 840ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b34ce44dd72aaa1c026669d25ecb4d4d5477c0a4",
+          "message": "Merge pull request #2151 from yamadashy/test/prop-mcp-metrics-splitpatterns\n\ntest: Add property tests for MCP output tools, output chunking and pattern splitting",
+          "timestamp": "2026-12-19T17:53:21+09:00",
+          "tree_id": "1de6cb52e9f04d634f3aad42697f598bdfd23d59",
+          "url": "https://github.com/yamadashy/repomix/commit/b34ce44dd72aaa1c026669d25ecb4d4d5477c0a4"
+        },
+        "date": 1797670495974,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 715,
+            "range": "±106",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 676ms, Q3: 782ms\nAll times: 642, 646, 660, 670, 673, 674, 675, 676, 678, 681, 683, 683, 684, 692, 692, 715, 738, 742, 754, 757, 758, 765, 782, 785, 808, 811, 838, 867, 901, 929ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 479,
+            "range": "±15",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 473ms, Q3: 488ms\nAll times: 461, 461, 468, 469, 473, 473, 475, 477, 477, 478, 479, 480, 481, 486, 488, 488, 507, 539, 571, 582ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 619,
+            "range": "±25",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 607ms, Q3: 632ms\nAll times: 588, 588, 603, 604, 607, 607, 608, 610, 611, 618, 619, 621, 624, 626, 627, 632, 636, 641, 645, 676ms"
           }
         ]
       }
