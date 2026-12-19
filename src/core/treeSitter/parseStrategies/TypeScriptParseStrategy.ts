@@ -40,7 +40,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     // Class capture
     if (captureTypes.has(CaptureType.Class)) {
-      return this.parseClassDefinition(lines, startRow, endRow, processedChunks).content;
+      return this.parseClassDefinition(node, lines, startRow, endRow, processedChunks).content;
     }
 
     // Type definition or import capture
@@ -172,6 +172,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
   }
 
   private parseClassDefinition(
+    node: Node,
     lines: string[],
     startRow: number,
     endRow: number,
@@ -186,7 +187,26 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
     }
 
-    const cleanedLines = selectedLines.map((line) => line.replace(/\{.*$/, '').trim());
+    // On the row where the class body starts, cut at the body, and keep the rows between the
+    // class name and the body whole: a `{` there belongs to a type (`class C<T extends {id: string}> {`).
+    // Rows before the name (decorators) drop everything from their first `{` as before;
+    // [\s\S] instead of `.`, which does not match the CR that CRLF input leaves at the end of the line
+    const classNode = this.findClassNode(node);
+    const bodyStart = classNode?.childForFieldName('body')?.startPosition;
+    const nameRow = classNode?.childForFieldName('name')?.startPosition.row;
+    const cleanedLines = selectedLines.map((line, index) => {
+      const row = startRow + index;
+      // Start at the statement holding the class when it begins on this row, so an earlier
+      // statement on the same line (`class A { x = 1; } class B {`) is not included
+      const lineStart = row === startRow && classNode ? this.getStatementStartColumn(classNode, row) : 0;
+      if (bodyStart?.row === row) {
+        return lines[row].slice(lineStart, bodyStart.column).trim();
+      }
+      if (bodyStart && nameRow !== undefined && nameRow <= row && row < bodyStart.row) {
+        return (row === startRow ? lines[row].slice(lineStart) : line).trim();
+      }
+      return line.replace(/\{[\s\S]*$/, '').trim();
+    });
     const definition = cleanedLines.join('\n').trim();
 
     if (!this.checkAndAddToProcessed(definition, processedChunks)) {
@@ -194,6 +214,29 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     return this.createResult(definition);
+  }
+
+  // Column where the statement containing `node` starts, climbing through wrappers such as
+  // `export` or `const K = class` that start on the same row
+  private getStatementStartColumn(node: Node, row: number): number {
+    let current = node;
+    while (
+      current.parent &&
+      current.parent.startPosition.row === row &&
+      !['program', 'statement_block', 'class_body', 'switch_case', 'switch_default'].includes(current.parent.type)
+    ) {
+      current = current.parent;
+    }
+    return current.startPosition.row === row ? current.startPosition.column : 0;
+  }
+
+  private findClassNode(node: Node): Node | null {
+    // Hand-built nodes in unit tests may not implement the tree-sitter Node API
+    if (typeof node.childForFieldName !== 'function') {
+      return null;
+    }
+    // The capture is the class declaration or its name
+    return node.childForFieldName('body') ? node : node.parent;
   }
 
   private parseTypeOrImport(

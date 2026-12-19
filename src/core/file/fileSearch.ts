@@ -1,6 +1,7 @@
 import type { Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import process from 'node:process';
 import { type Options as GlobbyOptions, type GlobEntry, globby } from 'globby';
 import { minimatch } from 'minimatch';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
@@ -132,18 +133,27 @@ export const escapeGlobPattern = (pattern: string): string => {
  *   after a group.
  * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
  *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
+ * - On Windows a pattern must not start with `\`: that is an absolute path there, which
+ *   fast-glob matches against absolute paths only, so `\[R\]EADME.md` would select nothing. A
+ *   leading metacharacter goes in `@(...)` instead (and so does a `+` right after it). POSIX
+ *   keeps the plain escape, so a leading directory stays a static base fast-glob can enter
+ *   even when it is a symlink.
  * A bracket class such as `[']` is not used: picomatch also matches its literal spelling.
  * globby's convertPathToPattern is not used because on POSIX it treats an existing
  * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
  */
-export const escapeGlobLiteralPath = (filePath: string): string => {
+export const escapeGlobLiteralPath = (filePath: string, platform: NodeJS.Platform = process.platform): string => {
   const fileNameStart = filePath.lastIndexOf('/') + 1;
   // A `{` before a `}` (indexOf instead of /\{.*\}/, which backtracks on long `{{{` runs).
   const hasBraces = filePath.indexOf('{') !== -1 && filePath.lastIndexOf('}') > filePath.indexOf('{');
   let afterLastGroup = -1;
   const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
     if (/[()[\]{}*?!|]/.test(char)) {
-      return `\\${char}`;
+      if (offset > 0 || platform !== 'win32') {
+        return `\\${char}`;
+      }
+      afterLastGroup = 1;
+      return `@(\\${char})`;
     }
     const needsGroup =
       offset >= fileNameStart ||
@@ -156,7 +166,8 @@ export const escapeGlobLiteralPath = (filePath: string): string => {
     afterLastGroup = offset + 1;
     return `@(\\${char})`;
   });
-  return /[\]}]$/.test(filePath) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
+  // A final `]` or `}` grouped above (a one-character path) needs no second group
+  return /\\[\]}]$/.test(escaped) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
 };
 
 /**
@@ -200,9 +211,9 @@ export const expandIgnorePattern = (pattern: string): string[] => {
 };
 
 // Canonical posix form of a deferred ignore pattern: forward slashes and no
-// trailing slash. Detection (isIgnoreControlFilePattern) and post-filtering
-// (filterDeferredIgnoredFiles) must share this so a pattern that is deferred is
-// also matched by the filter. Otherwise e.g. `**/.gitignore/` would be deferred
+// trailing slash. Detection (isIgnoreControlFilePattern) and the patterns handed to
+// post-filtering (filterDeferredIgnoredFiles) must share this so a pattern that is
+// deferred is also matched by the filter. Otherwise e.g. `**/.gitignore/` would be deferred
 // (dropped from globby's ignore) yet never matched here, leaking the file.
 const toPosixIgnorePattern = (pattern: string): string => toPosixPath(pattern).replace(/\/+$/, '');
 
@@ -218,14 +229,13 @@ const filterDeferredIgnoredFiles = (filePaths: string[], deferredIgnorePatterns:
   if (deferredIgnorePatterns.length === 0) {
     return filePaths;
   }
-  const posixPatterns = deferredIgnorePatterns.map(toPosixIgnorePattern);
   return filePaths.filter((filePath) => {
     const normalizedPath = toPosixPath(filePath);
     // Match the control file itself, and — for the pathological case of a
     // directory literally named `.gitignore` — its descendants too. globby
     // previously normalized `**/.gitignore` to `**/.gitignore/**` (which excludes
     // both), so matching `${pattern}/**` here preserves that behavior.
-    return !posixPatterns.some(
+    return !deferredIgnorePatterns.some(
       (pattern) =>
         minimatch(normalizedPath, pattern, { dot: true }) || minimatch(normalizedPath, `${pattern}/**`, { dot: true }),
     );
@@ -516,11 +526,14 @@ const prepareIgnoreContext = async (
   ]);
 
   // Keep ignore-control files visible to globby so their rules are loaded, then filter them from final file lists.
+  // Deferred patterns are kept in canonical POSIX form, except the output patterns: they are
+  // POSIX already, and their glob escapes (`out\(1\)/.gitignore`) are not separators.
+  const outputPatterns = new Set(getOutputIgnorePatterns(rootDir, config));
   const deferredIgnorePatterns: string[] = [];
   const globbyIgnorePatterns: string[] = [];
   for (const pattern of ignorePatterns) {
     if (isIgnoreControlFilePattern(pattern)) {
-      deferredIgnorePatterns.push(pattern);
+      deferredIgnorePatterns.push(outputPatterns.has(pattern) ? pattern : toPosixIgnorePattern(pattern));
     } else {
       globbyIgnorePatterns.push(pattern);
     }
@@ -590,6 +603,40 @@ export const getIgnoreFilePatterns = async (config: RepomixConfigMerged): Promis
   return ignoreFilePatterns;
 };
 
+/**
+ * Ignore patterns for the output file (and its split parts), already in POSIX glob form.
+ * They may contain glob escapes, so they must not go through backslash normalization.
+ */
+const getOutputIgnorePatterns = (rootDir: string, config: RepomixConfigMerged): string[] => {
+  if (!config.output.filePath) {
+    return [];
+  }
+  const patterns: string[] = [];
+  const absoluteOutputPath = path.resolve(config.cwd, config.output.filePath);
+  // Normalize to POSIX separators: globby matches ignore patterns against
+  // forward-slash paths, so a nested output path (e.g. `docs/out.xml`) would
+  // stay as `docs\out.xml` on Windows and fail to self-ignore the output file.
+  const relativeToTargetPath = toPosixPath(path.relative(rootDir, absoluteOutputPath));
+
+  // The output path is a literal file name, not a glob: unescaped, `out(1).xml` or
+  // `notes{a,b}.xml` would not ignore the previous output, and `[R]EADME.md` would ignore
+  // README.md instead.
+  patterns.push(escapeGlobLiteralPath(relativeToTargetPath));
+
+  if (config.output.splitOutput) {
+    const extension = path.posix.extname(relativeToTargetPath);
+    const outputBasePath = extension ? relativeToTargetPath.slice(0, -extension.length) : relativeToTargetPath;
+    // Part numbers start at 1 with no zero padding (buildSplitOutputFilePath), so names
+    // such as `out.0.xml` or `out.01.xml` are user files and must stay packed.
+    // The base and extension are literal text, like the output path itself. They are escaped
+    // as one path, with a NUL standing in for the part number, because some escapes depend on
+    // the whole pattern (a backtick needs a group when the pattern has braces anywhere).
+    const splitOutputPattern = escapeGlobLiteralPath(`${outputBasePath}.\0${extension}`).replace('\0', '[1-9]*([0-9])');
+    patterns.push(splitOutputPattern);
+  }
+  return patterns;
+};
+
 export const getIgnorePatterns = async (
   rootDir: string,
   config: RepomixConfigMerged,
@@ -606,25 +653,9 @@ export const getIgnorePatterns = async (
   }
 
   // Add repomix output file
-  if (config.output.filePath) {
-    const absoluteOutputPath = path.resolve(config.cwd, config.output.filePath);
-    // Normalize to POSIX separators: globby matches ignore patterns against
-    // forward-slash paths, so a nested output path (e.g. `docs/out.xml`) would
-    // stay as `docs\out.xml` on Windows and fail to self-ignore the output file.
-    const relativeToTargetPath = toPosixPath(path.relative(rootDir, absoluteOutputPath));
-
-    logger.trace('Adding output file to ignore patterns:', relativeToTargetPath);
-
-    ignorePatterns.add(relativeToTargetPath);
-
-    if (config.output.splitOutput) {
-      const extension = path.posix.extname(relativeToTargetPath);
-      const outputBasePath = extension ? relativeToTargetPath.slice(0, -extension.length) : relativeToTargetPath;
-      // Part numbers start at 1 with no zero padding (buildSplitOutputFilePath), so names
-      // such as `out.0.xml` or `out.01.xml` are user files and must stay packed.
-      const splitOutputPattern = `${escapeGlobPattern(outputBasePath)}.[1-9]*([0-9])${escapeGlobPattern(extension)}`;
-      ignorePatterns.add(splitOutputPattern);
-    }
+  for (const pattern of getOutputIgnorePatterns(rootDir, config)) {
+    logger.trace('Adding output file to ignore patterns:', pattern);
+    ignorePatterns.add(pattern);
   }
 
   // Add custom ignore patterns

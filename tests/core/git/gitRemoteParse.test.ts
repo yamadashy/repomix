@@ -240,6 +240,51 @@ describe('remoteAction functions', () => {
       });
     });
 
+    test('should report the subpath after a percent-encoded ref', () => {
+      // The pathname keeps the encoding; the subpath was lost when it was compared to the decoded ref.
+      expect(parseRemoteValue('https://github.com/o/r/tree/v1%2B2/src', ['v1+2'])).toEqual({
+        repoUrl: 'https://github.com/o/r.git',
+        remoteBranch: 'v1+2',
+        subpath: { path: 'src', kind: 'directory' },
+      });
+      expect(parseRemoteValue('https://github.com/o/r/blob/%E6%97%A5/docs/a.md', ['日']).subpath).toEqual({
+        path: 'docs/a.md',
+        kind: 'file',
+      });
+    });
+
+    test.each([
+      // A known branch named like the repository, owner or host is longer than the real ref.
+      ['https://github.com/facebook/react/tree/main', ['main', 'react'], 'main', undefined],
+      ['https://github.com/facebook/react/tree/main/packages', ['main', 'react'], 'main', 'packages'],
+      ['https://gitlab.com/group/project/-/tree/dev/src', ['dev', 'gitlab', 'project'], 'dev', 'src'],
+      // A known ref that appears later in the path is not the ref.
+      ['https://github.com/o/r/tree/ma/main', ['ma', 'main'], 'ma', 'main'],
+      // A percent-encoded ref with a slash was cut at its first segment.
+      ['https://github.com/o/r/tree/feat/%E6%97%A5/src', ['feat', 'feat/日'], 'feat/日', 'src'],
+      ['https://bitbucket.org/o/r/src/dev/docs/a.md', ['dev', 'docs'], 'dev', 'docs/a.md'],
+      // An owner or repository named like the kind is not the kind.
+      ['https://github.com/o/tree/tree/release/docs', ['release', 'tree'], 'release', 'docs'],
+      ['https://github.com/o/tree/tree/feature-x', ['tree', 'feature-x'], 'feature-x', undefined],
+      ['https://github.com/tree/%62lob/tree/blob/docs', ['blob'], 'blob', 'docs'],
+      // A permalink SHA is never a known ref; a branch named like a part of the path is not it.
+      ['https://github.com/o/r/blob/deadbeef/docs/tree/main/x.md', ['main'], 'deadbeef', 'docs/tree/main/x.md'],
+      ['https://github.com/o/r/blob/deadbeef/main.ts', ['main'], 'deadbeef', 'main.ts'],
+      // An encoded slash inside the ref.
+      ['https://github.com/o/r/tree/feat%2Fx/docs', ['feat', 'feat/x'], 'feat/x', 'docs'],
+      // Bitbucket Server names the ref in the query; a path segment named like a branch is a path.
+      [
+        'https://bitbucket.example.com/projects/P/repos/r/browse/docs/a.md?at=main',
+        ['main', 'docs'],
+        'main',
+        undefined,
+      ],
+    ])('should take the known ref right after the kind in %s', (url, refs, remoteBranch, subpathPath) => {
+      const parsed = parseRemoteValue(url, refs);
+      expect(parsed.remoteBranch).toBe(remoteBranch);
+      expect(parsed.subpath?.path).toBe(subpathPath);
+    });
+
     test('should get correct commit hash from url', () => {
       expect(
         parseRemoteValue(
@@ -343,6 +388,28 @@ describe('remoteAction functions', () => {
         repo: 'repomix',
         ref: 'develop',
       });
+    });
+
+    test.each([
+      ['blob', 'https://github.com/o/r/blob/dev/a.ts', 'dev/a.ts'],
+      ['raw', 'https://github.com/o/r/raw/dev/a.ts', 'dev/a.ts'],
+    ])('should read the ref of a GitHub %s URL instead of falling back to the default branch', (_kind, url, ref) => {
+      // An archive of the default branch would silently pack the wrong branch; with the ref
+      // the archive is tried for it, and a failed download falls back to a clone that splits
+      // ref and path with the repository's refs.
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
+    });
+
+    test.each([
+      ['https://github.com/o/r/tree/v1%2B2', 'v1+2'],
+      ['https://github.com/o/r/tree/%40scope%2Fpkg%401.0', '@scope/pkg@1.0'],
+      ['https://github.com/o/r/tree/%E6%97%A5%E6%9C%AC', '日本'],
+      ['https://github.com/o/r/tree/feat/%E6%97%A5', 'feat/日'],
+      // Not valid percent-encoding: kept as it is.
+      ['https://github.com/o/r/tree/100%', '100%'],
+    ])('should decode the percent-encoded ref of %s', (url, ref) => {
+      // The archive URL encodes the ref again (v1%252B2), which would 404 and fall back to a clone.
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
     });
 
     test('should parse GitHub git URL', () => {
