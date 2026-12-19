@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
 import { prefetchSortData, sortOutputFiles } from '../../../src/core/output/outputSort.js';
 import { createTempDir } from '../../testing/tempDir.js';
@@ -299,6 +299,15 @@ describe('outputSort', () => {
     test('sorts a subdirectory target by its real git history', async () => {
       // End to end with git: the target is a subdirectory of the repository, and the
       // repository root (cwd) is not one of the roots.
+      // Inherited repository-location variables (GIT_DIR, GIT_WORK_TREE, ... as set
+      // inside a git hook) would point git, here and in the code under test, at
+      // another checkout instead of repoDir.
+      for (const name of Object.keys(process.env).filter((key) => key.startsWith('GIT_'))) {
+        vi.stubEnv(name, undefined);
+      }
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+      });
       const git = (...args: string[]) => execFileSync('git', ['-C', repoDir, ...args], { stdio: 'pipe' });
       const sub = path.join(repoDir, 'sub');
       await fs.mkdir(sub);
