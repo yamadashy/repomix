@@ -197,7 +197,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const cleanedLines = selectedLines.map((line, index) => {
       const row = startRow + index;
       if (bodyStart?.row === row) {
-        return lines[row].slice(0, bodyStart.column).trim();
+        // Start at the statement holding the class when it begins on this row, so an earlier
+        // statement on the same line (`class A { x = 1; } class B {`) is not included
+        const lineStart = row === startRow && classNode ? this.getStatementStartColumn(classNode, row) : 0;
+        return lines[row].slice(lineStart, bodyStart.column).trim();
       }
       if (bodyStart && nameRow !== undefined && nameRow <= row && row < bodyStart.row) {
         return line.trim();
@@ -211,6 +214,20 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     return this.createResult(definition);
+  }
+
+  // Column where the statement containing `node` starts, climbing through wrappers such as
+  // `export` or `const K = class` that start on the same row
+  private getStatementStartColumn(node: Node, row: number): number {
+    let current = node;
+    while (
+      current.parent &&
+      current.parent.startPosition.row === row &&
+      !['program', 'statement_block', 'class_body'].includes(current.parent.type)
+    ) {
+      current = current.parent;
+    }
+    return current.startPosition.row === row ? current.startPosition.column : 0;
   }
 
   private findClassNode(node: Node): Node | null {

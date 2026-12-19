@@ -19,6 +19,11 @@ describe('parseFile signatures', () => {
       expect(await compress('class D extends mixin({ a: 1 }) {}\n', 'a.js')).toBe('class D extends mixin({ a: 1 })');
     });
 
+    test('does not include an earlier class body on the same line', async () => {
+      // parseFile keeps one chunk per start row, so only the first header remains
+      expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe('export class A');
+    });
+
     test('drops the opening brace of a class header with CRLF line endings', async () => {
       // `.` does not match the CR left at the end of each line
       expect(await compress('class Bar {\r\n  x = 1;\r\n}\r\n', 'a.ts')).toBe('class Bar');
