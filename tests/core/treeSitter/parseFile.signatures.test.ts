@@ -43,6 +43,22 @@ describe('parseFile signatures', () => {
   });
 
   describe('Python definitions', () => {
+    test('keeps functions whose signature spans several lines', async () => {
+      const source = [
+        'class A:',
+        '    @staticmethod',
+        '    def f(',
+        '        x: int,',
+        '        cb=lambda v: v,',
+        '    ) -> dict[str, int]:',
+        '        return {}',
+        '',
+      ].join('\n');
+      expect(await compress(source, 'a.py')).toBe(
+        'class A\n⋮----\n@staticmethod\n    def f(\n        x: int,\n        cb=lambda v: v,\n    ) -> dict[str, int]',
+      );
+    });
+
     test('keeps functions with non-ASCII names', async () => {
       expect(await compress('def 日本(x):\n    return x\n\nasync def café(y) -> int:\n    return y\n', 'a.py')).toBe(
         'def 日本(x)\n⋮----\nasync def café(y) -> int',
