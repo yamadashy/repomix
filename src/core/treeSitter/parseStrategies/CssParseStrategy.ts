@@ -31,6 +31,10 @@ export class CssParseStrategy extends BaseParseStrategy {
     // Extract all lines for comments, only the first line for others
     let selectedLines: string[];
     if (isCommentCapture) {
+      // A comment inside a selector list is emitted with the list's rows
+      if (node.parent?.type === 'selectors') {
+        return null;
+      }
       selectedLines = lines.slice(startRow, endRow + 1);
     } else if (isAtRuleCapture && !isSelectorCapture) {
       // At-rules keep their prelude up to the block (e.g. a multi-line @media
