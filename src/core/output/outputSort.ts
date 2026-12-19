@@ -117,6 +117,10 @@ export const sortOutputFiles = async (
  * Pre-fetch git file change counts so that a later `sortOutputFiles` call
  * hits the in-memory cache instead of spawning git subprocesses on the
  * critical path.
+ *
+ * The packager calls this once at the start of every pack, so it always reads
+ * git log afresh. Otherwise a long-lived process (the MCP server, library use)
+ * would keep sorting by the counts from its first pack after new commits.
  */
 export const prefetchSortData = async (
   config: RepomixConfigMerged,
@@ -126,7 +130,9 @@ export const prefetchSortData = async (
   },
 ): Promise<void> => {
   if (!config.output.git?.sortByChanges) return;
-  await getFileChangeCounts(config.cwd, config.output.git?.sortByChangesMaxCommits, deps);
+  const maxCommits = config.output.git?.sortByChangesMaxCommits;
+  fileChangeCountsCache.delete(buildCacheKey(config.cwd, maxCommits));
+  await getFileChangeCounts(config.cwd, maxCommits, deps);
 };
 
 const sortFilesByChangeCounts = (files: ProcessedFile[], fileChangeCounts: Record<string, number>): ProcessedFile[] => {
