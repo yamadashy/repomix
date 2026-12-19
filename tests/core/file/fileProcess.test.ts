@@ -447,6 +447,20 @@ describe('fileProcess', () => {
       expect(result[0].content).toBe('3:     def f():\n4:         pass');
     });
 
+    it('showLineNumbers drops leading lines that trim() treats as blank', () => {
+      // Ideographic space, CRLF and form feed are whitespace to trim().
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\u3000\r\n\f\nfoo' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('3: foo');
+    });
+
     it('showLineNumbers pads to the width of the last source line number', () => {
       const files: ProcessedFile[] = [{ path: 'test.txt', content: `${'\n'.repeat(8)}a\nb` }];
       const config = createMockConfig({

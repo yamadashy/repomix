@@ -89,7 +89,8 @@ export const applyLightweightTransforms = (
     if (config.output.showLineNumbers && level !== 'compress') {
       // Drop leading blank lines without trim() so the first line keeps its
       // indentation, and start numbering after them so line N stays labelled N.
-      const leadingBlankLines = content.match(/^(?:[ \t]*\r?\n)*/)?.[0] ?? '';
+      // A blank line holds only whitespace as trim() defines it (\s, CR included).
+      const leadingBlankLines = content.match(/^(?:[^\S\n]*\n)*/)?.[0] ?? '';
       const body = content.slice(leadingBlankLines.length).trimEnd();
       const firstLineNumber = body === '' ? 1 : leadingBlankLines.split('\n').length;
       const lines = body.split('\n');
