@@ -80,7 +80,8 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
   private getFunctionSignature(lines: string[], startRow: number): string | null {
     const line = lines[startRow];
-    const match = line.match(/def\s+(\w+)\s*\((.*?)\)(\s*->\s*[^:]+)?:/);
+    // Python identifiers are Unicode (PEP 3131): `\w` alone would drop `def 日本(x):`
+    const match = line.match(/def\s+([\p{XID_Start}_]\p{XID_Continue}*)\s*\((.*?)\)(\s*->\s*[^:]+)?:/u);
     if (!match) return null;
     return line.replace(/:\s*$/, '');
   }
