@@ -165,8 +165,9 @@ const fileSystemKeys = (filePath: string): string[] => {
 };
 
 // Each run writes files and scans them twice, so the timeout grows with the run count
-// (`npm run test-prop-deep` would otherwise exceed the default 15s).
-const fileSystemTestTimeout = Math.max(15_000, (fc.readConfigureGlobal().numRuns ?? 100) * 30);
+// (`npm run test-prop-deep` would otherwise exceed the default 15s). 100 runs take about 17s
+// under Bun on Windows CI, so the floor leaves room for slow file systems.
+const fileSystemTestTimeout = Math.max(60_000, (fc.readConfigureGlobal().numRuns ?? 100) * 60);
 
 // Whether `filePath` is a part that --split-output writes next to `outputPath`.
 const isSplitPart = (outputPath: string, filePath: string): boolean => {
