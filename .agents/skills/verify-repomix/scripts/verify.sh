@@ -1,0 +1,326 @@
+#!/usr/bin/env bash
+# Drive the real repomix CLI and MCP server on a disposable sample repo and keep evidence.
+# Usage: see .agents/skills/verify-repomix/SKILL.md. Every command except `init` needs
+# VERIFY_RUN=<dir printed by init>. Nothing here writes outside $VERIFY_RUN.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+
+die() { echo "verify: $*" >&2; exit 1; }
+
+# Resolve the real node binary from the repo root: version managers (mise, asdf, nvm shims) pick the
+# version per directory, and the sample repo under $TMPDIR has none configured.
+NODE="$(cd "$REPO_ROOT" && command node -p process.execPath)"
+node() { "$NODE" "$@"; }
+
+need_run() {
+  [ -n "${VERIFY_RUN:-}" ] || die "VERIFY_RUN is not set. Run: $0 init"
+  [ -d "$VERIFY_RUN" ] || die "VERIFY_RUN=$VERIFY_RUN does not exist. Run: $0 init"
+  # Isolate repomix's temp files (token cache, MCP outputs, remote clones) and global config per run.
+  export TMPDIR="$VERIFY_RUN/tmp" XDG_CONFIG_HOME="$VERIFY_RUN/xdg"
+  # Windows Node reads TEMP/TMP and LOCALAPPDATA instead (untested here, set for parity).
+  export TEMP="$TMPDIR" TMP="$TMPDIR" LOCALAPPDATA="$VERIFY_RUN/localappdata"
+  mkdir -p "$TMPDIR" "$XDG_CONFIG_HOME" "$LOCALAPPDATA"
+}
+
+# Resolve a label to the checkout whose bin/repomix.cjs is driven: head = this worktree, base = the baseline.
+root_for() {
+  case "$1" in
+    head) echo "$REPO_ROOT" ;;
+    base) [ -f "$VERIFY_RUN/base/bin/repomix.cjs" ] || die "no baseline. Run: $0 baseline"; echo "$VERIFY_RUN/base" ;;
+    *) die "label must be head or base, got '$1'" ;;
+  esac
+}
+
+cmd_init() {
+  local run
+  run="$(mktemp -d "${TMPDIR:-/tmp}"/verify-repomix.XXXXXX)"
+  run="$(cd "$run" && pwd -P)"
+  mkdir -p "$run/evidence"
+  VERIFY_RUN="$run" cmd_sample >/dev/null
+  echo "$run"
+}
+
+cmd_sample() {
+  local s="$VERIFY_RUN/sample"
+  rm -rf "$s"
+  mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
+  cat >"$s/src/app.ts" <<'EOF'
+// Line comment that --remove-comments strips
+import { greet } from './greet';
+
+/**
+ * Block comment on the class.
+ */
+export class Counter {
+  private count = 0;
+
+
+  increment(): number {
+    // inner comment
+    this.count += 1;
+    return this.count;
+  }
+}
+
+export const main = () => greet('repomix'); // trailing comment
+EOF
+  cat >"$s/src/greet.ts" <<'EOF'
+export function greet(name: string): string {
+  return `Hello, ${name}`;
+}
+EOF
+  cat >"$s/src/util.py" <<'EOF'
+# Python comment
+def add(a, b):
+    """Docstring that --remove-comments strips."""
+    return a + b
+EOF
+  printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
+  printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
+  printf 'dist/\n' >"$s/.gitignore"
+  printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
+  # A fake private key, assembled at runtime so repo-level secret scanners don't flag this script.
+  {
+    printf '%s\n' "-----BEGIN RSA ""PRIVATE KEY-----"
+    printf '%s\n' "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu"
+    printf '%s\n' "KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm"
+    printf '%s\n' "-----END RSA ""PRIVATE KEY-----"
+  } >"$s/config/credentials.pem"
+  # Deterministic git history so --include-logs/--include-diffs output is stable across runs.
+  (
+    cd "$s"
+    export GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid
+    export GIT_COMMITTER_NAME=verify GIT_COMMITTER_EMAIL=verify@example.invalid
+    export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
+    git init -q -b main . && git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    printf '\nverify-marker: second commit\n' >>README.md
+    export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
+    git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
+    # Uncommitted change for --include-diffs.
+    printf 'export const uncommitted = true;\n' >>src/greet.ts
+  )
+  echo "$s"
+}
+
+cmd_baseline() {
+  need_run
+  local ref="${1:-origin/main}" b="$VERIFY_RUN/base"
+  git -C "$REPO_ROOT" rev-parse --verify -q "$ref^{commit}" >/dev/null || die "unknown ref '$ref' (try: git fetch origin main)"
+  # A new baseline invalidates evidence produced by the previous one.
+  rm -rf "$b" "$VERIFY_RUN/evidence/base" && mkdir -p "$b"
+  git -C "$REPO_ROOT" archive "$ref" | tar -x -C "$b"
+  git -C "$REPO_ROOT" rev-parse "$ref" >"$b/.verify-ref"
+  (cd "$b" && npm ci --no-audit --no-fund --ignore-scripts --loglevel=error && npm run build --silent) >"$VERIFY_RUN/baseline-build.log" 2>&1 \
+    || die "baseline build failed, see $VERIFY_RUN/baseline-build.log"
+  echo "baseline $(cat "$b/.verify-ref") built at $b"
+}
+
+cmd_doctor() {
+  need_run
+  local ok=1 v want
+  echo "run:      $VERIFY_RUN"
+  echo "node:     $(node --version)"
+  want="$(node -p "require('$REPO_ROOT/package.json').version")"
+  if [ -f "$REPO_ROOT/lib/index.js" ]; then
+    v="$(node "$REPO_ROOT/bin/repomix.cjs" --version 2>&1 | tail -1)"
+    echo "head:     $v (package.json $want) at $REPO_ROOT"
+    [ "$v" = "$want" ] || ok=0
+    if [ -n "$(find "$REPO_ROOT/src" -newer "$REPO_ROOT/lib/index.js" -name '*.ts' -print -quit)" ]; then
+      echo "          STALE: src/ has files newer than lib/. Run: npm run build"; ok=0
+    fi
+  else
+    echo "head:     NOT BUILT. Run: npm ci && npm run build"; ok=0
+  fi
+  if [ -f "$VERIFY_RUN/base/.verify-ref" ]; then
+    echo "base:     $(node "$VERIFY_RUN/base/bin/repomix.cjs" --version 2>&1 | tail -1) @ $(cut -c1-12 "$VERIFY_RUN/base/.verify-ref")"
+  else
+    echo "base:     none (optional; run: $0 baseline)"
+  fi
+  if [ -d "$VERIFY_RUN/sample/.git" ]; then
+    echo "sample:   $(git -C "$VERIFY_RUN/sample" rev-list --count HEAD) commits, $(git -C "$VERIFY_RUN/sample" status --porcelain | wc -l | tr -d ' ') dirty file(s)"
+  else
+    echo "sample:   MISSING. Run: VERIFY_RUN=$VERIFY_RUN $0 sample"; ok=0
+  fi
+  if [ "$ok" = 1 ]; then echo "doctor:   OK"; else echo "doctor:   FAIL"; return 1; fi
+}
+
+# One CLI case: name, expected exit code, stdin file ('-' for none), then repomix args.
+# Writes <name>.out (packed output), <name>.log (stdout+stderr) and <name>.exit.
+run_case() {
+  local name="$1" want="$2" stdin="$3"; shift 3
+  local out="$EVID/$name.out" code=0
+  if [ "$stdin" = - ]; then
+    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+  else
+    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
+  fi
+  echo "$code" >"$EVID/$name.exit"
+  # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
+  sed -i.bak "s|$VERIFY_RUN|\$RUN|g" "$EVID/$name.log" && rm -f "$EVID/$name.log.bak"
+  local mark=ok; [ "$code" = "$want" ] || { mark="UNEXPECTED (want $want)"; FAILS=$((FAILS + 1)); }
+  printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
+}
+
+# Content check on a case's output: expect <case> has|lacks <fixed string>.
+expect() {
+  local f="$EVID/$1.out" hit=0
+  # A missing or empty output must not satisfy a `lacks` check.
+  if [ ! -s "$f" ]; then
+    printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
+  fi
+  grep -qF -- "$3" "$f" && hit=1
+  if { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
+    printf '  check %-16s %-5s %s\n' "$1" "$2" "$3"
+  else
+    printf '  CHECK FAILED %-9s %-5s %s\n' "$1" "$2" "$3"; FAILS=$((FAILS + 1))
+  fi
+}
+
+cmd_cli() {
+  need_run
+  local label="${1:-head}"
+  ROOT="$(root_for "$label")" EVID="$VERIFY_RUN/evidence/$label" FAILS=0
+  rm -rf "$EVID" && mkdir -p "$EVID"
+  printf 'src/app.ts\nREADME.md\n' >"$VERIFY_RUN/stdin-paths.txt"
+  # Config file kept outside the sample so the other cases run with no config at all.
+  printf '{"output":{"style":"markdown","headerText":"verify-marker: config"},"ignore":{"customPatterns":["docs/**"]}}\n' \
+    >"$VERIFY_RUN/verify.config.json"
+  run_case xml              0 - --style xml
+  run_case markdown         0 - --style markdown
+  run_case json             0 - --style json
+  run_case plain            0 - --style plain
+  run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
+  run_case compress         0 - --compress
+  run_case remove-comments  0 - --remove-comments --remove-empty-lines
+  run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
+  run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
+  run_case no-security      0 - --no-security-check
+  run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
+  run_case token-budget     1 - --token-budget 10
+  if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
+    run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
+    expect remote has '## File: README'
+  fi
+  if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/json.out" 2>/dev/null; then
+    echo "  check json             parses as JSON"
+  else
+    echo "  CHECK FAILED json      does not parse as JSON"; FAILS=$((FAILS + 1))
+  fi
+  expect xml             has   '<file path="src/app.ts">'
+  expect markdown        has   '## File: src/app.ts'
+  expect xml             lacks 'ignored by .gitignore'
+  expect xml             lacks 'MIIBOgIBAAJBAKj34'
+  expect no-security     has   'MIIBOgIBAAJBAKj34'
+  expect compress        has   '⋮----'
+  expect remove-comments has   'export class Counter'
+  expect remove-comments lacks 'Line comment'
+  expect remove-comments lacks 'Docstring'
+  expect include-ignore  has   'verify-marker: guide'
+  expect include-ignore  lacks 'def add'
+  expect stdin           has   '<file path="README.md">'
+  expect stdin           lacks '<file path="src/greet.ts">'
+  expect git-logs-diffs  has   'docs: Update README'
+  expect git-logs-diffs  has   '+export const uncommitted = true;'
+  expect config          has   'verify-marker: config'
+  expect config          has   '## File: src/app.ts'
+  expect config          lacks 'verify-marker: guide'
+  if grep -qF 'exceeds the token budget' "$EVID/token-budget.log"; then
+    echo "  check token-budget     log   exceeds the token budget"
+  else
+    echo "  CHECK FAILED token-budget log lacks 'exceeds the token budget'"; FAILS=$((FAILS + 1))
+  fi
+  [ "$FAILS" = 0 ] || die "$FAILS unexpected exit(s) or failed check(s); read $EVID/<case>.log"
+  # Written only after every case and check passed; compare refuses evidence without it.
+  local id; id="$(build_id "$label")" || die "cannot identify the $label build; COMPLETE not written"
+  echo "$id" >"$EVID/COMPLETE"
+}
+
+# Fingerprint of what the CLI actually runs: lib/, the bin launcher, and package-lock.json
+# (the proxy for node_modules, which is too large to hash per run). Dies if any read fails.
+build_hash() {
+  local h
+  h="$(cd "$1" && node -e '
+    const fs = require("fs"), path = require("path"), h = require("crypto").createHash("sha256");
+    const add = (p) => fs.statSync(p).isDirectory()
+      ? fs.readdirSync(p).sort().forEach((n) => add(path.join(p, n)))
+      : h.update(p).update(fs.readFileSync(p));
+    ["lib", "bin/repomix.cjs", "package-lock.json"].forEach(add);
+    console.log(h.digest("hex").slice(0, 16));')" || die "cannot fingerprint the build in $1"
+  [ -n "$h" ] || die "empty build fingerprint for $1"
+  echo "$h"
+}
+
+# Identify the build a label ran: commit (baseline ref, or worktree HEAD plus a dirty flag) and lib/ fingerprint.
+build_id() {
+  if [ "$1" = base ]; then
+    # errexit is not inherited inside $(...), so every fingerprint failure is checked explicitly.
+    local h; h="$(build_hash "$VERIFY_RUN/base")" || return 1
+    echo "base $(cat "$VERIFY_RUN/base/.verify-ref") build=$h"
+  else
+    local h dirty=""; h="$(build_hash "$REPO_ROOT")" || return 1
+    [ -n "$(git -C "$REPO_ROOT" status --porcelain)" ] && dirty=" +uncommitted"
+    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty build=$h"
+  fi
+}
+
+cmd_compare() {
+  need_run
+  local l
+  for l in base head; do
+    [ -f "$VERIFY_RUN/evidence/$l/COMPLETE" ] || die "no completed '$l' run (missing, failed or interrupted). Run: cli $l"
+    # Refuse evidence produced by a build that has since been rebuilt or replaced.
+    local now; now="$(build_id "$l")" || die "cannot identify the current $l build"
+    [ "$(cat "$VERIFY_RUN/evidence/$l/COMPLETE")" = "$now" ] \
+      || die "'$l' evidence came from a different build than the current one. Run: cli $l"
+    echo "$l: $(cut -d' ' -f2- "$VERIFY_RUN/evidence/$l/COMPLETE")"
+  done
+  local diff="$VERIFY_RUN/evidence/base-vs-head.diff"
+  # Logs carry spinner frames that vary run to run, so compare packed outputs and exit codes only.
+  if diff -ru -x '*.log' -x COMPLETE "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head" >"$diff"; then
+    echo "base and head are identical across $(find "$VERIFY_RUN/evidence/head" -name '*.exit' | wc -l | tr -d ' ') cases"
+  else
+    echo "differences (full diff: $diff):"
+    grep -E '^(Only in|diff -ru)' "$diff" | sed "s|$VERIFY_RUN/evidence/||g"
+  fi
+}
+
+cmd_mcp() {
+  need_run
+  local label="${1:-head}" root sandbox=()
+  root="$(root_for "$label")"
+  [ "${2:-}" = --sandbox ] && sandbox=(--sandbox)
+  mkdir -p "$VERIFY_RUN/evidence"
+  (cd "$VERIFY_RUN/sample" && node "$SCRIPT_DIR/mcp-call.mjs" "$root/bin/repomix.cjs" ${sandbox[@]+"${sandbox[@]}"}) \
+    | tee "$VERIFY_RUN/evidence/mcp-$label${sandbox[*]:+-sandbox}.json"
+}
+
+# Hand-drive repomix from the sample repo with the run's isolation env and the resolved node binary.
+cmd_run() {
+  need_run
+  local root
+  root="$(root_for "${1:-}")"; shift
+  cd "$VERIFY_RUN/sample" && node "$root/bin/repomix.cjs" "$@"
+}
+
+cmd_cleanup() {
+  need_run
+  # Keep evidence/; remove the baseline checkout, sample repo and repomix temp state.
+  find "$VERIFY_RUN" -mindepth 1 -maxdepth 1 ! -name evidence -exec rm -rf {} +
+  echo "kept evidence: $VERIFY_RUN/evidence ($(find "$VERIFY_RUN/evidence" -type f | wc -l | tr -d ' ') files)"
+}
+
+case "${1:-}" in
+  init) cmd_init ;;
+  sample) need_run; cmd_sample ;;
+  baseline) shift; cmd_baseline "$@" ;;
+  doctor) cmd_doctor ;;
+  cli) shift; cmd_cli "$@" ;;
+  compare) cmd_compare ;;
+  mcp) shift; cmd_mcp "$@" ;;
+  run) shift; cmd_run "$@" ;;
+  cleanup) cmd_cleanup ;;
+  *) echo "usage: $0 init | doctor | baseline [ref] | cli [head|base] | compare | mcp [head|base] [--sandbox] | run <head|base> [repomix args] | sample | cleanup" >&2; exit 2 ;;
+esac

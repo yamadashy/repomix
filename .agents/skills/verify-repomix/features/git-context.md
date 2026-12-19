@@ -1,0 +1,28 @@
+# Git context
+
+A user gives the AI recent history along with the code: commit logs, the uncommitted diff,
+and files ordered by how often they change.
+
+## Sub-features
+
+- `logs` `--include-logs` and `--include-logs-count N` add a git log section.
+- `diffs` `--include-diffs` adds working-tree and staged diffs.
+- `sort-by-changes` files are ordered by change frequency unless `--no-git-sort-by-changes`.
+
+## How to get to it (user POV)
+
+- `repomix --include-logs --include-diffs` in a git checkout.
+- `output.git.includeLogs`, `output.git.includeDiffs`, `output.git.sortByChanges` in config.
+
+## Driving it with verify.sh
+
+Preconditions: doctor reports `sample: 2 commits, 1 dirty file(s)`.
+
+- **Logs and diffs.** `$V cli head`, case `git-logs-diffs`: checks `has docs: Update README` and `has +export const uncommitted = true;`.
+- **Determinism.** The sample commits use fixed author, email and dates, so this case diffs cleanly between base and head.
+
+## Gotchas
+
+- Outside a git repo these flags still exit 0; only the log's pack summary says `Git Logs: ✖ No git logs included`. Run from `$VERIFY_RUN/sample`, not from a plain temp dir.
+- Re-running `$V sample` recreates the history with the same hashes; editing files in the sample by hand changes the diff section and breaks base/head comparisons made before the edit.
+- Sort-by-changes affects file order in every case; a change to it shows up as reordered blocks across the whole `compare` diff.
