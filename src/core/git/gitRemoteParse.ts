@@ -193,7 +193,7 @@ export const isValidRemoteValue = (remoteValue: string, refs: string[] = []): bo
  * Parses remote value and extracts GitHub repository information if it's a GitHub repo
  * Returns null if the remote value is not a GitHub repository
  */
-export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null => {
+export const parseGitHubRepoInfo = (remoteValue: string, explicitRef?: string): GitHubRepoInfo | null => {
   try {
     // Handle shorthand format: owner/repo
     if (isValidShorthand(remoteValue)) {
@@ -212,6 +212,19 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
         if (pathParts.length >= 2) {
           const owner = pathParts[0];
           const repo = pathParts[1].replace(/\.git$/, '');
+
+          // A blob/raw URL points at a file, so the ref and the file path after it
+          // cannot be split here (a branch name may contain '/'). An archive request
+          // without a ref would silently download HEAD, so let the clone path resolve
+          // the ref against the remote instead. When the caller already knows the ref
+          // (--remote-branch), no splitting is needed and the archive path still works
+          // without Git installed.
+          if (pathParts[2] === 'blob' || pathParts[2] === 'raw') {
+            if (!explicitRef) {
+              return null;
+            }
+            return { owner, repo, ref: explicitRef };
+          }
 
           const result: GitHubRepoInfo = { owner, repo };
 
