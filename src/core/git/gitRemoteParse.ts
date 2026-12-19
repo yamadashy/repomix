@@ -67,6 +67,15 @@ export const parseRemoteValue = (remoteValue: string, refs: string[] = []): Pars
   return parsed;
 };
 
+// Percent-decodes one URL path segment, keeping it as it is when it is not valid encoding.
+const decodePathSegment = (segment: string): string => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
 const SUBPATH_KINDS: Record<string, 'file' | 'directory'> = { tree: 'directory', blob: 'file', raw: 'file' };
 
 // git-url-parse's `filepath` cannot be used as-is: it keeps the query and fragment
@@ -221,7 +230,9 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
           // Without the repository's refs, a ref and the path after it cannot be told apart, so
           // everything after the kind is tried as the ref; the caller clones if that fails.
           if (pathParts.length >= 4 && GITHUB_REF_URL_KINDS.has(pathParts[2])) {
-            result.ref = pathParts.slice(3).join('/');
+            // The pathname keeps percent-encoding (`v1%2B2` for `v1+2`); the archive URL
+            // encodes the ref again, so it must be decoded here.
+            result.ref = pathParts.slice(3).map(decodePathSegment).join('/');
           }
 
           return result;

@@ -355,6 +355,18 @@ describe('remoteAction functions', () => {
       expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
     });
 
+    test.each([
+      ['https://github.com/o/r/tree/v1%2B2', 'v1+2'],
+      ['https://github.com/o/r/tree/%40scope%2Fpkg%401.0', '@scope/pkg@1.0'],
+      ['https://github.com/o/r/tree/%E6%97%A5%E6%9C%AC', '日本'],
+      ['https://github.com/o/r/tree/feat/%E6%97%A5', 'feat/日'],
+      // Not valid percent-encoding: kept as it is.
+      ['https://github.com/o/r/tree/100%', '100%'],
+    ])('should decode the percent-encoded ref of %s', (url, ref) => {
+      // The archive URL encodes the ref again (v1%252B2), which would 404 and fall back to a clone.
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
+    });
+
     test('should parse GitHub git URL', () => {
       const result = parseGitHubRepoInfo('https://github.com/yamadashy/repomix.git');
       expect(result).toEqual({
