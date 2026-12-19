@@ -1,4 +1,5 @@
 import type { Stats } from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { minimatch } from 'minimatch';
@@ -18,6 +19,7 @@ import {
 } from '../../../src/core/file/fileSearch.js';
 import { PermissionError } from '../../../src/core/file/permissionCheck.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
+import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, isWindows } from '../../testing/testUtils.js';
 
 type FileSearchDeps = NonNullable<Parameters<typeof searchFiles>[4]>;
@@ -333,6 +335,36 @@ nested/other.txt
       // Never generated: parts start at 1 and are not zero-padded.
       expect(minimatch('docs/mycustom.0.xml', splitPartPattern)).toBe(false);
       expect(minimatch('docs/mycustom.01.xml', splitPartPattern)).toBe(false);
+    });
+
+    test.each([
+      ['out(1).xml', ['out1.xml']],
+      ['notes{a,b}.xml', ['notesa.xml', 'notesb.xml']],
+      ['@(z).xml', ['z.xml']],
+      ['[R]EADME.md', ['README.md', 'R.md']],
+      ['docs/[x]/out(2).xml', ['docs/x/out2.xml', 'docs/[x]/out2.xml']],
+    ])('should ignore the output file %s literally, not as a glob', async (outputPath, otherPaths) => {
+      const rootDir = await createTempDir('repomix-output-literal-');
+      for (const filePath of [outputPath, ...otherPaths]) {
+        await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: outputPath },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths.sort()).toEqual([...otherPaths].sort());
+
+      // Watch mode evaluates the same pattern with minimatch.
+      const patterns = await getIgnorePatterns(rootDir, config);
+      expect(patterns).toHaveLength(1);
+      expect(minimatch(outputPath, patterns[0], { dot: true })).toBe(true);
+      for (const otherPath of otherPaths) {
+        expect(minimatch(otherPath, patterns[0], { dot: true })).toBe(false);
+      }
     });
 
     test('should use POSIX separators for a nested output file path (Windows)', async () => {

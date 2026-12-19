@@ -615,7 +615,10 @@ export const getIgnorePatterns = async (
 
     logger.trace('Adding output file to ignore patterns:', relativeToTargetPath);
 
-    ignorePatterns.add(relativeToTargetPath);
+    // The output path is a literal file name, not a glob: unescaped, `out(1).xml` or
+    // `notes{a,b}.xml` would not ignore the previous output, and `[R]EADME.md` would ignore
+    // README.md instead.
+    ignorePatterns.add(escapeGlobLiteralPath(relativeToTargetPath));
 
     if (config.output.splitOutput) {
       const extension = path.posix.extname(relativeToTargetPath);
