@@ -2,14 +2,18 @@
 //
 // It reproduces what fast-xml-builder 1.3.1 emitted for this input shape with
 // `{ ignoreAttributes: false }` and otherwise default options, so that the output stays unchanged,
-// with one deliberate difference: fast-xml-builder dropped the value of an attribute whose value
-// was the string "true" (a file named `true` came out as `<file path>`, which is not well-formed).
-// Attributes always keep their value here. The rules:
+// with two deliberate differences, both in attribute values: fast-xml-builder dropped the value of
+// an attribute whose value was the string "true" (a file named `true` came out as `<file path>`,
+// which is not well-formed), and it left tab, LF and CR raw, which a parser reads back as spaces
+// (attribute-value normalization), so a file path with them came back changed. Attributes always
+// keep their value here, and those three characters become character references. The rules:
 //   - keys starting with `@_` are attributes, the `#text` key is text content, every other key is a
 //     child element; an array value repeats the element once per item
 //   - text and attribute values escape & > < ' " (as &amp; &gt; &lt; &apos; &quot;), including the
-//     `&` of an existing entity such as `&amp;`; nothing else is touched (control characters,
-//     `]]>` and lone surrogates are emitted as is, so the result is not guaranteed to be well-formed)
+//     `&` of an existing entity such as `&amp;`; attribute values also escape tab, LF and CR (as
+//     &#9; &#10; &#13;); nothing else is touched (control characters, `]]>`, lone surrogates and CR
+//     in text are emitted as is, so the result is not guaranteed to be well-formed, and a parser
+//     reads CRLF in text as LF)
 //   - `undefined` values and `undefined` array items are omitted, and so is an empty array
 //   - an empty string yields an empty element (`<a></a>`), never a self-closing one
 //   - text and children are emitted in key order, attributes always go on the start tag
@@ -34,7 +38,17 @@ const ESCAPES: Record<string, string> = {
   '"': '&quot;',
 };
 
+const ATTRIBUTE_ESCAPES: Record<string, string> = {
+  ...ESCAPES,
+  '\t': '&#9;',
+  '\n': '&#10;',
+  '\r': '&#13;',
+};
+
 const escapeXml = (value: string): string => value.replace(/[&><'"]/g, (char) => ESCAPES[char]);
+
+const escapeXmlAttribute = (value: string): string =>
+  value.replace(/[&><'"\t\n\r]/g, (char) => ATTRIBUTE_ESCAPES[char]);
 
 // String(-0) is '0'; the library keeps the sign
 const primitiveToString = (value: string | number | boolean): string =>
@@ -43,7 +57,7 @@ const primitiveToString = (value: string | number | boolean): string =>
 const isElement = (value: XmlItem): value is XmlElement => typeof value === 'object';
 
 const serializeAttribute = (name: string, value: string | number | boolean): string =>
-  ` ${name}="${escapeXml(primitiveToString(value))}"`;
+  ` ${name}="${escapeXmlAttribute(primitiveToString(value))}"`;
 
 const serializeItem = (name: string, item: XmlItem): string => {
   if (item === undefined) {
