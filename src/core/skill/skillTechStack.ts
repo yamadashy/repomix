@@ -37,6 +37,12 @@ const DEPENDENCY_FILES: Record<string, { language: string; parser: (content: str
   'build.gradle.kts': { language: 'Kotlin', parser: parseBuildGradle },
 };
 
+// Own-property lookup for the file-name tables in this module. A packed file whose name is
+// `constructor` (or `__proto__`) would otherwise resolve to an inherited member instead of
+// "this is not a dependency file", and the inherited value has no parser function.
+const getOwnEntry = <T>(table: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined;
+
 function parsePackageJson(content: string): Partial<TechStackInfo> {
   try {
     const pkg = JSON.parse(content);
@@ -548,7 +554,7 @@ export const detectTechStack = (processedFiles: ProcessedFile[]): TechStackInfo[
   const packageDirs = new Set<string>();
   for (const file of processedFiles) {
     const fileName = file.path.split('/').pop() || file.path;
-    if (DEPENDENCY_FILES[fileName]) {
+    if (getOwnEntry(DEPENDENCY_FILES, fileName)) {
       packageDirs.add(getDirPath(file.path));
     }
   }
@@ -579,7 +585,7 @@ export const detectTechStack = (processedFiles: ProcessedFile[]): TechStackInfo[
     if (!result) continue;
 
     // Check dependency files
-    const config = DEPENDENCY_FILES[fileName];
+    const config = getOwnEntry(DEPENDENCY_FILES, fileName);
     if (config) {
       result.languages.push(config.language);
 
@@ -599,7 +605,7 @@ export const detectTechStack = (processedFiles: ProcessedFile[]): TechStackInfo[
     }
 
     // Check version manager files
-    const versionParser = VERSION_FILES[fileName];
+    const versionParser = getOwnEntry(VERSION_FILES, fileName);
     if (versionParser) {
       const versions = versionParser(file.content);
       result.runtimeVersions.push(...versions);
