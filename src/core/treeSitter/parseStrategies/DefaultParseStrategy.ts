@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, getNodeEndRow } from './BaseParseStrategy.js';
 
 export class DefaultParseStrategy extends BaseParseStrategy {
@@ -8,17 +8,22 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
     const { node, name } = capture;
-    const startRow = node.startPosition.row;
     const isNameCapture = name.includes('name');
     const isCommentCapture = name.includes('comment');
     const nodeEndRow = getNodeEndRow(node);
+    const header = isNameCapture ? this.getHeaderRows(node) : null;
+    let startRow = Math.min(node.startPosition.row, header?.startRow ?? Number.POSITIVE_INFINITY);
     const endRow = isCommentCapture
       ? this.getCommentEndRow(lines, startRow, nodeEndRow)
-      : isNameCapture
-        ? Math.max(nodeEndRow, this.getHeaderEndRow(node))
-        : nodeEndRow;
+      : Math.max(nodeEndRow, header?.endRow ?? -1);
+
+    // Rows of a header before its name (a C return type on its own line) that
+    // an earlier chunk already emitted are left to that chunk
+    while (startRow < node.startPosition.row && processedChunks.has(`default:covered-row:${startRow}`)) {
+      startRow++;
+    }
 
     // A capture starting inside a multi-line chunk already emitted (e.g. a
     // comment inside a multi-line field declaration, or code the grammar found
@@ -55,33 +60,41 @@ export class DefaultParseStrategy extends BaseParseStrategy {
       processedChunks.add(`default:covered-row:${row}`);
     }
 
-    return selectedLines.join('\n');
+    const content = selectedLines.join('\n');
+    return startRow === node.startPosition.row ? content : { content, startRow };
   }
 
   /**
-   * Last row of the declaration header a name belongs to, so a signature whose
-   * parameters, return type or base list continue past the name's line is kept
-   * whole (e.g. Rust `pub fn add(\n    x: i32,\n) -> i32 {`). The header ends
-   * with the last token before the declaration's body, so a body that opens its
-   * own line (Allman braces, Ruby) is left out. A declaration without a body (a
-   * prototype or an abstract method) ends with its parameter list. Returns -1
-   * when the name is not followed by either, so the caller keeps the name's own
-   * rows.
+   * Rows of the declaration header a name belongs to, so a signature whose
+   * return type, parameters or base list sit on other lines than the name is
+   * kept whole (e.g. Rust `pub fn add(\n    x: i32,\n) -> i32 {`, or C
+   * `static int\nfoo(void)`). The header ends with the last token before the
+   * declaration's body, so a body that opens its own line (Allman braces, Ruby)
+   * is left out. A declaration without a body (a prototype or an abstract
+   * method) ends with its parameter list. It starts at a `type` written before
+   * the name. Returns null when the name is followed by neither, so the caller
+   * keeps the name's own rows.
    */
-  private getHeaderEndRow(node: Node): number {
+  private getHeaderRows(node: Node): { startRow: number; endRow: number } | null {
     // Hand-built nodes in unit tests may not implement the tree-sitter Node API
     if (typeof node.childForFieldName !== 'function') {
-      return -1;
+      return null;
     }
     let parametersEndRow = -1;
+    let typeStartRow: number | undefined;
+    const header = (endRow: number) => ({ startRow: typeStartRow ?? node.startPosition.row, endRow });
     for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
       const body = ancestor.childForFieldName('body');
+      // A body holding the name belongs to an enclosing declaration (e.g. the
+      // class around a method prototype), which says nothing about this header
+      if (body && body.startIndex < node.endIndex) {
+        break;
+      }
+      const type = ancestor.childForFieldName('type');
+      if (typeStartRow === undefined && type && type.startIndex < node.startIndex) {
+        typeStartRow = type.startPosition.row;
+      }
       if (body) {
-        // A body holding the name belongs to an enclosing declaration (e.g. the
-        // class around a method prototype), which says nothing about this header
-        if (body.startIndex < node.endIndex) {
-          break;
-        }
         // End with the last header token rather than the row before the body,
         // so comments between them (e.g. above a Ruby class's first method)
         // stay separate chunks
@@ -94,14 +107,14 @@ export class DefaultParseStrategy extends BaseParseStrategy {
             headerEnd = child;
           }
         }
-        return headerEnd ? getNodeEndRow(headerEnd) : body.startPosition.row;
+        return header(headerEnd ? getNodeEndRow(headerEnd) : body.startPosition.row);
       }
       const parameters = ancestor.childForFieldName('parameters');
       if (parametersEndRow === -1 && parameters && parameters.startIndex >= node.endIndex) {
         parametersEndRow = getNodeEndRow(parameters);
       }
     }
-    return parametersEndRow;
+    return parametersEndRow === -1 ? null : header(parametersEndRow);
   }
 
   /**

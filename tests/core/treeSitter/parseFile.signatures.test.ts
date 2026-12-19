@@ -110,6 +110,17 @@ describe('parseFile signatures', () => {
       );
     });
 
+    test('keep a C return type written on the line above the name', async () => {
+      expect(await compress('static int\nfoo(int a,\n    int b)\n{\n  return a;\n}\n', 'a.c')).toBe(
+        'static int\nfoo(int a,\n    int b)',
+      );
+      expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);');
+      // The return type row is not repeated when an earlier chunk emitted it
+      expect(await compress('/* a\n */ static int\nfoo(void)\n{\n  return 1;\n}\n', 'a.c')).toBe(
+        '/* a\n */ static int\nfoo(void)',
+      );
+    });
+
     test('keep Dart function parameters split across lines', async () => {
       expect(await compress('int run(\n  int a,\n  int b,\n) {\n  return a;\n}\n', 'a.dart')).toBe(
         'int run(\n  int a,\n  int b,\n) {',
