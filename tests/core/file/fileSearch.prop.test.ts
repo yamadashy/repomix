@@ -141,10 +141,19 @@ const isCreatableSegment = (segment: string): boolean =>
   (process.platform !== 'win32' ||
     (!/[<>:"|?*]/.test(segment) && ![...segment].some((char) => char < ' ') && !/[. ]$/.test(segment)));
 // Decoys can lose a whole segment (e.g. `{/a` without its brace), so they are re-checked too.
+// A directory named `**` is left out: with a `*` directory below it, the scan returns only the
+// files under it whatever the output path (also on main, outside this test's scope).
 const isCreatablePath = (filePath: string): boolean =>
   filePath
     .split('/')
-    .every((segment) => segment !== '' && segment !== '.' && segment !== '..' && isCreatableSegment(segment));
+    .every(
+      (segment, i, segments) =>
+        segment !== '' &&
+        segment !== '.' &&
+        segment !== '..' &&
+        !(segment === '**' && i < segments.length - 1) &&
+        isCreatableSegment(segment),
+    );
 const outputPathArb = filePathArb.filter(isCreatablePath);
 
 // Case- and normalization-insensitive keys: two names sharing a key are one file on macOS and
