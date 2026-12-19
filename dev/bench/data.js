@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797690636899,
+  "lastUpdate": 1797693351757,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18893,6 +18893,51 @@ window.BENCHMARK_DATA = {
             "range": "±11",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 584ms, Q3: 595ms\nAll times: 581, 581, 583, 583, 584, 584, 586, 588, 588, 588, 588, 589, 590, 594, 595, 595, 596, 596, 597, 660ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b297e419eac03caf6f5c54ef2ddbff19ce37b5fd",
+          "message": "chore(skills): Add verify-repomix skill with feature map (#2154)\n\n* chore(skills): Add verify-repomix skill with feature map\n\nAdd a repo-local skill that builds and drives the real CLI and MCP server\non a generated sample git repo, compares packed outputs with a baseline\nbuilt from origin/main, and keeps the evidence after cleanup. A feature\nmap under features/ covers the main user-facing areas.\n\nintent(verify-skill): give agents a scripted way to prove CLI and MCP behavior before declaring work done, following the pstack verification-skill shape\ndecision(verify-isolation): one mktemp run dir per run with TMPDIR and XDG_CONFIG_HOME pointed into it, so parallel worktrees share no token cache, MCP outputs or global config; no ports needed since MCP is stdio\ndecision(verify-baseline): git archive the base ref into the run dir instead of git worktree add, so the shared worktree list is never touched\ndecision(verify-mcp): dependency-free JSON-RPC client in mcp-call.mjs; the repo ships only the server SDK\nrejected(verify-logs-diff): diffing CLI logs between base and head; spinner frames vary per run\nlearned(verify-node): version-manager shims (mise) resolve node per directory and fail in a temp dir, so verify.sh pins the binary resolved from the repo root\nlearned(mcp-tools): file_system_* tools exist only under --sandbox; remote, skill and attach tools only without it\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(skills): Make verify-repomix checks fail closed\n\nAddress review findings on the verify-repomix helpers: checks that could\npass without evidence now fail, compare only accepts completed runs bound\nto the build they exercised, and hand-driven commands go through a run\nsubcommand that resolves node like the rest of the script.\n\nintent(verify-skill): address bot and owner review on #2154\ndecision(verify-evidence): cli writes COMPLETE with the build id only after all cases pass; compare requires both markers and a new baseline deletes old base evidence\ndecision(verify-run): add `verify.sh run <head|base>` instead of documenting a NODE variable, so docs never call a bare node from the temp sample\ndecision(mcp-sandbox-check): add an in-root read as a control and assert the path-scope error text, not any error\nlearned(repomix-stdin): --stdin is not an exact list; include patterns add matches and ignore rules still drop listed paths\nrejected(verify-trust): sandboxing the build itself; documented that the run dir isolates state, not trust\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(skills): Bind verify-repomix evidence to the lib/ build\n\nCOMPLETE recorded only the commit and a coarse dirty flag, so evidence\nfrom an older lib/ build still passed compare after a rebuild. Record a\nfingerprint of lib/ and have compare refuse markers that no longer match\nthe current builds.\n\nintent(verify-evidence): address follow-up review on #2154\ndecision(verify-evidence): hash lib/ with node so it works on macOS and Linux without sha256sum\nlearned(verify-evidence): counting untracked files in the dirty flag matters; a branch that only adds sources looked clean\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(skills): Fingerprint the launcher and lockfile, fail on hash errors\n\nExtend the verify-repomix build fingerprint beyond lib/ and make a failed\nfingerprint stop cli and compare instead of recording an empty value.\nAlso set Windows temp and config env vars and document running the\nremote case on both labels.\n\nintent(verify-evidence): address the second round of review on #2154\ndecision(verify-evidence): fingerprint lib/, bin/repomix.cjs and package-lock.json; the lockfile stands in for node_modules, which is too large to hash per run\nlearned(bash-errexit): errexit is not inherited inside $(...), so a die in a command substitution only exits the subshell; check each substitution explicitly\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T00:13:41+09:00",
+          "tree_id": "84a3625b9997ff58595f85b2c69e3484b1685dee",
+          "url": "https://github.com/yamadashy/repomix/commit/b297e419eac03caf6f5c54ef2ddbff19ce37b5fd"
+        },
+        "date": 1797693350516,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 499,
+            "range": "±26",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 484ms, Q3: 510ms\nAll times: 452, 456, 458, 458, 460, 462, 469, 484, 486, 486, 487, 490, 491, 492, 498, 499, 504, 504, 505, 506, 506, 508, 510, 512, 516, 531, 537, 554, 571, 587ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 485,
+            "range": "±45",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 483ms, Q3: 528ms\nAll times: 475, 477, 477, 477, 482, 483, 483, 483, 484, 485, 485, 488, 488, 498, 506, 528, 547, 548, 548, 589ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 999,
+            "range": "±171",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 985ms, Q3: 1156ms\nAll times: 977, 978, 978, 983, 985, 985, 990, 992, 998, 999, 999, 1001, 1011, 1022, 1064, 1156, 1182, 1245, 1260, 1449ms"
           }
         ]
       }
