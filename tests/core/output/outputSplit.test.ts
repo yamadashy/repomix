@@ -358,6 +358,33 @@ describe('outputSplit', () => {
       expect(uniqueRootEntries.sort()).toEqual(['docs', 'src', 'tests']);
     });
 
+    it('fills space in earlier parts without repeating git data or leaving gaps in part numbers', async () => {
+      const processedFiles = ['aaaaa', 'bbbbbbbbb', 'cccc', 'dddddddd'].map((content) => ({
+        path: content[0],
+        content,
+      }));
+      const result = await generateSplitOutputParts({
+        rootDirs: ['/repo'],
+        baseConfig: createMockConfig(),
+        processedFiles,
+        allFilePaths: processedFiles.map((file) => file.path),
+        maxBytesPerPart: 10,
+        gitDiffResult: { workTreeDiffContent: '+', stagedDiffContent: '' },
+        gitLogResult: undefined,
+        progressCallback: () => {},
+        deps: {
+          generateOutput: async (_roots, _config, files, _paths, diff) =>
+            (diff?.workTreeDiffContent ?? '') + files.map((file) => file.content).join(''),
+        },
+      });
+
+      expect(result.map(({ index, filePath, content, byteLength }) => [index, filePath, content, byteLength])).toEqual([
+        [1, 'repomix-output.1.xml', '+aaaaacccc', 10],
+        [2, 'repomix-output.2.xml', 'bbbbbbbbb', 9],
+        [3, 'repomix-output.3.xml', 'dddddddd', 8],
+      ]);
+    });
+
     it('includes git diff/log only in first part', async () => {
       const processedFiles = [
         { path: 'src/a.ts', content: 'source a' },
