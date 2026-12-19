@@ -90,7 +90,7 @@ File konfigurasi JavaScript bekerja sama seperti TypeScript, mendukung `defineCo
 
 | Opsi                             | Deskripsi                                                                                                                    | Default                |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Ukuran file maksimum dalam byte untuk diproses. File yang lebih besar akan dilewati. Berguna untuk mengecualikan file biner besar atau file data | `50000000`            |
+| `input.maxFileSize`              | Ukuran file maksimum dalam byte untuk diproses. File yang lebih besar akan dilewati. Berguna untuk mengecualikan file biner besar atau file data | `52428800`            |
 | `input.processors`               | Array berurutan berisi entri `{ pattern, command, timeout?, onError? }` yang menjalankan perintah eksternal untuk mentransformasi file yang cocok sebelum dikemas (mis. JSON→TOON). Glob pertama yang cocok yang menang. Menjalankan perintah arbitrer, sehingga hanya dijalankan untuk proses CLI lokal (dan repositori remote dengan `--remote-trust-config`). Lihat [Prosesor File](#prosesor-file) | Tidak diatur            |
 | `output.filePath`                | Nama file output. Mendukung format XML, Markdown, dan teks biasa                                                            | `"repomix-output.xml"` |
 | `output.style`                   | Gaya output (`xml`, `markdown`, `json`, `plain`). Setiap format memiliki keunggulan tersendiri untuk berbagai alat AI               | `"xml"`                |
@@ -156,7 +156,7 @@ Berikut adalah contoh file konfigurasi lengkap (`repomix.config.json`):
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]

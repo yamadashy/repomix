@@ -90,7 +90,7 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 
 | 옵션                             | 설명                                                                                                                         | 기본값                 |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | 처리할 최대 파일 크기(바이트). 이 크기를 초과하는 파일은 건너뜁니다. 큰 바이너리 파일이나 데이터 파일을 제외하는 데 유용합니다 | `50000000`            |
+| `input.maxFileSize`              | 처리할 최대 파일 크기(바이트). 이 크기를 초과하는 파일은 건너뜁니다. 큰 바이너리 파일이나 데이터 파일을 제외하는 데 유용합니다 | `52428800`            |
 | `input.processors`               | 매칭되는 파일을 패키징하기 전에 외부 명령을 실행하여 변환하는 `{ pattern, command, timeout?, onError? }` 항목의 순서가 있는 배열입니다(예: JSON→TOON). 처음으로 일치하는 glob이 우선합니다. 임의의 명령을 실행하므로 로컬 CLI 실행(및 `--remote-trust-config`를 사용하는 원격 저장소)에서만 실행됩니다. [파일 프로세서](#파일-프로세서)를 참조하세요 | 미설정                 |
 | `output.filePath`                | 출력 파일 이름. XML, Markdown, 일반 텍스트 형식을 지원합니다                                                                | `"repomix-output.xml"` |
 | `output.style`                   | 출력 스타일(`xml`, `markdown`, `json`, `plain`). 각 형식은 다른 AI 도구에 대해 서로 다른 장점이 있습니다                          | `"xml"`                |
@@ -156,7 +156,7 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
