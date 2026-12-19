@@ -20,7 +20,13 @@ const timer = setTimeout(() => fail('timed out after 60s'), 60_000);
 const pending = new Map();
 let nextId = 1;
 createInterface({ input: child.stdout }).on('line', (line) => {
-  const msg = JSON.parse(line);
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    // stdout is the protocol channel; any non-JSON line would break real clients.
+    fail(`non-JSON line on stdout: ${line.slice(0, 200)}`);
+  }
   if (msg.id !== undefined && pending.has(msg.id)) {
     pending.get(msg.id)(msg);
     pending.delete(msg.id);
@@ -29,7 +35,7 @@ createInterface({ input: child.stdout }).on('line', (line) => {
 const request = (method, params) =>
   new Promise((resolve) => {
     const id = nextId++;
-    pending.set(id, resolve);
+    pending.set(id, (msg) => (msg.error ? fail(`${method} returned JSON-RPC error: ${JSON.stringify(msg.error)}`) : resolve(msg)));
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
   });
 const callTool = async (name, args) => (await request('tools/call', { name, arguments: args })).result;
@@ -49,7 +55,7 @@ const init = await request('initialize', {
 });
 child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
 const { name, version } = init.result?.serverInfo ?? {};
-check('initialize', name, { name, version });
+check('initialize', name === 'repomix-mcp-server' && typeof version === 'string' && version !== '', { name, version });
 
 // File tools exist only under --sandbox; remote/skill/attach tools only without it.
 const tools = (await request('tools/list', {})).result.tools.map((t) => t.name).sort();
@@ -74,9 +80,19 @@ const read = await callTool('read_repomix_output', { outputId: packed.outputId, 
 check('read_repomix_output lines 1-3', read.structuredContent?.linesRead === 3, read.structuredContent?.content);
 
 if (sandbox) {
-  // Sandbox mode must refuse paths outside the workspace root.
+  // Control: an in-root read works, so a refusal below is about scope, not a broken tool.
+  const inside = await callTool('file_system_read_file', { path: 'README.md' });
+  check('sandbox reads README.md', !inside.isError && inside.structuredContent?.content?.includes('verify-marker'), {
+    size: inside.structuredContent?.size,
+  });
+  // Sandbox mode must refuse paths outside the workspace root with the path-scope error.
   const escape = await callTool('file_system_read_file', { path: '/etc/hosts' });
-  check('sandbox refuses /etc/hosts', escape.isError === true, escape.content?.[0]?.text);
+  const escapeText = escape.content?.[0]?.text ?? '';
+  check(
+    'sandbox refuses /etc/hosts as out of scope',
+    escape.isError === true && escapeText.includes('must be relative to workspace root'),
+    escapeText,
+  );
 }
 
 clearTimeout(timer);

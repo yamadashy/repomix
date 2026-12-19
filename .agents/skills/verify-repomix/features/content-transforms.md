@@ -20,7 +20,7 @@ comments and blank lines, or truncate long base64 blobs.
 Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `src/util.py` has a docstring.
 
 - **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `increment(): number` and loses its body.
-- **Comments.** Case `remove-comments`: `lacks Line comment` and `lacks Docstring`.
+- **Comments.** Case `remove-comments`: `has export class Counter`, `lacks Line comment` and `lacks Docstring`.
 - **Language changes.** For a parser or query change in `src/core/treeSitter/`, add a sample file in that language to `cmd_sample`, a `run_case`, and compare against base: the diff hunk for that file is the proof.
 
 ## Gotchas

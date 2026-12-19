@@ -9,7 +9,7 @@ explicit file list on stdin, or a config file that sets all of it.
 - `ignore` `-i/--ignore '**/*.py'` drops matches on top of the defaults.
 - `gitignore` `.gitignore` and `.ignore` rules apply unless `--no-gitignore` / `--no-dot-ignore`.
 - `default-patterns` built-in excludes (node_modules, .git, build dirs) unless `--no-default-patterns`.
-- `stdin` `--stdin` reads one path per line and packs exactly those files.
+- `stdin` `--stdin` reads one path per line and packs those files, combined with any include patterns.
 - `config` `repomix.config.json` (and .ts/.js/.json5 variants) in the target, `-c <path>`, or a global config under `$XDG_CONFIG_HOME/repomix/`.
 
 ## How to get to it (user POV)
@@ -32,4 +32,5 @@ Preconditions: doctor OK; the sample has `dist/` in `.gitignore` and Python in `
 - A global config under `~/.config/repomix/` silently changes every run. `verify.sh` sets `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`; set it yourself when driving by hand.
 - A `repomix.config.json` inside the packed directory is picked up automatically. The matrix keeps its config file outside the sample so other cases run config-free.
 - `--stdin` paths are relative to the current directory, not to a target argument.
+- `--stdin` is not an exact list: include patterns (CLI or config) add their matches on top, and `.gitignore`, `--ignore` and default patterns still drop listed paths. Verified: `README.md` on stdin with `--include 'docs/**'` packs both files; `dist/bundle.js` or `src/util.py` with `--ignore '**/*.py'` on stdin are dropped.
 - The directory tree still lists ignored-by-security files (`credentials.pem`); only their contents are excluded.

@@ -106,7 +106,8 @@ cmd_baseline() {
   need_run
   local ref="${1:-origin/main}" b="$VERIFY_RUN/base"
   git -C "$REPO_ROOT" rev-parse --verify -q "$ref^{commit}" >/dev/null || die "unknown ref '$ref' (try: git fetch origin main)"
-  rm -rf "$b" && mkdir -p "$b"
+  # A new baseline invalidates evidence produced by the previous one.
+  rm -rf "$b" "$VERIFY_RUN/evidence/base" && mkdir -p "$b"
   git -C "$REPO_ROOT" archive "$ref" | tar -x -C "$b"
   git -C "$REPO_ROOT" rev-parse "$ref" >"$b/.verify-ref"
   (cd "$b" && npm ci --no-audit --no-fund --ignore-scripts --loglevel=error && npm run build --silent) >"$VERIFY_RUN/baseline-build.log" 2>&1 \
@@ -121,7 +122,7 @@ cmd_doctor() {
   echo "node:     $(node --version)"
   want="$(node -p "require('$REPO_ROOT/package.json').version")"
   if [ -f "$REPO_ROOT/lib/index.js" ]; then
-    v="$(cd "$VERIFY_RUN/sample" && node "$REPO_ROOT/bin/repomix.cjs" --version 2>&1 | tail -1)"
+    v="$(node "$REPO_ROOT/bin/repomix.cjs" --version 2>&1 | tail -1)"
     echo "head:     $v (package.json $want) at $REPO_ROOT"
     [ "$v" = "$want" ] || ok=0
     if [ -n "$(find "$REPO_ROOT/src" -newer "$REPO_ROOT/lib/index.js" -name '*.ts' -print -quit)" ]; then
@@ -131,7 +132,7 @@ cmd_doctor() {
     echo "head:     NOT BUILT. Run: npm ci && npm run build"; ok=0
   fi
   if [ -f "$VERIFY_RUN/base/.verify-ref" ]; then
-    echo "base:     $(cd "$VERIFY_RUN/sample" && node "$VERIFY_RUN/base/bin/repomix.cjs" --version 2>&1 | tail -1) @ $(cut -c1-12 "$VERIFY_RUN/base/.verify-ref")"
+    echo "base:     $(node "$VERIFY_RUN/base/bin/repomix.cjs" --version 2>&1 | tail -1) @ $(cut -c1-12 "$VERIFY_RUN/base/.verify-ref")"
   else
     echo "base:     none (optional; run: $0 baseline)"
   fi
@@ -163,6 +164,10 @@ run_case() {
 # Content check on a case's output: expect <case> has|lacks <fixed string>.
 expect() {
   local f="$EVID/$1.out" hit=0
+  # A missing or empty output must not satisfy a `lacks` check.
+  if [ ! -s "$f" ]; then
+    printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
+  fi
   grep -qF -- "$3" "$f" && hit=1
   if { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
     printf '  check %-16s %-5s %s\n' "$1" "$2" "$3"
@@ -197,13 +202,18 @@ cmd_cli() {
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
   fi
-  node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/json.out" && echo "  check json             parses as JSON"
+  if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/json.out" 2>/dev/null; then
+    echo "  check json             parses as JSON"
+  else
+    echo "  CHECK FAILED json      does not parse as JSON"; FAILS=$((FAILS + 1))
+  fi
   expect xml             has   '<file path="src/app.ts">'
   expect markdown        has   '## File: src/app.ts'
   expect xml             lacks 'ignored by .gitignore'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
+  expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
   expect include-ignore  has   'verify-marker: guide'
@@ -221,14 +231,31 @@ cmd_cli() {
     echo "  CHECK FAILED token-budget log lacks 'exceeds the token budget'"; FAILS=$((FAILS + 1))
   fi
   [ "$FAILS" = 0 ] || die "$FAILS unexpected exit(s) or failed check(s); read $EVID/<case>.log"
+  # Written only after every case and check passed; compare refuses evidence without it.
+  build_id "$label" >"$EVID/COMPLETE"
+}
+
+# Identify the build a label ran: the baseline ref, or HEAD of this worktree plus a dirty flag.
+build_id() {
+  if [ "$1" = base ]; then
+    echo "base $(cat "$VERIFY_RUN/base/.verify-ref")"
+  else
+    local dirty=""
+    [ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] && dirty=" +uncommitted changes"
+    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty"
+  fi
 }
 
 cmd_compare() {
   need_run
-  [ -d "$VERIFY_RUN/evidence/base" ] && [ -d "$VERIFY_RUN/evidence/head" ] || die "run 'cli base' and 'cli head' first"
+  local l
+  for l in base head; do
+    [ -f "$VERIFY_RUN/evidence/$l/COMPLETE" ] || die "no completed '$l' run (missing, failed or interrupted). Run: cli $l"
+    echo "$l: $(cut -d' ' -f2- "$VERIFY_RUN/evidence/$l/COMPLETE")"
+  done
   local diff="$VERIFY_RUN/evidence/base-vs-head.diff"
   # Logs carry spinner frames that vary run to run, so compare packed outputs and exit codes only.
-  if diff -ru -x '*.log' "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head" >"$diff"; then
+  if diff -ru -x '*.log' -x COMPLETE "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head" >"$diff"; then
     echo "base and head are identical across $(find "$VERIFY_RUN/evidence/head" -name '*.exit' | wc -l | tr -d ' ') cases"
   else
     echo "differences (full diff: $diff):"
@@ -246,6 +273,14 @@ cmd_mcp() {
     | tee "$VERIFY_RUN/evidence/mcp-$label${sandbox[*]:+-sandbox}.json"
 }
 
+# Hand-drive repomix from the sample repo with the run's isolation env and the resolved node binary.
+cmd_run() {
+  need_run
+  local root
+  root="$(root_for "${1:-}")"; shift
+  cd "$VERIFY_RUN/sample" && node "$root/bin/repomix.cjs" "$@"
+}
+
 cmd_cleanup() {
   need_run
   # Keep evidence/; remove the baseline checkout, sample repo and repomix temp state.
@@ -261,6 +296,7 @@ case "${1:-}" in
   cli) shift; cmd_cli "$@" ;;
   compare) cmd_compare ;;
   mcp) shift; cmd_mcp "$@" ;;
+  run) shift; cmd_run "$@" ;;
   cleanup) cmd_cleanup ;;
-  *) echo "usage: $0 init | doctor | baseline [ref] | cli [head|base] | compare | mcp [head|base] [--sandbox] | sample | cleanup" >&2; exit 2 ;;
+  *) echo "usage: $0 init | doctor | baseline [ref] | cli [head|base] | compare | mcp [head|base] [--sandbox] | run <head|base> [repomix args] | sample | cleanup" >&2; exit 2 ;;
 esac

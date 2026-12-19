@@ -9,13 +9,13 @@ steps in `../SKILL.md` ran, `V=.agents/skills/verify-repomix/scripts/verify.sh`,
 
 - `npm run build` is current: `$V doctor` ends with `doctor:   OK`.
 - `$VERIFY_RUN/sample/` is the generated sample repo (`$V sample` recreates it).
-- Hand-driven commands run from `$VERIFY_RUN/sample` with `TMPDIR=$VERIFY_RUN/tmp` and
-  `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`, and write output with `-o` outside the sample or `--stdout`.
+- Hand-driven commands go through `$V run head|base <args>`, which runs from `$VERIFY_RUN/sample`
+  with the run's isolation env; write output with `-o` outside the sample or `--stdout`.
 
 ## Driving conventions
 
-- The CLI entry is always `node <checkout>/bin/repomix.cjs`; `<checkout>` is this worktree for
-  head and `$VERIFY_RUN/base` for the baseline.
+- The CLI entry is always `bin/repomix.cjs` of this worktree (head) or of `$VERIFY_RUN/base`
+  (base); `$V run` picks it and the right node binary.
 - Assert on the packed output content and the exit code, not on the progress log.
 - Compare head with base for any change to existing behavior (`$V cli base`, `$V compare`).
 

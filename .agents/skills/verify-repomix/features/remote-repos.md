@@ -17,7 +17,7 @@ A user packs a GitHub repository without cloning it themselves.
 Preconditions: doctor OK; network access to github.com.
 
 - **Remote pack.** `VERIFY_REMOTE=1 $V cli head`: case `remote` packs `https://github.com/octocat/Hello-World` as markdown, exit 0, check `has ## File: README`.
-- **Branch.** From the sample, `node <checkout>/bin/repomix.cjs --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
+- **Branch.** `$V run head --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
 - **Baseline.** `VERIFY_REMOTE=1 $V cli base` then `$V compare` diffs the remote case too.
 
 ## Gotchas

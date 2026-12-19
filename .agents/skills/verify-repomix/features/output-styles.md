@@ -29,8 +29,8 @@ Preconditions: doctor OK.
   `json parses as JSON` pass.
 - **No regression.** Run `$V cli base` then `$V compare`. Expect `identical across N cases`
   unless the change targets output formatting; then the hunks in `base-vs-head.diff` are the proof.
-- **Stdout.** From the sample, run `node <checkout>/bin/repomix.cjs --stdout --style plain --include 'docs/**'`.
-  Exit 0, stdout ends with `End of Codebase` and contains `verify-marker: guide`.
+- **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
+  contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a `====` separator line.
 
 ## Gotchas
 

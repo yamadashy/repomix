@@ -20,13 +20,13 @@ it to pack code, then reads or greps the result.
 
 Preconditions: doctor OK. No port is used; the client spawns the server on stdio.
 
-- **Normal mode.** `$V mcp head`: JSON with `"ok": true` and checks `initialize` (serverInfo `repomix-mcp-server` and version), `tools/list has pack_remote_repository, not file_system_read_file`, `pack_codebase` (`totalFiles: 6` on the default sample), `grep_repomix_output finds verify-marker` (2 matches), `read_repomix_output lines 1-3`.
-- **Sandbox.** `$V mcp head --sandbox`: same flow with `directory: "."`, plus `tools/list has file_system_read_file, not pack_remote_repository` and `sandbox refuses /etc/hosts`.
+- **Normal mode.** `$V mcp head`: JSON with `"ok": true` and checks `initialize` (asserts serverInfo name `repomix-mcp-server` and a non-empty version), `tools/list has pack_remote_repository, not file_system_read_file`, `pack_codebase` (`totalFiles: 6` on the default sample), `grep_repomix_output finds verify-marker` (2 matches), `read_repomix_output lines 1-3`.
+- **Sandbox.** `$V mcp head --sandbox`: same flow with `directory: "."`, plus `tools/list has file_system_read_file, not pack_remote_repository`, `sandbox reads README.md` (control) and `sandbox refuses /etc/hosts as out of scope` (asserts the path-scope error text, not just any error).
 - **Baseline.** `$V mcp base` runs the same client against the main build.
 
 ## Gotchas
 
-- stdout is the JSON-RPC channel; anything the server logs to stdout breaks clients. `mcp-call.mjs` fails on a non-JSON line, which catches that.
+- stdout is the JSON-RPC channel; anything the server logs to stdout breaks clients. `mcp-call.mjs` records a non-JSON line or a JSON-RPC error as a failure in its JSON summary.
 - The refused `/etc/hosts` read prints `Error in file_system_read_file tool: PathScopeError ...` on stderr. That line is expected.
 - Outside `--sandbox`, `pack_codebase` needs an absolute `directory`; inside, it must be relative.
 - Packed outputs are written under `$TMPDIR/repomix/mcp-outputs`; `verify.sh` keeps them in the run directory.

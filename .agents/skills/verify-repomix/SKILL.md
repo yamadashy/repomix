@@ -37,9 +37,15 @@ a `.gitignore`d `dist/`, a fake private key in `config/credentials.pem`, and one
 edit. `baseline` extracts the ref with `git archive` into `$VERIFY_RUN/base/`, runs
 `npm ci --ignore-scripts` and `npm run build` there (a few seconds with a warm npm cache; log
 in `$VERIFY_RUN/baseline-build.log`). It never touches this worktree or the git worktree list.
+A new `baseline` deletes `evidence/base`, so old results cannot be compared against a new build.
 
-Each shell call is fresh, so pass `VERIFY_RUN=<dir>` on every command (or `export` it in the
-same call). Every command below sets `TMPDIR=$VERIFY_RUN/tmp` and `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`
+The run directory isolates state, not trust: the build and the CLI run with your account's
+access. Only verify refs and checkouts you would run anyway; drive an untrusted PR branch only
+inside a disposable VM or container.
+
+Shell state does not survive between tool calls, so start every call with
+`V=.agents/skills/verify-repomix/scripts/verify.sh; export VERIFY_RUN=<dir>;` (the commands
+below write `VERIFY_RUN=<dir> $V ...` for short). Every command below sets `TMPDIR=$VERIFY_RUN/tmp` and `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`
 for the repomix process, which isolates the token-count cache, MCP output files, remote clones
 and any global `repomix.config.*`.
 
@@ -54,7 +60,8 @@ VERIFY_RUN=<dir> .agents/skills/verify-repomix/scripts/verify.sh doctor
 It must end with `doctor:   OK`. It checks: `bin/repomix.cjs --version` equals `package.json`,
 no `src/**/*.ts` is newer than `lib/index.js` (stale build: run `npm run build`), the sample
 repo exists, and which baseline SHA is built. A stale `lib/` is the most common way to "verify"
-code you did not run.
+code you did not run. The staleness check is a heuristic (newer `.ts` files only; it misses
+deleted sources and non-TS inputs), so rebuild when in doubt.
 
 ## Drive
 
@@ -63,7 +70,7 @@ VERIFY_RUN=<dir> $V cli head          # case matrix against this worktree's buil
 VERIFY_RUN=<dir> $V cli base          # same matrix against the baseline build
 VERIFY_RUN=<dir> $V compare           # diff packed outputs + exit codes, base vs head
 VERIFY_RUN=<dir> $V mcp head          # MCP: initialize, tools/list, pack_codebase, grep, read
-VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus a refused /etc/hosts read
+VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus an in-root read and a refused /etc/hosts read
 VERIFY_RUN=<dir> VERIFY_REMOTE=1 $V cli head   # adds --remote octocat/Hello-World (network)
 ```
 
@@ -83,15 +90,18 @@ failed content check:
 | config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 
-`compare` reports `identical across N cases` or lists the differing files and writes the full
-unified diff to `$VERIFY_RUN/evidence/base-vs-head.diff`. A difference is not a failure by
+`cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA, or worktree HEAD and
+whether it had uncommitted changes) only when every case and check passed. `compare` refuses
+to run without both markers, prints them, then reports `identical across N cases` or lists the
+differing files and writes the full unified diff to `$VERIFY_RUN/evidence/base-vs-head.diff`. A difference is not a failure by
 itself: it is the change under review, and every hunk must be one you intended.
 
-For a case the matrix lacks, drive it by hand the same way (from the sample, with the run's env):
+For a case the matrix lacks, use `run`. It executes the head or base build from the sample
+repo with the run's env and the resolved node binary (a bare `node` there fails under
+version-manager shims such as mise):
 
 ```sh
-cd "$VERIFY_RUN/sample" && TMPDIR="$VERIFY_RUN/tmp" XDG_CONFIG_HOME="$VERIFY_RUN/xdg" \
-  node <repo>/bin/repomix.cjs --stdout --style markdown --include 'docs/**'
+VERIFY_RUN=<dir> $V run head --stdout --style markdown --include 'docs/**'
 ```
 
 When the change needs a new permanent case, add a `run_case` line and an `expect` line to
@@ -102,7 +112,7 @@ When the change needs a new permanent case, add a `run_case` line and an `expect
 Everything lands in `$VERIFY_RUN/evidence/`:
 
 - `head/<case>.out` packed output, `<case>.log` stdout+stderr (run path rewritten to `$RUN`),
-  `<case>.exit` exit code; same under `base/`.
+  `<case>.exit` exit code, `COMPLETE` build id; same under `base/`.
 - `base-vs-head.diff` from `compare`.
 - `mcp-head.json`, `mcp-head-sandbox.json`: each MCP check with `ok` and the observed value.
 
@@ -120,12 +130,12 @@ VERIFY_RUN=<dir> $V cleanup
 
 Removes everything in `$VERIFY_RUN` except `evidence/` (baseline checkout, sample repo, temp
 state) and prints what it kept. It kills nothing: the CLI exits on its own and `mcp-call.mjs`
-kills the MCP server it spawned. Delete the evidence yourself (`trash "$VERIFY_RUN"`) once it
+kills the MCP server it spawned. Delete the evidence yourself (`rm -rf "$VERIFY_RUN"`) once it
 is in the PR.
 
 ## Helpers
 
-- `scripts/verify.sh <init|doctor|baseline [ref]|cli [head|base]|compare|mcp [head|base] [--sandbox]|sample|cleanup>`:
+- `scripts/verify.sh <init|doctor|baseline [ref]|cli [head|base]|compare|mcp [head|base] [--sandbox]|run <head|base> [args]|sample|cleanup>`:
   all of the above. `sample` regenerates the sample repo in an existing run.
 - `scripts/mcp-call.mjs <bin/repomix.cjs> [--sandbox]`: dependency-free MCP stdio client used
   by `verify.sh mcp`. Run it from the directory to pack; prints JSON and exits 1 on a failed check.
