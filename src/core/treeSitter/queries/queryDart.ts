@@ -44,8 +44,9 @@ export const queryDart = `
         (identifier) @name.definition.field))) @definition.field)
 
 ; Function declaration
-(function_signature
-  name: (identifier) @name.definition.function) @definition.function
+; The body is a sibling of function_signature, so capture the whole signature to
+; keep a parameter list split across lines (like the constructor captures below)
+(function_signature) @name.definition.function
 
 ; Getter / setter
 (getter_signature

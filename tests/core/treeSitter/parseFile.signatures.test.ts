@@ -110,6 +110,15 @@ describe('parseFile signatures', () => {
       );
     });
 
+    test('keep Dart function parameters split across lines', async () => {
+      expect(await compress('int run(\n  int a,\n  int b,\n) {\n  return a;\n}\n', 'a.dart')).toBe(
+        'int run(\n  int a,\n  int b,\n) {',
+      );
+      expect(await compress('class A {\n  void m(\n    int a,\n  );\n}\n', 'a.dart')).toBe(
+        'class A {\nvoid m(\n    int a,\n  );',
+      );
+    });
+
     test('keep the parameter list of declarations without a body', async () => {
       expect(await compress('int add(int a,\n        int b);\n', 'a.h')).toBe('int add(int a,\n        int b);');
       expect(await compress('class C {\n  int m(int a,\n        int b);\n};\n', 'a.cpp')).toBe(
