@@ -17,10 +17,14 @@ const readRepomixOutputInputSchema = z.object({
   outputId: z.string().describe('ID of the Repomix output file to read'),
   startLine: z.coerce
     .number()
+    .int()
+    .min(1)
     .optional()
     .describe('Starting line number (1-based, inclusive). If not specified, reads from beginning.'),
   endLine: z.coerce
     .number()
+    .int()
+    .min(1)
     .optional()
     .describe('Ending line number (1-based, inclusive). If not specified, reads to end.'),
 });
