@@ -266,6 +266,7 @@ describe('remoteAction functions', () => {
       // An owner or repository named like the kind is not the kind.
       ['https://github.com/o/tree/tree/release/docs', ['release', 'tree'], 'release', 'docs'],
       ['https://github.com/o/tree/tree/feature-x', ['tree', 'feature-x'], 'feature-x', undefined],
+      ['https://github.com/tree/%62lob/tree/blob/docs', ['blob'], 'blob', 'docs'],
       // A permalink SHA is never a known ref; a branch named like a part of the path is not it.
       ['https://github.com/o/r/blob/deadbeef/docs/tree/main/x.md', ['main'], 'deadbeef', 'docs/tree/main/x.md'],
       ['https://github.com/o/r/blob/deadbeef/main.ts', ['main'], 'deadbeef', 'main.ts'],

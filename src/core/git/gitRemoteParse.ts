@@ -110,6 +110,7 @@ const extractSubpath = (
   remoteValue: string,
   ref: string,
   filepathtype: string | undefined,
+  fullName: string,
 ): Pick<ParsedRemoteValue, 'subpath'> => {
   if (!filepathtype) {
     return {};
@@ -119,7 +120,8 @@ const extractSubpath = (
     return {};
   }
   const decodedSegments = segments.map(decodePathSegment);
-  for (let i = 0; i < segments.length; i++) {
+  // Start after the repository path, so an owner named like the kind is not read as it
+  for (let i = fullName.split('/').length; i < segments.length; i++) {
     if (segments[i] !== filepathtype) {
       continue;
     }
@@ -233,7 +235,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       return {
         repoUrl: repoUrl,
         remoteBranch: ref,
-        ...extractSubpath(remoteValue, ref, parsedFields.filepathtype),
+        ...extractSubpath(remoteValue, ref, parsedFields.filepathtype, parsedFields.full_name),
       };
     }
 
