@@ -263,6 +263,8 @@ describe('remoteAction functions', () => {
       // A percent-encoded ref with a slash was cut at its first segment.
       ['https://github.com/o/r/tree/feat/%E6%97%A5/src', ['feat', 'feat/日'], 'feat/日', 'src'],
       ['https://bitbucket.org/o/r/src/dev/docs/a.md', ['dev', 'docs'], 'dev', 'docs/a.md'],
+      // An encoded slash inside the ref.
+      ['https://github.com/o/r/tree/feat%2Fx/docs', ['feat', 'feat/x'], 'feat/x', 'docs'],
       // Bitbucket Server names the ref in the query; a path segment named like a branch is a path.
       [
         'https://bitbucket.example.com/projects/P/repos/r/browse/docs/a.md?at=main',

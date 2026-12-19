@@ -86,6 +86,20 @@ const urlPathSegments = (remoteValue: string): string[] | undefined => {
   }
 };
 
+// Number of URL path segments, starting at `start`, that spell `ref` once decoded, or
+// undefined when they do not. A segment may hold an encoded slash (`feat%2Fx` for `feat/x`),
+// so this is not always the number of components in the ref.
+const countRefSegments = (decodedSegments: string[], start: number, ref: string): number | undefined => {
+  let spelled = '';
+  for (let end = start; end < decodedSegments.length && spelled.length < ref.length; end++) {
+    spelled = end === start ? decodedSegments[end] : `${spelled}/${decodedSegments[end]}`;
+    if (spelled === ref) {
+      return end - start + 1;
+    }
+  }
+  return undefined;
+};
+
 const SUBPATH_KINDS: Record<string, 'file' | 'directory'> = { tree: 'directory', blob: 'file', raw: 'file' };
 
 // git-url-parse's `filepath` cannot be used as-is: it keeps the query and fragment
@@ -104,22 +118,18 @@ const extractSubpath = (
   if (!segments) {
     return {};
   }
-  const refSegments = ref.split('/');
+  const decodedSegments = segments.map(decodePathSegment);
   for (let i = 0; i < segments.length; i++) {
     if (segments[i] !== filepathtype) {
       continue;
     }
-    const refEnd = i + 1 + refSegments.length;
     // The ref is decoded (git-url-parse decodes it, and ls-remote refs are plain names),
     // while the pathname keeps percent-encoding such as `v1%2B2` for `v1+2`.
-    if (
-      segments
-        .slice(i + 1, refEnd)
-        .map(decodePathSegment)
-        .join('/') !== ref
-    ) {
+    const refSegmentCount = countRefSegments(decodedSegments, i + 1, ref);
+    if (refSegmentCount === undefined) {
       continue;
     }
+    const refEnd = i + 1 + refSegmentCount;
     const rawPath = segments.slice(refEnd).join('/');
     if (!rawPath) {
       return {};
@@ -159,8 +169,7 @@ const findKnownRefAfterFilepathType = (
     }
     let longest: string | undefined;
     for (const ref of refs) {
-      const refEnd = i + 1 + ref.split('/').length;
-      if (decodedSegments.slice(i + 1, refEnd).join('/') === ref && ref.length > (longest?.length ?? 0)) {
+      if (ref.length > (longest?.length ?? 0) && countRefSegments(decodedSegments, i + 1, ref) !== undefined) {
         longest = ref;
       }
     }
