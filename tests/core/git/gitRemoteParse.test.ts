@@ -240,6 +240,19 @@ describe('remoteAction functions', () => {
       });
     });
 
+    test('should report the subpath after a percent-encoded ref', () => {
+      // The pathname keeps the encoding; the subpath was lost when it was compared to the decoded ref.
+      expect(parseRemoteValue('https://github.com/o/r/tree/v1%2B2/src', ['v1+2'])).toEqual({
+        repoUrl: 'https://github.com/o/r.git',
+        remoteBranch: 'v1+2',
+        subpath: { path: 'src', kind: 'directory' },
+      });
+      expect(parseRemoteValue('https://github.com/o/r/blob/%E6%97%A5/docs/a.md', ['日']).subpath).toEqual({
+        path: 'docs/a.md',
+        kind: 'file',
+      });
+    });
+
     test('should get correct commit hash from url', () => {
       expect(
         parseRemoteValue(

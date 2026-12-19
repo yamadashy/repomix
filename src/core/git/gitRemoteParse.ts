@@ -102,7 +102,9 @@ const extractSubpath = (
       continue;
     }
     const refEnd = i + 1 + refSegments.length;
-    if (segments.slice(i + 1, refEnd).join('/') !== ref) {
+    // The ref is decoded (git-url-parse decodes it, and ls-remote refs are plain names),
+    // while the pathname keeps percent-encoding such as `v1%2B2` for `v1+2`.
+    if (segments.slice(i + 1, refEnd).map(decodePathSegment).join('/') !== ref) {
       continue;
     }
     const rawPath = segments.slice(refEnd).join('/');
