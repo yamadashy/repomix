@@ -345,6 +345,16 @@ describe('remoteAction functions', () => {
       });
     });
 
+    test.each([
+      ['blob', 'https://github.com/o/r/blob/dev/a.ts', 'dev/a.ts'],
+      ['raw', 'https://github.com/o/r/raw/dev/a.ts', 'dev/a.ts'],
+    ])('should read the ref of a GitHub %s URL instead of falling back to the default branch', (_kind, url, ref) => {
+      // An archive of the default branch would silently pack the wrong branch; with the ref
+      // the archive is tried for it, and a failed download falls back to a clone that splits
+      // ref and path with the repository's refs.
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
+    });
+
     test('should parse GitHub git URL', () => {
       const result = parseGitHubRepoInfo('https://github.com/yamadashy/repomix.git');
       expect(result).toEqual({

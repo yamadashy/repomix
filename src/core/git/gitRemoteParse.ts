@@ -189,6 +189,8 @@ export const isValidRemoteValue = (remoteValue: string, refs: string[] = []): bo
   }
 };
 
+const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit']);
+
 /**
  * Parses remote value and extracts GitHub repository information if it's a GitHub repo
  * Returns null if the remote value is not a GitHub repository
@@ -215,8 +217,10 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
 
           const result: GitHubRepoInfo = { owner, repo };
 
-          // Extract ref from URL patterns like /tree/branch or /commit/sha
-          if (pathParts.length >= 4 && (pathParts[2] === 'tree' || pathParts[2] === 'commit')) {
+          // Extract ref from URL patterns like /tree/branch, /blob/branch/file or /commit/sha.
+          // Without the repository's refs, a ref and the path after it cannot be told apart, so
+          // everything after the kind is tried as the ref; the caller clones if that fails.
+          if (pathParts.length >= 4 && GITHUB_REF_URL_KINDS.has(pathParts[2])) {
             result.ref = pathParts.slice(3).join('/');
           }
 
