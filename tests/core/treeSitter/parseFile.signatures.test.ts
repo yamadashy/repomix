@@ -27,4 +27,18 @@ describe('parseFile signatures', () => {
       );
     });
   });
+
+  describe('Go functions', () => {
+    test('keeps braces in parameter and result types', async () => {
+      expect(await compress('package main\n\nfunc F(x interface{}) error {\n\treturn nil\n}\n', 'a.go')).toBe(
+        'package main\n⋮----\nfunc F(x interface{}) error',
+      );
+      expect(
+        await compress(
+          'package main\n\nfunc (s *S) G(\n\tm map[string]struct{},\n) map[string]interface{} {\n\treturn nil\n}\n',
+          'a.go',
+        ),
+      ).toBe('package main\n⋮----\nfunc (s *S) G(\n\tm map[string]struct{},\n) map[string]interface{}');
+    });
+  });
 });
