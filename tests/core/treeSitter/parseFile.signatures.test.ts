@@ -140,4 +140,11 @@ describe('parseFile signatures', () => {
       );
     });
   });
+
+  describe('CSS rules', () => {
+    test('keep a selector list split across lines', async () => {
+      expect(await compress('.a,\n.b > e { color: red; }\n', 'a.css')).toBe('.a,\n.b > e { color: red; }');
+      expect(await compress('.a,\n.b {\n  color: red;\n}\n', 'a.css')).toBe('.a,\n.b {');
+    });
+  });
 });

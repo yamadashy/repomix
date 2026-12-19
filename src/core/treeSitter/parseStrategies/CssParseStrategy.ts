@@ -36,8 +36,11 @@ export class CssParseStrategy extends BaseParseStrategy {
       // At-rules keep their prelude up to the block (e.g. a multi-line @media
       // query), or the whole statement when it has no block (e.g. @import)
       selectedLines = this.getAtRulePreludeLines(node, lines, startRow);
+    } else if (node.type === 'selectors') {
+      // A selector list can span lines (`.a,\n.b > e {`); keep all of them
+      selectedLines = lines.slice(startRow, getNodeEndRow(node) + 1);
     } else {
-      // For selectors and at-rules, extract only the first line
+      // For the rest of a rule, extract only the first line
       selectedLines = [lines[startRow]];
     }
 
