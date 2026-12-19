@@ -10,6 +10,32 @@ const TARGET_CHARS_PER_CHUNK = 200_000;
 const MIN_CONTENT_LENGTH_FOR_PARALLEL = 1_000_000; // 1MB
 const CHUNKS_PER_YIELD = 8;
 
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
+
+/**
+ * Moves a chunk boundary back so that it never falls inside a character.
+ *
+ * `slice` cuts at UTF-16 code units, so a fixed boundary can split a surrogate pair
+ * (emoji, rare CJK) or a CRLF pair. Tokenizing the halves separately counts the broken
+ * sequence on both sides — a split pair inflates the total by two tokens — so the sum no
+ * longer matches the single-pass count. Both cases move the boundary back one unit, which
+ * can never reach the chunk start because a chunk is 200K units long.
+ */
+const alignChunkBoundary = (content: string, boundary: number): number => {
+  if (boundary >= content.length) {
+    return boundary;
+  }
+  let aligned = boundary;
+  if (content.charCodeAt(aligned - 1) === 0x0d && content.charCodeAt(aligned) === 0x0a) {
+    aligned--;
+  }
+  if (isHighSurrogate(content.charCodeAt(aligned - 1)) && isLowSurrogate(content.charCodeAt(aligned))) {
+    aligned--;
+  }
+  return aligned;
+};
+
 // Count one piece of the output, serving it from the content-addressed token-count cache when
 // this exact string was counted before. A piece's count depends only on its content, so a hit
 // returns the same number a fresh tokenization would; the total is unchanged.
@@ -48,17 +74,19 @@ export const calculateOutputMetrics = async (
     let result: number;
 
     if (shouldRunInParallel) {
-      // Split content into fixed-offset chunks and count them in parallel. The chunk boundaries
+      // Split content into chunks and count them in parallel. A boundary is aligned to a
+      // character boundary so a pair is never tokenized as two halves. The chunk boundaries
       // define the reported total, so cached chunks are looked up per chunk rather than per file.
       const chunkResults: Promise<number>[] = [];
       const hashesChunks = !isCacheDisabled();
-      for (let i = 0, index = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK, index++) {
+      for (let i = 0, index = 0; i < content.length; index++) {
         // Hashing a chunk for its cache key takes ~0.4 ms. Yield now and then so finished
         // workers get their next chunk while the remaining chunks are still being hashed.
         if (hashesChunks && index > 0 && index % CHUNKS_PER_YIELD === 0) {
           await new Promise<void>((resolve) => setImmediate(resolve));
         }
-        const chunk = content.slice(i, i + TARGET_CHARS_PER_CHUNK);
+        const end = alignChunkBoundary(content, Math.min(i + TARGET_CHARS_PER_CHUNK, content.length));
+        const chunk = content.slice(i, end);
         const chunkResult = countWithCache(
           chunk,
           encoding,
@@ -69,6 +97,7 @@ export const calculateOutputMetrics = async (
         // during a yield from being reported as unhandled first.
         chunkResult.catch(() => {});
         chunkResults.push(chunkResult);
+        i = end;
       }
 
       // Sum up the results
