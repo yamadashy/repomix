@@ -343,6 +343,8 @@ nested/other.txt
       ['@(z).xml', ['z.xml']],
       ['[R]EADME.md', ['README.md', 'R.md']],
       ['docs/[x]/out(2).xml', ['docs/x/out2.xml', 'docs/[x]/out2.xml']],
+      // Named like an ignore-control file, so it is filtered after globby instead of by it
+      ['out(1)/.gitignore', ['out1/.gitignore']],
     ])('should ignore the output file %s literally, not as a glob', async (outputPath, otherPaths) => {
       const rootDir = await createTempDir('repomix-output-literal-');
       for (const filePath of [outputPath, ...otherPaths]) {
