@@ -313,6 +313,22 @@ nested/other.txt
       expect(patterns).not.toContain('**/nested/secret.txt');
     });
 
+    test('should ignore split output parts of a name with glob syntax literally', async () => {
+      const rootDir = await createTempDir('repomix-split-literal-');
+      const files = ['notes{a,b}.xml', 'notes{a,b}.1.xml', 'notesa.1.xml', 'notesb.1.xml', 'notes{a,b}.0.xml'];
+      for (const filePath of files) {
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: 'notes{a,b}.xml', splitOutput: 9216 },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths.sort()).toEqual(['notes{a,b}.0.xml', 'notesa.1.xml', 'notesb.1.xml'].sort());
+    });
+
     test('should ignore numbered split output files without excluding similarly named files', async () => {
       const mockConfig = createMockConfig({
         cwd: '/mock/root',

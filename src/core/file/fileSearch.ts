@@ -628,7 +628,8 @@ const getOutputIgnorePatterns = (rootDir: string, config: RepomixConfigMerged): 
     const outputBasePath = extension ? relativeToTargetPath.slice(0, -extension.length) : relativeToTargetPath;
     // Part numbers start at 1 with no zero padding (buildSplitOutputFilePath), so names
     // such as `out.0.xml` or `out.01.xml` are user files and must stay packed.
-    const splitOutputPattern = `${escapeGlobPattern(outputBasePath)}.[1-9]*([0-9])${escapeGlobPattern(extension)}`;
+    // The base and extension are literal text, like the output path itself.
+    const splitOutputPattern = `${escapeGlobLiteralPath(outputBasePath)}.[1-9]*([0-9])${escapeGlobLiteralPath(extension)}`;
     patterns.push(splitOutputPattern);
   }
   return patterns;

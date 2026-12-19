@@ -5,6 +5,7 @@ import process from 'node:process';
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { escapeGlobLiteralPath, searchFiles } from '../../../src/core/file/fileSearch.js';
+import { buildSplitOutputFilePath } from '../../../src/core/output/outputSplit.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -152,47 +153,83 @@ const fileSystemKey = (filePath: string): string => filePath.normalize('NFC').to
 // (`npm run test-prop-deep` would otherwise exceed the default 15s).
 const fileSystemTestTimeout = Math.max(15_000, (fc.readConfigureGlobal().numRuns ?? 100) * 30);
 
+// Whether `filePath` is a part that --split-output writes next to `outputPath`.
+const isSplitPart = (outputPath: string, filePath: string): boolean => {
+  const extension = path.posix.extname(outputPath);
+  const base = extension ? outputPath.slice(0, -extension.length) : outputPath;
+  return (
+    filePath.length > base.length + extension.length + 1 &&
+    filePath.startsWith(`${base}.`) &&
+    filePath.endsWith(extension) &&
+    /^[1-9][0-9]*$/.test(filePath.slice(base.length + 1, filePath.length - extension.length))
+  );
+};
+
 describe('searchFiles output self-ignore (property)', () => {
   test('ignores only the output file, read as a literal path', { timeout: fileSystemTestTimeout }, async () => {
     silenceLogger();
     const tempDir = await createTempDir('repomix-output-ignore-prop-');
     let runIndex = 0;
     await fc.assert(
-      fc.asyncProperty(outputPathArb, fc.array(outputPathArb, { maxLength: 3 }), async (outputPath, others) => {
-        const rootDir = path.join(tempDir, String(runIndex++));
-        // Create the output file first, then decoys that a glob reading of its path would
-        // select, skipping any that clash with an existing file or directory.
-        const created = new Set<string>();
-        const createdKeys = new Set<string>();
-        for (const filePath of [outputPath, ...decoysFor(outputPath), ...others]) {
-          const key = fileSystemKey(filePath);
-          if (createdKeys.has(key) || !isCreatablePath(filePath)) {
-            continue;
+      fc.asyncProperty(
+        outputPathArb,
+        fc.array(outputPathArb, { maxLength: 3 }),
+        fc.boolean(),
+        async (outputPath, others, splitOutput) => {
+          const rootDir = path.join(tempDir, String(runIndex++));
+          // With --split-output, parts 1 and 23 are previous output too; part 0 is never written,
+          // so a file with that name belongs to the user.
+          const parts = splitOutput ? [1, 23].map((part) => buildSplitOutputFilePath(outputPath, part)) : [];
+          const userFiles = splitOutput ? [buildSplitOutputFilePath(outputPath, 0)] : [];
+          // Create the output files first, then decoys that a glob reading of their paths would
+          // select, skipping any that clash with an existing file or directory.
+          const created = new Set<string>();
+          const createdKeys = new Set<string>();
+          const candidates = [
+            outputPath,
+            ...parts,
+            ...userFiles,
+            ...[outputPath, ...parts].flatMap(decoysFor),
+            ...others,
+          ];
+          for (const filePath of candidates) {
+            const key = fileSystemKey(filePath);
+            if (createdKeys.has(key) || !isCreatablePath(filePath)) {
+              continue;
+            }
+            try {
+              await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
+              await fs.writeFile(path.join(rootDir, filePath), 'x', { flag: 'wx' });
+              created.add(filePath);
+              createdKeys.add(key);
+            } catch {
+              // A decoy whose directory is an existing file (or the reverse) is skipped.
+            }
           }
-          try {
-            await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
-            await fs.writeFile(path.join(rootDir, filePath), 'x', { flag: 'wx' });
-            created.add(filePath);
-            createdKeys.add(key);
-          } catch {
-            // A decoy whose directory is an existing file (or the reverse) is skipped.
-          }
-        }
-        const baseConfig = {
-          cwd: rootDir,
-          ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false },
-        };
+          const baseConfig = {
+            cwd: rootDir,
+            ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false },
+          };
+          const isOutput = (filePath: string) =>
+            filePath === outputPath || (splitOutput && isSplitPart(outputPath, filePath));
 
-        const withoutOutput = await searchFiles(rootDir, createMockConfig({ ...baseConfig, output: { filePath: '' } }));
-        const withOutput = await searchFiles(
-          rootDir,
-          createMockConfig({ ...baseConfig, output: { filePath: outputPath } }),
-        );
+          const withoutOutput = await searchFiles(
+            rootDir,
+            createMockConfig({ ...baseConfig, output: { filePath: '' } }),
+          );
+          const withOutput = await searchFiles(
+            rootDir,
+            createMockConfig({
+              ...baseConfig,
+              output: { filePath: outputPath, ...(splitOutput ? { splitOutput: 1024 } : {}) },
+            }),
+          );
 
-        expect(withoutOutput.filePaths.sort()).toEqual([...created].sort());
-        expect(withOutput.filePaths.sort()).toEqual([...created].filter((filePath) => filePath !== outputPath).sort());
-        await fs.rm(rootDir, { recursive: true, force: true });
-      }),
+          expect(withoutOutput.filePaths.sort()).toEqual([...created].sort());
+          expect(withOutput.filePaths.sort()).toEqual([...created].filter((filePath) => !isOutput(filePath)).sort());
+          await fs.rm(rootDir, { recursive: true, force: true });
+        },
+      ),
     );
   });
 });
