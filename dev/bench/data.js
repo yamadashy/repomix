@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797694318564,
+  "lastUpdate": 1797694506321,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18983,6 +18983,51 @@ window.BENCHMARK_DATA = {
             "range": "±31",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 732ms, Q3: 763ms\nAll times: 715, 718, 728, 728, 732, 732, 738, 738, 743, 744, 746, 751, 754, 754, 756, 763, 769, 770, 771, 773ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9979f31767342f9c19a93ca8b4a39cfeb94e984e",
+          "message": "Merge pull request #2155 from yamadashy/yamadashy/test-compress-property-remaining\n\nfix(core): Keep multi-line signatures and CSS selector lists in --compress",
+          "timestamp": "2026-12-20T00:33:40+09:00",
+          "tree_id": "6e3025e6569c4f45601a1cdddb0a7d9c77ae1db2",
+          "url": "https://github.com/yamadashy/repomix/commit/9979f31767342f9c19a93ca8b4a39cfeb94e984e"
+        },
+        "date": 1797694505377,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 641,
+            "range": "±127",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 591ms, Q3: 718ms\nAll times: 517, 520, 522, 527, 537, 553, 566, 591, 605, 606, 607, 620, 624, 628, 637, 641, 659, 664, 666, 669, 681, 708, 718, 750, 775, 793, 798, 803, 812, 875ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 571,
+            "range": "±7",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 567ms, Q3: 574ms\nAll times: 558, 564, 565, 566, 567, 567, 568, 568, 570, 570, 571, 572, 572, 572, 573, 574, 575, 577, 594, 606ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1090,
+            "range": "±19",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1077ms, Q3: 1096ms\nAll times: 1070, 1074, 1075, 1076, 1076, 1077, 1080, 1087, 1088, 1088, 1090, 1091, 1091, 1094, 1095, 1096, 1096, 1102, 1107, 1122ms"
           }
         ]
       }
