@@ -367,6 +367,22 @@ nested/other.txt
       }
     });
 
+    // A leading `@(...)` group would make fast-glob start at `.`, where followSymbolicLinks: false
+    // does not enter the symlinked directory
+    (isWindows ? test.skip : test)('should select an explicit file below a symlinked [dir] on POSIX', async () => {
+      const rootDir = await createTempDir('repomix-explicit-symlink-');
+      await fs.mkdir(path.join(rootDir, 'real'));
+      await fs.writeFile(path.join(rootDir, 'real', 'a.ts'), 'x');
+      await fs.symlink(path.join(rootDir, 'real'), path.join(rootDir, '[link]'), 'dir');
+      const config = createMockConfig({
+        cwd: rootDir,
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config, [path.join(rootDir, '[link]', 'a.ts')]);
+      expect(filePaths).toEqual(['[link]/a.ts']);
+    });
+
     test('should use POSIX separators for a nested output file path (Windows)', async () => {
       const mockConfig = createMockConfig({
         cwd: '/mock/root',

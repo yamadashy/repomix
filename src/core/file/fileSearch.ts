@@ -1,6 +1,7 @@
 import type { Stats } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import process from 'node:process';
 import { type Options as GlobbyOptions, type GlobEntry, globby } from 'globby';
 import { minimatch } from 'minimatch';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
@@ -132,21 +133,23 @@ export const escapeGlobPattern = (pattern: string): string => {
  *   after a group.
  * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
  *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
- * - A pattern must not start with `\`: on Windows that is an absolute path, which fast-glob
- *   matches against absolute paths only, so `\[R\]EADME.md` would select nothing. A leading
- *   metacharacter goes in `@(...)` instead (and so does a `+` right after it).
+ * - On Windows a pattern must not start with `\`: that is an absolute path there, which
+ *   fast-glob matches against absolute paths only, so `\[R\]EADME.md` would select nothing. A
+ *   leading metacharacter goes in `@(...)` instead (and so does a `+` right after it). POSIX
+ *   keeps the plain escape, so a leading directory stays a static base fast-glob can enter
+ *   even when it is a symlink.
  * A bracket class such as `[']` is not used: picomatch also matches its literal spelling.
  * globby's convertPathToPattern is not used because on POSIX it treats an existing
  * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
  */
-export const escapeGlobLiteralPath = (filePath: string): string => {
+export const escapeGlobLiteralPath = (filePath: string, platform: NodeJS.Platform = process.platform): string => {
   const fileNameStart = filePath.lastIndexOf('/') + 1;
   // A `{` before a `}` (indexOf instead of /\{.*\}/, which backtracks on long `{{{` runs).
   const hasBraces = filePath.indexOf('{') !== -1 && filePath.lastIndexOf('}') > filePath.indexOf('{');
   let afterLastGroup = -1;
   const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
     if (/[()[\]{}*?!|]/.test(char)) {
-      if (offset > 0) {
+      if (offset > 0 || platform !== 'win32') {
         return `\\${char}`;
       }
       afterLastGroup = 1;

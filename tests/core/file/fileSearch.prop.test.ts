@@ -110,12 +110,14 @@ const decoysFor = (filePath: string): string[] => [
 ];
 
 describe('escapeGlobLiteralPath (property)', () => {
-  test('the escaped pattern selects exactly the original path', () => {
+  test.each(['linux', 'win32'] as const)('the escaped pattern selects exactly the original path (%s)', (platform) => {
     fc.assert(
       fc.property(filePathArb, fc.array(filePathArb, { maxLength: 5 }), (filePath, others) => {
-        const pattern = escapeGlobLiteralPath(filePath);
-        // fast-glob on Windows matches an absolute pattern (such as `\[a\]`) only against absolute paths
-        expect(path.win32.isAbsolute(pattern)).toBe(false);
+        const pattern = escapeGlobLiteralPath(filePath, platform);
+        if (platform === 'win32') {
+          // fast-glob on Windows reads a pattern starting with `\` as an absolute path
+          expect(pattern.startsWith('\\')).toBe(false);
+        }
         expect(fastGlobSelects(pattern, filePath)).toBe(true);
         for (const other of [...decoysFor(filePath), ...others]) {
           if (other !== filePath) {
