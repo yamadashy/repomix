@@ -29,7 +29,7 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     // Class definition
     if (captureTypes.has(CaptureType.Class)) {
-      return this.parseClassDefinition(lines, startRow, processedChunks).content;
+      return this.parseClassDefinition(node, lines, startRow, processedChunks).content;
     }
 
     // Function definition
@@ -72,7 +72,15 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return decorators;
   }
 
-  private getClassInheritance(lines: string[], startRow: number): string | null {
+  private getClassInheritance(node: Node, lines: string[], startRow: number): string | null {
+    // Base classes split across lines (`class A(\n    Base,\n):`) end at the header's colon
+    const headerEndRow = this.findHeaderEndRow(node);
+    if (headerEndRow !== null && headerEndRow > startRow) {
+      return lines
+        .slice(startRow, headerEndRow + 1)
+        .join('\n')
+        .replace(/:\s*$/, '');
+    }
     const line = lines[startRow];
     const match = line.match(/class\s+\w+\s*\((.*?)\):/);
     return match ? line.replace(/:\s*$/, '') : line.replace(/:\s*$/, '');
@@ -112,9 +120,14 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return colon ? colon.startPosition.row : null;
   }
 
-  private parseClassDefinition(lines: string[], startRow: number, processedChunks: Set<string>): ParseResult {
+  private parseClassDefinition(
+    node: Node,
+    lines: string[],
+    startRow: number,
+    processedChunks: Set<string>,
+  ): ParseResult {
     const decorators = this.getDecorators(lines, startRow);
-    const classDefinition = this.getClassInheritance(lines, startRow);
+    const classDefinition = this.getClassInheritance(node, lines, startRow);
     const fullDefinition = [...decorators, classDefinition].join('\n');
 
     if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {

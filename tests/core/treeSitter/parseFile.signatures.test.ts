@@ -59,6 +59,12 @@ describe('parseFile signatures', () => {
       );
     });
 
+    test('keeps base classes split across lines', async () => {
+      expect(await compress('class A(\n    Base,\n    metaclass=Meta,\n):\n    pass\n', 'a.py')).toBe(
+        'class A(\n    Base,\n    metaclass=Meta,\n)',
+      );
+    });
+
     test('keeps functions with non-ASCII names', async () => {
       expect(await compress('def 日本(x):\n    return x\n\nasync def café(y) -> int:\n    return y\n', 'a.py')).toBe(
         'def 日本(x)\n⋮----\nasync def café(y) -> int',
