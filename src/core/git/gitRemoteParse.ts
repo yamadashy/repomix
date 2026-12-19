@@ -146,15 +146,18 @@ const extractSubpath = (
 };
 
 // git-url-parse picks the longest known ref found anywhere in the URL, so a branch named like
-// the owner, the repository or the host (`react` in facebook/react/tree/main) wins over the
-// ref the URL names, and a percent-encoded ref is never found (`feat/%E6%97%A5` gives `feat`).
-// Pick the longest known ref that fills the whole segments right after `<filepathtype>/`
-// instead; git-url-parse's choice still applies when no known ref is there.
-const findKnownRefAfterFilepathType = (
+// the owner, the repository, the host or a file (`react` in facebook/react/tree/main, `main`
+// in blob/<sha>/main.ts) wins over the ref the URL names, and a percent-encoded ref is never
+// found (`feat/%E6%97%A5` gives `feat`). When `<filepathtype>/` follows the repository path,
+// take the longest known ref filling whole decoded segments right after it, or else the first
+// segment, which is what git-url-parse reads without refs (e.g. a commit SHA). Returns
+// undefined when the URL has no such marker, so git-url-parse's ref is kept.
+const resolveRefAfterFilepathType = (
   remoteValue: string,
-  filepathtype: string | undefined,
+  parsedFields: IGitUrl,
   refs: string[],
 ): string | undefined => {
+  const { filepathtype, full_name: fullName } = parsedFields;
   if (!filepathtype || refs.length === 0) {
     return undefined;
   }
@@ -162,22 +165,20 @@ const findKnownRefAfterFilepathType = (
   if (!segments) {
     return undefined;
   }
+  // The marker comes right after the repository path, or after GitLab's `-` separator
+  const repoSegmentCount = fullName.split('/').length;
+  const markerIndex = segments[repoSegmentCount] === '-' ? repoSegmentCount + 1 : repoSegmentCount;
+  if (segments[markerIndex] !== filepathtype || markerIndex + 1 >= segments.length) {
+    return undefined;
+  }
   const decodedSegments = segments.map(decodePathSegment);
-  for (let i = 0; i < segments.length; i++) {
-    if (segments[i] !== filepathtype) {
-      continue;
-    }
-    let longest: string | undefined;
-    for (const ref of refs) {
-      if (ref.length > (longest?.length ?? 0) && countRefSegments(decodedSegments, i + 1, ref) !== undefined) {
-        longest = ref;
-      }
-    }
-    if (longest) {
-      return longest;
+  let longest: string | undefined;
+  for (const ref of refs) {
+    if (ref.length > (longest?.length ?? 0) && countRefSegments(decodedSegments, markerIndex + 1, ref) !== undefined) {
+      longest = ref;
     }
   }
-  return undefined;
+  return longest ?? gitUrlParse(remoteValue).ref ?? undefined;
 };
 
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
@@ -223,11 +224,11 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
     const repoUrl = parsedFields.toString(parsedFields.protocol);
 
     // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
-    const knownRef =
+    const resolvedRef =
       parsedFields.source === 'bitbucket-server'
         ? undefined
-        : findKnownRefAfterFilepathType(remoteValue, parsedFields.filepathtype, refs);
-    const ref = knownRef ?? parsedFields.ref;
+        : resolveRefAfterFilepathType(remoteValue, parsedFields, refs);
+    const ref = resolvedRef || parsedFields.ref;
     if (ref) {
       return {
         repoUrl: repoUrl,

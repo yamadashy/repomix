@@ -87,13 +87,21 @@ const spellSegments = (value: string, raw: boolean): string =>
     .map((segment) => (raw && !/[%#?\s\\]/.test(segment) ? segment : encodeURIComponent(segment)))
     .join('/');
 
+// Ref components joined by an encoded slash (`feat%2Fx`), which a hand-made URL may use.
+const spellRef = (ref: string, raw: boolean, encodeSlashes: boolean): string =>
+  encodeSlashes ? ref.split('/').map(encodeURIComponent).join('%2F') : spellSegments(ref, raw);
+
+// An owner or repository may be named like a URL kind.
+const ownerRepoArb = fc.oneof(nameArb, fc.constantFrom('tree', 'blob'));
+
 const githubUrlArb = fc.record({
-  owner: nameArb,
-  repo: nameArb,
+  owner: ownerRepoArb,
+  repo: ownerRepoArb,
   kind: fc.constantFrom('tree', 'blob'),
   ref: refArb,
   path: pathArb,
   raw: fc.boolean(),
+  encodeSlashes: fc.boolean(),
   // Other refs of the repository; a ref may also be named like a part of the URL.
   otherRefs: fc.array(fc.oneof(refArb, fc.constantFrom('github', 'github.com', 'tree', 'blob', 'https')), {
     maxLength: 4,
@@ -115,17 +123,35 @@ describe('parseRemoteValue (property)', () => {
 
   test('recovers the ref and the path of a GitHub tree or blob URL when the ref is known', () => {
     fc.assert(
-      fc.property(githubUrlArb, ({ owner, repo, kind, ref, path, raw, otherRefs }) => {
+      fc.property(githubUrlArb, ({ owner, repo, kind, ref, path, raw, encodeSlashes, otherRefs }) => {
         const refAndPath = path ? `${ref}/${path}` : ref;
         // A ref that is also a leading part of ref/path makes the URL ambiguous (`a/b/c` with
         // refs `a` and `a/b`), so such refs are left out.
         const refs = [ref, ...otherRefs.filter((other) => other !== ref && !isSegmentPrefix(other, refAndPath))];
-        const url = `https://github.com/${owner}/${repo}/${kind}/${spellSegments(refAndPath, raw)}`;
+        const spelledPath = path ? `/${spellSegments(path, raw)}` : '';
+        const url = `https://github.com/${owner}/${repo}/${kind}/${spellRef(ref, raw, encodeSlashes)}${spelledPath}`;
 
         const parsed = parseRemoteValue(url, refs);
 
         expect(parsed.repoUrl).toBe(`https://github.com/${owner}/${repo}.git`);
         expect(parsed.remoteBranch).toBe(ref);
+        expect(parsed.subpath).toEqual(path ? { path, kind: kind === 'tree' ? 'directory' : 'file' } : undefined);
+      }),
+    );
+  });
+
+  test('keeps the SHA of a permalink when known refs are named like parts of its path', () => {
+    fc.assert(
+      fc.property(githubUrlArb, shaArb, ({ owner, repo, kind, path, raw, otherRefs }, sha) => {
+        const refAndPath = path ? `${sha}/${path}` : sha;
+        const refs = [...otherRefs, ...path.split('/'), owner, repo, kind].filter(
+          (ref) => ref !== '' && !isSegmentPrefix(ref, refAndPath),
+        );
+        const url = `https://github.com/${owner}/${repo}/${kind}/${spellSegments(refAndPath, raw)}`;
+
+        const parsed = parseRemoteValue(url, refs);
+
+        expect(parsed.remoteBranch).toBe(sha);
         expect(parsed.subpath).toEqual(path ? { path, kind: kind === 'tree' ? 'directory' : 'file' } : undefined);
       }),
     );

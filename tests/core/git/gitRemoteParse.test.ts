@@ -263,6 +263,12 @@ describe('remoteAction functions', () => {
       // A percent-encoded ref with a slash was cut at its first segment.
       ['https://github.com/o/r/tree/feat/%E6%97%A5/src', ['feat', 'feat/日'], 'feat/日', 'src'],
       ['https://bitbucket.org/o/r/src/dev/docs/a.md', ['dev', 'docs'], 'dev', 'docs/a.md'],
+      // An owner or repository named like the kind is not the kind.
+      ['https://github.com/o/tree/tree/release/docs', ['release', 'tree'], 'release', 'docs'],
+      ['https://github.com/o/tree/tree/feature-x', ['tree', 'feature-x'], 'feature-x', undefined],
+      // A permalink SHA is never a known ref; a branch named like a part of the path is not it.
+      ['https://github.com/o/r/blob/deadbeef/docs/tree/main/x.md', ['main'], 'deadbeef', 'docs/tree/main/x.md'],
+      ['https://github.com/o/r/blob/deadbeef/main.ts', ['main'], 'deadbeef', 'main.ts'],
       // An encoded slash inside the ref.
       ['https://github.com/o/r/tree/feat%2Fx/docs', ['feat', 'feat/x'], 'feat/x', 'docs'],
       // Bitbucket Server names the ref in the query; a path segment named like a branch is a path.
