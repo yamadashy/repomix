@@ -96,6 +96,11 @@
       matchUpdateTypes: ['major'],
       groupName: 'nix major dependencies',
     },
+    // Owner's own packages; ship new releases without the cooldown
+    {
+      matchPackageNames: ['@repomix/strip-comments', '@repomix/tree-sitter-wasms'],
+      minimumReleaseAge: null,
+    },
   ],
   "ignoreDeps": [
     "node",
