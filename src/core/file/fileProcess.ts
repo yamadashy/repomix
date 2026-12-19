@@ -4,7 +4,7 @@ import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { type FileManipulator, getFileManipulator } from './fileManipulate.js';
+import { type FileManipulator, getFileManipulator, removeEmptyLines } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
@@ -76,10 +76,9 @@ export const applyLightweightTransforms = (
     }
 
     if (config.output.removeEmptyLines) {
+      // Files without a comment manipulator still get their empty lines removed.
       const manipulator = deps.getFileManipulator(file.path);
-      if (manipulator) {
-        content = manipulator.removeEmptyLines(content);
-      }
+      content = manipulator ? manipulator.removeEmptyLines(content) : removeEmptyLines(content);
     }
 
     content = content.trim();
