@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Minimal MCP stdio client for verify-repomix: starts `node <bin> --mcp [--sandbox]` in the
+// current directory, speaks newline-delimited JSON-RPC, and asserts a pack -> grep -> read flow.
+// Usage: node mcp-call.mjs <path/to/bin/repomix.cjs> [--sandbox]   (cwd = the sample repo)
+// Prints a JSON summary; exits 1 if any check fails. No dependencies, no ports.
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+
+const [bin, mode] = process.argv.slice(2);
+if (!bin) {
+  console.error('usage: mcp-call.mjs <bin/repomix.cjs> [--sandbox]');
+  process.exit(2);
+}
+const sandbox = mode === '--sandbox';
+const child = spawn(process.execPath, [bin, '--mcp', ...(sandbox ? ['--sandbox'] : [])], {
+  stdio: ['pipe', 'pipe', 'inherit'],
+});
+const timer = setTimeout(() => fail('timed out after 60s'), 60_000);
+
+const pending = new Map();
+let nextId = 1;
+createInterface({ input: child.stdout }).on('line', (line) => {
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    // stdout is the protocol channel; any non-JSON line would break real clients.
+    fail(`non-JSON line on stdout: ${line.slice(0, 200)}`);
+  }
+  if (msg.id !== undefined && pending.has(msg.id)) {
+    pending.get(msg.id)(msg);
+    pending.delete(msg.id);
+  }
+});
+const request = (method, params) =>
+  new Promise((resolve) => {
+    const id = nextId++;
+    pending.set(id, (msg) => (msg.error ? fail(`${method} returned JSON-RPC error: ${JSON.stringify(msg.error)}`) : resolve(msg)));
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+  });
+const callTool = async (name, args) => (await request('tools/call', { name, arguments: args })).result;
+
+const checks = [];
+const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail });
+function fail(reason) {
+  console.log(JSON.stringify({ error: reason, checks }, null, 2));
+  child.kill();
+  process.exit(1);
+}
+
+const init = await request('initialize', {
+  protocolVersion: '2025-06-18',
+  capabilities: {},
+  clientInfo: { name: 'verify-repomix', version: '0' },
+});
+child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+const { name, version } = init.result?.serverInfo ?? {};
+check('initialize', name === 'repomix-mcp-server' && typeof version === 'string' && version !== '', { name, version });
+
+// File tools exist only under --sandbox; remote/skill/attach tools only without it.
+const tools = (await request('tools/list', {})).result.tools.map((t) => t.name).sort();
+const wantTool = sandbox ? 'file_system_read_file' : 'pack_remote_repository';
+const unwantTool = sandbox ? 'pack_remote_repository' : 'file_system_read_file';
+check(`tools/list has ${wantTool}, not ${unwantTool}`, tools.includes(wantTool) && !tools.includes(unwantTool), tools);
+
+const pack = await callTool('pack_codebase', { directory: sandbox ? '.' : process.cwd(), style: 'xml' });
+const packed = pack.structuredContent ?? {};
+check('pack_codebase', !pack.isError && packed.outputId, {
+  totalFiles: packed.totalFiles,
+  totalTokens: packed.totalTokens,
+  outputId: packed.outputId,
+});
+
+const grep = await callTool('grep_repomix_output', { outputId: packed.outputId, pattern: 'verify-marker' });
+check('grep_repomix_output finds verify-marker', grep.structuredContent?.totalMatches >= 2, {
+  totalMatches: grep.structuredContent?.totalMatches,
+});
+
+const read = await callTool('read_repomix_output', { outputId: packed.outputId, startLine: 1, endLine: 3 });
+check('read_repomix_output lines 1-3', read.structuredContent?.linesRead === 3, read.structuredContent?.content);
+
+if (sandbox) {
+  // Control: an in-root read works, so a refusal below is about scope, not a broken tool.
+  const inside = await callTool('file_system_read_file', { path: 'README.md' });
+  check('sandbox reads README.md', !inside.isError && inside.structuredContent?.content?.includes('verify-marker'), {
+    size: inside.structuredContent?.size,
+  });
+  // Sandbox mode must refuse paths outside the workspace root with the path-scope error.
+  const escape = await callTool('file_system_read_file', { path: '/etc/hosts' });
+  const escapeText = escape.content?.[0]?.text ?? '';
+  check(
+    'sandbox refuses /etc/hosts as out of scope',
+    escape.isError === true && escapeText.includes('must be relative to workspace root'),
+    escapeText,
+  );
+}
+
+clearTimeout(timer);
+child.kill();
+const ok = checks.every((c) => c.ok);
+console.log(JSON.stringify({ bin, sandbox, ok, checks }, null, 2));
+process.exit(ok ? 0 : 1);

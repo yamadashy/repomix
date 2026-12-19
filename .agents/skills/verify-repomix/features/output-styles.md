@@ -1,0 +1,39 @@
+# Output styles
+
+A user packs a directory into one file in the format their AI tool reads best, and can tune
+the wrapper around the file contents.
+
+## Sub-features
+
+- `style-xml` default `<file path="...">` blocks.
+- `style-markdown` `## File: <path>` headings with fenced code.
+- `style-json` one JSON document with `fileSummary`, `directoryStructure` and `files`.
+- `style-plain` `====` separated sections.
+- `parsable` `--parsable-style` escapes content so the output stays valid XML/Markdown.
+- `line-numbers` `--output-show-line-numbers` prefixes each line.
+- `stdout` `--stdout` or `-o -` writes the pack to stdout and suppresses logs.
+- `header` `--header-text`, `--instruction-file-path`, `--no-file-summary`, `--no-directory-structure`, `--no-files`.
+
+## How to get to it (user POV)
+
+- `repomix` in a project directory writes `repomix-output.xml`.
+- `repomix --style markdown` (or `json`, `plain`), `-o <file>` to choose the path.
+- `output.style` and related keys in `repomix.config.json`.
+
+## Driving it with verify.sh
+
+Preconditions: doctor OK.
+
+- **All styles.** Run `$V cli head`. Cases `xml`, `markdown`, `json`, `plain`, `parsable-lines`
+  exit 0; checks `xml has <file path="src/app.ts">`, `markdown has ## File: src/app.ts` and
+  `json parses as JSON` pass.
+- **No regression.** Run `$V cli base` then `$V compare`. Expect `identical across N cases`
+  unless the change targets output formatting; then the hunks in `base-vs-head.diff` are the proof.
+- **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
+  contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a line of 64 `=`.
+
+## Gotchas
+
+- `--stdout` and `-o` conflict: commander exits 1 with `option '--stdout' cannot be used with option '-o, --output <file>'`.
+- Without `-o`, output goes to `repomix-output.<ext>` in the current directory, which dirties the sample. The matrix always passes `-o` into `evidence/`.
+- The log prints spinner frames and a "No custom config found" notice; neither is stable enough to diff, so `compare` skips `.log` files.

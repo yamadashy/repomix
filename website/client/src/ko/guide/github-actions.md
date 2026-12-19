@@ -84,6 +84,7 @@ GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 �
 | `compress`          | 스마트 압축 활성화                      | `true`           |
 | `additional-args`   | repomix CLI에 전달할 추가 인자          | `""`           |
 | `repomix-version`   | 설치할 npm 패키지 버전                  | `latest`         |
+| `node-version`      | 사용할 Node.js 버전                     | `26`             |
 
 ## Action 출력
 

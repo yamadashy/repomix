@@ -71,12 +71,12 @@ export class GoParseStrategy extends BaseParseStrategy {
 
     // Function declarations
     if (captureTypes.has(CaptureType.Function)) {
-      return this.parseFunctionOrMethod(lines, startRow, endRow, processedChunks, false).content;
+      return this.parseFunctionOrMethod(node, lines, startRow, endRow, processedChunks, false).content;
     }
 
     // Method declarations
     if (captureTypes.has(CaptureType.Method)) {
-      return this.parseFunctionOrMethod(lines, startRow, endRow, processedChunks, true).content;
+      return this.parseFunctionOrMethod(node, lines, startRow, endRow, processedChunks, true).content;
     }
 
     return null;
@@ -144,6 +144,7 @@ export class GoParseStrategy extends BaseParseStrategy {
   }
 
   private parseFunctionOrMethod(
+    node: Node,
     lines: string[],
     startRow: number,
     endRow: number,
@@ -158,12 +159,14 @@ export class GoParseStrategy extends BaseParseStrategy {
       return this.createNullResult();
     }
 
-    const signatureEndRow = this.findClosingToken(lines, startRow, endRow, '{', '{');
-    const signature = lines
-      .slice(startRow, signatureEndRow + 1)
-      .join('\n')
-      .trim();
-    const cleanSignature = signature.split('{')[0].trim();
+    const cleanSignature =
+      this.getSignatureBeforeBody(node, lines, startRow) ??
+      lines
+        .slice(startRow, this.findClosingToken(lines, startRow, endRow, '{', '{') + 1)
+        .join('\n')
+        .trim()
+        .split('{')[0]
+        .trim();
 
     if (!this.checkAndAddToProcessed(cleanSignature, processedChunks)) {
       return this.createNullResult();
@@ -173,6 +176,27 @@ export class GoParseStrategy extends BaseParseStrategy {
       processedChunks.add(`${nameKey}:${name}`);
     }
     return this.createResult(cleanSignature);
+  }
+
+  /**
+   * Returns the source text from the start of the capture up to the function body. Cutting at
+   * the first "{" instead would truncate a signature whose parameter or result types contain
+   * braces (`func F(v interface{}) error {`). Returns null when there is no body (a function
+   * implemented outside Go) or the node is not a tree-sitter node, so the caller falls back.
+   */
+  private getSignatureBeforeBody(node: Node, lines: string[], startRow: number): string | null {
+    // Hand-built nodes in unit tests may not implement the tree-sitter Node API
+    if (typeof node.childForFieldName !== 'function') {
+      return null;
+    }
+    const body = node.childForFieldName('body');
+    if (!body || body.startPosition.row < startRow || lines[body.startPosition.row] === undefined) {
+      return null;
+    }
+    const signatureLines = lines.slice(startRow, body.startPosition.row + 1);
+    const lastIndex = signatureLines.length - 1;
+    signatureLines[lastIndex] = signatureLines[lastIndex].slice(0, body.startPosition.column);
+    return signatureLines.join('\n').trim() || null;
   }
 
   private parseTypeDefinition(

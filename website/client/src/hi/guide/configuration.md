@@ -90,7 +90,7 @@ JavaScript कॉन्फिगरेशन फ़ाइलें TypeScript �
 
 | विकल्प                           | विवरण                                                                                                                        | डिफ़ॉल्ट               |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | प्रोसेस करने के लिए अधिकतम फ़ाइल आकार बाइट्स में। इससे बड़ी फ़ाइलें छोड़ दी जाएंगी। बड़ी बाइनरी फ़ाइलों या डेटा फ़ाइलों को बाहर करने के लिए उपयोगी | `50000000`            |
+| `input.maxFileSize`              | प्रोसेस करने के लिए अधिकतम फ़ाइल आकार बाइट्स में। इससे बड़ी फ़ाइलें छोड़ दी जाएंगी। बड़ी बाइनरी फ़ाइलों या डेटा फ़ाइलों को बाहर करने के लिए उपयोगी | `52428800`            |
 | `input.processors`               | `{ pattern, command, timeout?, onError? }` प्रविष्टियों का एक क्रमबद्ध एरे जो पैकिंग से पहले मेल खाने वाली फ़ाइलों को रूपांतरित करने के लिए एक बाहरी कमांड चलाता है (उदा., JSON→TOON)। पहला मेल खाने वाला glob जीतता है। यह मनमाने कमांड चलाता है, इसलिए यह केवल लोकल CLI रन (और `--remote-trust-config` के साथ रिमोट रिपॉजिटरी) के लिए ही चलता है। देखें [फ़ाइल प्रोसेसर्स](#फ़ाइल-प्रोसेसर्स) | सेट नहीं |
 | `output.filePath`                | आउटपुट फ़ाइल का नाम। XML, Markdown, और सादे टेक्स्ट फ़ॉर्मेट का समर्थन करता है                                                | `"repomix-output.xml"` |
 | `output.style`                   | आउटपुट स्टाइल (`xml`, `markdown`, `json`, `plain`)। प्रत्येक फ़ॉर्मेट के विभिन्न AI टूल्स के लिए अपने फायदे हैं                      | `"xml"`                |
@@ -124,7 +124,7 @@ JavaScript कॉन्फिगरेशन फ़ाइलें TypeScript �
 | `ignore.useDefaultPatterns`      | डिफ़ॉल्ट ignore पैटर्न (node_modules, .git, आदि) का उपयोग करना है या नहीं                                               | `true`                 |
 | `ignore.customPatterns`          | अतिरिक्त ignore पैटर्न [glob patterns](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) का उपयोग करके | `[]`                   |
 | `security.enableSecurityCheck`   | संवेदनशील जानकारी का पता लगाने के लिए Secretlint का उपयोग करके सुरक्षा जांच करनी है या नहीं                               | `true`                 |
-| `tokenCount.encoding`            | OpenAI संगत टोकन काउंट एन्कोडिंग (उदा., GPT-4o के लिए `o200k_base`, GPT-4/3.5 के लिए `cl100k_base`)। [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer) का उपयोग करता है। | `"o200k_base"`         |
+| `tokenCount.encoding`            | OpenAI संगत टोकन काउंट एन्कोडिंग (उदा., GPT-4o के लिए `o200k_base`, GPT-4/3.5 के लिए `cl100k_base`)। [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) का उपयोग करता है। | `"o200k_base"`         |
 
 कॉन्फिगरेशन फ़ाइल [JSON5](https://json5.org/) सिंटैक्स का समर्थन करती है, जो निम्नलिखित की अनुमति देता है:
 - टिप्पणियां (एकल-लाइन और मल्टी-लाइन दोनों)
@@ -156,7 +156,7 @@ JavaScript कॉन्फिगरेशन फ़ाइलें TypeScript �
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]

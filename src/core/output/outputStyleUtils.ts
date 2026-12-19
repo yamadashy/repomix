@@ -6,7 +6,7 @@
  * Map of file extensions to syntax highlighting language names.
  * Based on GitHub Linguist: https://github.com/github-linguist/linguist
  */
-const extensionToLanguageMap: Record<string, string> = {
+export const extensionToLanguageMap: Readonly<Record<string, string>> = {
   // JavaScript/TypeScript
   js: 'javascript',
   mjs: 'javascript',
@@ -225,7 +225,9 @@ export const getLanguageFromFilePath = (filePath: string): string => {
   // matched, subdirectory ones silently fell back to no language hint).
   const basename = filePath.split(/[\\/]/).pop() ?? '';
   const extension = basename.split('.').pop()?.toLowerCase();
-  return extension ? extensionToLanguageMap[extension] || '' : '';
+  // Own keys only: names like `constructor` or `__proto__` would otherwise
+  // resolve to Object.prototype members and leak into the code fence.
+  return extension && Object.hasOwn(extensionToLanguageMap, extension) ? extensionToLanguageMap[extension] : '';
 };
 
 /**

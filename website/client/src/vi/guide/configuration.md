@@ -90,7 +90,7 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 
 | Tùy chọn                         | Mô tả                                                                                                                        | Mặc định               |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Kích thước file tối đa tính bằng byte để xử lý. Các file lớn hơn sẽ bị bỏ qua. Hữu ích để loại trừ các file binary lớn hoặc file dữ liệu | `50000000`            |
+| `input.maxFileSize`              | Kích thước file tối đa tính bằng byte để xử lý. Các file lớn hơn sẽ bị bỏ qua. Hữu ích để loại trừ các file binary lớn hoặc file dữ liệu | `52428800`            |
 | `input.processors`               | Mảng có thứ tự gồm các mục `{ pattern, command, timeout?, onError? }` chạy một lệnh bên ngoài để chuyển đổi các file khớp trước khi đóng gói (ví dụ JSON→TOON). Glob khớp đầu tiên sẽ thắng. Chạy các lệnh tùy ý, vì vậy chỉ chạy cho các lần chạy CLI cục bộ (và các kho lưu trữ từ xa có `--remote-trust-config`). Xem [Bộ xử lý File](#bo-xu-ly-file) | Không đặt              |
 | `output.filePath`                | Tên file đầu ra. Hỗ trợ định dạng XML, Markdown và văn bản thuần túy                                                        | `"repomix-output.xml"` |
 | `output.style`                   | Kiểu đầu ra (`xml`, `markdown`, `json`, `plain`). Mỗi định dạng có những ưu điểm riêng cho các công cụ AI khác nhau               | `"xml"`                |
@@ -124,7 +124,7 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 | `ignore.useDefaultPatterns`      | Có nên sử dụng các mẫu ignore mặc định (node_modules, .git, v.v.) hay không                                               | `true`                 |
 | `ignore.customPatterns`          | Các mẫu bổ sung để ignore sử dụng [mẫu glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)       | `[]`                   |
 | `security.enableSecurityCheck`   | Có nên thực hiện kiểm tra bảo mật bằng Secretlint để phát hiện thông tin nhạy cảm hay không                                | `true`                 |
-| `tokenCount.encoding`            | Mã hóa đếm token tương thích OpenAI (ví dụ: `o200k_base` cho GPT-4o, `cl100k_base` cho GPT-4/3.5). Sử dụng [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer). | `"o200k_base"`         |
+| `tokenCount.encoding`            | Mã hóa đếm token tương thích OpenAI (ví dụ: `o200k_base` cho GPT-4o, `cl100k_base` cho GPT-4/3.5). Sử dụng [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
 File cấu hình hỗ trợ cú pháp [JSON5](https://json5.org/), cho phép:
 - Bình luận (cả single-line và multi-line)
@@ -156,7 +156,7 @@ Bạn có thể bật xác thực schema cho file cấu hình của mình bằng
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]

@@ -207,6 +207,16 @@ def hello():
     expect(result).toEqual({ content: 'Hi' });
   });
 
+  test('should strip only the UTF-8 BOM, keeping a U+FEFF that follows it', async () => {
+    const filePath = path.join(testDir, 'double-bom.txt');
+    // A BOM followed by U+FEFF as content (e.g. a file saved with a BOM twice).
+    await fs.writeFile(filePath, Buffer.from([0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf, 0x78]));
+
+    const result = await readRawFile(filePath, 1024);
+
+    expect(result).toEqual({ content: '\uFEFFx' });
+  });
+
   test('should skip invalid UTF-8 binary content that has no NULL bytes', async () => {
     const filePath = path.join(testDir, 'control-bytes.txt');
     // Control characters mixed with 0xFF: not UTF-8, and no NULL byte for the cheap probe to catch.

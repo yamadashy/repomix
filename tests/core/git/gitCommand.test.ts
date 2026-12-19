@@ -65,6 +65,7 @@ file2.ts
         '--no-textconv',
         '--pretty=format:',
         '--name-only',
+        '--relative',
         '-n',
         '5',
       ]);

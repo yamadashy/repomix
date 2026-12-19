@@ -29,12 +29,12 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     // Class definition
     if (captureTypes.has(CaptureType.Class)) {
-      return this.parseClassDefinition(lines, startRow, processedChunks).content;
+      return this.parseClassDefinition(node, lines, startRow, processedChunks).content;
     }
 
     // Function definition
     if (captureTypes.has(CaptureType.Function)) {
-      return this.parseFunctionDefinition(lines, startRow, processedChunks).content;
+      return this.parseFunctionDefinition(node, lines, startRow, processedChunks).content;
     }
 
     // Docstring
@@ -72,22 +72,61 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return decorators;
   }
 
-  private getClassInheritance(lines: string[], startRow: number): string | null {
+  private getClassInheritance(node: Node, lines: string[], startRow: number): string | null {
+    // Base classes split across lines (`class A(\n    Base,\n):`) end at the header's colon
+    const headerEndRow = this.findHeaderEndRow(node);
+    if (headerEndRow !== null && headerEndRow > startRow) {
+      return lines
+        .slice(startRow, headerEndRow + 1)
+        .join('\n')
+        .replace(/:\s*$/, '');
+    }
     const line = lines[startRow];
     const match = line.match(/class\s+\w+\s*\((.*?)\):/);
     return match ? line.replace(/:\s*$/, '') : line.replace(/:\s*$/, '');
   }
 
-  private getFunctionSignature(lines: string[], startRow: number): string | null {
+  private getFunctionSignature(node: Node, lines: string[], startRow: number): string | null {
+    // A signature split across lines (`def f(\n    x: int,\n) -> int:`) ends at the header's
+    // colon. Checked before the regex, which can match a `):` inside a string default.
+    const headerEndRow = this.findHeaderEndRow(node);
+    if (headerEndRow !== null && headerEndRow > startRow) {
+      return lines
+        .slice(startRow, headerEndRow + 1)
+        .join('\n')
+        .replace(/:\s*$/, '');
+    }
     const line = lines[startRow];
-    const match = line.match(/def\s+(\w+)\s*\((.*?)\)(\s*->\s*[^:]+)?:/);
+    // Python identifiers are Unicode (PEP 3131): `\w` alone would drop `def 日本(x):`
+    const match = line.match(/def\s+([\p{XID_Start}_]\p{XID_Continue}*)\s*\((.*?)\)(\s*->\s*[^:]+)?:/u);
     if (!match) return null;
     return line.replace(/:\s*$/, '');
   }
 
-  private parseClassDefinition(lines: string[], startRow: number, processedChunks: Set<string>): ParseResult {
+  /**
+   * Row of the `:` that ends a def or class header, taken from the AST, or null when the
+   * node is not a tree-sitter node. Colons inside the header (annotations, lambdas,
+   * dict defaults) belong to child nodes, so only the definition's own `:` child counts.
+   */
+  private findHeaderEndRow(node: Node): number | null {
+    // Hand-built nodes in unit tests may not implement the tree-sitter Node API
+    if (typeof node.childForFieldName !== 'function') {
+      return null;
+    }
+    // The capture is the definition or its name
+    const definition = node.childForFieldName('body') ? node : node.parent;
+    const colon = definition?.children.find((child) => child?.type === ':');
+    return colon ? colon.startPosition.row : null;
+  }
+
+  private parseClassDefinition(
+    node: Node,
+    lines: string[],
+    startRow: number,
+    processedChunks: Set<string>,
+  ): ParseResult {
     const decorators = this.getDecorators(lines, startRow);
-    const classDefinition = this.getClassInheritance(lines, startRow);
+    const classDefinition = this.getClassInheritance(node, lines, startRow);
     const fullDefinition = [...decorators, classDefinition].join('\n');
 
     if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {
@@ -97,9 +136,14 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return this.createResult(fullDefinition);
   }
 
-  private parseFunctionDefinition(lines: string[], startRow: number, processedChunks: Set<string>): ParseResult {
+  private parseFunctionDefinition(
+    node: Node,
+    lines: string[],
+    startRow: number,
+    processedChunks: Set<string>,
+  ): ParseResult {
     const decorators = this.getDecorators(lines, startRow);
-    const signature = this.getFunctionSignature(lines, startRow);
+    const signature = this.getFunctionSignature(node, lines, startRow);
 
     if (!signature) {
       return this.createNullResult();

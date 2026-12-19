@@ -84,6 +84,7 @@ GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用
 | `style`             | 出力スタイル（xml, markdown, json, plain）      | `xml`             |
 | `additional-args`   | repomix CLIへの追加引数                 | `""`           |
 | `repomix-version`   | インストールするnpmパッケージのバージョン | `latest`           |
+| `node-version`      | 使用するNode.jsのバージョン               | `26`               |
 
 ## Actionの出力
 
