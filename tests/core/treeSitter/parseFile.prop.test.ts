@@ -28,12 +28,13 @@ const fixtures = fs
 
 type Source = (typeof fixtures)[number];
 
-// Parameters are written on the definition line, or one per line with a trailing comma.
+// Parameters are written on the definition line, or one per line with a trailing comma
+// (or without one, for languages whose grammar rejects it).
 const layoutArb = fc.constantFrom('inline', 'multiline');
-const joinParams = (params: string[], layout: string, indent: string): string =>
+const joinParams = (params: string[], layout: string, indent: string, trailingComma = true): string =>
   layout === 'inline' || params.length === 0
     ? params.join(', ')
-    : `\n${params.map((param) => `${indent}${param},`).join('\n')}\n`;
+    : `\n${params.map((param) => `${indent}${param}`).join(',\n')}${trailingComma ? ',' : ''}\n`;
 
 // Python function and class definitions, with non-ASCII identifiers (PEP 3131).
 const pythonNameArb = fc.constantFrom('f', 'run_task', '_helper2', '日本', 'café', 'λ', 'données');
@@ -158,7 +159,227 @@ const tsFunctionArb: fc.Arbitrary<Source> = fc
     mustKeep: [`function ${name}${generics ?? ''}(`, ...params, ...(returnType ? [`: ${returnType}`] : [])],
   }));
 
-const generatedSourceArb = fc.oneof(pythonSourceArb, goSourceArb, tsClassArb, tsFunctionArb);
+// Functions of the languages compressed by the default strategy (and JavaScript), with
+// parameter, return and base types that contain brackets. `render` lays out one
+// declaration from its parts; `returnFragment` is how the return type appears in it.
+interface FunctionSpec {
+  filePath: string;
+  names: string[];
+  params: string[];
+  returnTypes: string[];
+  trailingComma: boolean;
+  indent: string;
+  render: (name: string, params: string, returnType: string | undefined, variant: boolean) => string;
+  returnFragment?: (returnType: string) => string;
+}
+const functionArb = (spec: FunctionSpec): fc.Arbitrary<Source> =>
+  fc
+    .record({
+      name: fc.constantFrom(...spec.names),
+      params: uniqueParams(fc.constantFrom(...spec.params)),
+      returnType:
+        spec.returnTypes.length > 0
+          ? fc.option(fc.constantFrom(...spec.returnTypes), { nil: undefined })
+          : fc.constant(undefined),
+      // Each spec uses it for one layout choice, such as a return type on its own line
+      variant: fc.boolean(),
+      layout: layoutArb,
+    })
+    .map(({ name, params, returnType, variant, layout }) => ({
+      filePath: spec.filePath,
+      content: spec.render(name, joinParams(params, layout, spec.indent, spec.trailingComma), returnType, variant),
+      mustKeep: [`${name}(`, ...params, ...(returnType ? [(spec.returnFragment ?? ((type) => type))(returnType)] : [])],
+    }));
+
+const functionSpecs: FunctionSpec[] = [
+  {
+    filePath: 'generated.rs',
+    names: ['f', 'run_task', 'café', '日本'],
+    params: ['x: i32', 'v: Vec<u8>', 'm: &mut HashMap<String, ()>', 'f: impl Fn(i32) -> i32'],
+    returnTypes: ['i32', 'Result<(), E>', 'impl Iterator<Item = u8>'],
+    trailingComma: true,
+    indent: '        ',
+    render: (name, params, returnType, inImpl) => {
+      const fn = `pub fn ${name}(${params})${returnType ? ` -> ${returnType}` : ''} {\n    todo!()\n}`;
+      return inImpl ? `impl S {\n    ${fn.replaceAll('\n', '\n    ')}\n}\n` : `${fn}\n`;
+    },
+    returnFragment: (type) => `-> ${type}`,
+  },
+  {
+    filePath: 'Generated.java',
+    names: ['run', 'getValue', 'café', '日本'],
+    params: ['int x', 'Map<String, List<Integer>> m', 'final Object o', 'Function<int[], ?> f'],
+    returnTypes: ['int', 'List<Map<String, Integer>>', '<T> T'],
+    trailingComma: false,
+    indent: '      ',
+    render: (name, params, returnType, isAbstract) =>
+      `abstract class A {\n  ${isAbstract ? 'abstract ' : 'public '}${returnType ?? 'void'} ${name}(${params})${
+        isAbstract ? ';' : ' throws IOException {\n    return;\n  }'
+      }\n}\n`,
+  },
+  {
+    filePath: 'Generated.cs',
+    names: ['Run', 'GetValue', 'Café', '日本'],
+    params: ['int x', 'string s = "{"', 'List<int> xs', 'Dictionary<string, int[]> map'],
+    returnTypes: ['int', 'Task<List<int>>', 'IEnumerable<(int, string)>'],
+    trailingComma: false,
+    indent: '        ',
+    render: (name, params, returnType, sameLineBrace) =>
+      `class A\n{\n    public ${returnType ?? 'void'} ${name}(${params})${sameLineBrace ? ' {' : '\n    {'}\n        return;\n    }\n}\n`,
+  },
+  {
+    filePath: 'generated.php',
+    names: ['run', 'get_value', 'café', '日本'],
+    params: ['int $x', '?string $s = null', 'array $a = []', 'callable $cb'],
+    returnTypes: ['int', '?array', 'static'],
+    trailingComma: true,
+    indent: '        ',
+    render: (name, params, returnType, inClass) => {
+      const fn = `function ${name}(${params})${returnType ? `: ${returnType}` : ''} {\n    return 1;\n}`;
+      return `<?php\n${inClass ? `class A {\n    public ${fn.replaceAll('\n', '\n    ')}\n}` : fn}\n`;
+    },
+    returnFragment: (type) => `: ${type}`,
+  },
+  {
+    filePath: 'generated.rb',
+    names: ['run', 'value?', 'save!', 'café'],
+    params: ['a', 'value', 'opts = {}'],
+    returnTypes: [],
+    trailingComma: false,
+    indent: '      ',
+    render: (name, params, _returnType, inClass) => {
+      const method = `def ${name}(${params})\n  1\nend`;
+      return inClass ? `class A < B\n  ${method.replaceAll('\n', '\n  ')}\nend\n` : `${method}\n`;
+    },
+  },
+  {
+    filePath: 'generated.swift',
+    names: ['run', 'getValue', 'café', '日本'],
+    params: ['a: Int', '_ b: [String: Int]', 'cb: @escaping (Int) -> Void', 'x: Int = 1'],
+    returnTypes: ['Int', '[String: [Int]]', '(Int) -> Void'],
+    trailingComma: false,
+    indent: '        ',
+    render: (name, params, returnType, isStatic) =>
+      `class A {\n    ${isStatic ? 'static ' : ''}func ${name}(${params})${
+        returnType ? ` -> ${returnType}` : ''
+      } {\n        return\n    }\n}\n`,
+    returnFragment: (type) => `-> ${type}`,
+  },
+  {
+    filePath: 'generated.c',
+    names: ['f', 'run_task', 'parse2'],
+    params: ['int a', 'const char *s', 'struct s *p', 'void (*cb)(int)'],
+    returnTypes: ['int', 'static int', 'const char *', 'struct s *'],
+    trailingComma: false,
+    indent: '    ',
+    // The return type is written on the line above the name (GNU style) or before it
+    render: (name, params, returnType, ownLine) =>
+      `${returnType ?? 'void'}${ownLine ? '\n' : ' '}${name}(${params})\n{\n  return;\n}\n`,
+  },
+  {
+    filePath: 'generated.h',
+    names: ['f', 'run_task', 'parse2'],
+    params: ['int a', 'const char *s', 'struct s *p', 'void (*cb)(int)'],
+    returnTypes: ['int', 'extern int', 'const char *'],
+    trailingComma: false,
+    indent: '    ',
+    render: (name, params, returnType, ownLine) =>
+      `${returnType ?? 'void'}${ownLine ? '\n' : ' '}${name}(${params});\n`,
+  },
+  {
+    filePath: 'generated.cpp',
+    names: ['f', 'Foo::run', 'run_task'],
+    params: ['int a', 'const std::string &s', 'std::vector<std::pair<int, int>> v', 'std::function<void(int)> cb'],
+    returnTypes: ['int', 'static std::map<int, int>', 'auto'],
+    trailingComma: false,
+    indent: '    ',
+    render: (name, params, returnType, ownLine) =>
+      `${returnType ?? 'void'}${ownLine ? '\n' : ' '}${name}(${params}) {\n  return;\n}\n`,
+  },
+  {
+    filePath: 'generated.dart',
+    names: ['run', 'getValue', 'parse2'],
+    params: ['int a', 'String? s', 'List<Map<String, int>> xs', 'void Function(int) cb'],
+    returnTypes: ['int', 'Future<List<int>>', 'Map<String, int>'],
+    trailingComma: true,
+    indent: '    ',
+    render: (name, params, returnType, inClass) => {
+      const fn = `${returnType ?? 'void'} ${name}(${params}) {\n  return;\n}`;
+      return inClass ? `class A {\n  ${fn.replaceAll('\n', '\n  ')}\n}\n` : `${fn}\n`;
+    },
+  },
+  {
+    filePath: 'generated.sol',
+    names: ['run', 'getValue', 'transfer2'],
+    params: ['uint a', 'address to', 'bytes calldata data', 'string memory s'],
+    returnTypes: ['uint', 'bool, uint', 'string memory'],
+    trailingComma: false,
+    indent: '        ',
+    render: (name, params, returnType, isView) =>
+      `contract C {\n    function ${name}(${params}) public${isView ? ' view' : ''}${
+        returnType ? ` returns (${returnType})` : ''
+      } {\n    }\n}\n`,
+    returnFragment: (type) => `returns (${type})`,
+  },
+  {
+    filePath: 'generated.js',
+    names: ['f', 'runTask', 'café', '日本'],
+    params: ['x', '{ a, b }', '[c] = []', 'cb = () => {}'],
+    returnTypes: [],
+    trailingComma: true,
+    indent: '  ',
+    render: (name, params, _returnType, isAsync) =>
+      `export ${isAsync ? 'async ' : ''}function ${name}(${params}) {\n  return;\n}\n`,
+  },
+];
+
+// Class headers whose base list is written on the next line.
+const classHeaderArb: fc.Arbitrary<Source> = fc
+  .record({
+    name: fc.constantFrom('A', 'Repo', 'Café'),
+    lang: fc.constantFrom(
+      { filePath: 'Generated.java', heritage: 'extends Base<Map<K, V>>', body: ' {\n  int x;\n}\n' },
+      { filePath: 'Generated.cs', heritage: ': Base, IRepo<int>', body: '\n{\n    int x;\n}\n' },
+      { filePath: 'generated.swift', heritage: ': Base, P', body: ' {\n    var x = 1\n}\n' },
+      { filePath: 'generated.php', heritage: 'extends Base implements I', body: ' {\n    public $x;\n}\n' },
+    ),
+    heritageOnNextLine: fc.boolean(),
+  })
+  .map(({ name, lang, heritageOnNextLine }) => ({
+    filePath: lang.filePath,
+    content: `${lang.filePath.endsWith('.php') ? '<?php\n' : ''}class ${name}${heritageOnNextLine ? '\n    ' : ' '}${
+      lang.heritage
+    }${lang.body}`,
+    mustKeep: [`class ${name}`, lang.heritage],
+  }));
+
+// CSS rules whose selector list may span lines.
+const cssRuleArb: fc.Arbitrary<Source> = fc
+  .record({
+    selectors: fc.uniqueArray(fc.constantFrom('.a', '#main > p', 'a:hover', 'ul li + li', '[data-x="{"]', '.café'), {
+      minLength: 1,
+      maxLength: 3,
+    }),
+    selectorsOnOwnLines: fc.boolean(),
+    bodyOnOwnLines: fc.boolean(),
+  })
+  .map(({ selectors, selectorsOnOwnLines, bodyOnOwnLines }) => ({
+    filePath: 'generated.css',
+    content: `${selectors.join(selectorsOnOwnLines ? ',\n' : ', ')} ${
+      bodyOnOwnLines ? '{\n  color: red;\n}' : '{ color: red; }'
+    }\n`,
+    mustKeep: selectors,
+  }));
+
+const generatedSourceArb = fc.oneof(
+  pythonSourceArb,
+  goSourceArb,
+  tsClassArb,
+  tsFunctionArb,
+  ...functionSpecs.map(functionArb),
+  classHeaderArb,
+  cssRuleArb,
+);
 const sourceArb = fc.oneof(fc.constantFrom(...fixtures), generatedSourceArb);
 
 // CRLF on every line, or on a random subset of lines.
