@@ -253,6 +253,29 @@ describe('remoteAction functions', () => {
       });
     });
 
+    test.each([
+      // A known branch named like the repository, owner or host is longer than the real ref.
+      ['https://github.com/facebook/react/tree/main', ['main', 'react'], 'main', undefined],
+      ['https://github.com/facebook/react/tree/main/packages', ['main', 'react'], 'main', 'packages'],
+      ['https://gitlab.com/group/project/-/tree/dev/src', ['dev', 'gitlab', 'project'], 'dev', 'src'],
+      // A known ref that appears later in the path is not the ref.
+      ['https://github.com/o/r/tree/ma/main', ['ma', 'main'], 'ma', 'main'],
+      // A percent-encoded ref with a slash was cut at its first segment.
+      ['https://github.com/o/r/tree/feat/%E6%97%A5/src', ['feat', 'feat/日'], 'feat/日', 'src'],
+      ['https://bitbucket.org/o/r/src/dev/docs/a.md', ['dev', 'docs'], 'dev', 'docs/a.md'],
+      // Bitbucket Server names the ref in the query; a path segment named like a branch is a path.
+      [
+        'https://bitbucket.example.com/projects/P/repos/r/browse/docs/a.md?at=main',
+        ['main', 'docs'],
+        'main',
+        undefined,
+      ],
+    ])('should take the known ref right after the kind in %s', (url, refs, remoteBranch, subpathPath) => {
+      const parsed = parseRemoteValue(url, refs);
+      expect(parsed.remoteBranch).toBe(remoteBranch);
+      expect(parsed.subpath?.path).toBe(subpathPath);
+    });
+
     test('should get correct commit hash from url', () => {
       expect(
         parseRemoteValue(

@@ -76,6 +76,16 @@ const decodePathSegment = (segment: string): string => {
   }
 };
 
+// The pathname of a URL split into segments, or undefined for a remote that is not a URL
+// (e.g. `git@host:owner/repo`).
+const urlPathSegments = (remoteValue: string): string[] | undefined => {
+  try {
+    return new URL(remoteValue).pathname.split('/').filter(Boolean);
+  } catch {
+    return undefined;
+  }
+};
+
 const SUBPATH_KINDS: Record<string, 'file' | 'directory'> = { tree: 'directory', blob: 'file', raw: 'file' };
 
 // git-url-parse's `filepath` cannot be used as-is: it keeps the query and fragment
@@ -90,10 +100,8 @@ const extractSubpath = (
   if (!filepathtype) {
     return {};
   }
-  let segments: string[];
-  try {
-    segments = new URL(remoteValue).pathname.split('/').filter(Boolean);
-  } catch {
+  const segments = urlPathSegments(remoteValue);
+  if (!segments) {
     return {};
   }
   const refSegments = ref.split('/');
@@ -104,7 +112,12 @@ const extractSubpath = (
     const refEnd = i + 1 + refSegments.length;
     // The ref is decoded (git-url-parse decodes it, and ls-remote refs are plain names),
     // while the pathname keeps percent-encoding such as `v1%2B2` for `v1+2`.
-    if (segments.slice(i + 1, refEnd).map(decodePathSegment).join('/') !== ref) {
+    if (
+      segments
+        .slice(i + 1, refEnd)
+        .map(decodePathSegment)
+        .join('/') !== ref
+    ) {
       continue;
     }
     const rawPath = segments.slice(refEnd).join('/');
@@ -120,6 +133,42 @@ const extractSubpath = (
     return { subpath: { path, kind: SUBPATH_KINDS[filepathtype] ?? 'unknown' } };
   }
   return {};
+};
+
+// git-url-parse picks the longest known ref found anywhere in the URL, so a branch named like
+// the owner, the repository or the host (`react` in facebook/react/tree/main) wins over the
+// ref the URL names, and a percent-encoded ref is never found (`feat/%E6%97%A5` gives `feat`).
+// Pick the longest known ref that fills the whole segments right after `<filepathtype>/`
+// instead; git-url-parse's choice still applies when no known ref is there.
+const findKnownRefAfterFilepathType = (
+  remoteValue: string,
+  filepathtype: string | undefined,
+  refs: string[],
+): string | undefined => {
+  if (!filepathtype || refs.length === 0) {
+    return undefined;
+  }
+  const segments = urlPathSegments(remoteValue);
+  if (!segments) {
+    return undefined;
+  }
+  const decodedSegments = segments.map(decodePathSegment);
+  for (let i = 0; i < segments.length; i++) {
+    if (segments[i] !== filepathtype) {
+      continue;
+    }
+    let longest: string | undefined;
+    for (const ref of refs) {
+      const refEnd = i + 1 + ref.split('/').length;
+      if (decodedSegments.slice(i + 1, refEnd).join('/') === ref && ref.length > (longest?.length ?? 0)) {
+        longest = ref;
+      }
+    }
+    if (longest) {
+      return longest;
+    }
+  }
+  return undefined;
 };
 
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
@@ -164,11 +213,17 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
 
     const repoUrl = parsedFields.toString(parsedFields.protocol);
 
-    if (parsedFields.ref) {
+    // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
+    const knownRef =
+      parsedFields.source === 'bitbucket-server'
+        ? undefined
+        : findKnownRefAfterFilepathType(remoteValue, parsedFields.filepathtype, refs);
+    const ref = knownRef ?? parsedFields.ref;
+    if (ref) {
       return {
         repoUrl: repoUrl,
-        remoteBranch: parsedFields.ref,
-        ...extractSubpath(remoteValue, parsedFields.ref, parsedFields.filepathtype),
+        remoteBranch: ref,
+        ...extractSubpath(remoteValue, ref, parsedFields.filepathtype),
       };
     }
 
