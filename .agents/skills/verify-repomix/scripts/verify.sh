@@ -19,7 +19,9 @@ need_run() {
   [ -d "$VERIFY_RUN" ] || die "VERIFY_RUN=$VERIFY_RUN does not exist. Run: $0 init"
   # Isolate repomix's temp files (token cache, MCP outputs, remote clones) and global config per run.
   export TMPDIR="$VERIFY_RUN/tmp" XDG_CONFIG_HOME="$VERIFY_RUN/xdg"
-  mkdir -p "$TMPDIR" "$XDG_CONFIG_HOME"
+  # Windows Node reads TEMP/TMP and LOCALAPPDATA instead (untested here, set for parity).
+  export TEMP="$TMPDIR" TMP="$TMPDIR" LOCALAPPDATA="$VERIFY_RUN/localappdata"
+  mkdir -p "$TMPDIR" "$XDG_CONFIG_HOME" "$LOCALAPPDATA"
 }
 
 # Resolve a label to the checkout whose bin/repomix.cjs is driven: head = this worktree, base = the baseline.
@@ -232,27 +234,35 @@ cmd_cli() {
   fi
   [ "$FAILS" = 0 ] || die "$FAILS unexpected exit(s) or failed check(s); read $EVID/<case>.log"
   # Written only after every case and check passed; compare refuses evidence without it.
-  build_id "$label" >"$EVID/COMPLETE"
+  local id; id="$(build_id "$label")" || die "cannot identify the $label build; COMPLETE not written"
+  echo "$id" >"$EVID/COMPLETE"
 }
 
-# Fingerprint of a checkout's built lib/, which is what the CLI actually runs.
-lib_hash() {
-  node -e '
+# Fingerprint of what the CLI actually runs: lib/, the bin launcher, and package-lock.json
+# (the proxy for node_modules, which is too large to hash per run). Dies if any read fails.
+build_hash() {
+  local h
+  h="$(cd "$1" && node -e '
     const fs = require("fs"), path = require("path"), h = require("crypto").createHash("sha256");
-    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
-      .forEach((e) => { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : h.update(p).update(fs.readFileSync(p)); });
-    walk(process.argv[1]);
-    console.log(h.digest("hex").slice(0, 16));' "$1/lib"
+    const add = (p) => fs.statSync(p).isDirectory()
+      ? fs.readdirSync(p).sort().forEach((n) => add(path.join(p, n)))
+      : h.update(p).update(fs.readFileSync(p));
+    ["lib", "bin/repomix.cjs", "package-lock.json"].forEach(add);
+    console.log(h.digest("hex").slice(0, 16));')" || die "cannot fingerprint the build in $1"
+  [ -n "$h" ] || die "empty build fingerprint for $1"
+  echo "$h"
 }
 
 # Identify the build a label ran: commit (baseline ref, or worktree HEAD plus a dirty flag) and lib/ fingerprint.
 build_id() {
   if [ "$1" = base ]; then
-    echo "base $(cat "$VERIFY_RUN/base/.verify-ref") lib=$(lib_hash "$VERIFY_RUN/base")"
+    # errexit is not inherited inside $(...), so every fingerprint failure is checked explicitly.
+    local h; h="$(build_hash "$VERIFY_RUN/base")" || return 1
+    echo "base $(cat "$VERIFY_RUN/base/.verify-ref") build=$h"
   else
-    local dirty=""
+    local h dirty=""; h="$(build_hash "$REPO_ROOT")" || return 1
     [ -n "$(git -C "$REPO_ROOT" status --porcelain)" ] && dirty=" +uncommitted"
-    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty lib=$(lib_hash "$REPO_ROOT")"
+    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty build=$h"
   fi
 }
 
@@ -262,7 +272,8 @@ cmd_compare() {
   for l in base head; do
     [ -f "$VERIFY_RUN/evidence/$l/COMPLETE" ] || die "no completed '$l' run (missing, failed or interrupted). Run: cli $l"
     # Refuse evidence produced by a build that has since been rebuilt or replaced.
-    [ "$(cat "$VERIFY_RUN/evidence/$l/COMPLETE")" = "$(build_id "$l")" ] \
+    local now; now="$(build_id "$l")" || die "cannot identify the current $l build"
+    [ "$(cat "$VERIFY_RUN/evidence/$l/COMPLETE")" = "$now" ] \
       || die "'$l' evidence came from a different build than the current one. Run: cli $l"
     echo "$l: $(cut -d' ' -f2- "$VERIFY_RUN/evidence/$l/COMPLETE")"
   done

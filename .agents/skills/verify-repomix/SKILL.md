@@ -45,9 +45,10 @@ inside a disposable VM or container.
 
 Shell state does not survive between tool calls, so start every call with
 `V=.agents/skills/verify-repomix/scripts/verify.sh; export VERIFY_RUN=<dir>;` (the commands
-below write `VERIFY_RUN=<dir> $V ...` for short). Every command below sets `TMPDIR=$VERIFY_RUN/tmp` and `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`
-for the repomix process, which isolates the token-count cache, MCP output files, remote clones
-and any global `repomix.config.*`.
+below write `VERIFY_RUN=<dir> $V ...` for short). Every command sets `TMPDIR=$VERIFY_RUN/tmp`
+and `XDG_CONFIG_HOME=$VERIFY_RUN/xdg` (plus `TEMP`/`TMP`/`LOCALAPPDATA` for Windows Node,
+untested) for the repomix process. That isolates the token-count cache, MCP output files,
+remote clones and any global `repomix.config.*`.
 
 ## Doctor
 
@@ -71,7 +72,8 @@ VERIFY_RUN=<dir> $V cli base          # same matrix against the baseline build
 VERIFY_RUN=<dir> $V compare           # diff packed outputs + exit codes, base vs head
 VERIFY_RUN=<dir> $V mcp head          # MCP: initialize, tools/list, pack_codebase, grep, read
 VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus an in-root read and a refused /etc/hosts read
-VERIFY_RUN=<dir> VERIFY_REMOTE=1 $V cli head   # adds --remote octocat/Hello-World (network)
+VERIFY_RUN=<dir> VERIFY_REMOTE=1 $V cli head   # adds --remote octocat/Hello-World (network);
+                                               # pass it to `cli base` too or compare shows Only in remote.*
 ```
 
 `cli` runs these cases from inside the sample repo and fails on an unexpected exit code or a
@@ -91,7 +93,7 @@ failed content check:
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
-an uncommitted flag, plus a fingerprint of `lib/`) only when every case and check passed.
+an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.
 `compare` refuses to run unless both markers exist and still match the current builds (rebuilt
 `lib/`, new commits or a new baseline mean rerunning `cli`), prints them, then reports `identical across N cases` or lists the
 differing files and writes the full unified diff to `$VERIFY_RUN/evidence/base-vs-head.diff`. A difference is not a failure by

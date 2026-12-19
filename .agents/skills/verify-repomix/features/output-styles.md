@@ -30,7 +30,7 @@ Preconditions: doctor OK.
 - **No regression.** Run `$V cli base` then `$V compare`. Expect `identical across N cases`
   unless the change targets output formatting; then the hunks in `base-vs-head.diff` are the proof.
 - **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
-  contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a `====` separator line.
+  contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a line of 64 `=`.
 
 ## Gotchas
 
