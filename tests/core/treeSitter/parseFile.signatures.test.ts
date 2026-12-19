@@ -6,6 +6,19 @@ const compress = (content: string, filePath: string) => parseFile(content, fileP
 
 describe('parseFile signatures', () => {
   describe('TypeScript classes', () => {
+    test('keeps braces in type parameters and heritage before the class body', async () => {
+      expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
+        'class C<T extends {id: string}>',
+      );
+      expect(await compress('export class Baz\n  extends Base<{a: 1}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
+        'export class Baz\nextends Base<{a: 1}>',
+      );
+      expect(await compress('class E<T = {}>\n  implements I {\n  x = 1;\n}\n', 'a.ts')).toBe(
+        'class E<T = {}>\nimplements I',
+      );
+      expect(await compress('class D extends mixin({ a: 1 }) {}\n', 'a.js')).toBe('class D extends mixin({ a: 1 })');
+    });
+
     test('drops the opening brace of a class header with CRLF line endings', async () => {
       // `.` does not match the CR left at the end of each line
       expect(await compress('class Bar {\r\n  x = 1;\r\n}\r\n', 'a.ts')).toBe('class Bar');
