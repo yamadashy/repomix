@@ -329,6 +329,24 @@ nested/other.txt
       expect(filePaths.sort()).toEqual(['notes{a,b}.0.xml', 'notesa.1.xml', 'notesb.1.xml'].sort());
     });
 
+    test('should ignore split output parts when only the extension has braces', async () => {
+      // Brace expansion strips a backtick anywhere in the pattern, so the directory escape must
+      // know about the braces in the extension
+      const rootDir = await createTempDir('repomix-split-backtick-');
+      await fs.mkdir(path.join(rootDir, '`x'));
+      for (const filePath of ['`x/n.{a,b}', '`x/n.1.{a,b}', '`x/n.0.{a,b}']) {
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: '`x/n.{a,b}', splitOutput: 9216 },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths).toEqual(['`x/n.0.{a,b}']);
+    });
+
     test('should ignore numbered split output files without excluding similarly named files', async () => {
       const mockConfig = createMockConfig({
         cwd: '/mock/root',
