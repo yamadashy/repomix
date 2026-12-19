@@ -186,7 +186,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
     }
 
-    const cleanedLines = selectedLines.map((line) => line.replace(/\{.*$/, '').trim());
+    // [\s\S] instead of `.`, which does not match the CR that CRLF input leaves at the end of the line
+    const cleanedLines = selectedLines.map((line) => line.replace(/\{[\s\S]*$/, '').trim());
     const definition = cleanedLines.join('\n').trim();
 
     if (!this.checkAndAddToProcessed(definition, processedChunks)) {
