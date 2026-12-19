@@ -1464,6 +1464,12 @@ const url = 'http://example.com';
       expect(manipulator?.removeEmptyLines('\n\n   \n')).toBe('');
     });
 
+    test('removes blank lines in CRLF and CR-only files, keeping their line endings', () => {
+      const manipulator = getFileManipulator('test.js');
+      expect(manipulator?.removeEmptyLines('a\r\n\r\nb')).toBe('a\r\nb');
+      expect(manipulator?.removeEmptyLines('a\r\rb')).toBe('a\rb');
+    });
+
     test('works for single-file component manipulators (.vue)', () => {
       const manipulator = getFileManipulator('test.vue');
       const input = 'a\n\nb';
