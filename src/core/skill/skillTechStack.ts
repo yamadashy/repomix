@@ -270,21 +270,20 @@ function parseCargoToml(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  // Parse [dependencies] section
-  const depsMatch = content.match(/\[dependencies\]([\s\S]*?)(?=\[|$)/);
-  if (depsMatch) {
-    const lines = depsMatch[1].split('\n');
-    for (const line of lines) {
-      const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
-      if (match) {
-        const name = match[1];
-        dependencies.push({ name });
+  // Parse the [dependencies] table. The previous regex stopped the section at the next
+  // "[" character, which also appears inside an inline table such as
+  // `serde = { version = "1.0", features = ["derive"] }`, so every dependency written
+  // after one was dropped.
+  for (const line of getTomlTableLines(content, 'dependencies') ?? []) {
+    const match = line.match(/^\s*([a-zA-Z0-9_-]+)\s*=/);
+    if (match) {
+      const name = match[1];
+      dependencies.push({ name });
 
-        if (name === 'actix-web') frameworks.push('Actix');
-        if (name === 'axum') frameworks.push('Axum');
-        if (name === 'rocket') frameworks.push('Rocket');
-        if (name === 'tokio') frameworks.push('Tokio');
-      }
+      if (name === 'actix-web') frameworks.push('Actix');
+      if (name === 'axum') frameworks.push('Axum');
+      if (name === 'rocket') frameworks.push('Rocket');
+      if (name === 'tokio') frameworks.push('Tokio');
     }
   }
 
