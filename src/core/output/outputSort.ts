@@ -9,6 +9,10 @@ import { buildFileDisplayPath, buildRootLabels, usesRootLabels } from '../packag
 // Key format: `${rootDir}:${maxCommits}`
 const fileChangeCountsCache = new Map<string, Record<string, number>>();
 
+// The latest git log read started per cache key. A read that finishes after a
+// newer one started must not replace the newer counts in the cache.
+const latestFetchByCacheKey = new Map<string, symbol>();
+
 // Cache for the git installation check per root directory
 const gitAvailabilityCache = new Map<string, boolean>();
 
@@ -46,9 +50,13 @@ const getFileChangeCounts = async (
   }
 
   // Fetch from git log
+  const fetchToken = Symbol(cacheKey);
+  latestFetchByCacheKey.set(cacheKey, fetchToken);
   try {
     const fileChangeCounts = await deps.getFileChangeCount(rootDir, maxCommits);
-    fileChangeCountsCache.set(cacheKey, fileChangeCounts);
+    if (latestFetchByCacheKey.get(cacheKey) === fetchToken) {
+      fileChangeCountsCache.set(cacheKey, fileChangeCounts);
+    }
 
     logger.trace('Git File change counts max commits:', maxCommits);
     logger.trace('Git File change counts:', fileChangeCounts);

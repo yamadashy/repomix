@@ -198,6 +198,31 @@ describe('outputSort', () => {
       expect(second.map((file) => file.path)).toEqual([`src/b.ts`, `src/a.ts`]);
       expect(mockGetFileChangeCount).toHaveBeenCalledTimes(2);
     });
+
+    test('should keep the newer counts when an older read finishes last', async () => {
+      // Two packs of the same root overlap: the first pack's git log read is still
+      // running when the second pack starts a fresh read after new commits.
+      const input: ProcessedFile[] = [
+        { path: 'src/a.ts', content: 'a' },
+        { path: 'src/b.ts', content: 'b' },
+      ];
+      let finishOlderRead: (counts: Record<string, number>) => void = () => {};
+      const mockGetFileChangeCount = vi
+        .fn()
+        .mockImplementationOnce(() => new Promise((resolve) => (finishOlderRead = resolve)))
+        .mockResolvedValueOnce({ 'src/a.ts': 9, 'src/b.ts': 5 });
+      const deps = { getFileChangeCount: mockGetFileChangeCount, isGitInstalled: vi.fn().mockResolvedValue(true) };
+
+      const olderPrefetch = prefetchSortData(mockConfig, [repoDir], deps);
+      await vi.waitFor(() => expect(mockGetFileChangeCount).toHaveBeenCalledTimes(1));
+      await prefetchSortData(mockConfig, [repoDir], deps);
+      finishOlderRead({ 'src/a.ts': 1, 'src/b.ts': 5 });
+      await olderPrefetch;
+
+      const result = await sortOutputFiles(input, mockConfig, [repoDir], deps);
+
+      expect(result.map((file) => file.path)).toEqual(['src/b.ts', 'src/a.ts']);
+    });
   });
 
   describe('display paths', () => {
