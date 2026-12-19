@@ -149,6 +149,7 @@ describe('parseFile signatures', () => {
       expect(await compress('.a,\n.b > e { color: red; }\n', 'a.css')).toBe('.a,\n.b > e { color: red; }');
       expect(await compress('.a,\n.b {\n  color: red;\n}\n', 'a.css')).toBe('.a,\n.b {');
       expect(await compress('.a,\n/* hi */\n.b {}\n', 'a.css')).toBe('.a,\n/* hi */\n.b {}');
+      expect(await compress('.a,\n.b {} /* hi\ncontinued\n*/\n', 'a.css')).toBe('.a,\n.b {} /* hi\ncontinued\n*/');
     });
   });
 });
