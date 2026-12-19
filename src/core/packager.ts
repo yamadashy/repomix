@@ -101,7 +101,7 @@ export const pack = async (
 
   // Pre-fetch git file-change counts for sortOutputFiles while search and
   // collection are in flight, so the later sortOutputFiles call is a cache hit.
-  const sortDataPromise = deps.prefetchSortData(config).catch((error) => {
+  const sortDataPromise = deps.prefetchSortData(config, rootDirs).catch((error) => {
     logger.trace('Failed to prefetch sort data:', error);
   });
 
@@ -268,7 +268,7 @@ export const pack = async (
     // fast-path in `calculateMetrics`, which walks file contents through the output string
     // in order via `extractOutputWrapper`.
     await sortDataPromise;
-    const processedFiles = await deps.sortOutputFiles(filteredProcessedFiles, config);
+    const processedFiles = await deps.sortOutputFiles(filteredProcessedFiles, config, rootDirs);
     signal?.throwIfAborted();
 
     progressCallback('Generating output...');

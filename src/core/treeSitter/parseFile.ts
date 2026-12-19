@@ -93,10 +93,10 @@ export const parseFile = async (
     captures.sort((a, b) => a.node.startPosition.row - b.node.startPosition.row);
 
     for (const capture of captures) {
-      const capturedChunkContent = parseStrategy.parseCapture(capture, lines, processedChunks, context);
-      if (capturedChunkContent !== null) {
-        const content = capturedChunkContent.trim();
-        const startRow = capture.node.startPosition.row;
+      const captureResult = parseStrategy.parseCapture(capture, lines, processedChunks, context);
+      if (captureResult !== null) {
+        const content = (typeof captureResult === 'string' ? captureResult : captureResult.content).trim();
+        const startRow = typeof captureResult === 'string' ? capture.node.startPosition.row : captureResult.startRow;
         capturedChunks.push({
           content,
           startRow,

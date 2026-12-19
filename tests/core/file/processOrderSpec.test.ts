@@ -13,8 +13,8 @@ import { createMockConfig } from '../../testing/testUtils.js';
 //
 //   - line numbers must reflect the *final* post-cleanup line count
 //     (showLineNumbers runs LAST; removeEmptyLines runs BEFORE it)
-//   - trim must precede line numbering so that leading/trailing whitespace
-//     does not consume early line numbers
+//   - surrounding blank lines are not emitted as numbered rows, but the
+//     remaining lines keep the numbers they have in the source
 //
 // These specs assert the observable consequences of that order against the
 // real `processFiles` entrypoint. Heavy-path (compress/removeComments) is not
@@ -45,15 +45,14 @@ describe('file process transform order spec', () => {
     expect(lines).toEqual(['1: first', '2: second']);
   });
 
-  it('trims surrounding whitespace BEFORE numbering lines', async () => {
-    // Input has 2 leading and 2 trailing blank lines, then real content.
-    // String-level trim() strips ALL of that surrounding whitespace from the
-    // payload, leaving a single line to number. If line-numbering ran first,
-    // we would see `1:` on a blank line, `3: real content` further down, etc.
+  it('drops surrounding blank lines but keeps source line numbers', async () => {
+    // Input has 3 leading and 2 trailing blank lines around an indented line.
+    // The blank lines are not numbered, and the content line keeps both its
+    // indentation and its source line number (4).
     const rawFiles: RawFile[] = [
       {
         path: 'sample.ts',
-        content: '\n\n\nreal content\n\n\n',
+        content: '\n\n\n  real content\n\n\n',
       },
     ];
 
@@ -63,8 +62,7 @@ describe('file process transform order spec', () => {
 
     const [processed] = await processFiles(rawFiles, config, vi.fn());
 
-    // After trim → single line "real content" → "1: real content"
-    expect(processed.content).toBe('1: real content');
+    expect(processed.content).toBe('4:   real content');
   });
 
   it('fires `truncateBase64` on a qualifying base64 run', async () => {

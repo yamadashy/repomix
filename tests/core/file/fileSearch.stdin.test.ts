@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { searchFiles } from '../../../src/core/file/fileSearch.js';
@@ -43,5 +44,51 @@ describe('fileSearch stdin paths', () => {
     ]);
 
     expect(filePaths).toEqual(['src/back\\slash.ts']);
+  });
+  const searchLiteral = async (fileNames: string[], explicitFile: string): Promise<string[]> => {
+    await writeFixture(tmpDir, Object.fromEntries(fileNames.map((fileName) => [fileName, 'export {};\n'])));
+    const { filePaths } = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir }), [
+      path.join(tmpDir, explicitFile),
+    ]);
+    return filePaths;
+  };
+
+  it('does not expand braces in an explicit file name', async () => {
+    expect(await searchLiteral(['{a,b}.ts', 'a.ts', 'b.ts'], '{a,b}.ts')).toEqual(['{a,b}.ts']);
+  });
+
+  it('does not read a leading ! as a negation', async () => {
+    expect(await searchLiteral(['!x.ts', 'x.ts', 'y.ts'], '!x.ts')).toEqual(['!x.ts']);
+  });
+
+  it('finds a file name ending in a bracket instead of failing on it as a directory', async () => {
+    expect(await searchLiteral(['x[1]', 'x1', 'y{1}'], 'x[1]')).toEqual(['x[1]']);
+    expect(await searchLiteral([], 'y{1}')).toEqual(['y{1}']);
+  });
+
+  it('keeps quotes next to braces', async () => {
+    expect(await searchLiteral(["'{a}x", '{a}x'], "'{a}x")).toEqual(["'{a}x"]);
+  });
+
+  it('finds file names with repeated regex anchors', async () => {
+    expect(await searchLiteral(['a^^b.ts', '$$.ts'], 'a^^b.ts')).toEqual(['a^^b.ts']);
+    expect(await searchLiteral([], '$$.ts')).toEqual(['$$.ts']);
+  });
+
+  // `?` and `*` are not allowed in Windows file names.
+  (isWindows ? it.skip : it)('does not read ? or * as wildcards', async () => {
+    expect(await searchLiteral(['q?.ts', 'qa.ts'], 'q?.ts')).toEqual(['q?.ts']);
+    expect(await searchLiteral(['*.md', 'readme.md'], '*.md')).toEqual(['*.md']);
+  });
+  it('does not match a bracketed spelling of a quote', async () => {
+    expect(await searchLiteral(["dir/a'b.ts", "dir/a[']b.ts"], "dir/a'b.ts")).toEqual(["dir/a'b.ts"]);
+  });
+
+  // Symlinks need extra privileges on Windows.
+  (isWindows ? it.skip : it)('finds a file below an in-root symlinked directory with + in its name', async () => {
+    await writeFixture(tmpDir, { 'real/x.ts': 'export {};\n' });
+    await fs.symlink(path.join(tmpDir, 'real'), path.join(tmpDir, 'a+b'));
+    const { filePaths } = await searchFiles(tmpDir, createMockConfig({ cwd: tmpDir }), [path.join(tmpDir, 'a+b/x.ts')]);
+    expect(filePaths).toEqual(['a+b/x.ts']);
   });
 });

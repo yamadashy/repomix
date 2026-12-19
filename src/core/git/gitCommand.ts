@@ -60,6 +60,9 @@ export const execGitLogFilenames = async (
       '--pretty=format:',
       '--name-only',
       '-z',
+      // Paths relative to `directory`, limited to files under it, so a
+      // subdirectory target gets keys that match its own file paths.
+      '--relative',
       '-n',
       maxCommits.toString(),
     ]);

@@ -16,7 +16,7 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShellNoCC {
           packages = [
-            pkgs.nodejs_24
+            pkgs.nodejs_26
             pkgs.git
           ];
 

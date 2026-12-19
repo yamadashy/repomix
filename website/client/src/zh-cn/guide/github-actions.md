@@ -84,6 +84,7 @@ description: 在 GitHub Actions 中自动运行 Repomix，为 AI 分析、CI 流
 | `compress`          | 启用智能压缩                            | `true`           |
 | `additional-args`   | 传递给 repomix CLI 的额外参数           | `""`           |
 | `repomix-version`   | 要安装的 npm 包版本                     | `latest`         |
+| `node-version`      | 要使用的 Node.js 版本                   | `26`             |
 
 ## Action 输出
 

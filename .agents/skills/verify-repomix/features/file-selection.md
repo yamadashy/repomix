@@ -1,0 +1,36 @@
+# File selection and config
+
+A user controls which files go into the pack: globs on the command line, ignore files, an
+explicit file list on stdin, or a config file that sets all of it.
+
+## Sub-features
+
+- `include` `--include 'src/**,docs/**'` keeps only matching files.
+- `ignore` `-i/--ignore '**/*.py'` drops matches on top of the defaults.
+- `gitignore` `.gitignore` and `.ignore` rules apply unless `--no-gitignore` / `--no-dot-ignore`.
+- `default-patterns` built-in excludes (node_modules, .git, build dirs) unless `--no-default-patterns`.
+- `stdin` `--stdin` reads one path per line and packs those files, combined with any include patterns.
+- `config` `repomix.config.json` (and .ts/.js/.json5 variants) in the target, `-c <path>`, or a global config under `$XDG_CONFIG_HOME/repomix/`.
+
+## How to get to it (user POV)
+
+- `repomix --include "src/**" --ignore "**/*.test.ts"`.
+- `git ls-files '*.ts' | repomix --stdin`.
+- Put `include`, `ignore.customPatterns`, `output.*` in `repomix.config.json`, or pass `-c other.json`.
+
+## Driving it with verify.sh
+
+Preconditions: doctor OK; the sample has `dist/` in `.gitignore` and Python in `src/util.py`.
+
+- **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
+- **gitignore.** Same run, check `xml lacks ignored by .gitignore` (the `dist/bundle.js` body).
+- **stdin.** Case `stdin` feeds `src/app.ts` and `README.md`: `has <file path="README.md">`, `lacks <file path="src/greet.ts">`.
+- **Config.** Case `config` uses `-c $VERIFY_RUN/verify.config.json` (markdown style, header text, ignore `docs/**`): `has verify-marker: config`, `has ## File: src/app.ts`, `lacks verify-marker: guide`.
+
+## Gotchas
+
+- A global config under `~/.config/repomix/` silently changes every run. `verify.sh` sets `XDG_CONFIG_HOME=$VERIFY_RUN/xdg`; set it yourself when driving by hand.
+- A `repomix.config.json` inside the packed directory is picked up automatically. The matrix keeps its config file outside the sample so other cases run config-free.
+- `--stdin` paths are relative to the current directory, not to a target argument.
+- `--stdin` is not an exact list: include patterns (CLI or config) add their matches on top, and `.gitignore`, `--ignore` and default patterns still drop listed paths. Verified: `README.md` on stdin with `--include 'docs/**'` packs both files; `dist/bundle.js` or `src/util.py` with `--ignore '**/*.py'` on stdin are dropped.
+- The directory tree still lists ignored-by-security files (`credentials.pem`); only their contents are excluded.

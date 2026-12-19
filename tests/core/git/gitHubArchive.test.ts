@@ -1,9 +1,14 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { Transform, Writable } from 'node:stream';
 import { type pipeline as pipelineType, pipeline as realPipeline } from 'node:stream/promises';
-import type * as zlib from 'node:zlib';
-import type { extract as tarExtractType } from 'tar';
+import * as zlib from 'node:zlib';
+import { create as tarCreate, extract as tarExtract, type extract as tarExtractType } from 'tar';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { createArchiveEntryFilter as createArchiveEntryFilterType } from '../../../src/core/git/archiveEntryFilter.js';
+import {
+  createArchiveEntryFilter,
+  type createArchiveEntryFilter as createArchiveEntryFilterType,
+} from '../../../src/core/git/archiveEntryFilter.js';
 import {
   type ArchiveDownloadDeps,
   type ArchiveDownloadOptions,
@@ -15,6 +20,7 @@ import type { GitHubRepoInfo } from '../../../src/core/git/gitRemoteParse.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
 import { type MockedDeps, mockOverloaded } from '../../testing/depsDoubles.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
+import { createTempDir } from '../../testing/tempDir.js';
 
 // Simple test data
 const mockStreamData = new Uint8Array([0x1f, 0x8b, 0x08, 0x00]); // gzip magic bytes
@@ -38,14 +44,8 @@ describe('gitHubArchive', () => {
     mockFetch = mockDeps.fetch;
     mockPipeline = mockDeps.pipeline;
     mockPipeline.mockResolvedValue(undefined);
-    // Stream stand-ins: only their place in the pipeline matters, since pipeline itself is a double.
-    mockDeps.tarExtract.mockReturnValue(
-      new Writable({
-        write(_chunk, _enc, cb) {
-          cb();
-        },
-      }) as unknown as ReturnType<typeof tarExtractType>,
-    );
+    // Stand-ins: only their place in the pipeline matters, since pipeline itself is a double.
+    mockDeps.tarExtract.mockResolvedValue(undefined);
     mockDeps.createGunzip.mockReturnValue(
       new Transform({
         transform(chunk, _enc, cb) {
@@ -97,15 +97,81 @@ describe('gitHubArchive', () => {
         }),
       );
 
-      // Verify tar extract was called with correct options including filter
+      // Verify streaming pipeline was used
+      expect(mockPipeline).toHaveBeenCalledTimes(1);
+    });
+
+    test('ends the pipeline in tar extract, which reads the gunzipped stream as its input', async () => {
+      mockFetch.mockResolvedValue(createMockResponse());
+      // Run the real pipeline so the destination function calls tarExtract.
+      mockPipeline.mockImplementation(realPipeline as unknown as typeof pipelineType);
+      const received: Uint8Array[] = [];
+      mockDeps.tarExtract.mockImplementation(async (options) => {
+        for await (const chunk of options.input as AsyncIterable<Uint8Array>) {
+          received.push(chunk);
+        }
+      });
+
+      await downloadGitHubArchive(mockRepoInfo, mockTargetDirectory, mockOptions, undefined, mockDeps);
+
       expect(mockDeps.tarExtract).toHaveBeenCalledWith({
         cwd: mockTargetDirectory,
         strip: 1,
         filter: expect.any(Function),
+        input: expect.anything(),
+      });
+      expect(Buffer.concat(received)).toEqual(Buffer.from(mockStreamData));
+    });
+
+    describe('with the real gunzip and tar', () => {
+      const realDeps = (): ArchiveDownloadDeps => ({
+        fetch: mockFetch,
+        pipeline: realPipeline,
+        Transform,
+        tarExtract,
+        createGunzip: zlib.createGunzip,
+        createArchiveEntryFilter,
       });
 
-      // Verify streaming pipeline was used
-      expect(mockPipeline).toHaveBeenCalledTimes(1);
+      test('extracts the archive without its top-level directory and skips binary files', async () => {
+        const tempDir = await createTempDir('repomix-github-archive-');
+        const sourceDir = path.join(tempDir, 'source');
+        const targetDir = path.join(tempDir, 'target');
+        await fs.mkdir(path.join(sourceDir, 'repomix-main', 'src'), { recursive: true });
+        await fs.mkdir(targetDir);
+        await fs.writeFile(path.join(sourceDir, 'repomix-main', 'README.md'), '# repomix\n');
+        await fs.writeFile(path.join(sourceDir, 'repomix-main', 'src', 'index.ts'), 'export {};\n');
+        await fs.writeFile(path.join(sourceDir, 'repomix-main', 'logo.png'), 'not really a png');
+        const archive = await new Response(tarCreate({ gzip: true, cwd: sourceDir }, ['repomix-main'])).arrayBuffer();
+        mockFetch.mockResolvedValue(new Response(archive));
+
+        await downloadGitHubArchive(mockRepoInfo, targetDir, { retries: 1 }, undefined, realDeps());
+
+        expect((await fs.readdir(targetDir, { recursive: true })).sort()).toEqual([
+          'README.md',
+          'src',
+          path.join('src', 'index.ts'),
+        ]);
+        expect(await fs.readFile(path.join(targetDir, 'src', 'index.ts'), 'utf8')).toBe('export {};\n');
+      });
+
+      test('rejects a body that is not gzip data', async () => {
+        const targetDir = await createTempDir('repomix-github-archive-');
+        mockFetch.mockResolvedValue(new Response('<html>Not Found</html>'));
+
+        await expect(
+          downloadGitHubArchive(mockRepoInfo, targetDir, { retries: 1 }, undefined, realDeps()),
+        ).rejects.toThrow(RepomixError);
+      });
+
+      test('rejects gzip data that is not a tar archive', async () => {
+        const targetDir = await createTempDir('repomix-github-archive-');
+        mockFetch.mockResolvedValue(new Response(zlib.gzipSync('not a tar archive\n'.repeat(40))));
+
+        await expect(
+          downloadGitHubArchive(mockRepoInfo, targetDir, { retries: 1 }, undefined, realDeps()),
+        ).rejects.toThrow('TAR_BAD_ARCHIVE');
+      });
     });
 
     test('should handle progress callback', async () => {

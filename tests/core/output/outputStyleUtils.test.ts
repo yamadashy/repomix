@@ -140,5 +140,16 @@ describe('outputStyleUtils', () => {
       expect(getExtension('my.dir/Dockerfile')).toBe('dockerfile'); // dot in a directory segment
       expect(getExtension('path\\to\\Dockerfile')).toBe('dockerfile'); // Windows separator
     });
+
+    // Names inherited from Object.prototype are not language keys.
+    test('should return an empty string for Object.prototype member names', () => {
+      expect(getExtension('a.constructor')).toBe('');
+      expect(getExtension('constructor')).toBe('');
+      expect(getExtension('.__proto__')).toBe('');
+      expect(getExtension('src/__proto__')).toBe('');
+      expect(getExtension('file.toString')).toBe('');
+      expect(getExtension('file.hasOwnProperty')).toBe('');
+      expect(getExtension('file.valueOf')).toBe('');
+    });
   });
 });

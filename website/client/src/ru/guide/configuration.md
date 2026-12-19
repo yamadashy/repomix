@@ -90,7 +90,7 @@ export default defineConfig({
 
 | Параметр                         | Описание                                                                                                                      | По умолчанию           |
 |----------------------------------|-------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Максимальный размер файла в байтах для обработки. Файлы больше этого значения будут пропущены. Полезно для исключения больших бинарных или data-файлов | `50000000`            |
+| `input.maxFileSize`              | Максимальный размер файла в байтах для обработки. Файлы больше этого значения будут пропущены. Полезно для исключения больших бинарных или data-файлов | `52428800`            |
 | `input.processors`               | Упорядоченный массив записей `{ pattern, command, timeout?, onError? }`, которые запускают внешнюю команду для преобразования соответствующих файлов перед упаковкой (например, JSON→TOON). Побеждает первый совпавший glob-паттерн. Выполняет произвольные команды, поэтому запускается только при локальном запуске CLI (и для удалённых репозиториев с `--remote-trust-config`). См. [Обработчики файлов](#обработчики-фаилов) | Не задано              |
 | `output.filePath`                | Имя выходного файла. Поддерживает форматы XML, Markdown и простой текст                                                        | `"repomix-output.xml"` |
 | `output.style`                   | Стиль вывода (`xml`, `markdown`, `json`, `plain`). Каждый формат имеет свои преимущества для разных ИИ-инструментов            | `"xml"`                |
@@ -124,7 +124,7 @@ export default defineConfig({
 | `ignore.useDefaultPatterns`      | Использовать ли паттерны игнорирования по умолчанию (node_modules, .git и т.д.)                                                | `true`                 |
 | `ignore.customPatterns`          | Дополнительные паттерны для игнорирования с использованием [glob-паттернов](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
 | `security.enableSecurityCheck`   | Выполнять ли проверки безопасности с помощью Secretlint для обнаружения конфиденциальной информации                            | `true`                 |
-| `tokenCount.encoding`            | Кодировка подсчёта токенов, совместимая с OpenAI (например, `o200k_base` для GPT-4o, `cl100k_base` для GPT-4/3.5). Использует [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer). | `"o200k_base"`         |
+| `tokenCount.encoding`            | Кодировка подсчёта токенов, совместимая с OpenAI (например, `o200k_base` для GPT-4o, `cl100k_base` для GPT-4/3.5). Использует [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
 Файл конфигурации поддерживает синтаксис [JSON5](https://json5.org/), который позволяет:
 - Комментарии (как однострочные, так и многострочные)
@@ -156,7 +156,7 @@ export default defineConfig({
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]

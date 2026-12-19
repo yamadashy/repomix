@@ -57,6 +57,7 @@ describe('gitCommand', () => {
         '--pretty=format:',
         '--name-only',
         '-z',
+        '--relative',
         '-n',
         '5',
       ]);

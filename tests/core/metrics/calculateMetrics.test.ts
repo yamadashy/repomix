@@ -88,6 +88,40 @@ describe('calculateMetrics', () => {
   });
 });
 
+describe('calculateMetrics per-file counts', () => {
+  it('should keep counts for a file named __proto__', async () => {
+    const processedFiles: ProcessedFile[] = [
+      { path: '__proto__', content: 'abc' },
+      { path: 'b.txt', content: 'de' },
+    ];
+    const result = await calculateMetrics(
+      processedFiles,
+      Promise.resolve('abcde'),
+      vi.fn(),
+      createMockConfig({ output: { parsableStyle: true } }),
+      undefined,
+      undefined,
+      {
+        calculateFileMetrics: async (files: ProcessedFile[]) =>
+          files.map((f) => ({ path: f.path, charCount: f.content.length, tokenCount: f.content.length * 10 })),
+        calculateOutputMetrics: async () => 50,
+        calculateGitDiffMetrics: () => Promise.resolve(0),
+        calculateGitLogMetrics: () => Promise.resolve({ gitLogTokenCount: 0 }),
+        taskRunner: { run: vi.fn(), cleanup: vi.fn() },
+      },
+    );
+
+    expect(Object.entries(result.fileCharCounts)).toEqual([
+      ['__proto__', 3],
+      ['b.txt', 2],
+    ]);
+    expect(Object.entries(result.fileTokenCounts)).toEqual([
+      ['__proto__', 30],
+      ['b.txt', 20],
+    ]);
+  });
+});
+
 describe('calculateMetrics fast/slow path equivalence', () => {
   // The fast path skips re-tokenizing the full output by summing per-file token counts
   // plus a wrapper-only tokenization. This test pins the invariant that matters most:

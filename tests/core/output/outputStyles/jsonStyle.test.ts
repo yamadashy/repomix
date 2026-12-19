@@ -92,6 +92,24 @@ describe('JSON Output Style', () => {
     });
   });
 
+  test('should keep a file named __proto__ in files', async () => {
+    const config = createJsonConfig({ files: true });
+    const processedFiles: ProcessedFile[] = [
+      { path: '__proto__', content: 'proto' },
+      { path: 'a.ts', content: 'a' },
+    ];
+
+    const result = await generateOutput(
+      ['/test'],
+      config,
+      processedFiles,
+      processedFiles.map((f) => f.path),
+    );
+
+    expect(result).toContain('"files": {\n    "__proto__": "proto",\n    "a.ts": "a"\n  }');
+    expect(Object.keys(JSON.parse(result).files)).toEqual(['__proto__', 'a.ts']);
+  });
+
   test('should handle special characters in file content', async () => {
     const config = createJsonConfig();
     const processedFiles: ProcessedFile[] = [
