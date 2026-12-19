@@ -96,7 +96,7 @@ export const parseFile = async (
       const capturedChunkContent = parseStrategy.parseCapture(capture, lines, processedChunks, context);
       if (capturedChunkContent !== null) {
         const content = capturedChunkContent.trim();
-        const startRow = capture.node.startPosition.row;
+        const startRow = parseStrategy.getCaptureStartRow?.(capture) ?? capture.node.startPosition.row;
         capturedChunks.push({
           content,
           startRow,

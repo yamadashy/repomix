@@ -1,0 +1,55 @@
+@app.get(
+    "/users",  # decorator comment
+    response_model=User,
+)
+async def multi_line_func(
+    user_id: str,  # header comment
+    include_meta: bool = False,
+) -> dict[str, str]
+⋮----
+# body comment
+⋮----
+def after_decorated()
+⋮----
+def literal_colon(key: str) -> Literal["a:b"]
+⋮----
+@wrap(
+    enabled=True,
+)
+def wrapped_single_line()
+⋮----
+@wrap(
+    enabled=True,
+)
+class WrappedClass
+⋮----
+@dec1
+# comment between decorators
+@dec2
+def decorated_with_comment()
+⋮----
+@dec
+def decorated_trailing():  # trailing
+⋮----
+def multiline_trailing(
+    x: int,
+):  # trailing on closing paren
+⋮----
+@dataclass
+class InlinePoint
+⋮----
+x: int = 0
+⋮----
+@dataclass
+class InlineSingleLinePoint: x: int = 0  # point
+⋮----
+class MultiLineClass(
+    BaseA,
+    BaseB,
+)
+⋮----
+def method(
+        self,
+        a: int,
+        b: int,
+    ) -> int
