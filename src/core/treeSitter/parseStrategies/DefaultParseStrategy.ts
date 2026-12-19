@@ -14,7 +14,11 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     const isNameCapture = name.includes('name');
     const isCommentCapture = name.includes('comment');
     const nodeEndRow = getNodeEndRow(node);
-    const endRow = isCommentCapture ? this.getCommentEndRow(lines, startRow, nodeEndRow) : nodeEndRow;
+    const endRow = isCommentCapture
+      ? this.getCommentEndRow(lines, startRow, nodeEndRow)
+      : isNameCapture
+        ? Math.max(nodeEndRow, this.getHeaderEndRow(node))
+        : nodeEndRow;
 
     // A capture starting inside a multi-line chunk already emitted (e.g. a
     // comment inside a multi-line field declaration, or code the grammar found
@@ -52,6 +56,52 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     }
 
     return selectedLines.join('\n');
+  }
+
+  /**
+   * Last row of the declaration header a name belongs to, so a signature whose
+   * parameters, return type or base list continue past the name's line is kept
+   * whole (e.g. Rust `pub fn add(\n    x: i32,\n) -> i32 {`). The header ends
+   * with the last token before the declaration's body, so a body that opens its
+   * own line (Allman braces, Ruby) is left out. A declaration without a body (a
+   * prototype or an abstract method) ends with its parameter list. Returns -1
+   * when the name is not followed by either, so the caller keeps the name's own
+   * rows.
+   */
+  private getHeaderEndRow(node: Node): number {
+    // Hand-built nodes in unit tests may not implement the tree-sitter Node API
+    if (typeof node.childForFieldName !== 'function') {
+      return -1;
+    }
+    let parametersEndRow = -1;
+    for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
+      const body = ancestor.childForFieldName('body');
+      if (body) {
+        // A body holding the name belongs to an enclosing declaration (e.g. the
+        // class around a method prototype), which says nothing about this header
+        if (body.startIndex < node.endIndex) {
+          break;
+        }
+        // End with the last header token rather than the row before the body,
+        // so comments between them (e.g. above a Ruby class's first method)
+        // stay separate chunks
+        let headerEnd: Node | null = null;
+        for (const child of ancestor.children) {
+          if (!child || child.startIndex >= body.startIndex) {
+            break;
+          }
+          if (!child.isExtra) {
+            headerEnd = child;
+          }
+        }
+        return headerEnd ? getNodeEndRow(headerEnd) : body.startPosition.row;
+      }
+      const parameters = ancestor.childForFieldName('parameters');
+      if (parametersEndRow === -1 && parameters && parameters.startIndex >= node.endIndex) {
+        parametersEndRow = getNodeEndRow(parameters);
+      }
+    }
+    return parametersEndRow;
   }
 
   /**

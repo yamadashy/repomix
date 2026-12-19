@@ -84,4 +84,40 @@ describe('parseFile signatures', () => {
       );
     });
   });
+
+  describe('declarations using the default strategy', () => {
+    test('keep parameters, return types and base lists split across lines', async () => {
+      expect(await compress('pub fn add(\n    x: i32,\n    y: i32,\n) -> i32 {\n    x + y\n}\n', 'a.rs')).toBe(
+        'pub fn add(\n    x: i32,\n    y: i32,\n) -> i32 {',
+      );
+      expect(
+        await compress('class A {\n  void run(int a,\n      int b) throws E {\n    f();\n  }\n}\n', 'A.java'),
+      ).toBe('class A {\nvoid run(int a,\n      int b) throws E {');
+      expect(await compress('class Foo extends Bar\n    implements Baz {\n}\n', 'A.java')).toBe(
+        'class Foo extends Bar\n    implements Baz {',
+      );
+      expect(await compress('<?php\nfunction f(\n    int $a\n): int {\n    return $a;\n}\n', 'a.php')).toBe(
+        'function f(\n    int $a\n): int {',
+      );
+    });
+
+    test('stop before a body that opens its own line', async () => {
+      expect(
+        await compress('class A\n{\n    int Run(int a,\n        int b)\n    {\n        return a;\n    }\n}\n', 'a.cs'),
+      ).toBe('class A\n⋮----\nint Run(int a,\n        int b)');
+      expect(await compress('class A < B\n  # doc\n  def run(a,\n          b)\n    a\n  end\nend\n', 'a.rb')).toBe(
+        'class A < B\n# doc\ndef run(a,\n          b)',
+      );
+    });
+
+    test('keep the parameter list of declarations without a body', async () => {
+      expect(await compress('int add(int a,\n        int b);\n', 'a.h')).toBe('int add(int a,\n        int b);');
+      expect(await compress('class C {\n  int m(int a,\n        int b);\n};\n', 'a.cpp')).toBe(
+        'class C {\nint m(int a,\n        int b);',
+      );
+      expect(await compress('abstract class A {\n  abstract void g(int a,\n      int b);\n}\n', 'A.java')).toBe(
+        'abstract class A {\nabstract void g(int a,\n      int b);',
+      );
+    });
+  });
 });
