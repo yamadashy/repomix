@@ -30,7 +30,7 @@ export const processContent = async (
   logger.trace(`Processing file: ${rawFile.path}`);
 
   if (manipulator && config.output.removeComments) {
-    processedContent = manipulator.removeComments(processedContent);
+    processedContent = await manipulator.removeComments(processedContent);
   }
 
   // Compress when this file resolves to the 'compress' level. The level is
