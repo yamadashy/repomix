@@ -114,6 +114,8 @@ describe('escapeGlobLiteralPath (property)', () => {
     fc.assert(
       fc.property(filePathArb, fc.array(filePathArb, { maxLength: 5 }), (filePath, others) => {
         const pattern = escapeGlobLiteralPath(filePath);
+        // fast-glob on Windows matches an absolute pattern (such as `\[a\]`) only against absolute paths
+        expect(path.win32.isAbsolute(pattern)).toBe(false);
         expect(fastGlobSelects(pattern, filePath)).toBe(true);
         for (const other of [...decoysFor(filePath), ...others]) {
           if (other !== filePath) {

@@ -132,6 +132,9 @@ export const escapeGlobPattern = (pattern: string): string => {
  *   after a group.
  * - glob-parent takes a pattern ending in an escaped `]` or `}` for a directory, so `x[1]`
  *   would be read as one and fail with ENOTDIR; the final character is wrapped in `@(...)`.
+ * - A pattern must not start with `\`: on Windows that is an absolute path, which fast-glob
+ *   matches against absolute paths only, so `\[R\]EADME.md` would select nothing. A leading
+ *   metacharacter goes in `@(...)` instead (and so does a `+` right after it).
  * A bracket class such as `[']` is not used: picomatch also matches its literal spelling.
  * globby's convertPathToPattern is not used because on POSIX it treats an existing
  * backslash before a metacharacter as an escape, so a literal `a\*` would match `a*`.
@@ -143,7 +146,11 @@ export const escapeGlobLiteralPath = (filePath: string): string => {
   let afterLastGroup = -1;
   const escaped = filePath.replace(/[()[\]{}*?!|]|[\\'"`+$^\u00a0\ufeff]/g, (char, offset: number) => {
     if (/[()[\]{}*?!|]/.test(char)) {
-      return `\\${char}`;
+      if (offset > 0) {
+        return `\\${char}`;
+      }
+      afterLastGroup = 1;
+      return `@(\\${char})`;
     }
     const needsGroup =
       offset >= fileNameStart ||
@@ -156,7 +163,8 @@ export const escapeGlobLiteralPath = (filePath: string): string => {
     afterLastGroup = offset + 1;
     return `@(\\${char})`;
   });
-  return /[\]}]$/.test(filePath) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
+  // A final `]` or `}` grouped above (a one-character path) needs no second group
+  return /\\[\]}]$/.test(escaped) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
 };
 
 /**
