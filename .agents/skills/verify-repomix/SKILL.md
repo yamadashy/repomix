@@ -90,9 +90,10 @@ failed content check:
 | config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 
-`cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA, or worktree HEAD and
-whether it had uncommitted changes) only when every case and check passed. `compare` refuses
-to run without both markers, prints them, then reports `identical across N cases` or lists the
+`cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
+an uncommitted flag, plus a fingerprint of `lib/`) only when every case and check passed.
+`compare` refuses to run unless both markers exist and still match the current builds (rebuilt
+`lib/`, new commits or a new baseline mean rerunning `cli`), prints them, then reports `identical across N cases` or lists the
 differing files and writes the full unified diff to `$VERIFY_RUN/evidence/base-vs-head.diff`. A difference is not a failure by
 itself: it is the change under review, and every hunk must be one you intended.
 

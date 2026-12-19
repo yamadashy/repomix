@@ -235,14 +235,24 @@ cmd_cli() {
   build_id "$label" >"$EVID/COMPLETE"
 }
 
-# Identify the build a label ran: the baseline ref, or HEAD of this worktree plus a dirty flag.
+# Fingerprint of a checkout's built lib/, which is what the CLI actually runs.
+lib_hash() {
+  node -e '
+    const fs = require("fs"), path = require("path"), h = require("crypto").createHash("sha256");
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
+      .forEach((e) => { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : h.update(p).update(fs.readFileSync(p)); });
+    walk(process.argv[1]);
+    console.log(h.digest("hex").slice(0, 16));' "$1/lib"
+}
+
+# Identify the build a label ran: commit (baseline ref, or worktree HEAD plus a dirty flag) and lib/ fingerprint.
 build_id() {
   if [ "$1" = base ]; then
-    echo "base $(cat "$VERIFY_RUN/base/.verify-ref")"
+    echo "base $(cat "$VERIFY_RUN/base/.verify-ref") lib=$(lib_hash "$VERIFY_RUN/base")"
   else
     local dirty=""
-    [ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ] && dirty=" +uncommitted changes"
-    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty"
+    [ -n "$(git -C "$REPO_ROOT" status --porcelain)" ] && dirty=" +uncommitted"
+    echo "head $(git -C "$REPO_ROOT" rev-parse HEAD)$dirty lib=$(lib_hash "$REPO_ROOT")"
   fi
 }
 
@@ -251,6 +261,9 @@ cmd_compare() {
   local l
   for l in base head; do
     [ -f "$VERIFY_RUN/evidence/$l/COMPLETE" ] || die "no completed '$l' run (missing, failed or interrupted). Run: cli $l"
+    # Refuse evidence produced by a build that has since been rebuilt or replaced.
+    [ "$(cat "$VERIFY_RUN/evidence/$l/COMPLETE")" = "$(build_id "$l")" ] \
+      || die "'$l' evidence came from a different build than the current one. Run: cli $l"
     echo "$l: $(cut -d' ' -f2- "$VERIFY_RUN/evidence/$l/COMPLETE")"
   done
   local diff="$VERIFY_RUN/evidence/base-vs-head.diff"
