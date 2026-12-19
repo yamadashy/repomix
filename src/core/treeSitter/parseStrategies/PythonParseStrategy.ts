@@ -87,21 +87,20 @@ export class PythonParseStrategy extends BaseParseStrategy {
   }
 
   private getFunctionSignature(node: Node, lines: string[], startRow: number): string | null {
+    // A signature split across lines (`def f(\n    x: int,\n) -> int:`) ends at the header's
+    // colon. Checked before the regex, which can match a `):` inside a string default.
+    const headerEndRow = this.findHeaderEndRow(node);
+    if (headerEndRow !== null && headerEndRow > startRow) {
+      return lines
+        .slice(startRow, headerEndRow + 1)
+        .join('\n')
+        .replace(/:\s*$/, '');
+    }
     const line = lines[startRow];
     // Python identifiers are Unicode (PEP 3131): `\w` alone would drop `def 日本(x):`
     const match = line.match(/def\s+([\p{XID_Start}_]\p{XID_Continue}*)\s*\((.*?)\)(\s*->\s*[^:]+)?:/u);
-    if (match) {
-      return line.replace(/:\s*$/, '');
-    }
-    // A signature split across lines (`def f(\n    x: int,\n) -> int:`) ends at the header's colon
-    const headerEndRow = this.findHeaderEndRow(node);
-    if (headerEndRow === null || headerEndRow <= startRow) {
-      return null;
-    }
-    return lines
-      .slice(startRow, headerEndRow + 1)
-      .join('\n')
-      .replace(/:\s*$/, '');
+    if (!match) return null;
+    return line.replace(/:\s*$/, '');
   }
 
   /**

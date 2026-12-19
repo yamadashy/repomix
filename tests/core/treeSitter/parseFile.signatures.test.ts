@@ -59,6 +59,12 @@ describe('parseFile signatures', () => {
       );
     });
 
+    test('takes a multi-line header to its colon even when a default contains "):"', async () => {
+      expect(await compress('def 日本(x="):",\n    y=1,\n):\n    return y\n', 'a.py')).toBe(
+        'def 日本(x="):",\n    y=1,\n)',
+      );
+    });
+
     test('keeps base classes split across lines', async () => {
       expect(await compress('class A(\n    Base,\n    metaclass=Meta,\n):\n    pass\n', 'a.py')).toBe(
         'class A(\n    Base,\n    metaclass=Meta,\n)',
