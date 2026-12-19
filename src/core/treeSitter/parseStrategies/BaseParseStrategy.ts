@@ -9,13 +9,20 @@ export interface ParseContext {
   config: RepomixConfigMerged;
 }
 
+/**
+ * Text emitted for a capture. A strategy that starts the text on a row before
+ * the captured node (e.g. a C return type on the line above a function name)
+ * returns that row with it, so parseFile can tell which rows the chunk covers.
+ */
+export type CaptureResult = string | { content: string; startRow: number } | null;
+
 export interface ParseStrategy {
   parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
     processedChunks: Set<string>,
     context: ParseContext,
-  ): string | null;
+  ): CaptureResult;
 }
 
 /**
@@ -55,7 +62,7 @@ export abstract class BaseParseStrategy implements ParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     context: ParseContext,
-  ): string | null;
+  ): CaptureResult;
 
   /**
    * Helper method to get capture types from a capture name
