@@ -90,7 +90,7 @@ Los archivos de configuración JavaScript funcionan igual que TypeScript, admiti
 
 | Opción                           | Descripción                                                                                                                  | Predeterminado        |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Tamaño máximo de archivo en bytes para procesar. Los archivos más grandes serán ignorados. Útil para excluir archivos binarios grandes o archivos de datos | `50000000`            |
+| `input.maxFileSize`              | Tamaño máximo de archivo en bytes para procesar. Los archivos más grandes serán ignorados. Útil para excluir archivos binarios grandes o archivos de datos | `52428800`            |
 | `input.processors`               | Array ordenado de entradas `{ pattern, command, timeout?, onError? }` que ejecuta un comando externo para transformar los archivos coincidentes antes de empaquetarlos (p. ej., JSON→TOON). Gana el primer glob que coincide. Ejecuta comandos arbitrarios, por lo que solo está habilitado para ejecuciones CLI locales (y repositorios remotos con `--remote-trust-config`). Consulte [Procesadores de archivos](#procesadores-de-archivos) | No establecido          |
 | `output.filePath`                | Nombre del archivo de salida. Admite formatos XML, Markdown y texto plano                                                    | `"repomix-output.xml"` |
 | `output.style`                   | Estilo de salida (`xml`, `markdown`, `json`, `plain`). Cada formato tiene sus propias ventajas para diferentes herramientas de IA    | `"xml"`                |
@@ -156,7 +156,7 @@ Aquí hay un ejemplo de un archivo de configuración completo (`repomix.config.j
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]

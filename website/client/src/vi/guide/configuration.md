@@ -90,7 +90,7 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 
 | Tùy chọn                         | Mô tả                                                                                                                        | Mặc định               |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Kích thước file tối đa tính bằng byte để xử lý. Các file lớn hơn sẽ bị bỏ qua. Hữu ích để loại trừ các file binary lớn hoặc file dữ liệu | `50000000`            |
+| `input.maxFileSize`              | Kích thước file tối đa tính bằng byte để xử lý. Các file lớn hơn sẽ bị bỏ qua. Hữu ích để loại trừ các file binary lớn hoặc file dữ liệu | `52428800`            |
 | `input.processors`               | Mảng có thứ tự gồm các mục `{ pattern, command, timeout?, onError? }` chạy một lệnh bên ngoài để chuyển đổi các file khớp trước khi đóng gói (ví dụ JSON→TOON). Glob khớp đầu tiên sẽ thắng. Chạy các lệnh tùy ý, vì vậy chỉ chạy cho các lần chạy CLI cục bộ (và các kho lưu trữ từ xa có `--remote-trust-config`). Xem [Bộ xử lý File](#bo-xu-ly-file) | Không đặt              |
 | `output.filePath`                | Tên file đầu ra. Hỗ trợ định dạng XML, Markdown và văn bản thuần túy                                                        | `"repomix-output.xml"` |
 | `output.style`                   | Kiểu đầu ra (`xml`, `markdown`, `json`, `plain`). Mỗi định dạng có những ưu điểm riêng cho các công cụ AI khác nhau               | `"xml"`                |
@@ -156,7 +156,7 @@ Bạn có thể bật xác thực schema cho file cấu hình của mình bằng
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
