@@ -203,8 +203,12 @@ describe('fileProcess', () => {
       expect(result).toEqual([{ path: 'test.js', content: 'line1\nline2\nline3' }]);
     });
 
-    it('should not remove empty lines for files without a manipulator', () => {
-      const files: ProcessedFile[] = [{ path: 'test.unknown', content: 'line1\n\nline2' }];
+    it('should remove empty lines for files without a manipulator', () => {
+      // removeEmptyLines applies to all files, not only those with a comment manipulator.
+      const files: ProcessedFile[] = [
+        { path: 'README.md', content: '# Title\n\n  \nBody\n' },
+        { path: 'Makefile', content: 'all:\n\n\techo hi' },
+      ];
       const config = createMockConfig({
         output: {
           removeEmptyLines: true,
@@ -215,7 +219,10 @@ describe('fileProcess', () => {
         getFileManipulator: mockGetFileManipulator,
       });
 
-      expect(result).toEqual([{ path: 'test.unknown', content: 'line1\n\nline2' }]);
+      expect(result).toEqual([
+        { path: 'README.md', content: '# Title\nBody' },
+        { path: 'Makefile', content: 'all:\n\techo hi' },
+      ]);
     });
 
     it('should trim content', () => {
@@ -414,7 +421,7 @@ describe('fileProcess', () => {
       expect(result[0].content).not.toMatch(/\n\n/);
     });
 
-    it('trim happens before showLineNumbers (so leading/trailing blanks do not get numbered)', () => {
+    it('showLineNumbers drops surrounding blank lines but labels lines with their source line numbers', () => {
       const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n\nfoo\nbar\n\n' }];
       const config = createMockConfig({
         output: { showLineNumbers: true },
@@ -424,8 +431,60 @@ describe('fileProcess', () => {
         getFileManipulator: mockGetFileManipulator,
       });
 
-      // After trim, content is "foo\nbar" → line numbers should be just 1 and 2.
-      expect(result[0].content).toBe('1: foo\n2: bar');
+      expect(result[0].content).toBe('3: foo\n4: bar');
+    });
+
+    it('showLineNumbers keeps the indentation of the first line', () => {
+      const files: ProcessedFile[] = [{ path: 'test.py', content: '\n\n    def f():\n        pass\n' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('3:     def f():\n4:         pass');
+    });
+
+    it('showLineNumbers drops leading lines that trim() treats as blank', () => {
+      // Ideographic space, CRLF and form feed are whitespace to trim().
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\u3000\r\n\f\nfoo' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('3: foo');
+    });
+
+    it('showLineNumbers pads to the width of the last source line number', () => {
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: `${'\n'.repeat(8)}a\nb` }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe(' 9: a\n10: b');
+    });
+
+    it('showLineNumbers labels whitespace-only content as line 1', () => {
+      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n  \n' }];
+      const config = createMockConfig({
+        output: { showLineNumbers: true },
+      });
+
+      const result = applyLightweightTransforms(files, config, () => {}, {
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(result[0].content).toBe('1: ');
     });
   });
 });

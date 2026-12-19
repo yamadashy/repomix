@@ -4,7 +4,7 @@ import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { type FileManipulator, getFileManipulator } from './fileManipulate.js';
+import { type FileManipulator, getFileManipulator, removeEmptyLines } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
@@ -52,6 +52,7 @@ export const getFileProcessMaxWorkerThreads = (
  * All lightweight transforms are centralized here to avoid duplication with workers.
  *
  * Transform order: [removeComments → compress] (worker) → truncateBase64 → removeEmptyLines → trim → showLineNumbers
+ * - showLineNumbers drops surrounding blank lines itself but labels each line with its source line number.
  * - removeEmptyLines runs after removeComments so that empty lines created by comment removal are cleaned up.
  */
 export const applyLightweightTransforms = (
@@ -76,23 +77,30 @@ export const applyLightweightTransforms = (
     }
 
     if (config.output.removeEmptyLines) {
+      // Files without a comment manipulator still get their empty lines removed.
       const manipulator = deps.getFileManipulator(file.path);
-      if (manipulator) {
-        content = manipulator.removeEmptyLines(content);
-      }
+      content = manipulator ? manipulator.removeEmptyLines(content) : removeEmptyLines(content);
     }
-
-    content = content.trim();
 
     // Line numbers are suppressed for compressed files (their content is
     // restructured signatures, not line-faithful source), matching the global
     // compress behavior on a per-file basis.
     const level = fileLevels?.get(file.path) ?? resolveFileLevel(file.path, config.output);
     if (config.output.showLineNumbers && level !== 'compress') {
-      const lines = content.split('\n');
-      const padding = lines.length.toString().length;
-      const numberedLines = lines.map((line, idx) => `${(idx + 1).toString().padStart(padding)}: ${line}`);
+      // Drop leading blank lines without trim() so the first line keeps its
+      // indentation, and start numbering after them so line N stays labelled N.
+      // A blank line holds only whitespace as trim() defines it (\s, CR included).
+      const leadingBlankLines = content.match(/^(?:[^\S\n]*\n)*/)?.[0] ?? '';
+      const body = content.slice(leadingBlankLines.length).trimEnd();
+      const firstLineNumber = body === '' ? 1 : leadingBlankLines.split('\n').length;
+      const lines = body.split('\n');
+      const padding = (firstLineNumber + lines.length - 1).toString().length;
+      const numberedLines = lines.map(
+        (line, idx) => `${(firstLineNumber + idx).toString().padStart(padding)}: ${line}`,
+      );
       content = numberedLines.join('\n');
+    } else {
+      content = content.trim();
     }
 
     results[i] = { path: file.path, content };
