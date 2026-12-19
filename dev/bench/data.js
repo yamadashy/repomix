@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797693351757,
+  "lastUpdate": 1797694318564,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18938,6 +18938,51 @@ window.BENCHMARK_DATA = {
             "range": "±171",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 985ms, Q3: 1156ms\nAll times: 977, 978, 978, 983, 985, 985, 990, 992, 998, 999, 999, 1001, 1011, 1022, 1064, 1156, 1182, 1245, 1260, 1449ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "10d4f800894f385a1b47655e32bc3eafdace9441",
+          "message": "Merge pull request #2157 from yamadashy/fix/small-output-fixes\n\nfix(core): Remove empty lines from all files, keep source line numbers and refresh git sort counts",
+          "timestamp": "2026-12-20T00:30:13+09:00",
+          "tree_id": "eb420c67dd62cb7fce55da86f21790bcfe0d4796",
+          "url": "https://github.com/yamadashy/repomix/commit/10d4f800894f385a1b47655e32bc3eafdace9441"
+        },
+        "date": 1797694317294,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 685,
+            "range": "±137",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 638ms, Q3: 775ms\nAll times: 579, 584, 585, 596, 599, 602, 612, 638, 654, 659, 664, 668, 669, 673, 677, 685, 689, 718, 751, 754, 762, 762, 775, 811, 825, 843, 862, 948, 1036, 1259ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 691,
+            "range": "±23",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 684ms, Q3: 707ms\nAll times: 673, 674, 678, 681, 682, 684, 685, 689, 689, 690, 691, 691, 692, 694, 705, 707, 768, 769, 790, 800ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 746,
+            "range": "±31",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 732ms, Q3: 763ms\nAll times: 715, 718, 728, 728, 732, 732, 738, 738, 743, 744, 746, 751, 754, 754, 756, 763, 769, 770, 771, 773ms"
           }
         ]
       }
