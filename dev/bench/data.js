@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797694506321,
+  "lastUpdate": 1797697523970,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19028,6 +19028,51 @@ window.BENCHMARK_DATA = {
             "range": "±19",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1077ms, Q3: 1096ms\nAll times: 1070, 1074, 1075, 1076, 1076, 1077, 1080, 1087, 1088, 1088, 1090, 1091, 1091, 1094, 1095, 1096, 1096, 1102, 1107, 1122ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "036d3a703c6288e9c4a4c7380fc3939267c2d486",
+          "message": "Merge pull request #2159 from yamadashy/chore/renovate-own-packages-no-cooldown\n\nchore(deps): Skip release cooldown for own @repomix packages",
+          "timestamp": "2026-12-20T01:24:01+09:00",
+          "tree_id": "d250e074101bd76cf3ea40d22e424f092a978bf9",
+          "url": "https://github.com/yamadashy/repomix/commit/036d3a703c6288e9c4a4c7380fc3939267c2d486"
+        },
+        "date": 1797697522808,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 791,
+            "range": "±144",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 730ms, Q3: 874ms\nAll times: 652, 678, 703, 706, 708, 727, 728, 730, 739, 747, 764, 778, 785, 787, 788, 791, 795, 821, 830, 832, 845, 860, 874, 884, 889, 937, 937, 1048, 1186, 1686ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 478,
+            "range": "±5",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 475ms, Q3: 480ms\nAll times: 467, 470, 472, 473, 473, 475, 475, 475, 475, 476, 478, 478, 478, 479, 480, 480, 481, 481, 483, 485ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 813,
+            "range": "±10",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 808ms, Q3: 818ms\nAll times: 797, 801, 802, 806, 806, 808, 808, 811, 812, 812, 813, 813, 814, 816, 816, 818, 819, 826, 829, 835ms"
           }
         ]
       }
