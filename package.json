@@ -106,7 +106,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@secretlint/types": "^14.1.0",
     "@types/node": "^26.6.12",
     "@types/strip-comments": "^2.0.4",
