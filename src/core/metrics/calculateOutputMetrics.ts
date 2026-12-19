@@ -33,6 +33,30 @@ const countWithCache = async (
   return tokens;
 };
 
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
+
+// Split the output into chunks of about chunkSize UTF-16 code units. A boundary that would fall
+// between the two halves of a surrogate pair moves one unit later: each half alone is tokenized
+// as U+FFFD, so the chunks would count characters that are not in the output.
+export const splitOutputIntoChunks = (content: string, chunkSize = TARGET_CHARS_PER_CHUNK): string[] => {
+  const chunks: string[] = [];
+  let start = 0;
+  while (start < content.length) {
+    let end = Math.min(start + chunkSize, content.length);
+    if (
+      end < content.length &&
+      isHighSurrogate(content.charCodeAt(end - 1)) &&
+      isLowSurrogate(content.charCodeAt(end))
+    ) {
+      end++;
+    }
+    chunks.push(content.slice(start, end));
+    start = end;
+  }
+  return chunks;
+};
+
 export const calculateOutputMetrics = async (
   content: string,
   encoding: TokenEncoding,
@@ -52,13 +76,14 @@ export const calculateOutputMetrics = async (
       // define the reported total, so cached chunks are looked up per chunk rather than per file.
       const chunkResults: Promise<number>[] = [];
       const hashesChunks = !isCacheDisabled();
-      for (let i = 0, index = 0; i < content.length; i += TARGET_CHARS_PER_CHUNK, index++) {
+      const chunks = splitOutputIntoChunks(content);
+      for (let index = 0; index < chunks.length; index++) {
         // Hashing a chunk for its cache key takes ~0.4 ms. Yield now and then so finished
         // workers get their next chunk while the remaining chunks are still being hashed.
         if (hashesChunks && index > 0 && index % CHUNKS_PER_YIELD === 0) {
           await new Promise<void>((resolve) => setImmediate(resolve));
         }
-        const chunk = content.slice(i, i + TARGET_CHARS_PER_CHUNK);
+        const chunk = chunks[index];
         const chunkResult = countWithCache(
           chunk,
           encoding,
