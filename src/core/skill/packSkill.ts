@@ -94,7 +94,7 @@ export const generateSkillReferences = async (
   const skillDescription = generateSkillDescription(normalizedSkillName, projectName);
 
   // Sort processed files by git change count if enabled
-  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config);
+  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config, rootDirs);
 
   // Build output generator context with markdown style
   const markdownConfig: RepomixConfigMerged = {

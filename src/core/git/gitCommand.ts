@@ -62,6 +62,9 @@ export const execGitLogFilenames = async (
       ...GIT_LOG_HARDENING_ARGS,
       '--pretty=format:',
       '--name-only',
+      // Paths relative to `directory`, limited to files under it, so a
+      // subdirectory target gets keys that match its own file paths.
+      '--relative',
       '-n',
       maxCommits.toString(),
     ]);
