@@ -115,6 +115,9 @@ describe('parseFile signatures', () => {
         'static int\nfoo(int a,\n    int b)',
       );
       expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);');
+      // A comment between the type and the name is emitted first, so the header
+      // starts after it rather than repeating it
+      expect(await compress('int\n// hi\nf(void);\n', 'a.h')).toBe('// hi\nf(void);');
       // The return type row is not repeated when an earlier chunk emitted it
       expect(await compress('/* a\n */ static int\nfoo(void)\n{\n  return 1;\n}\n', 'a.c')).toBe(
         '/* a\n */ static int\nfoo(void)',

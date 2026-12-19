@@ -19,10 +19,14 @@ export class DefaultParseStrategy extends BaseParseStrategy {
       ? this.getCommentEndRow(lines, startRow, nodeEndRow)
       : Math.max(nodeEndRow, header?.endRow ?? -1);
 
-    // Rows of a header before its name (a C return type on its own line) that
-    // an earlier chunk already emitted are left to that chunk
-    while (startRow < node.startPosition.row && processedChunks.has(`default:covered-row:${startRow}`)) {
-      startRow++;
+    // A header row before the name (a C return type on its own line) starts the
+    // chunk only if no earlier chunk emitted a row between it and the name (e.g.
+    // a comment there); otherwise start after that row rather than repeat it
+    for (let row = node.startPosition.row - 1; row >= startRow; row--) {
+      if (processedChunks.has(`default:emitted-row:${row}`)) {
+        startRow = row + 1;
+        break;
+      }
     }
 
     // A capture starting inside a multi-line chunk already emitted (e.g. a
@@ -58,6 +62,9 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     // first one suppresses later captures that start inside this chunk
     for (let row = startRow + 1; row <= endRow; row++) {
       processedChunks.add(`default:covered-row:${row}`);
+    }
+    for (let row = startRow; row <= endRow; row++) {
+      processedChunks.add(`default:emitted-row:${row}`);
     }
 
     const content = selectedLines.join('\n');
