@@ -121,7 +121,9 @@ describe('escapeGlobLiteralPath (property)', () => {
         }
         expect(fastGlobSelects(pattern, filePath)).toBe(true);
         for (const other of [...decoysFor(filePath), ...others]) {
-          if (other !== filePath) {
+          // On a Windows host picomatch reads `\` in a tested path as a separator; fast-glob never
+          // hands it such a path there, since `\` cannot be part of a file name
+          if (other !== filePath && !(process.platform === 'win32' && other.includes('\\'))) {
             expect(fastGlobSelects(pattern, other)).toBe(false);
           }
         }
@@ -192,13 +194,30 @@ describe('searchFiles output self-ignore (property)', () => {
             ...[outputPath, ...parts].flatMap(decoysFor),
             ...others,
           ];
+          // Spelling of each directory created so far, by its case-insensitive key: on macOS and
+          // Windows `A/x` would land in an existing `a/`, and the scan would report `a/x`.
+          const directorySpellings = new Map<string, string>();
+          const hasOtherSpelling = (filePath: string) =>
+            path.posix
+              .dirname(filePath)
+              .split('/')
+              .some((_, i, segments) => {
+                const directory = segments.slice(0, i + 1).join('/');
+                const spelling = directorySpellings.get(fileSystemKey(directory));
+                return directory !== '.' && spelling !== undefined && spelling !== directory;
+              });
           for (const filePath of candidates) {
             const key = fileSystemKey(filePath);
-            if (createdKeys.has(key) || !isCreatablePath(filePath)) {
+            if (createdKeys.has(key) || !isCreatablePath(filePath) || hasOtherSpelling(filePath)) {
               continue;
             }
             try {
               await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
+              const segments = filePath.split('/').slice(0, -1);
+              for (let i = 1; i <= segments.length; i++) {
+                const directory = segments.slice(0, i).join('/');
+                directorySpellings.set(fileSystemKey(directory), directory);
+              }
               await fs.writeFile(path.join(rootDir, filePath), 'x', { flag: 'wx' });
               created.add(filePath);
               createdKeys.add(key);
