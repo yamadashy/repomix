@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797687911047,
+  "lastUpdate": 1797690636899,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -18848,6 +18848,51 @@ window.BENCHMARK_DATA = {
             "range": "±29",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1138ms, Q3: 1167ms\nAll times: 1116, 1123, 1128, 1134, 1136, 1138, 1140, 1142, 1142, 1143, 1143, 1149, 1153, 1157, 1165, 1167, 1179, 1184, 1191, 1204ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "37750b3823461b3e2ac9de979f5cd75461f3d943",
+          "message": "Merge pull request #2153 from yamadashy/fix/file-read-decoding-prop\n\ntest(core): Add a decoding property for readRawFile",
+          "timestamp": "2026-12-19T23:28:57+09:00",
+          "tree_id": "691071598cc75d00c18b0ccfe32d026502dc21ec",
+          "url": "https://github.com/yamadashy/repomix/commit/37750b3823461b3e2ac9de979f5cd75461f3d943"
+        },
+        "date": 1797690635704,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 705,
+            "range": "±73",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 669ms, Q3: 742ms\nAll times: 614, 630, 646, 654, 655, 662, 664, 669, 670, 671, 691, 696, 696, 696, 697, 705, 708, 709, 711, 717, 724, 731, 742, 743, 755, 765, 771, 778, 792, 863ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 443,
+            "range": "±37",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 434ms, Q3: 471ms\nAll times: 424, 430, 433, 433, 433, 434, 438, 440, 441, 442, 443, 445, 452, 453, 454, 471, 487, 493, 502, 538ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 588,
+            "range": "±11",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 584ms, Q3: 595ms\nAll times: 581, 581, 583, 583, 584, 584, 586, 588, 588, 588, 588, 589, 590, 594, 595, 595, 596, 596, 597, 660ms"
           }
         ]
       }
