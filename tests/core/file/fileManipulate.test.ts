@@ -1504,16 +1504,15 @@ const url = 'http://example.com';
     });
 
     // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/[//]/` is a comparison
-    // and a regex in JavaScript, so the scanner must know which language it reads.
+    // and a regex in JavaScript, so the scanner must know which language it reads. A TypeScript
+    // reading of the JS input cuts it at `/[`; a JavaScript reading of the TS input keeps `// comment`.
+    const tsInput = 'const y = f<T>/x; // comment\nconst z = 1; // comment2';
+    const tsOutput = 'const y = f<T>/x;\nconst z = 1;';
+    const jsInput = 'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2';
+    const jsOutput = 'const y = a<b>/[//]/.test(s);\nconst z = 1;';
     test.each([
-      ['App.tsx', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
-      ['test.ts', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
-      // A regex containing `//` cuts the line if `.js` is wrongly read as TypeScript.
-      [
-        'test.js',
-        'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2',
-        'const y = a<b>/[//]/.test(s);\nconst z = 1;',
-      ],
+      ...['test.ts', 'App.tsx', 'test.mts', 'test.cts', 'App.mtsx'].map((fileName) => [fileName, tsInput, tsOutput]),
+      ...['test.js', 'App.jsx', 'test.mjs', 'test.cjs', 'App.mjsx'].map((fileName) => [fileName, jsInput, jsOutput]),
       [
         'App.vue',
         '<script lang="tsx">\nconst y = f<T>/x; // comment\nconst z = 1; // comment2\n</script>',
