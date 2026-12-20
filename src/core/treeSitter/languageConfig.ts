@@ -10,6 +10,7 @@ import { queryCpp } from './queries/queryCpp.js';
 import { queryCSharp } from './queries/queryCSharp.js';
 import { queryCss } from './queries/queryCss.js';
 import { queryDart } from './queries/queryDart.js';
+import { queryElixir } from './queries/queryElixir.js';
 import { queryGo } from './queries/queryGo.js';
 import { queryJava } from './queries/queryJava.js';
 import { queryJavascript } from './queries/queryJavascript.js';
@@ -31,6 +32,7 @@ export type SupportedLang =
   | 'cpp'
   | 'css'
   | 'dart'
+  | 'elixir'
   | 'go'
   | 'java'
   | 'javascript'
@@ -156,6 +158,12 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'dart',
     extensions: ['dart'],
     query: queryDart,
+    createStrategy: () => new DefaultParseStrategy(),
+  },
+  {
+    name: 'elixir',
+    extensions: ['ex', 'exs'],
+    query: queryElixir,
     createStrategy: () => new DefaultParseStrategy(),
   },
 ];

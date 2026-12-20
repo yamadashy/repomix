@@ -309,6 +309,18 @@ const functionSpecs: FunctionSpec[] = [
     },
   },
   {
+    filePath: 'generated.ex',
+    names: ['run', 'valid?', 'save!', 'café'],
+    params: ['a', 'value \\\\ 1', '%{id: id}', '{:ok, x}'],
+    // Elixir has no return types; guards are the part written after the parameters
+    returnTypes: ['is_integer(a)', 'is_map(a) and a != %{}'],
+    trailingComma: false,
+    indent: '        ',
+    render: (name, params, guard, isPrivate) =>
+      `defmodule A do\n  ${isPrivate ? 'defp' : 'def'} ${name}(${params})${guard ? ` when ${guard}` : ''} do\n    1\n  end\nend\n`,
+    returnFragment: (guard) => `when ${guard}`,
+  },
+  {
     filePath: 'generated.sol',
     names: ['run', 'getValue', 'transfer2'],
     params: ['uint a', 'address to', 'bytes calldata data', 'string memory s'],

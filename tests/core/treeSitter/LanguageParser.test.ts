@@ -18,6 +18,8 @@ describe('LanguageParser', () => {
         { filePath: 'file.sol', expected: 'solidity' },
         { filePath: 'Contract.sol', expected: 'solidity' },
         { filePath: 'path/to/MyContract.sol', expected: 'solidity' },
+        { filePath: 'lib/my_app.ex', expected: 'elixir' },
+        { filePath: 'test/my_app_test.exs', expected: 'elixir' },
       ];
 
       for (const { filePath, expected } of testCases) {

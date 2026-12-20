@@ -1,0 +1,9 @@
+# Test helper script
+⋮----
+import ExUnit.CaptureLog
+⋮----
+defmodule MyApp.UserTest do
+use ExUnit.Case, async: true
+alias MyApp.Accounts.User
+⋮----
+defp build(attrs) do
