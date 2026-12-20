@@ -40,6 +40,12 @@ jobs:
           node-version-file: .tool-versions
           cache: npm
 
+      # Pinned on purpose: the Bun series should move only when repomix
+      # changes or when this version is bumped deliberately.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
       - name: Install and build
         run: npm ci && node --run build
 
@@ -49,9 +55,13 @@ jobs:
           BENCH_RUNS: ${{ matrix.runs }}
         run: node .github/scripts/perf-benchmark-history/bench-run.mjs "$GITHUB_WORKSPACE"
 
+      # Upload partial results too: the bench script writes the cases that
+      # succeeded before failing on a case where every run failed.
       - name: Upload benchmark result
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          if-no-files-found: ignore
           name: bench-history-${{ matrix.os }}
           path: ${{ runner.temp }}/bench-result.json
           retention-days: 1
