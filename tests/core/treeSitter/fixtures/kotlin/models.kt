@@ -17,8 +17,10 @@ interface Reader {
 }
 
 enum class Mode {
-    FAST,
-    SAFE
+    FAST { override fun label() = "hidden" },
+    SAFE;
+
+    open fun label() = name
 }
 
 class Store : Reader {

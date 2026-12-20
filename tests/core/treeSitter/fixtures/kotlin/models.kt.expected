@@ -21,6 +21,8 @@ enum class Mode
 FAST
 SAFE
 ⋮----
+open fun label()
+⋮----
 class Store : Reader
 ⋮----
 constructor(seed: Int) : this()

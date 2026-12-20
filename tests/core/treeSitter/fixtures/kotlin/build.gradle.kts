@@ -20,6 +20,14 @@ run outer@ {
     println("labeled")
 }
 
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
+apply(object : Action<Task> {
+    override fun execute(task: Task) { println("hidden") }
+})
+
 tasks.test {
     useJUnitPlatform()
 }

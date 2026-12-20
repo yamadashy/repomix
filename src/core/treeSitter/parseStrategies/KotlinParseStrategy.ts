@@ -9,15 +9,15 @@ export class KotlinParseStrategy extends BaseParseStrategy {
     context: ParseContext,
   ): CaptureResult {
     if (name === 'dsl') {
-      // Stop at the first lambda, whether trailing or passed in parentheses, and
-      // cut at its brace so a label (`run label@ {`) stays intact. A call without
-      // a lambda is kept whole so a multi-line entry like
-      // `implementation(\n  "group:name:1.0"\n)` keeps its arguments.
-      const lambda = node
-        .descendantsOfType('lambda_literal')
+      // Stop at the first lambda or object expression body, whether trailing or
+      // passed in parentheses, and cut at its brace so a label (`run label@ {`)
+      // stays intact. A call without one is kept whole so a multi-line entry
+      // like `implementation(\n  "group:name:1.0"\n)` keeps its arguments.
+      const body = node
+        .descendantsOfType(['lambda_literal', 'class_body'])
         .filter((child) => child !== null)
         .sort((a, b) => a.startIndex - b.startIndex)[0];
-      return lambda ? context.fileContent.slice(node.startIndex, lambda.startIndex + 1) : node.text;
+      return body ? context.fileContent.slice(node.startIndex, body.startIndex + 1) : node.text;
     }
 
     // Only expose declarations and comments at file or class scope.
@@ -34,7 +34,6 @@ export class KotlinParseStrategy extends BaseParseStrategy {
           'class_declaration',
           'object_declaration',
           'companion_object',
-          'enum_entry',
         ].includes(scope.type)
       ) {
         return null;
