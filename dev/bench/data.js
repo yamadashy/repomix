@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797753430608,
+  "lastUpdate": 1797761031927,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19343,6 +19343,51 @@ window.BENCHMARK_DATA = {
             "range": "±13",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 809ms, Q3: 822ms\nAll times: 798, 802, 805, 806, 809, 809, 813, 814, 818, 818, 818, 818, 819, 821, 822, 822, 830, 834, 847, 900ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fb32eb9fa841ca84d276065dd3ac48a1a7b89ae3",
+          "message": "chore(skills): Add boundary cases from past bugs to verify-repomix (#2173)\n\n* chore(skills): Add boundary cases from past bugs to verify-repomix\n\nReplaying 12 past serious bugs against verify-repomix caught none with\nthe existing cases: the sample had no boundary inputs. Add the 10 that\nreproduce with a small sample addition as permanent checks. Each new\ncheck passes on main and fails on the commit before its fix.\n\nintent(verify-coverage): owner approved turning the outcome-2 replay (0/12 caught) into permanent checks, all except the remote (#1726) and website server (#2134) bugs\ndecision(verify-sample): put boundary files in the generated sample and extend existing cases (xml, compress, remove-comments) where the flag already matches, adding new cases only for new flags\ndecision(mcp-fixtures): create the #1960 config fixture under the run's tmp/ and the #1769 symlink only for the duration of the sandbox check, so CLI cases never see them\nconstraint(remove-comments): shell and CSS checks guard current behavior and must keep passing after the #2044 strip-comments rewrite\nrejected(verify-remote-case): #1726 needs a remote holding legacy repopack files; --remote only accepts real hosts, so there is no controlled fixture\nlearned(verify-sample): a bug fixed at commit X still fails the cases of every bug fixed after X, so pre-fix proofs must read the specific check, not the overall exit code\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(skills): Tighten verify-repomix boundary checks from review\n\nAddress review on #2173: the #1725 sample now puts the longest backtick\nrun only in the diff, the compress and stdin-literal checks close gaps a\npartial regression could slip through, the #1960 check gets a positive\ncontrol, and MCP fixtures are cleaned up even when mcp-call.mjs fails early.\n\nintent(verify-review): address owner, coderabbit and claude review on #2173\ndecision(markdown-diffs): committed docs/code.md uses a 4-backtick fence and the edit a 3-backtick one, so the check needs a 5-backtick diff fence; verified that dropping the diff inputs from calculateMarkdownDelimiter now fails it\ndecision(mcp-cleanup): register fixture removal in a set that fail() drains before process.exit, and replace a stale gateway link before creating it\nrejected(sandbox-refusal): accepting an isError refusal for the symlink pack; an unrelated pack error would then pass silently, so the check keeps today's silent-skip behavior\ndecision(token-tree-doc): describe the src/ row format instead of a token count that moves with every sample change\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(skills): Use a per-process symlink in the verify-repomix sandbox check\n\nThe #1769 check used a fixed `gateway` name in the shared sample and\nremoved whatever was there. Overlapping sandbox runs on one run could\ndelete each other's link and report a false pass, and an existing file\nnamed `gateway` was lost. Use `verify-gateway-<pid>`, remove only a link\nthis process created, and keep one failing cleanup from skipping the rest.\n\nintent(verify-review): address the second round of claude and coderabbit review on #2173\ndecision(mcp-link): per-process link name plus an ownership flag instead of rm-then-link; symlinkSync never overwrites, so a foreign path is never deleted\nlearned(mcp-link): verified head and base --sandbox in parallel on one run: head ok, pre-fix base still fails with matches 1, and a regular file named gateway survives\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T19:02:09+09:00",
+          "tree_id": "9d8059223c781e88750adb44bc121166dcf5483f",
+          "url": "https://github.com/yamadashy/repomix/commit/fb32eb9fa841ca84d276065dd3ac48a1a7b89ae3"
+        },
+        "date": 1797761030410,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 537,
+            "range": "±84",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 501ms, Q3: 585ms\nAll times: 483, 486, 486, 491, 492, 493, 501, 501, 504, 507, 509, 516, 517, 520, 530, 537, 538, 549, 555, 556, 560, 564, 585, 603, 669, 673, 709, 724, 733, 1172ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 556,
+            "range": "±66",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 555ms, Q3: 621ms\nAll times: 538, 550, 551, 554, 554, 555, 555, 555, 555, 556, 556, 557, 558, 558, 561, 621, 630, 631, 638, 641ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1035,
+            "range": "±43",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1015ms, Q3: 1058ms\nAll times: 988, 1004, 1006, 1015, 1015, 1015, 1018, 1030, 1032, 1034, 1035, 1038, 1039, 1052, 1056, 1058, 1187, 1324, 1349, 1576ms"
           }
         ]
       }
