@@ -83,6 +83,20 @@ describe('remoteAction functions', () => {
       expect(parseGitHubRepoInfo('user/repo.git')).toEqual({ owner: 'user', repo: 'repo' });
     });
 
+    test.each([
+      ['ghe.example.com', 'tree', '-/x'],
+      ['ghe.example.com', 'blob', 'a/-/b.md'],
+      ['bitbucket.org', 'src', '-/x'],
+      ['bitbucket.org', 'src', 'docs/-/tree/file'],
+      ['ghe.example.com', 'tree', 'docs/-/tree/file'],
+      ['gitlab.example.com', 'blob', '-/x'],
+    ])('keeps a dash directory in a %s %s URL', (host, kind, path) => {
+      const parsed = parseRemoteValue(`https://${host}/o/r/${kind}/main/${path}`, ['main']);
+      expect(parsed.repoUrl).toBe(`https://${host}/o/r.git`);
+      expect(parsed.remoteBranch).toBe('main');
+      expect(parsed.subpath?.path).toBe(path);
+    });
+
     test.each(['tree', 'blob', 'raw', 'src', 'edit', 'commit', 'commits', 'issues'])(
       'uses the GitLab separator after a subgroup named %s',
       (group) => {
@@ -93,6 +107,15 @@ describe('remoteAction functions', () => {
         });
       },
     );
+
+    test('distinguishes self-hosted GitLab subgroups from enterprise release pages', () => {
+      expect(parseRemoteValue('https://gitlab.example.com/g/s/releases/r').repoUrl).toBe(
+        'https://gitlab.example.com/g/s/releases/r.git',
+      );
+      expect(parseRemoteValue('https://ghe.example.com/o/r/releases/tag/v1').repoUrl).toBe(
+        'https://ghe.example.com/o/r.git',
+      );
+    });
 
     test.each(['pull', 'pulls', 'releases'])('keeps a GitLab subgroup named %s in web URLs', (group) => {
       const url = `https://gitlab.com/group/subgroup/${group}/repo`;

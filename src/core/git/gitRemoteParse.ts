@@ -193,22 +193,40 @@ const parseShorthand = (value: string): GitHubRepoInfo | undefined => {
   return ref ? { owner, repo: name, ref: decodePathSegment(ref) } : { owner, repo: name };
 };
 
+const GITLAB_ROUTES = new Set([
+  'tree',
+  'blob',
+  'raw',
+  'blame',
+  'commit',
+  'commits',
+  'merge_requests',
+  'issues',
+  'releases',
+  'tags',
+  'compare',
+]);
+
 // v17 treats subgroup names as web routes even inside nested GitLab clone paths.
 // Keep numbered pull requests on enterprise hosts and the GitHub pulls list.
 const restoreNestedClonePath = (parsed: IGitUrl): void => {
-  if (parsed.source === 'github.com') {
+  if (parsed.source === 'github.com' || parsed.source === 'bitbucket.org' || parsed.source === 'bitbucket-server') {
     return;
   }
   const rawSegments = parsed.pathname.replace(/^\/|\/$/g, '').split('/');
   const segments = rawSegments.map(decodePathSegment);
   const index = parsed.full_name.split('/').length;
   const marker = segments[index];
-  if (!marker || marker === '-' || parsed.source === 'bitbucket-server') {
+  // A self-hosted GitLab and a GitHub Enterprise release page can have
+  // identical paths. Only infer GitLab from an exact hostname label.
+  const isGitLab = parsed.resource.toLowerCase().split('.').includes('gitlab');
+  if (!marker || marker === '-' || (!isGitLab && (parsed.filepathtype || parsed.commit))) {
     return;
   }
   // GitLab's explicit /-/ separator takes precedence over every earlier
   // keyword, including subgroup names like tree, blob and commit.
-  const separator = segments.indexOf('-', index + 1);
+  // A directory named '-' can also occur inside an ordinary tree or blob URL.
+  const separator = segments.findIndex((part, i) => i > index && part === '-' && GITLAB_ROUTES.has(segments[i + 1]));
   const end = separator === -1 ? segments.length : separator;
   if (end <= index + 1) {
     return;
@@ -221,7 +239,7 @@ const restoreNestedClonePath = (parsed: IGitUrl): void => {
       return;
     }
     // Preserve numbered enterprise pull requests and release pages.
-    if (!parsed.git_suffix && parsed.source !== 'gitlab.com' && (isRelease || /^\d+$/.test(segments[index + 1]))) {
+    if (!parsed.git_suffix && !isGitLab && (isRelease || /^\d+$/.test(segments[index + 1]))) {
       return;
     }
   }
