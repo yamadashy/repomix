@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797746629564,
+  "lastUpdate": 1797747251347,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19208,6 +19208,51 @@ window.BENCHMARK_DATA = {
             "range": "±24",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 811ms, Q3: 835ms\nAll times: 800, 802, 807, 808, 811, 811, 817, 818, 820, 821, 822, 826, 827, 828, 830, 835, 838, 871, 871, 1144ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4432a16a4bc3f8e7ad2632d0f8794d7bc86887a4",
+          "message": "Merge pull request #2163 from yamadashy/chore/bump-node-26.15.1\n\nchore(deps): Bump Node.js to 26.15.1",
+          "timestamp": "2026-12-20T15:12:46+09:00",
+          "tree_id": "e13a460faba74ff2a3d62f6af2c94f194d70e44e",
+          "url": "https://github.com/yamadashy/repomix/commit/4432a16a4bc3f8e7ad2632d0f8794d7bc86887a4"
+        },
+        "date": 1797747250127,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 603,
+            "range": "±146",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 526ms, Q3: 672ms\nAll times: 498, 500, 507, 509, 522, 522, 524, 526, 534, 543, 548, 550, 562, 572, 575, 603, 604, 621, 650, 651, 654, 668, 672, 693, 720, 754, 755, 772, 782, 801ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 570,
+            "range": "±32",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 554ms, Q3: 586ms\nAll times: 541, 542, 547, 549, 552, 554, 558, 559, 560, 563, 570, 570, 570, 574, 582, 586, 595, 608, 620, 644ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 929,
+            "range": "±19",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 924ms, Q3: 943ms\nAll times: 893, 893, 900, 905, 921, 924, 926, 927, 928, 928, 929, 933, 940, 941, 942, 943, 944, 952, 963, 971ms"
           }
         ]
       }
