@@ -41,6 +41,8 @@ class Store : Reader {
     }
 }
 
+val (host, port) = "localhost" to 8080
+
 val transform: (Int) -> Int = { number ->
     abs(number)
 }

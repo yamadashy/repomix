@@ -7,7 +7,7 @@ export const queryKotlin = `
 [(line_comment) (block_comment)] @comment
 [(class_declaration) (object_declaration) (companion_object)
  (enum_entry) (function_declaration) (secondary_constructor) (type_alias)] @declaration
-(property_declaration (variable_declaration) @property)
+(property_declaration [(variable_declaration) (multi_variable_declaration)] @property)
 (source_file (call_expression) @dsl)
 (source_file (call_expression (annotated_lambda (lambda_literal
   [(call_expression) (infix_expression)] @dsl))))
