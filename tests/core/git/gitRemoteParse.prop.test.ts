@@ -121,6 +121,31 @@ describe('parseRemoteValue (property)', () => {
     silenceLogger();
   });
 
+  test('accepts the same shorthand names with an encoded ref for clones and archives', () => {
+    fc.assert(
+      fc.property(nameArb, nameArb, refArb, (owner, repo, ref) => {
+        const shorthand = `${owner}/${repo}#${encodeURIComponent(ref)}`;
+        expect(parseRemoteValue(shorthand)).toEqual({
+          repoUrl: `https://github.com/${owner}/${repo}.git`,
+          remoteBranch: ref,
+        });
+        expect(parseGitHubRepoInfo(shorthand)).toEqual({ owner, repo, ref });
+      }),
+    );
+  });
+
+  test('rejects local paths without an explicit file scheme', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('/', './', '../', '~/'),
+        fc.array(nameArb, { minLength: 1, maxLength: 5 }),
+        (prefix, parts) => {
+          expect(() => parseRemoteValue(prefix + parts.join('/'))).toThrow(/Invalid remote repository/);
+        },
+      ),
+    );
+  });
+
   test('recovers the ref and the path of a GitHub tree or blob URL when the ref is known', () => {
     fc.assert(
       fc.property(githubUrlArb, ({ owner, repo, kind, ref, path, raw, encodeSlashes, otherRefs }) => {

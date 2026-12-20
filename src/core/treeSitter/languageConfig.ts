@@ -1,6 +1,7 @@
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 import { CssParseStrategy } from './parseStrategies/CssParseStrategy.js';
 import { DefaultParseStrategy } from './parseStrategies/DefaultParseStrategy.js';
+import { ElixirParseStrategy } from './parseStrategies/ElixirParseStrategy.js';
 import { GoParseStrategy } from './parseStrategies/GoParseStrategy.js';
 import { PythonParseStrategy } from './parseStrategies/PythonParseStrategy.js';
 import { TypeScriptParseStrategy } from './parseStrategies/TypeScriptParseStrategy.js';
@@ -10,6 +11,7 @@ import { queryCpp } from './queries/queryCpp.js';
 import { queryCSharp } from './queries/queryCSharp.js';
 import { queryCss } from './queries/queryCss.js';
 import { queryDart } from './queries/queryDart.js';
+import { queryElixir } from './queries/queryElixir.js';
 import { queryGo } from './queries/queryGo.js';
 import { queryJava } from './queries/queryJava.js';
 import { queryJavascript } from './queries/queryJavascript.js';
@@ -31,6 +33,7 @@ export type SupportedLang =
   | 'cpp'
   | 'css'
   | 'dart'
+  | 'elixir'
   | 'go'
   | 'java'
   | 'javascript'
@@ -157,6 +160,12 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     extensions: ['dart'],
     query: queryDart,
     createStrategy: () => new DefaultParseStrategy(),
+  },
+  {
+    name: 'elixir',
+    extensions: ['ex', 'exs'],
+    query: queryElixir,
+    createStrategy: () => new ElixirParseStrategy(),
   },
 ];
 

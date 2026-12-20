@@ -153,25 +153,21 @@ const extractSubpath = (
 // found (`feat/%E6%97%A5` gives `feat`). When `<filepathtype>/` follows the repository path,
 // take the longest known ref filling whole decoded segments right after it, or else the first
 // segment, which is what git-url-parse reads without refs (e.g. a commit SHA). Returns
-// undefined when the URL has no such marker, so git-url-parse's ref is kept.
-const resolveRefAfterFilepathType = (
-  remoteValue: string,
-  parsedFields: IGitUrl,
-  refs: string[],
-): string | undefined => {
+// undefined to keep git-url-parse's ref when no correction is needed.
+const resolveRemoteRef = (remoteValue: string, parsedFields: IGitUrl, refs: string[]): string | undefined => {
   const { filepathtype, full_name: fullName } = parsedFields;
-  if (!filepathtype || refs.length === 0) {
+  if (refs.length === 0 || (!filepathtype && !parsedFields.ref)) {
     return undefined;
   }
   const segments = urlPathSegments(remoteValue);
-  if (!segments) {
-    return undefined;
-  }
   // The marker comes right after the repository path, or after GitLab's `-` separator
   const repoSegmentCount = fullName.split('/').length;
-  const markerIndex = segments[repoSegmentCount] === '-' ? repoSegmentCount + 1 : repoSegmentCount;
-  if (segments[markerIndex] !== filepathtype || markerIndex + 1 >= segments.length) {
-    return undefined;
+  const markerIndex = segments?.[repoSegmentCount] === '-' ? repoSegmentCount + 1 : repoSegmentCount;
+  // git-url-parse sets ref but leaves filepathtype empty for /commits/<ref>.
+  if (segments?.[markerIndex] !== (filepathtype || 'commits') || markerIndex + 1 >= segments.length) {
+    // A fragment already specifies the entire ref. A known ref matching the
+    // host or repository name must not override it, even for shorthand.
+    return parsedFields.hash && !filepathtype ? decodePathSegment(parsedFields.hash) : undefined;
   }
   const decodedSegments = segments.map(decodePathSegment);
   let longest: string | undefined;
@@ -180,15 +176,111 @@ const resolveRefAfterFilepathType = (
       longest = ref;
     }
   }
-  return longest ?? gitUrlParse(remoteValue).ref ?? undefined;
+  // Re-parsing the original URL would lose any recovered GitLab subgroup.
+  return longest ?? decodedSegments[markerIndex + 1];
 };
 
+// git-url-parse accepts fewer owner names in shorthand than Repomix does.
+// Use the same grammar with or without a fragment for both clones and archives.
+const parseShorthand = (value: string): GitHubRepoInfo | undefined => {
+  const hash = value.indexOf('#');
+  const shorthand = hash === -1 ? value : value.slice(0, hash);
+  if (!isValidShorthand(shorthand)) {
+    return undefined;
+  }
+  const [owner, repo] = shorthand.split('/');
+  const ref = hash === -1 ? '' : value.slice(hash + 1);
+  const name = repo.replace(/\.git$/, '');
+  return ref ? { owner, repo: name, ref: decodePathSegment(ref) } : { owner, repo: name };
+};
+
+const GITLAB_ROUTES = new Set([
+  'tree',
+  'blob',
+  'raw',
+  'blame',
+  'edit',
+  'archive',
+  'pipelines',
+  'jobs',
+  'wikis',
+  'branches',
+  'milestones',
+  'labels',
+  'commit',
+  'commits',
+  'merge_requests',
+  'issues',
+  'releases',
+  'tags',
+  'compare',
+]);
+
+// v17 treats subgroup names as web routes even inside nested GitLab clone paths.
+// Keep numbered pull requests on enterprise hosts and the GitHub pulls list.
+const restoreNestedClonePath = (parsed: IGitUrl): void => {
+  if (parsed.source === 'github.com' || parsed.source === 'bitbucket.org' || parsed.source === 'bitbucket-server') {
+    return;
+  }
+  const rawSegments = parsed.pathname.replace(/^\/|\/$/g, '').split('/');
+  const segments = rawSegments.map(decodePathSegment);
+  const index = parsed.full_name.split('/').length;
+  const marker = segments[index];
+  // On unbranded hosts, prefer an explicit GitLab route. On recognizable
+  // enterprise hosts the same path can be a directory named '-' in a tree.
+  const labels = parsed.resource.toLowerCase().split('.');
+  const isGitLab = labels.includes('gitlab');
+  const isEnterprise = labels.includes('github') || labels.includes('ghe');
+  if (!marker || marker === '-' || (isEnterprise && (parsed.filepathtype || parsed.commit))) {
+    return;
+  }
+  // GitLab's explicit /-/ separator takes precedence over every earlier
+  // keyword, including subgroup names like tree, blob and commit.
+  // A directory named '-' can also occur inside an ordinary tree or blob URL.
+  const separator = segments.findIndex((part, i) => i > index && part === '-' && GITLAB_ROUTES.has(segments[i + 1]));
+  const end = separator === -1 ? segments.length : separator;
+  if (end <= index + 1) {
+    return;
+  }
+  if (separator === -1) {
+    const isPull = marker === 'pull' || marker === 'pulls';
+    const isRelease = marker === 'releases';
+    const explicitClone = parsed.git_suffix && (marker === 'commits' || marker === 'issues');
+    if (!isPull && !isRelease && !explicitClone) {
+      return;
+    }
+    // Preserve numbered enterprise pull requests and release pages.
+    if (!parsed.git_suffix && !isGitLab && (isRelease || /^\d+$/.test(segments[index + 1]))) {
+      return;
+    }
+  }
+
+  parsed.full_name = segments
+    .slice(0, end)
+    .join('/')
+    .replace(/\.git$/, '');
+  if (separator === -1) {
+    parsed.ref = decodePathSegment(parsed.hash || '');
+    return;
+  }
+
+  // Let the parser interpret the GitLab route without the ambiguous subgroup.
+  const route = rawSegments.slice(separator + 1).join('/');
+  const fields = gitUrlParse(`https://gitlab.com/o/r/-/${route}`) as IGitUrl;
+  parsed.filepathtype = fields.filepathtype;
+  parsed.ref = fields.ref;
+  parsed.commit = fields.commit;
+};
+
+const invalidRemote = () => new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
+
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
-  if (isValidShorthand(remoteValue)) {
-    logger.trace(`Formatting GitHub shorthand: ${remoteValue}`);
+  const shorthand = parseShorthand(remoteValue);
+  if (shorthand) {
+    logger.trace(`Formatting GitHub shorthand: ${shorthand.owner}/${shorthand.repo}`);
     return {
-      repoUrl: `https://github.com/${remoteValue}.git`,
-      remoteBranch: undefined,
+      repoUrl: `https://github.com/${shorthand.owner}/${shorthand.repo}.git`,
+      remoteBranch: shorthand.ref,
     };
   }
 
@@ -197,14 +289,23 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
   // - HTTPS: https://dev.azure.com/organization/project/_git/repo
   // - Legacy: https://org.visualstudio.com/project/_git/repo
   if (isAzureDevOpsUrl(remoteValue)) {
+    const hash = remoteValue.indexOf('#');
     return {
-      repoUrl: remoteValue,
-      remoteBranch: undefined,
+      repoUrl: hash === -1 ? remoteValue : remoteValue.slice(0, hash),
+      remoteBranch: hash === -1 ? undefined : decodePathSegment(remoteValue.slice(hash + 1)) || undefined,
     };
   }
 
   try {
     const parsedFields = gitUrlParse(remoteValue, refs) as IGitUrl;
+
+    // v17 infers file for POSIX paths but treats Windows drive letters as schemes.
+    const explicitFile = /^file:/i.test(remoteValue);
+    if ((parsedFields.protocol === 'file' && !explicitFile) || /^[a-z]:/i.test(remoteValue)) {
+      throw invalidRemote();
+    }
+
+    restoreNestedClonePath(parsedFields);
 
     // This will make parsedFields.toString() automatically append '.git' to the returned url
     parsedFields.git_suffix = true;
@@ -216,20 +317,23 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
     // (e.g. the org-profile repo `owner/.github`), which the shorthand regex rejects —
     // but git-url-parse preserves malformed paths (doubled slashes, extra segments)
     // in full_name, so explicit URLs still need their own segment check.
-    const isOwnerSlashRepoValid = isExplicitRemoteUrl(remoteValue)
-      ? isValidExplicitUrlOwnerRepo(ownerSlashRepo)
-      : isValidShorthand(ownerSlashRepo);
+    const isOwnerSlashRepoValid =
+      explicitFile || isExplicitRemoteUrl(remoteValue)
+        ? isValidExplicitUrlOwnerRepo(ownerSlashRepo)
+        : isValidShorthand(ownerSlashRepo);
     if (ownerSlashRepo !== '' && !isOwnerSlashRepoValid) {
-      throw new RepomixError('Invalid owner/repo in repo URL');
+      throw invalidRemote();
     }
 
-    const repoUrl = parsedFields.toString(parsedFields.protocol);
+    // For git:// and file: the serializer returns the original href, including its fragment.
+    const repoUrl = parsedFields.toString(parsedFields.protocol).split('#', 1)[0];
 
-    // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
+    // Bitbucket Server names the full ref in a clone fragment or a browse
+    // URL's ?at= query. Known refs matching the repository must not override it.
     const resolvedRef =
-      parsedFields.source === 'bitbucket-server'
-        ? undefined
-        : resolveRefAfterFilepathType(remoteValue, parsedFields, refs);
+      parsedFields.source === 'bitbucket-server' && refs.length > 0
+        ? gitUrlParse(remoteValue).ref
+        : resolveRemoteRef(remoteValue, parsedFields, refs);
     const ref = resolvedRef || parsedFields.ref;
     if (ref) {
       return {
@@ -250,8 +354,8 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       repoUrl: repoUrl,
       remoteBranch: undefined,
     };
-  } catch {
-    throw new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
+  } catch (error) {
+    throw error instanceof RepomixError ? error : invalidRemote();
   }
 };
 
@@ -267,7 +371,7 @@ export const isValidRemoteValue = (remoteValue: string, refs: string[] = []): bo
   }
 };
 
-const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit']);
+const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit', 'commits']);
 
 /**
  * Parses remote value and extracts GitHub repository information if it's a GitHub repo
@@ -276,9 +380,9 @@ const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit']);
 export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null => {
   try {
     // Handle shorthand format: owner/repo
-    if (isValidShorthand(remoteValue)) {
-      const [owner, repo] = remoteValue.split('/');
-      return { owner, repo };
+    const shorthand = parseShorthand(remoteValue);
+    if (shorthand) {
+      return shorthand;
     }
 
     // For GitHub URLs with branch/tag/commit info, extract directly from URL
@@ -302,6 +406,8 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
             // The pathname keeps percent-encoding (`v1%2B2` for `v1+2`); the archive URL
             // encodes the ref again, so it must be decoded here.
             result.ref = pathParts.slice(3).map(decodePathSegment).join('/');
+          } else if (pathParts.length === 2 && url.hash) {
+            result.ref = decodePathSegment(url.hash.slice(1));
           }
 
           return result;
