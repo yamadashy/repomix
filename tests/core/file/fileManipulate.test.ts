@@ -1451,6 +1451,41 @@ const url = 'http://example.com';
       );
     });
 
+    test.each(['.js', '.ts'])('keeps code after dividing a function expression in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const n = function(){} / 2; const glob = 'src/foo/*';\nrun(); // comment";
+      expect(manipulator?.removeComments(input)).toBe("const n = function(){} / 2; const glob = 'src/foo/*';\nrun();");
+    });
+
+    test('strips a comment after a TSX element with a function type argument', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
+      expect(manipulator?.removeComments(input)).toBe('const x = <Box<() => void> />;\n\nrun();');
+    });
+
+    test('keeps stripping comments after a generic arrow and a JSX tag of the same name in .tsx', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = 'const f = <T extends unknown>(x: T) => x; // comment\nconst A = () => <T>hello</T>; // comment2';
+      expect(manipulator?.removeComments(input)).toBe(
+        'const f = <T extends unknown>(x: T) => x;\nconst A = () => <T>hello</T>;',
+      );
+    });
+
+    // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/re/` is a comparison
+    // and a regex in JavaScript, so the scanner must know which language it reads.
+    test.each([
+      ['App.tsx', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
+      ['test.ts', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
+      ['test.js', 'const y = a<b>/re/; // comment\nconst z = 1; // comment2', 'const y = a<b>/re/;\nconst z = 1;'],
+      [
+        'App.vue',
+        '<script lang="tsx">\nconst y = f<T>/x; // comment\nconst z = 1; // comment2\n</script>',
+        '<script lang="tsx">\nconst y = f<T>/x;\nconst z = 1;\n</script>',
+      ],
+    ])('reads `<...>/` by the language of %s', (fileName, input, expected) => {
+      expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
+    });
+
     test.each(['.jsx', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
       const manipulator = getFileManipulator(`App${ext}`);
       const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';

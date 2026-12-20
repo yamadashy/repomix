@@ -51,19 +51,27 @@ class StripCommentsManipulator extends BaseManipulator {
 // literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
 // rest of the line (#2044). The opt-in `js-scanner` scans those constructs instead. `jsx`
 // must be off for `.ts`/`.mts`/`.cts`, where `<T>value` is a type assertion, not JSX.
-const stripJsComments = (content: string, jsx: boolean): string =>
-  strip(content, { language: 'js-scanner', jsx, preserveNewlines: true });
+// `typescript` is set for every TypeScript source, JSX or not, so TypeScript-only readings
+// apply (`f<T>/x` is type arguments and a division in TypeScript, a comparison and a regex
+// in JavaScript).
+interface JsScannerOptions {
+  jsx: boolean;
+  typescript: boolean;
+}
+
+const stripJsComments = (content: string, { jsx, typescript }: JsScannerOptions): string =>
+  strip(content, { language: 'js-scanner', jsx, typescript, preserveNewlines: true });
 
 class JsScannerManipulator extends BaseManipulator {
-  private jsx: boolean;
+  private options: JsScannerOptions;
 
-  constructor(jsx: boolean) {
+  constructor(options: JsScannerOptions) {
     super();
-    this.jsx = jsx;
+    this.options = options;
   }
 
   removeComments(content: string): string {
-    return rtrimLines(stripJsComments(content, this.jsx));
+    return rtrimLines(stripJsComments(content, this.options));
   }
 }
 
@@ -313,8 +321,9 @@ class SfcManipulator extends BaseManipulator {
     const lang = getLangAttribute(attributes);
     if (tagName === 'script') {
       // `lang="ts"` (or Svelte's `lang="typescript"`) turns JSX off so `<T>value` stays a type
-      // assertion; plain JS, `jsx` and `tsx` scripts keep it on.
-      return stripJsComments(body, lang !== 'ts' && lang !== 'typescript');
+      // assertion; plain JS, `jsx` and `tsx` scripts keep it on. `tsx` is TypeScript too.
+      const isTs = lang === 'ts' || lang === 'typescript';
+      return stripJsComments(body, { jsx: !isTs, typescript: isTs || lang === 'tsx' });
     }
     if (lang === 'scss' || lang === 'sass' || lang === 'less') {
       return stripCssPreprocessorComments(body);
@@ -336,11 +345,11 @@ const manipulators: Record<string, FileManipulator> = {
   '.go': new StripCommentsManipulator('go'),
   '.html': new StripCommentsManipulator('html'),
   '.java': new StripCommentsManipulator('java'),
-  '.js': new JsScannerManipulator(true),
-  '.jsx': new JsScannerManipulator(true),
-  '.mjs': new JsScannerManipulator(true),
-  '.cjs': new JsScannerManipulator(true),
-  '.mjsx': new JsScannerManipulator(true),
+  '.js': new JsScannerManipulator({ jsx: true, typescript: false }),
+  '.jsx': new JsScannerManipulator({ jsx: true, typescript: false }),
+  '.mjs': new JsScannerManipulator({ jsx: true, typescript: false }),
+  '.cjs': new JsScannerManipulator({ jsx: true, typescript: false }),
+  '.mjsx': new JsScannerManipulator({ jsx: true, typescript: false }),
   '.kt': new StripCommentsManipulator('c'),
   '.less': new CssPreprocessorManipulator(),
   '.php': new StripCommentsManipulator('php'),
@@ -353,11 +362,11 @@ const manipulators: Record<string, FileManipulator> = {
   '.sol': new StripCommentsManipulator('c'),
   '.sql': new StripCommentsManipulator('sql'),
   '.swift': new StripCommentsManipulator('swift'),
-  '.ts': new JsScannerManipulator(false),
-  '.tsx': new JsScannerManipulator(true),
-  '.mts': new JsScannerManipulator(false),
-  '.cts': new JsScannerManipulator(false),
-  '.mtsx': new JsScannerManipulator(true),
+  '.ts': new JsScannerManipulator({ jsx: false, typescript: true }),
+  '.tsx': new JsScannerManipulator({ jsx: true, typescript: true }),
+  '.mts': new JsScannerManipulator({ jsx: false, typescript: true }),
+  '.cts': new JsScannerManipulator({ jsx: false, typescript: true }),
+  '.mtsx': new JsScannerManipulator({ jsx: true, typescript: true }),
   '.xml': new StripCommentsManipulator('xml'),
   '.yaml': new HashCommentManipulator('yaml'),
   '.yml': new HashCommentManipulator('yaml'),
