@@ -14,3 +14,4 @@ require("optional")
 ⋮----
 register({
 require("mod")
+local a, b = require("a"), require("b")

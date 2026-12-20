@@ -29,3 +29,4 @@ end
 
 register({ secret = 1 }):start(function() hidden() end)
 local _, mod = wrap(function() secret() end), require("mod")
+local a, b = require("a"), require("b")

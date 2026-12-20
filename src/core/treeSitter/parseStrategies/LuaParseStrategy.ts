@@ -46,12 +46,18 @@ export class LuaParseStrategy extends BaseParseStrategy {
         }
       }
       // Include the assignment target only when the require is the assigned
-      // (first) value. Otherwise (a condition, a call argument) start at the require
+      // value. Otherwise (a condition, a call argument) start at the require
       // itself so preceding branches or arguments are not copied.
       const end = requireEnd(node);
       const assigned =
         end.parent?.type === 'expression_list' &&
-        end.parent.firstNamedChild?.id === end.id &&
+        // Values before it must not hold a callback or table to copy.
+        end.parent.namedChildren.every(
+          (value) =>
+            !value ||
+            value.startIndex >= end.startIndex ||
+            value.descendantsOfType(['function_definition', 'table_constructor']).length === 0,
+        ) &&
         end.parent.parent?.type === 'assignment_statement' &&
         (end.parent.parent.id === statement.id || end.parent.parent.parent?.id === statement.id);
       const start = assigned ? statement : (node.parent ?? node);
