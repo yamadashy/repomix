@@ -14,7 +14,7 @@ describe('remoteAction functions', () => {
   });
 
   describe('parseRemoteValue', () => {
-    test.each(['/repo', '~', '..', './x', 'C:/Users/me/repo', 'C:\\Users\\me\\repo'])(
+    test.each(['/repo', '~', '..', './x', 'C:repo', 'C:/Users/me/repo', 'C:\\Users\\me\\repo'])(
       'rejects the local path %s',
       (path) => {
         expect(isValidRemoteValue(path)).toBe(false);
@@ -47,6 +47,10 @@ describe('remoteAction functions', () => {
 
     test.each([
       'git://host.example/o/r.git',
+      'https://dev.azure.com/org/project/_git/repo',
+      'git@ssh.dev.azure.com:v3/org/project/repo',
+      'https://org.visualstudio.com/project/_git/repo',
+      'https://bitbucket.example.com/scm/team/repo.git',
       'file:///tmp/x',
       'https://gitlab.com/group/subgroup/pull/repo.git',
       'https://gitlab.com/g/s/releases/r.git',
@@ -55,6 +59,11 @@ describe('remoteAction functions', () => {
     ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
       expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
       expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
+    test('keeps the Bitbucket Server query ref despite a fragment and a longer known ref', () => {
+      const url = 'https://bitbucket.example.com/projects/TEAM/repos/project/browse?at=dev#L2';
+      expect(parseRemoteValue(url, ['dev', 'project']).remoteBranch).toBe('dev');
     });
 
     test('preserves a GitLab commits route without a clone suffix', () => {

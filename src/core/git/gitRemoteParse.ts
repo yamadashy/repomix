@@ -253,9 +253,10 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
   // - HTTPS: https://dev.azure.com/organization/project/_git/repo
   // - Legacy: https://org.visualstudio.com/project/_git/repo
   if (isAzureDevOpsUrl(remoteValue)) {
+    const hash = remoteValue.indexOf('#');
     return {
-      repoUrl: remoteValue,
-      remoteBranch: undefined,
+      repoUrl: hash === -1 ? remoteValue : remoteValue.slice(0, hash),
+      remoteBranch: hash === -1 ? undefined : decodePathSegment(remoteValue.slice(hash + 1)) || undefined,
     };
   }
 
@@ -264,7 +265,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
 
     // v17 infers file for POSIX paths but treats Windows drive letters as schemes.
     const explicitFile = /^file:/i.test(remoteValue);
-    if ((parsedFields.protocol === 'file' && !explicitFile) || /^[a-z]:[\\/]/i.test(remoteValue)) {
+    if ((parsedFields.protocol === 'file' && !explicitFile) || /^[a-z]:/i.test(remoteValue)) {
       throw invalidRemote();
     }
 
@@ -291,9 +292,12 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
     // For git:// and file: the serializer returns the original href, including its fragment.
     const repoUrl = parsedFields.toString(parsedFields.protocol).split('#', 1)[0];
 
-    // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
+    // Bitbucket Server names the full ref in a clone fragment or a browse
+    // URL's ?at= query. Known refs matching the repository must not override it.
     const resolvedRef =
-      parsedFields.source === 'bitbucket-server' ? undefined : resolveRemoteRef(remoteValue, parsedFields, refs);
+      parsedFields.source === 'bitbucket-server' && refs.length > 0
+        ? gitUrlParse(remoteValue).ref
+        : resolveRemoteRef(remoteValue, parsedFields, refs);
     const ref = resolvedRef || parsedFields.ref;
     if (ref) {
       return {
