@@ -14,6 +14,157 @@ describe('remoteAction functions', () => {
   });
 
   describe('parseRemoteValue', () => {
+    test.each(['/repo', '~', '..', './x', 'C:repo', 'C:/Users/me/repo', 'C:\\Users\\me\\repo'])(
+      'rejects the local path %s',
+      (path) => {
+        expect(isValidRemoteValue(path)).toBe(false);
+        expect(() => parseRemoteValue(path)).toThrow(/Invalid remote repository/);
+      },
+    );
+
+    test('accepts explicit file URLs with a hidden repository name', () => {
+      expect(parseRemoteValue('file:///tmp/.repo').repoUrl).toBe('file:///tmp/.repo');
+    });
+
+    test.each(['file:///x', 'FILE:///x'])('accepts an explicit file URL %s', (url) => {
+      expect(parseRemoteValue(url).repoUrl).toBe('file:///x');
+    });
+
+    test.each([
+      ['user/repo#branch', 'user', 'repo', 'branch'],
+      ['user_name/repo#main', 'user_name', 'repo', 'main'],
+      ['a.b/a-b_c#dev', 'a.b', 'a-b_c', 'dev'],
+      ['user/repo.git#feat%2Fx', 'user', 'repo', 'feat/x'],
+      ['https://github.com/o/r#dev', 'o', 'r', 'dev'],
+      ['https://github.com/o/r/tree/feat%2Fx', 'o', 'r', 'feat/x'],
+      ['https://github.com/o/r/commits/main', 'o', 'r', 'main'],
+    ])('uses the same ref for cloning and downloading %s', (url, owner, repo, ref) => {
+      const expected = { repoUrl: `https://github.com/${owner}/${repo}.git`, remoteBranch: ref };
+      expect(parseRemoteValue(url)).toEqual(expected);
+      expect(parseRemoteValue(url, ['github', ref])).toEqual(expected);
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner, repo, ref });
+    });
+
+    test.each([
+      'git://host.example/o/r.git',
+      'https://dev.azure.com/org/project/_git/repo',
+      'git@ssh.dev.azure.com:v3/org/project/repo',
+      'https://org.visualstudio.com/project/_git/repo',
+      'https://bitbucket.example.com/scm/team/repo.git',
+      'file:///tmp/x',
+      'https://gitlab.com/group/subgroup/pull/repo.git',
+      'https://gitlab.com/g/s/releases/r.git',
+      'https://gitlab.com/g/s/commits/r.git',
+      'git@gitlab.com:group/subgroup/pulls/repo.git',
+    ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
+      expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
+      expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
+    test('keeps the Bitbucket Server query ref despite a fragment and a longer known ref', () => {
+      const url = 'https://bitbucket.example.com/projects/TEAM/repos/project/browse?at=dev#L2';
+      expect(parseRemoteValue(url, ['dev', 'project']).remoteBranch).toBe('dev');
+    });
+
+    test('keeps fully qualified Bitbucket refs for an unambiguous git fetch', () => {
+      const url = 'https://bitbucket.example.com/projects/TEAM/repos/project/browse?at=refs%2Fheads%2Fdev';
+      expect(parseRemoteValue(url, ['dev', 'project']).remoteBranch).toBe('refs/heads/dev');
+    });
+
+    test('preserves a GitLab commits route without a clone suffix', () => {
+      expect(parseRemoteValue('https://gitlab.com/g/s/commits/main')).toEqual({
+        repoUrl: 'https://gitlab.com/g/s.git',
+        remoteBranch: 'main',
+      });
+    });
+
+    test('strips a single git suffix from shorthand without a ref', () => {
+      expect(parseRemoteValue('user/repo.git').repoUrl).toBe('https://github.com/user/repo.git');
+      expect(parseGitHubRepoInfo('user/repo.git')).toEqual({ owner: 'user', repo: 'repo' });
+    });
+
+    test.each([
+      ['ghe.example.com', 'tree', '-/x'],
+      ['ghe.example.com', 'blob', 'a/-/b.md'],
+      ['bitbucket.org', 'src', '-/x'],
+      ['bitbucket.org', 'src', 'docs/-/tree/file'],
+      ['ghe.example.com', 'tree', 'docs/-/tree/file'],
+      ['gitlab.example.com', 'blob', '-/x'],
+    ])('keeps a dash directory in a %s %s URL', (host, kind, path) => {
+      const parsed = parseRemoteValue(`https://${host}/o/r/${kind}/main/${path}`, ['main']);
+      expect(parsed.repoUrl).toBe(`https://${host}/o/r.git`);
+      expect(parsed.remoteBranch).toBe('main');
+      expect(parsed.subpath?.path).toBe(path);
+    });
+
+    test.each(['gitlab.com', 'code.example.com', 'git.example.com'])(
+      'recovers GitLab routes after a nested tree subgroup on %s',
+      (host) => {
+        const url = `https://${host}/g/s/tree/r`;
+        const repoUrl = `${url}.git`;
+        expect(parseRemoteValue(`${url}/-/tree/main`)).toEqual({ repoUrl, remoteBranch: 'main' });
+        expect(parseRemoteValue(`${url}/-/tree/abc1234/src`, ['main', 'r'])).toEqual({
+          repoUrl,
+          remoteBranch: 'abc1234',
+          subpath: { path: 'src', kind: 'directory' },
+        });
+        for (const route of ['blob/deadbeef/file.ts', 'edit/deadbeef/file.ts', 'commits/deadbeef']) {
+          const parsed = parseRemoteValue(`${url}/-/${route}`, ['main', 'r']);
+          expect(parsed.repoUrl).toBe(repoUrl);
+          expect(parsed.remoteBranch).toBe('deadbeef');
+        }
+        expect(parseRemoteValue(`${url}/-/edit/main/file.ts`)).toEqual({
+          repoUrl,
+          remoteBranch: 'main',
+          subpath: { path: 'file.ts', kind: 'unknown' },
+        });
+        for (const route of ['archive/main/r-main.zip', 'pipelines', 'wikis', 'branches']) {
+          expect(parseRemoteValue(`${url}/-/${route}`).repoUrl).toBe(repoUrl);
+        }
+      },
+    );
+
+    test.each(['tree', 'blob', 'raw', 'src', 'edit', 'commit', 'commits', 'issues'])(
+      'uses the GitLab separator after a subgroup named %s',
+      (group) => {
+        const url = `https://gitlab.com/group/subgroup/${group}/repo`;
+        expect(parseRemoteValue(`${url}/-/tree/main`, ['repo', 'main'])).toEqual({
+          repoUrl: `${url}.git`,
+          remoteBranch: 'main',
+        });
+      },
+    );
+
+    test('distinguishes self-hosted GitLab subgroups from enterprise release pages', () => {
+      expect(parseRemoteValue('https://gitlab.example.com/g/s/releases/r').repoUrl).toBe(
+        'https://gitlab.example.com/g/s/releases/r.git',
+      );
+      expect(parseRemoteValue('https://ghe.example.com/o/r/releases/tag/v1').repoUrl).toBe(
+        'https://ghe.example.com/o/r.git',
+      );
+    });
+
+    test.each(['pull', 'pulls', 'releases'])('keeps a GitLab subgroup named %s in web URLs', (group) => {
+      const url = `https://gitlab.com/group/subgroup/${group}/repo`;
+      expect(parseRemoteValue(url).repoUrl).toBe(`${url}.git`);
+      expect(parseRemoteValue(`${url}/-/tree/dev`)).toEqual({ repoUrl: `${url}.git`, remoteBranch: 'dev' });
+      expect(parseRemoteValue(`${url}/-/tree/feat/x/src`, ['feat/x'])).toEqual({
+        repoUrl: `${url}.git`,
+        remoteBranch: 'feat/x',
+        subpath: { path: 'src', kind: 'directory' },
+      });
+    });
+
+    test.each(['github.com', 'enterprise.example.org'])(
+      'resolves a pull request URL on %s without inferring a branch',
+      (host) => {
+        expect(parseRemoteValue(`https://${host}/o/r/pull/12`)).toEqual({
+          repoUrl: `https://${host}/o/r.git`,
+          remoteBranch: undefined,
+        });
+      },
+    );
+
     test('refuses a cloud metadata endpoint before any git command runs', () => {
       // Through MCP an agent picks the URL, so an injected instruction could aim a
       // clone at an address the user never asked for.
@@ -324,13 +475,11 @@ describe('remoteAction functions', () => {
         const invalidUrls = [
           '', // Empty string
           'user', // Missing slash
-          '/repo', // Missing username
           'user/', // Missing repository name
           '-user/repo', // Starts with hyphen
           'user/-repo', // Repository starts with hyphen
           'user./repo', // Username ends with dot
           'user/repo.', // Repository ends with dot
-          'user/repo#branch', // Contains invalid character
           'user/repo/extra', // Extra path segment
           'us!er/repo', // Contains invalid character
           'user/re*po', // Contains invalid character
