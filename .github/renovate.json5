@@ -7,8 +7,9 @@
   "rangeStrategy": "bump",
   // Non-major updates are grouped per area (root/browser/website/scripts/
   // actions/dockerfile/nix) so the open-PR count stays small even without
-  // rate limits. Major updates get one PR per package so one blocked major
-  // does not hold back the others.
+  // rate limits. Major updates always get one PR per package (no groups,
+  // including preset groups) so one blocked major does not hold back the
+  // others.
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "dependencyDashboard": false,
@@ -62,17 +63,17 @@
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'nix non-major dependencies',
     },
-    // git-up and git-url-parse must move together, so keep their majors
-    // in a single PR
-    {
-      matchPackageNames: ['git-up', 'git-url-parse'],
-      matchUpdateTypes: ['major'],
-      groupName: 'git-up and git-url-parse major dependencies',
-    },
     // Owner's own packages; ship new releases without the cooldown
     {
       matchPackageNames: ['@repomix/strip-comments', '@repomix/tree-sitter-wasms'],
       minimumReleaseAge: null,
+    },
+    // Keep this last: clear any group on major updates, including groups
+    // inherited from config:recommended presets (e.g. group:monorepos), so
+    // every major gets its own PR
+    {
+      matchUpdateTypes: ['major'],
+      groupName: null,
     },
   ],
   "ignoreDeps": [
