@@ -1564,8 +1564,11 @@ const url = 'http://example.com';
       `<script title="x lang='tsx'" lang="ts">`,
     ])('reads `<T>value` as a type assertion in a Svelte script opened by %s', (openTag) => {
       const manipulator = getFileManipulator('App.svelte');
-      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\n</script>`;
-      expect(manipulator?.removeComments(input)).toBe(`${openTag}\nconst value = <Foo | Bar>x;\n</script>`);
+      // `f<T>/x` keeps its comment unless the script is also read as TypeScript.
+      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\nconst y = f<T>/x; // comment2\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(
+        `${openTag}\nconst value = <Foo | Bar>x;\nconst y = f<T>/x;\n</script>`,
+      );
     });
 
     test('keeps JSX text in a Vue script with lang="tsx"', () => {
