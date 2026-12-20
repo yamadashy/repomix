@@ -104,3 +104,11 @@ defmodule MyApp.KeywordFormRunner do
       assert false
     )
 end
+
+defmodule MyApp.EscapedNewlineKeyTest do
+  test "works", "a\
+b": 1,
+    do: (
+      assert false
+    )
+end

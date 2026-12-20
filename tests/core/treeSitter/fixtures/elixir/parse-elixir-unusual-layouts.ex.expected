@@ -62,3 +62,7 @@ defmodule MyApp.KeywordFormRunner do
 def run, do: (
 ⋮----
 test "escaped key", "a\"b": 1,
+⋮----
+defmodule MyApp.EscapedNewlineKeyTest do
+test "works", "a\
+b": 1,

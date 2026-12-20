@@ -18,7 +18,7 @@ const dslBlockTargets = '^(schema|embedded_schema|pipeline|scope|live_session|de
 // once for TypeScript and once for the query parser.
 // Text of a keyword list argument: its first key (plain, Unicode or quoted) and a
 // colon. A string argument never matches, even one with a colon inside it.
-const keywordListPattern = '^(\\"([^\\"\\\\\\\\]|\\\\\\\\.)*\\"|[^\\\\s:\\"{}\\\\[\\\\]()]+):\\\\s';
+const keywordListPattern = '^(\\"([^\\"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\"|[^\\\\s:\\"{}\\\\[\\\\]()]+):\\\\s';
 const doKeywordPattern = '(^|[\\\\s,])do:';
 
 // Receiver-less calls directly in a module body are declarations, the same rule
