@@ -25,6 +25,7 @@
       "!**/browser/.wxt",
       "!**/browser/packages",
       "!.claude/worktrees",
+      "!**/tests/core/file/fixtures",
       "!**/tests/core/treeSitter/fixtures",
       "!**/tests/core/output/outputStyles/fixtures",
       "!**/*.svg"

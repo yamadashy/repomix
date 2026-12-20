@@ -1,0 +1,7 @@
+$size: 2rem; // default
+/* url(disabled) */
+.icon {
+  width: $size;
+  background: url(//cdn.example.org/icon.svg); // normal
+  &::after { content: "__REPOMIX_URL_0__"; }
+}

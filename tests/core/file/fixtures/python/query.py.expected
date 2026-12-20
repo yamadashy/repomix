@@ -1,0 +1,5 @@
+
+query = """SELECT title
+FROM posts
+WHERE tag = '#new'"""
+print(query)
