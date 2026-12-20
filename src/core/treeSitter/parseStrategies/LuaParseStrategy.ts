@@ -25,18 +25,20 @@ export class LuaParseStrategy extends BaseParseStrategy {
     }
 
     // A one-line returned table such as `return { "a", "b" }` would otherwise
-    // keep only one of its same-row captures. Emit it whole, or up to the first
-    // function's parameters so an inline body stays hidden.
+    // keep only one of its same-row captures. Emit it up to the first nested
+    // table or function (like setup calls), so positional plugin names stay
+    // visible while configuration and callback bodies are hidden.
     if (name === 'table' && node.parent?.parent?.parent?.type === 'return_statement') {
       const table = node.parent;
       if (table.startPosition.row === table.endPosition.row) {
         const statement = table.parent?.parent ?? table;
-        const params = table
-          .descendantsOfType('function_definition')
-          .filter((fn) => fn !== null)
-          .sort((a, b) => a.startIndex - b.startIndex)[0]
-          ?.childForFieldName('parameters');
-        const end = params ? params.endIndex : statement.endIndex;
+        const first = table
+          .descendantsOfType(['table_constructor', 'function_definition'])
+          .filter((child) => child !== null && child.id !== table.id)
+          .sort((a, b) => a.startIndex - b.startIndex)[0];
+        const params = first?.type === 'function_definition' ? first.childForFieldName('parameters') : null;
+        const end =
+          first?.type === 'table_constructor' ? first.startIndex + 1 : params ? params.endIndex : statement.endIndex;
         return { content: context.fileContent.slice(statement.startIndex, end), startRow: statement.startPosition.row };
       }
     }
