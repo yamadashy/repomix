@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797747251347,
+  "lastUpdate": 1797751543812,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19253,6 +19253,51 @@ window.BENCHMARK_DATA = {
             "range": "±19",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 924ms, Q3: 943ms\nAll times: 893, 893, 900, 905, 921, 924, 926, 927, 928, 928, 929, 933, 940, 941, 942, 943, 944, 952, 963, 971ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5ac722991e52465c301a27e427ea24e822364f2b",
+          "message": "Merge pull request #2167 from yamadashy/chore/renovate-split-major\n\nchore(renovate): Split major updates per package",
+          "timestamp": "2026-12-20T16:24:22+09:00",
+          "tree_id": "e1db26f74549e1dcf67b0499c586b86935d0a433",
+          "url": "https://github.com/yamadashy/repomix/commit/5ac722991e52465c301a27e427ea24e822364f2b"
+        },
+        "date": 1797751542792,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 447,
+            "range": "±31",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 444ms, Q3: 475ms\nAll times: 423, 437, 438, 441, 442, 443, 443, 444, 445, 445, 445, 446, 447, 447, 447, 447, 457, 460, 467, 467, 470, 472, 475, 479, 480, 482, 486, 493, 554, 558ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 673,
+            "range": "±19",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 670ms, Q3: 689ms\nAll times: 661, 661, 664, 665, 667, 670, 670, 671, 673, 673, 673, 674, 675, 687, 688, 689, 766, 779, 820, 929ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1094,
+            "range": "±21",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1087ms, Q3: 1108ms\nAll times: 1077, 1078, 1081, 1082, 1085, 1087, 1090, 1090, 1091, 1094, 1094, 1099, 1102, 1106, 1108, 1108, 1114, 1114, 1123, 1133ms"
           }
         ]
       }
