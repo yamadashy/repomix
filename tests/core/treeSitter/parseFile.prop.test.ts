@@ -321,6 +321,20 @@ const functionSpecs: FunctionSpec[] = [
     returnFragment: (guard) => `when ${guard}`,
   },
   {
+    // Real-world layout: a @spec above the head and the guard on its own line
+    filePath: 'generated.exs',
+    names: ['fetch', 'valid?', 'put!', 'café'],
+    params: ['map', 'key \\\\ nil', '%{id: id}', '[head | tail]'],
+    returnTypes: ['is_map(map)', 'is_map(map) and\n             is_list(tail)'],
+    trailingComma: false,
+    indent: '        ',
+    render: (name, params, guard, withSpec) =>
+      `defmodule A do\n${withSpec ? '  @spec f(term()) ::\n          term()\n' : ''}  def ${name}(${params})${
+        guard ? `\n      when ${guard}` : ''
+      } do\n    1\n  end\nend\n`,
+    returnFragment: (guard) => `when ${guard}`,
+  },
+  {
     filePath: 'generated.sol',
     names: ['run', 'getValue', 'transfer2'],
     params: ['uint a', 'address to', 'bytes calldata data', 'string memory s'],
