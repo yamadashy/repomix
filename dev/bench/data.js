@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797763042816,
+  "lastUpdate": 1797763216265,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19523,6 +19523,51 @@ window.BENCHMARK_DATA = {
             "range": "±12",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 706ms, Q3: 718ms\nAll times: 697, 698, 702, 704, 705, 706, 706, 707, 707, 708, 708, 713, 714, 715, 717, 718, 721, 721, 730, 733ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4cf603cfabe245fe237efc188ff670ed17f26e6e",
+          "message": "Merge pull request #2172 from yamadashy/renovate/globby-17.x\n\nfix(deps): update dependency globby to v17",
+          "timestamp": "2026-12-20T19:35:27+09:00",
+          "tree_id": "32b24f35659f31e354f07c846742efa23c51b8b3",
+          "url": "https://github.com/yamadashy/repomix/commit/4cf603cfabe245fe237efc188ff670ed17f26e6e"
+        },
+        "date": 1797763215321,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 571,
+            "range": "±69",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 530ms, Q3: 599ms\nAll times: 487, 501, 508, 513, 514, 515, 530, 530, 530, 538, 541, 548, 551, 556, 562, 571, 575, 578, 591, 593, 594, 598, 599, 602, 608, 611, 636, 649, 699, 750ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 402,
+            "range": "±16",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 394ms, Q3: 410ms\nAll times: 390, 390, 391, 393, 394, 394, 396, 397, 398, 400, 402, 403, 406, 409, 409, 410, 421, 435, 452, 469ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 803,
+            "range": "±15",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 796ms, Q3: 811ms\nAll times: 780, 783, 783, 791, 793, 796, 798, 800, 802, 802, 803, 804, 806, 809, 810, 811, 812, 812, 816, 824ms"
           }
         ]
       }
