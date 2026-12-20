@@ -48,7 +48,13 @@ const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail 
 // Temp fixtures register their removal here; fail() exits without unwinding finally blocks.
 const cleanups = new Set();
 const runCleanups = () => {
-  for (const cleanup of cleanups) cleanup();
+  for (const cleanup of cleanups) {
+    try {
+      cleanup();
+    } catch (error) {
+      console.error(`cleanup failed: ${error.message}`);
+    }
+  }
   cleanups.clear();
 };
 function fail(reason) {
@@ -135,20 +141,24 @@ if (!sandbox) {
   );
 
   // #1769: an in-root symlink to an outside directory must not let a sandboxed pack read through it.
-  // The link is created for this check only and removed afterwards, so CLI cases never see it.
+  // The link name is unique per process, so overlapping sandbox runs on one sample never touch each
+  // other's link, and only a link this process created is removed (symlinkSync never overwrites).
+  const link = `verify-gateway-${process.pid}`;
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-outside-'));
+  let linked = false;
   const removeLink = () => {
-    fs.rmSync('gateway', { force: true });
+    if (linked) fs.unlinkSync(link);
+    linked = false;
     fs.rmSync(outside, { recursive: true, force: true });
   };
   cleanups.add(removeLink);
   try {
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
-    fs.rmSync('gateway', { force: true }); // a link left by a killed run would make symlinkSync throw EEXIST
-    fs.symlinkSync(outside, 'gateway', 'dir');
+    fs.symlinkSync(outside, link, 'dir');
+    linked = true;
     const linkPack = await callTool('pack_codebase', {
       directory: '.',
-      includePatterns: 'gateway/secret.txt',
+      includePatterns: `${link}/secret.txt`,
       style: 'xml',
     });
     const linkLeak = await callTool('grep_repomix_output', {
