@@ -44,6 +44,11 @@ export class LuaParseStrategy extends BaseParseStrategy {
             parts.push(context.fileContent.slice(field.startIndex, params.endIndex));
           }
         }
+        // A same-row trailing comment would otherwise compete with this chunk.
+        const comment = statement.nextNamedSibling;
+        if (comment?.type === 'comment' && comment.startPosition.row === statement.endPosition.row) {
+          parts.push(comment.text);
+        }
         return { content: parts.join('\n'), startRow: statement.startPosition.row };
       }
     }
