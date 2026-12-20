@@ -153,25 +153,21 @@ const extractSubpath = (
 // found (`feat/%E6%97%A5` gives `feat`). When `<filepathtype>/` follows the repository path,
 // take the longest known ref filling whole decoded segments right after it, or else the first
 // segment, which is what git-url-parse reads without refs (e.g. a commit SHA). Returns
-// undefined when the URL has no such marker, so git-url-parse's ref is kept.
-const resolveRefAfterFilepathType = (
-  remoteValue: string,
-  parsedFields: IGitUrl,
-  refs: string[],
-): string | undefined => {
+// undefined to keep git-url-parse's ref when no correction is needed.
+const resolveRemoteRef = (remoteValue: string, parsedFields: IGitUrl, refs: string[]): string | undefined => {
   const { filepathtype, full_name: fullName } = parsedFields;
-  if (!filepathtype || refs.length === 0) {
+  if (refs.length === 0 || (!filepathtype && !parsedFields.ref)) {
     return undefined;
   }
   const segments = urlPathSegments(remoteValue);
-  if (!segments) {
-    return undefined;
-  }
   // The marker comes right after the repository path, or after GitLab's `-` separator
   const repoSegmentCount = fullName.split('/').length;
-  const markerIndex = segments[repoSegmentCount] === '-' ? repoSegmentCount + 1 : repoSegmentCount;
-  if (segments[markerIndex] !== filepathtype || markerIndex + 1 >= segments.length) {
-    return undefined;
+  const markerIndex = segments?.[repoSegmentCount] === '-' ? repoSegmentCount + 1 : repoSegmentCount;
+  // git-url-parse sets ref but leaves filepathtype empty for /commits/<ref>.
+  if (segments?.[markerIndex] !== (filepathtype || 'commits') || markerIndex + 1 >= segments.length) {
+    // A fragment already specifies the entire ref. A known ref matching the
+    // host or repository name must not override it, even for shorthand.
+    return parsedFields.hash ? gitUrlParse(remoteValue).ref : undefined;
   }
   const decodedSegments = segments.map(decodePathSegment);
   let longest: string | undefined;
@@ -206,6 +202,11 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
   try {
     const parsedFields = gitUrlParse(remoteValue, refs) as IGitUrl;
 
+    // git-url-parse v17 also assigns the file protocol to bare local paths.
+    if (parsedFields.protocol === 'file' && !/^file:/i.test(remoteValue)) {
+      throw new RepomixError('Local paths require an explicit file: URL');
+    }
+
     // This will make parsedFields.toString() automatically append '.git' to the returned url
     parsedFields.git_suffix = true;
 
@@ -227,9 +228,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
 
     // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
     const resolvedRef =
-      parsedFields.source === 'bitbucket-server'
-        ? undefined
-        : resolveRefAfterFilepathType(remoteValue, parsedFields, refs);
+      parsedFields.source === 'bitbucket-server' ? undefined : resolveRemoteRef(remoteValue, parsedFields, refs);
     const ref = resolvedRef || parsedFields.ref;
     if (ref) {
       return {
@@ -267,7 +266,7 @@ export const isValidRemoteValue = (remoteValue: string, refs: string[] = []): bo
   }
 };
 
-const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit']);
+const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit', 'commits']);
 
 /**
  * Parses remote value and extracts GitHub repository information if it's a GitHub repo
@@ -302,6 +301,8 @@ export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null 
             // The pathname keeps percent-encoding (`v1%2B2` for `v1+2`); the archive URL
             // encodes the ref again, so it must be decoded here.
             result.ref = pathParts.slice(3).map(decodePathSegment).join('/');
+          } else if (pathParts.length === 2 && url.hash) {
+            result.ref = decodePathSegment(url.hash.slice(1));
           }
 
           return result;

@@ -14,6 +14,34 @@ describe('remoteAction functions', () => {
   });
 
   describe('parseRemoteValue', () => {
+    test.each(['/repo', '~', '..', './x'])('rejects the local path %s', (path) => {
+      expect(isValidRemoteValue(path)).toBe(false);
+      expect(() => parseRemoteValue(path)).toThrow(/Invalid remote repository/);
+    });
+
+    test.each(['file:///x', 'FILE:///x'])('accepts an explicit file URL %s', (url) => {
+      expect(parseRemoteValue(url).repoUrl).toBe('file:///x');
+    });
+
+    test.each([
+      ['user/repo#branch', 'user', 'repo', 'branch'],
+      ['https://github.com/o/r#dev', 'o', 'r', 'dev'],
+      ['https://github.com/o/r/tree/feat%2Fx', 'o', 'r', 'feat/x'],
+      ['https://github.com/o/r/commits/main', 'o', 'r', 'main'],
+    ])('uses the same ref for cloning and downloading %s', (url, owner, repo, ref) => {
+      const expected = { repoUrl: `https://github.com/${owner}/${repo}.git`, remoteBranch: ref };
+      expect(parseRemoteValue(url)).toEqual(expected);
+      expect(parseRemoteValue(url, ['github', ref])).toEqual(expected);
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner, repo, ref });
+    });
+
+    test('resolves a pull request URL to the repository without inferring a branch', () => {
+      expect(parseRemoteValue('https://github.com/o/r/pull/12')).toEqual({
+        repoUrl: 'https://github.com/o/r.git',
+        remoteBranch: undefined,
+      });
+    });
+
     test('refuses a cloud metadata endpoint before any git command runs', () => {
       // Through MCP an agent picks the URL, so an injected instruction could aim a
       // clone at an address the user never asked for.
@@ -324,13 +352,11 @@ describe('remoteAction functions', () => {
         const invalidUrls = [
           '', // Empty string
           'user', // Missing slash
-          '/repo', // Missing username
           'user/', // Missing repository name
           '-user/repo', // Starts with hyphen
           'user/-repo', // Repository starts with hyphen
           'user./repo', // Username ends with dot
           'user/repo.', // Repository ends with dot
-          'user/repo#branch', // Contains invalid character
           'user/repo/extra', // Extra path segment
           'us!er/repo', // Contains invalid character
           'user/re*po', // Contains invalid character
