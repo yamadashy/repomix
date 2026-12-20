@@ -19,18 +19,27 @@ const maxStructuralDepth = 3;
 
 // Receiver-less calls directly in a module body are declarations, the same rule
 // the Ruby query applies to class bodies (e.g. Ecto "schema", Phoenix "plug",
-// ExUnit "test"). The call name and its argument list are kept, a trailing
-// do...end block is not. Inside a structural block the calls are declarations
-// too (e.g. "field" in "schema", "get" in "scope", "test" in "describe"); other
-// blocks such as a test body or "setup do" are executable code.
+// ExUnit "test"). The call name and its arguments are kept, a trailing do...end
+// block or a "do:" keyword body is not. Inside a structural block (and its
+// "else" branch) the calls are declarations too (e.g. "field" in "schema", "get"
+// in "scope", "test" in "describe"); other blocks such as a test body or
+// "setup do" are executable code.
+// Arguments are captured one by one so a "do:" body is skipped
+const keywordArgPattern = '^[a-zA-Z_][a-zA-Z0-9_?!]*:';
 const declarationCalls = [
   `(call target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
-  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}"))`,
+  `(call target: (identifier) @_call (arguments (_) @name.definition.declaration) (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${keywordArgPattern}"))`,
+  `(call target: (identifier) @_call (arguments (keywords (pair key: (keyword) @_key) @name.definition.declaration)) (#not-match? @_call "${ownPatternTargets}") (#not-match? @_key "^do:"))`,
+  // The whole argument list when it has no "do:", so continuation lines keep their indentation
+  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "(^|[ ,\\n])do:"))`,
 ];
-const wrapInStructuralBlocks = (call: string, depth: number): string =>
-  depth === 0
-    ? call
-    : `(call target: (identifier) @_block${depth} (do_block ${wrapInStructuralBlocks(call, depth - 1)}) (#match? @_block${depth} "${structuralBlockPattern}"))`;
+const wrapInStructuralBlocks = (call: string, depth: number): string => {
+  if (depth === 0) {
+    return call;
+  }
+  const inner = wrapInStructuralBlocks(call, depth - 1);
+  return `(call target: (identifier) @_block${depth} (do_block [${inner} (else_block ${inner})]) (#match? @_block${depth} "${structuralBlockPattern}"))`;
+};
 const moduleBodyDeclarations = declarationCalls
   .flatMap((call) =>
     Array.from(

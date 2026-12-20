@@ -21,3 +21,20 @@ defmodule(
 Qux
 ⋮----
 @moduledoc false
+⋮----
+defmodule MyAppWeb.ConditionalRouter do
+use Phoenix.Router
+⋮----
+if Mix.env() == :dev do
+get "/dev", DevController, :index
+⋮----
+get "/prod", ProdController, :index
+⋮----
+defmodule MyApp.KeywordBodyTest do
+use ExUnit.Case
+⋮----
+test "works",
+⋮----
+plug Plug.Static,
+    at: "/",
+    from: :my_app

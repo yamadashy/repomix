@@ -33,3 +33,26 @@ defmodule(
 ) do
   @moduledoc false
 end
+
+defmodule MyAppWeb.ConditionalRouter do
+  use Phoenix.Router
+
+  if Mix.env() == :dev do
+    get "/dev", DevController, :index
+  else
+    get "/prod", ProdController, :index
+  end
+end
+
+defmodule MyApp.KeywordBodyTest do
+  use ExUnit.Case
+
+  test "works",
+    do: (
+      assert false
+    )
+
+  plug Plug.Static,
+    at: "/",
+    from: :my_app
+end
