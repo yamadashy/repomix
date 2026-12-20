@@ -25,7 +25,10 @@ export const queryElixir = `
   target: (identifier) @_target
   (arguments
     .
+    (comment)*
+    .
     (_) @name.definition.module)
+  (#not-match? @name.definition.module "^#")
   (#match? @_target "^(defmodule|defprotocol|defimpl)$"))
 
 (call
@@ -38,12 +41,16 @@ export const queryElixir = `
   (#match? @_key "^for:"))
 
 ; Function, macro and guard heads, including any "when" guard
-; (e.g. "def create(attrs) when is_map(attrs) do")
+; (e.g. "def create(attrs) when is_map(attrs) do"). Comments before the head
+; inside "def(...)" are skipped so they are not mistaken for it.
 (call
   target: (identifier) @_target
   (arguments
     .
+    (comment)*
+    .
     (_) @name.definition.function)
+  (#not-match? @name.definition.function "^#")
   (#match? @_target "^(def|defp|defmacro|defmacrop|defguard|defguardp)$"))
 
 ; The keyword itself, for a head written on a later line (e.g. "defp(" then "foo(x)").
@@ -52,6 +59,12 @@ export const queryElixir = `
   target: (identifier) @name.definition.function
   (arguments)
   (#match? @name.definition.function "^(def|defp|defmacro|defmacrop|defguard|defguardp)$"))
+
+; The module keyword itself, for a name written on a later line (e.g. "defmodule(" then "Foo")
+(call
+  target: (identifier) @name.definition.module
+  (arguments)
+  (#match? @name.definition.module "^(defmodule|defprotocol|defimpl)$"))
 
 ; Bodyless definitions that are kept whole: delegations, struct and exception fields
 (call

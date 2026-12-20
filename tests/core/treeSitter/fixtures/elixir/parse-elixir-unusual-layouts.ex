@@ -15,3 +15,15 @@ defp(
 ) do
   x + 1
 end
+
+defmodule(
+  # A module whose name is on its own line
+  Bar
+) do
+  def(
+    # A head after a comment
+    baz(x)
+  ) do
+    x
+  end
+end
