@@ -179,12 +179,28 @@ const resolveRemoteRef = (remoteValue: string, parsedFields: IGitUrl, refs: stri
   return longest ?? gitUrlParse(remoteValue).ref ?? undefined;
 };
 
+// git-url-parse accepts fewer owner names in shorthand than Repomix does.
+// Use the same grammar with or without a fragment for both clones and archives.
+const parseShorthand = (value: string): GitHubRepoInfo | undefined => {
+  const hash = value.indexOf('#');
+  const shorthand = hash === -1 ? value : value.slice(0, hash);
+  if (!isValidShorthand(shorthand)) {
+    return undefined;
+  }
+  const [owner, repo] = shorthand.split('/');
+  const ref = hash === -1 ? '' : value.slice(hash + 1);
+  return ref ? { owner, repo: repo.replace(/\.git$/, ''), ref: decodePathSegment(ref) } : { owner, repo };
+};
+
+const invalidRemote = () => new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
+
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
-  if (isValidShorthand(remoteValue)) {
+  const shorthand = parseShorthand(remoteValue);
+  if (shorthand) {
     logger.trace(`Formatting GitHub shorthand: ${remoteValue}`);
     return {
-      repoUrl: `https://github.com/${remoteValue}.git`,
-      remoteBranch: undefined,
+      repoUrl: `https://github.com/${shorthand.owner}/${shorthand.repo}.git`,
+      remoteBranch: shorthand.ref,
     };
   }
 
@@ -204,7 +220,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
 
     // git-url-parse v17 also assigns the file protocol to bare local paths.
     if (parsedFields.protocol === 'file' && !/^file:/i.test(remoteValue)) {
-      throw new RepomixError('Local paths require an explicit file: URL');
+      throw invalidRemote();
     }
 
     // This will make parsedFields.toString() automatically append '.git' to the returned url
@@ -221,7 +237,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       ? isValidExplicitUrlOwnerRepo(ownerSlashRepo)
       : isValidShorthand(ownerSlashRepo);
     if (ownerSlashRepo !== '' && !isOwnerSlashRepoValid) {
-      throw new RepomixError('Invalid owner/repo in repo URL');
+      throw invalidRemote();
     }
 
     const repoUrl = parsedFields.toString(parsedFields.protocol);
@@ -249,8 +265,8 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       repoUrl: repoUrl,
       remoteBranch: undefined,
     };
-  } catch {
-    throw new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
+  } catch (error) {
+    throw error instanceof RepomixError ? error : invalidRemote();
   }
 };
 
@@ -275,9 +291,9 @@ const GITHUB_REF_URL_KINDS = new Set(['tree', 'blob', 'raw', 'commit', 'commits'
 export const parseGitHubRepoInfo = (remoteValue: string): GitHubRepoInfo | null => {
   try {
     // Handle shorthand format: owner/repo
-    if (isValidShorthand(remoteValue)) {
-      const [owner, repo] = remoteValue.split('/');
-      return { owner, repo };
+    const shorthand = parseShorthand(remoteValue);
+    if (shorthand) {
+      return shorthand;
     }
 
     // For GitHub URLs with branch/tag/commit info, extract directly from URL

@@ -25,6 +25,9 @@ describe('remoteAction functions', () => {
 
     test.each([
       ['user/repo#branch', 'user', 'repo', 'branch'],
+      ['user_name/repo#main', 'user_name', 'repo', 'main'],
+      ['a.b/a-b_c#dev', 'a.b', 'a-b_c', 'dev'],
+      ['user/repo.git#feat%2Fx', 'user', 'repo', 'feat/x'],
       ['https://github.com/o/r#dev', 'o', 'r', 'dev'],
       ['https://github.com/o/r/tree/feat%2Fx', 'o', 'r', 'feat/x'],
       ['https://github.com/o/r/commits/main', 'o', 'r', 'main'],

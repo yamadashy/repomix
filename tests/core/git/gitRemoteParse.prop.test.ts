@@ -121,6 +121,19 @@ describe('parseRemoteValue (property)', () => {
     silenceLogger();
   });
 
+  test('accepts the same shorthand names with an encoded ref for clones and archives', () => {
+    fc.assert(
+      fc.property(nameArb, nameArb, refArb, (owner, repo, ref) => {
+        const shorthand = `${owner}/${repo}#${encodeURIComponent(ref)}`;
+        expect(parseRemoteValue(shorthand)).toEqual({
+          repoUrl: `https://github.com/${owner}/${repo}.git`,
+          remoteBranch: ref,
+        });
+        expect(parseGitHubRepoInfo(shorthand)).toEqual({ owner, repo, ref });
+      }),
+    );
+  });
+
   test('rejects local paths without an explicit file scheme', () => {
     fc.assert(
       fc.property(
