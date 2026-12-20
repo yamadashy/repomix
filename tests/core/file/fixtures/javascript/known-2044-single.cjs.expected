@@ -1,2 +1,2 @@
-const separator = '\\'; // Windows
+const separator = '\\';
 module.exports = separator + 'share';
