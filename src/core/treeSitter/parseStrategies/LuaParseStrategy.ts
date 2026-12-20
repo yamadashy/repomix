@@ -24,22 +24,27 @@ export class LuaParseStrategy extends BaseParseStrategy {
       return node.text;
     }
 
-    // A one-line returned table such as `return { "a", "b" }` would otherwise
-    // keep only one of its same-row captures. Emit it up to the first nested
-    // table or function (like setup calls), so positional plugin names stay
-    // visible while configuration and callback bodies are hidden.
+    // A one-line returned table such as `return { "a", { "b" } }` would keep
+    // only one of its same-row captures. Emit the lines a multi-line table
+    // would produce instead: the header, positional plugin names (also the
+    // first one of each sub-table) and `name = function(args)` fields. Each
+    // line is a fragment of the source line; configuration stays hidden.
     if (name === 'table' && node.parent?.parent?.parent?.type === 'return_statement') {
       const table = node.parent;
-      if (table.startPosition.row === table.endPosition.row) {
-        const statement = table.parent?.parent ?? table;
-        const first = table
-          .descendantsOfType(['table_constructor', 'function_definition'])
-          .filter((child) => child !== null && child.id !== table.id)
-          .sort((a, b) => a.startIndex - b.startIndex)[0];
-        const params = first?.type === 'function_definition' ? first.childForFieldName('parameters') : null;
-        const end =
-          first?.type === 'table_constructor' ? first.startIndex + 1 : params ? params.endIndex : statement.endIndex;
-        return { content: context.fileContent.slice(statement.startIndex, end), startRow: statement.startPosition.row };
+      const statement = table.parent?.parent;
+      if (statement && table.startPosition.row === table.endPosition.row) {
+        const parts = [context.fileContent.slice(statement.startIndex, node.endIndex)];
+        for (const field of table.namedChildren) {
+          if (field?.type !== 'field') continue;
+          const value = field.childForFieldName('value');
+          const plugin = !field.childForFieldName('name') && pluginName(value);
+          if (plugin) parts.push(plugin);
+          const params = value?.type === 'function_definition' ? value.childForFieldName('parameters') : null;
+          if (params && field.childForFieldName('name')) {
+            parts.push(context.fileContent.slice(field.startIndex, params.endIndex));
+          }
+        }
+        return { content: parts.join('\n'), startRow: statement.startPosition.row };
       }
     }
 
@@ -102,4 +107,14 @@ const requireEnd = (node: Node): Node => {
     end = end.parent;
   }
   return end;
+};
+
+// A positional plugin spec: a string, or a table whose first positional field
+// is a string (`{ "owner/name", opts = ... }`).
+const pluginName = (value: Node | null): string | null => {
+  if (value?.type === 'string') return value.text;
+  if (value?.type !== 'table_constructor') return null;
+  const first = value.namedChildren.find((child) => child?.type === 'field');
+  const inner = first && !first.childForFieldName('name') ? first.childForFieldName('value') : null;
+  return inner?.type === 'string' ? inner.text : null;
 };

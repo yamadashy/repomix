@@ -1,1 +1,3 @@
-return { "owner/plugin", config = function()
+return {
+"owner/plugin"
+config = function()
