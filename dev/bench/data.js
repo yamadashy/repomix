@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797746213229,
+  "lastUpdate": 1797746481122,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19118,6 +19118,51 @@ window.BENCHMARK_DATA = {
             "range": "±29",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1092ms, Q3: 1121ms\nAll times: 1082, 1086, 1086, 1090, 1091, 1092, 1093, 1094, 1096, 1102, 1116, 1118, 1119, 1120, 1120, 1121, 1121, 1122, 1132, 1139ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b46c47f2f27f21b761b83d8895b010894bc275aa",
+          "message": "Merge pull request #2158 from yamadashy/renovate/root-non-major-dependencies\n\nchore(deps): update dependency @biomejs/biome to ^2.6.11",
+          "timestamp": "2026-12-20T14:59:33+09:00",
+          "tree_id": "9ee3a2137bf0c089fca9bb0264865ecca692b63b",
+          "url": "https://github.com/yamadashy/repomix/commit/b46c47f2f27f21b761b83d8895b010894bc275aa"
+        },
+        "date": 1797746480148,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 721,
+            "range": "±116",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 684ms, Q3: 800ms\nAll times: 663, 669, 670, 671, 679, 680, 681, 684, 706, 707, 708, 708, 710, 718, 720, 721, 733, 742, 765, 768, 779, 781, 800, 801, 813, 816, 822, 823, 836, 839ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 778,
+            "range": "±20",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 775ms, Q3: 795ms\nAll times: 768, 771, 772, 772, 773, 775, 775, 776, 776, 777, 778, 783, 784, 787, 789, 795, 854, 890, 898, 914ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1126,
+            "range": "±17",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1121ms, Q3: 1138ms\nAll times: 1107, 1108, 1110, 1112, 1116, 1121, 1123, 1123, 1124, 1125, 1126, 1128, 1128, 1129, 1136, 1138, 1138, 1141, 1141, 1156ms"
           }
         ]
       }
