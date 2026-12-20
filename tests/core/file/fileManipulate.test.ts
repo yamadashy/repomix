@@ -1436,6 +1436,21 @@ const url = 'http://example.com';
       );
     });
 
+    test.each(['.js', '.ts', '.tsx'])('keeps code after dividing an object literal in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const n = {} / 2; const glob = 'src/foo/*'; const keep = 1; // comment";
+      expect(manipulator?.removeComments(input)).toBe("const n = {} / 2; const glob = 'src/foo/*'; const keep = 1;");
+    });
+
+    test('keeps stripping comments after a generic arrow when a later tag starts with its name in .tsx', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input =
+        'const f = <T extends unknown>(x: T) => x; // comment\nconst A = () => <Table>https://example.com</Table>; // comment2';
+      expect(manipulator?.removeComments(input)).toBe(
+        'const f = <T extends unknown>(x: T) => x;\nconst A = () => <Table>https://example.com</Table>;',
+      );
+    });
+
     test.each(['.jsx', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
       const manipulator = getFileManipulator(`App${ext}`);
       const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';
