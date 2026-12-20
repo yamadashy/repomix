@@ -23,6 +23,8 @@ SAFE
 ⋮----
 class Store : Reader
 ⋮----
+constructor(seed: Int) : this()
+⋮----
 companion object
 ⋮----
 const val DEFAULT

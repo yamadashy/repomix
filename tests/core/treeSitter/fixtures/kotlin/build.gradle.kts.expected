@@ -14,6 +14,12 @@ implementation(
         "org.example:multiline:2.0"
     )
 ⋮----
+tasks.register("hello", {
+⋮----
+run outer@ {
+⋮----
+println("labeled")
+⋮----
 tasks.test {
 ⋮----
 useJUnitPlatform()

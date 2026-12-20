@@ -9,9 +9,14 @@ export class KotlinParseStrategy extends BaseParseStrategy {
     context: ParseContext,
   ): CaptureResult {
     if (name === 'dsl') {
-      const lambda = node.namedChildren.find((child) => child?.type === 'annotated_lambda');
-      // Keep a call without a trailing lambda whole so a multi-line entry like
+      // Stop at the first lambda, whether trailing or passed in parentheses, and
+      // cut at its brace so a label (`run label@ {`) stays intact. A call without
+      // a lambda is kept whole so a multi-line entry like
       // `implementation(\n  "group:name:1.0"\n)` keeps its arguments.
+      const lambda = node
+        .descendantsOfType('lambda_literal')
+        .filter((child) => child !== null)
+        .sort((a, b) => a.startIndex - b.startIndex)[0];
       return lambda ? context.fileContent.slice(node.startIndex, lambda.startIndex + 1) : node.text;
     }
 
@@ -43,9 +48,10 @@ export class KotlinParseStrategy extends BaseParseStrategy {
     }
     if (name !== 'declaration') return node.text;
 
-    // Kotlin has no body field. Cut at the body node even for inline expressions.
+    // Kotlin has no body field. Cut at the body node even for inline expressions;
+    // a secondary constructor's body is a bare block.
     const body = node.namedChildren.find(
-      (child) => child && ['class_body', 'enum_class_body', 'function_body'].includes(child.type),
+      (child) => child && ['class_body', 'enum_class_body', 'function_body', 'block'].includes(child.type),
     );
     return body ? context.fileContent.slice(node.startIndex, body.startIndex) : node.text;
   }

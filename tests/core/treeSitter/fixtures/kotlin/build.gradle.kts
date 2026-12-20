@@ -14,6 +14,12 @@ dependencies {
     )
 }
 
+tasks.register("hello", { println("hidden") })
+
+run outer@ {
+    println("labeled")
+}
+
 tasks.test {
     useJUnitPlatform()
 }

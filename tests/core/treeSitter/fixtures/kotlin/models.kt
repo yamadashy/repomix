@@ -22,6 +22,10 @@ enum class Mode {
 }
 
 class Store : Reader {
+    constructor(seed: Int) : this() {
+        println(seed)
+    }
+
     companion object {
         const val DEFAULT = "fallback"
         fun create(): Store = Store()
