@@ -1,0 +1,17 @@
+local lazy = require("lazy")
+require("settings")
+require("lspconfig").lua_ls.setup({
+⋮----
+vim.keymap.set("n", "<leader>f", function()
+⋮----
+lazy.setup({
+⋮----
+local extra = require("extra")
+⋮----
+register(wrap(function(x)
+⋮----
+require("optional")
+⋮----
+register({
+require("mod")
+local a, b = require("a"), require("b")
