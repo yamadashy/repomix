@@ -81,6 +81,45 @@ EOF
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
+  # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
+  # #1963: built-in `**/npm-debug.log*` / `**/repomix-output.*` and a custom `**/.*` must exclude these files.
+  printf 'verify-marker: npm-debug\n' >"$s/npm-debug.log.1"
+  printf 'verify-marker: old-output\n' >"$s/repomix-output.1.xml"
+  printf 'verify-marker: env-example\n' >"$s/.env.example"
+  # #1622: a nested .gitignore keeps applying even when `--ignore '**/.gitignore'` hides the file itself.
+  mkdir -p "$s/pkg"
+  printf '*.draft\n' >"$s/pkg/.gitignore"
+  printf 'verify-marker: nested-draft\n' >"$s/pkg/noisy.draft"
+  printf 'export const pkg = true;\n' >"$s/pkg/index.ts"
+  # #2124: --stdin paths are literal; glob characters must not match a.ts, b.ts or qa.ts, and x[1] must not crash.
+  mkdir -p "$s/literal"
+  local f
+  for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # #2155: multi-line Rust signature; #1752: shell `#` that is not a comment.
+  cat >"$s/src/lib.rs" <<'EOF'
+pub fn add(
+    x: i32,
+    y: i32,
+) -> i32 {
+    x + y
+}
+EOF
+  cat >"$s/src/run.sh" <<'EOF'
+# shell comment that --remove-comments strips
+base=${name##*/}
+count=$#
+EOF
+  # #2155: multi-line CSS selector list; #1912: `//` inside an unquoted url() is not a comment.
+  cat >"$s/src/style.css" <<'EOF'
+/* css comment that --remove-comments strips */
+.a,
+.b > e {
+  background: url(http://example.com/logo.png);
+}
+EOF
+  # #1725: a Markdown file with a code fence; its uncommitted edit puts a bare fence line into the diff.
+  code_md() { printf '# Code\n\n%s\n%s\n%s\n' '```' "$1" '```'; }
+  code_md old >"$s/docs/code.md"
   # A fake private key, assembled at runtime so repo-level secret scanners don't flag this script.
   {
     printf '%s\n' "-----BEGIN RSA ""PRIVATE KEY-----"
@@ -100,6 +139,7 @@ EOF
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
     # Uncommitted change for --include-diffs.
     printf 'export const uncommitted = true;\n' >>src/greet.ts
+    code_md new >docs/code.md
   )
   echo "$s"
 }
@@ -184,6 +224,7 @@ cmd_cli() {
   ROOT="$(root_for "$label")" EVID="$VERIFY_RUN/evidence/$label" FAILS=0
   rm -rf "$EVID" && mkdir -p "$EVID"
   printf 'src/app.ts\nREADME.md\n' >"$VERIFY_RUN/stdin-paths.txt"
+  printf 'literal/{a,b}.ts\nliteral/q?.ts\nliteral/x[1]\n' >"$VERIFY_RUN/stdin-literal.txt"
   # Config file kept outside the sample so the other cases run with no config at all.
   printf '{"output":{"style":"markdown","headerText":"verify-marker: config"},"ignore":{"customPatterns":["docs/**"]}}\n' \
     >"$VERIFY_RUN/verify.config.json"
@@ -200,6 +241,11 @@ cmd_cli() {
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
+  run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-negation  0 - --ignore '!src/app.ts'
+  run_case nested-gitignore 0 - --ignore '**/.gitignore'
+  run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
+  run_case markdown-diffs   0 - --style markdown --include-diffs
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
@@ -227,6 +273,29 @@ cmd_cli() {
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
   expect config          lacks 'verify-marker: guide'
+  expect xml             lacks 'verify-marker: npm-debug'
+  expect xml             lacks 'verify-marker: old-output'
+  expect xml             lacks 'verify-marker: nested-draft'
+  expect ignore-wildcard has   '<file path="src/app.ts">'
+  expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect ignore-negation has   '<file path="src/app.ts">'
+  expect nested-gitignore has  '<file path="pkg/index.ts">'
+  expect nested-gitignore lacks 'verify-marker: nested-draft'
+  expect stdin-literal   has   '<file path="literal/{a,b}.ts">'
+  expect stdin-literal   has   '<file path="literal/q?.ts">'
+  expect stdin-literal   has   '<file path="literal/x[1]">'
+  expect stdin-literal   lacks '<file path="literal/a.ts">'
+  expect stdin-literal   lacks '<file path="literal/qa.ts">'
+  expect compress        has   ') -> i32 {'
+  expect compress        has   '.b > e {'
+  # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
+  expect remove-comments has   'base=${name##*/}'
+  expect remove-comments has   'count=$#'
+  expect remove-comments lacks 'shell comment'
+  expect remove-comments has   'url(http://example.com/logo.png)'
+  expect remove-comments lacks 'css comment'
+  # A bare ``` context line in the diff must not close the diff block (#1725): the fence must be longer.
+  expect markdown-diffs  has   '````diff'
   if grep -qF 'exceeds the token budget' "$EVID/token-budget.log"; then
     echo "  check token-budget     log   exceeds the token budget"
   else

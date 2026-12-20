@@ -22,6 +22,7 @@ Preconditions: doctor OK; the sample has a fake RSA key in `config/credentials.p
 
 - **Excluded by default.** `$V cli head`: check `xml lacks MIIBOgIBAAJBAKj34`; `head/xml.log` lists `1. config/credentials.pem` under `Security Check`.
 - **Opt out.** Case `no-security`: check `has MIIBOgIBAAJBAKj34`.
+- **MCP cannot opt out (#1960).** `$V mcp head`, check `pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config`: `mcp-call.mjs` packs a temp dir under the run's `tmp/` holding the fake key and a config that disables the scan, then greps for the key (`keyMatches: 0`).
 - **Budget.** Case `token-budget` (`--token-budget 10`): exit 1 and the log has `exceeds the token budget`.
 - **Token tree.** `$V run head --token-count-tree -o "$VERIFY_RUN/tt.xml"`: the log shows `🔢 Token Count Tree` with `src/ (129 tokens)` on the default sample.
 

@@ -16,9 +16,10 @@ and files ordered by how often they change.
 
 ## Driving it with verify.sh
 
-Preconditions: doctor reports `sample: 2 commits, 1 dirty file(s)`.
+Preconditions: doctor reports `sample: 2 commits, 2 dirty file(s)` (`src/greet.ts` and `docs/code.md`).
 
 - **Logs and diffs.** `$V cli head`, case `git-logs-diffs`: checks `has docs: Update README` and `has +export const uncommitted = true;`.
+- **Markdown diff fence (#1725).** Case `markdown-diffs` (`--style markdown --include-diffs`): the uncommitted `docs/code.md` edit puts a bare ```` ``` ```` context line into the diff, so the check `has ````diff` asserts the diff fence is longer than it.
 - **Determinism.** The sample commits use fixed author, email and dates, so this case diffs cleanly between base and head.
 
 ## Gotchas

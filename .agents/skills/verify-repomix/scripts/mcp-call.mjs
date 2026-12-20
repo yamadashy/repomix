@@ -4,6 +4,9 @@
 // Usage: node mcp-call.mjs <path/to/bin/repomix.cjs> [--sandbox]   (cwd = the sample repo)
 // Prints a JSON summary; exits 1 if any check fails. No dependencies, no ports.
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 
 const [bin, mode] = process.argv.slice(2);
@@ -79,6 +82,25 @@ check('grep_repomix_output finds verify-marker', grep.structuredContent?.totalMa
 const read = await callTool('read_repomix_output', { outputId: packed.outputId, startLine: 1, endLine: 3 });
 check('read_repomix_output lines 1-3', read.structuredContent?.linesRead === 3, read.structuredContent?.content);
 
+if (!sandbox) {
+  // #1960: the tool asks for the secret scan, so a config in the packed directory must not turn it off.
+  // The fixture lives under TMPDIR (the run's tmp/ under verify.sh), not in the sample, so CLI cases never see it.
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-secret-'));
+  fs.copyFileSync('config/credentials.pem', path.join(fixture, 'credentials.pem'));
+  fs.writeFileSync(path.join(fixture, 'repomix.config.json'), '{"security":{"enableSecurityCheck":false}}\n');
+  const secretPack = await callTool('pack_codebase', { directory: fixture, style: 'xml' });
+  const leak = await callTool('grep_repomix_output', {
+    outputId: secretPack.structuredContent?.outputId,
+    pattern: 'BEGIN RSA',
+  });
+  fs.rmSync(fixture, { recursive: true, force: true });
+  check(
+    'pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config',
+    !secretPack.isError && leak.structuredContent?.totalMatches === 0,
+    { totalFiles: secretPack.structuredContent?.totalFiles, keyMatches: leak.structuredContent?.totalMatches },
+  );
+}
+
 if (sandbox) {
   // Control: an in-root read works, so a refusal below is about scope, not a broken tool.
   const inside = await callTool('file_system_read_file', { path: 'README.md' });
@@ -93,6 +115,31 @@ if (sandbox) {
     escape.isError === true && escapeText.includes('must be relative to workspace root'),
     escapeText,
   );
+
+  // #1769: an in-root symlink to an outside directory must not let a sandboxed pack read through it.
+  // The link is created for this check only and removed afterwards, so CLI cases never see it.
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-outside-'));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
+  fs.symlinkSync(outside, 'gateway', 'dir');
+  try {
+    const linkPack = await callTool('pack_codebase', {
+      directory: '.',
+      includePatterns: 'gateway/secret.txt',
+      style: 'xml',
+    });
+    const linkLeak = await callTool('grep_repomix_output', {
+      outputId: linkPack.structuredContent?.outputId,
+      pattern: 'outside-secret',
+    });
+    check(
+      'sandbox pack does not read through a symlink to outside the root',
+      !linkPack.isError && linkLeak.structuredContent?.totalMatches === 0,
+      { totalFiles: linkPack.structuredContent?.totalFiles, matches: linkLeak.structuredContent?.totalMatches },
+    );
+  } finally {
+    fs.rmSync('gateway', { force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
 }
 
 clearTimeout(timer);
