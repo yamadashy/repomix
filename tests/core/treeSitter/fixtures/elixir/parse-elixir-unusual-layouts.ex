@@ -56,3 +56,18 @@ defmodule MyApp.KeywordBodyTest do
     at: "/",
     from: :my_app
 end
+
+defmodule MyApp.KeywordEdgeCases do
+  test "unicode key", café: 1,
+    do: (assert false)
+
+  scope "/",
+    as: :admin,
+    "host": "example.com",
+    do: (
+      get "/", PageController, :index
+    )
+
+  test "tab before do",
+	do: (assert false)
+end

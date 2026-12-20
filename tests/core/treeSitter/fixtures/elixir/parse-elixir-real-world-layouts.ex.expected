@@ -88,3 +88,10 @@ describe "theme" do
 setup [:create_settings]
 ⋮----
 test "defaults to light", %{settings: settings} do
+⋮----
+defmodule MyApp.VersionGatedTest do
+use ExUnit.Case
+⋮----
+describe "preload" do
+if Version.match?(System.version(), ">= 1.15.0") do
+test "inherits the Logger level" do

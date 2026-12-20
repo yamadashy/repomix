@@ -128,3 +128,15 @@ defmodule MyApp.SettingsTest do
     end
   end
 end
+
+defmodule MyApp.VersionGatedTest do
+  use ExUnit.Case
+
+  describe "preload" do
+    if Version.match?(System.version(), ">= 1.15.0") do
+      test "inherits the Logger level" do
+        assert true
+      end
+    end
+  end
+end

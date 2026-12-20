@@ -38,3 +38,12 @@ test "works",
 plug Plug.Static,
     at: "/",
     from: :my_app
+⋮----
+defmodule MyApp.KeywordEdgeCases do
+test "unicode key", café: 1,
+⋮----
+scope "/",
+as: :admin,
+"host": "example.com",
+⋮----
+test "tab before do",

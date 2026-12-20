@@ -11,43 +11,44 @@ const ownPatternTargets =
 const moduleTargets = '^(defmodule|defprotocol|defimpl)$';
 
 // DSL blocks whose body declares the module rather than running code: Ecto
-// schemas, Phoenix router pipelines and scopes, ExUnit describe, and module-level
-// if/unless around conditional definitions (e.g. dev-only routes).
-const structuralBlockPattern = '^(schema|embedded_schema|pipeline|scope|live_session|describe|if|unless)$';
-// Nested structural blocks followed (e.g. scope > live_session > live)
-const maxStructuralDepth = 3;
+// schemas, Phoenix router pipelines and scopes, ExUnit describe.
+const dslBlockTargets = '^(schema|embedded_schema|pipeline|scope|live_session|describe)$';
+
+// Regexes below are embedded in query string literals, so backslashes are doubled
+// once for TypeScript and once for the query parser.
+// Text of a keyword list argument: its first key (plain, Unicode or quoted) and a colon
+const keywordListPattern = '^[^\\\\s:{}\\\\[\\\\]()]+:\\\\s';
+const doKeywordPattern = '(^|[\\\\s,])do:';
 
 // Receiver-less calls directly in a module body are declarations, the same rule
 // the Ruby query applies to class bodies (e.g. Ecto "schema", Phoenix "plug",
 // ExUnit "test"). The call name and its arguments are kept, a trailing do...end
-// block or a "do:" keyword body is not. Inside a structural block (and its
-// "else" branch) the calls are declarations too (e.g. "field" in "schema", "get"
-// in "scope", "test" in "describe"); other blocks such as a test body or
-// "setup do" are executable code.
-// Arguments are captured one by one so a "do:" body is skipped
-const keywordArgPattern = '^[a-zA-Z_][a-zA-Z0-9_?!]*:';
+// block or a "do:" keyword body is not: the argument list is captured whole when
+// it has no "do:" (so continuation lines keep their indentation), otherwise
+// argument by argument without the "do:" pair.
 const declarationCalls = [
   `(call target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
-  `(call target: (identifier) @_call (arguments (_) @name.definition.declaration) (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${keywordArgPattern}"))`,
-  `(call target: (identifier) @_call (arguments (keywords (pair key: (keyword) @_key) @name.definition.declaration)) (#not-match? @_call "${ownPatternTargets}") (#not-match? @_key "^do:"))`,
-  // The whole argument list when it has no "do:", so continuation lines keep their indentation
-  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "(^|[ ,\\n])do:"))`,
+  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${doKeywordPattern}"))`,
+  `(call target: (identifier) @_call (arguments [(_) @name.definition.declaration (keywords (pair key: [(keyword) (quoted_keyword)] @_key) @name.definition.argument)]) (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${keywordListPattern}") (#not-match? @_key "^\\"?do\\"?:"))`,
 ];
-const wrapInStructuralBlocks = (call: string, depth: number): string => {
-  if (depth === 0) {
-    return call;
-  }
-  const inner = wrapInStructuralBlocks(call, depth - 1);
-  return `(call target: (identifier) @_block${depth} (do_block [${inner} (else_block ${inner})]) (#match? @_block${depth} "${structuralBlockPattern}"))`;
-};
+
+// Calls are declarations directly in a module body or a DSL block at any depth
+// (e.g. "field" in "schema", "get" in nested "scope"s, "test" in "describe"), and
+// in both branches of an if/unless directly inside either (e.g. dev-only routes,
+// version-gated tests). Other blocks such as a test body or "setup do" are executable
+// code. DSL blocks are matched wherever they are rather than through nested
+// patterns from the module, which keeps the query fast to compile.
+// Module and DSL blocks share one pattern per call shape: query compile time grows
+// with the number of patterns, so they are not split per context.
+const declarationScopeTargets = `^(defmodule|defprotocol|defimpl|${dslBlockTargets.slice(2, -2)})$`;
+const declarationContexts = [
+  (call: string) =>
+    `(call target: (identifier) @_scope (do_block ${call}) (#match? @_scope "${declarationScopeTargets}"))`,
+  (call: string) =>
+    `(call target: (identifier) @_scope (do_block (call target: (identifier) @_if (do_block [${call} (else_block ${call})]) (#match? @_if "^(if|unless)$"))) (#match? @_scope "${declarationScopeTargets}"))`,
+];
 const moduleBodyDeclarations = declarationCalls
-  .flatMap((call) =>
-    Array.from(
-      { length: maxStructuralDepth + 1 },
-      (_, depth) =>
-        `(call target: (identifier) @_module (do_block ${wrapInStructuralBlocks(call, depth)}) (#match? @_module "${moduleTargets}"))`,
-    ),
-  )
+  .flatMap((call) => declarationContexts.map((context) => context(call)))
   .join('\n\n');
 
 export const queryElixir = `
