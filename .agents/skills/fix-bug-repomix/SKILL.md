@@ -2,7 +2,7 @@
 name: fix-bug-repomix
 description: >-
   Use when fixing a Repomix bug, resolving a reported issue, or correcting a regression
-  in this repository. Reproduce it on the real CLI or MCP server and commit a failing
+  that affects the CLI or MCP server in this repository. Commit a failing
   regression test before changing production code.
 metadata:
   internal: true
@@ -48,9 +48,15 @@ Follow these steps in order. Use [contextual commits](../contextual-commit/SKILL
      VERIFY_RUN=$(bash "$prev" init)
      export VERIFY_RUN
      bash "$prev" baseline origin/main
-     bash "$prev" cli base
+     base_status=0
+     bash "$prev" cli base || base_status=$?
      bash "$prev" cli head
-     bash "$prev" compare
+     if [ "$base_status" -eq 0 ]; then
+       bash "$prev" compare
+     else
+       diff -ru -x '*.log' -x COMPLETE "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head" || [ "$?" -eq 1 ]
+       exit "$base_status"
+     fi
    )
    ```
 
