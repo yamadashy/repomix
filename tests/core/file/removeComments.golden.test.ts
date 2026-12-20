@@ -3,8 +3,8 @@
  * then run npx vitest run tests/core/file/removeComments.golden.test.ts -u.
  * Review each .expected diff against its input before committing.
  *
- * Snapshots record current behavior, including truncated code and retained
- * comments. Review known-2044-* diffs when rebasing #2160 to address #2044.
+ * Snapshots record current behavior. The known-2044-* fixtures are regression
+ * cases for #2044 (JS/TS strings, regexes and templates cut at `//` or `/*`).
  */
 import fs from 'node:fs';
 import path from 'node:path';
