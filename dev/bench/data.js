@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797697523970,
+  "lastUpdate": 1797746213229,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19073,6 +19073,51 @@ window.BENCHMARK_DATA = {
             "range": "±10",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 808ms, Q3: 818ms\nAll times: 797, 801, 802, 806, 806, 808, 808, 811, 812, 812, 813, 813, 814, 816, 816, 818, 819, 826, 829, 835ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "62508768078663cd90d108739784dd0469b51679",
+          "message": "Merge pull request #2161 from yamadashy/renovate/browser-non-major-dependencies\n\nchore(deps): update dependency tsx to ^4.23.16",
+          "timestamp": "2026-12-20T14:55:21+09:00",
+          "tree_id": "6107bd8b1256e8a0b8176854beeeb1bd6630322d",
+          "url": "https://github.com/yamadashy/repomix/commit/62508768078663cd90d108739784dd0469b51679"
+        },
+        "date": 1797746212158,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 676,
+            "range": "±88",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 629ms, Q3: 717ms\nAll times: 477, 486, 528, 546, 560, 605, 612, 629, 636, 643, 649, 650, 668, 671, 673, 676, 688, 694, 696, 701, 709, 716, 717, 723, 726, 749, 751, 764, 790, 827ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 575,
+            "range": "±8",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 571ms, Q3: 579ms\nAll times: 563, 564, 565, 566, 570, 571, 572, 573, 573, 575, 575, 576, 577, 579, 579, 579, 587, 588, 608, 618ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1116,
+            "range": "±29",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1092ms, Q3: 1121ms\nAll times: 1082, 1086, 1086, 1090, 1091, 1092, 1093, 1094, 1096, 1102, 1116, 1118, 1119, 1120, 1120, 1121, 1121, 1122, 1132, 1139ms"
           }
         ]
       }
