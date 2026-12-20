@@ -1,5 +1,6 @@
 -- Module API
 local util = require "util"
+local Path = require("plenary.path").Path
 local M = {
   secret = 42,
 }

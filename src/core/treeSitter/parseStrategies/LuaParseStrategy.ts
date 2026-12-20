@@ -40,7 +40,19 @@ export class LuaParseStrategy extends BaseParseStrategy {
         }
       }
     }
-    const end = name === 'require' ? (node.parent?.endIndex ?? node.endIndex) : node.endIndex;
+    const end = name === 'require' ? requireEnd(node) : node.endIndex;
     return { content: context.fileContent.slice(statement.startIndex, end), startRow: statement.startPosition.row };
   }
 }
+
+// End a require after field accesses on its result (`require("a").b.c`) so the
+// import is not cut mid-expression, but stop before any further call, whose
+// arguments can hold a whole table or callback.
+const requireEnd = (node: Node): number => {
+  let end = node.parent ?? node;
+  while (end.parent && ['dot_index_expression', 'bracket_index_expression'].includes(end.parent.type)) {
+    if (end.parent.childForFieldName('table')?.id !== end.id) break;
+    end = end.parent;
+  }
+  return end.endIndex;
+};
