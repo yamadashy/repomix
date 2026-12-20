@@ -1,6 +1,7 @@
 -- Module API
 local util = require "util"
 local Path = require("plenary.path").Path
+local pick = require("picker")[choose({ secret = 1 })]
 local M = {
   secret = 42,
   run = function(opts)

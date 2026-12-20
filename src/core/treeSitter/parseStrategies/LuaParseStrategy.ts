@@ -25,16 +25,19 @@ export class LuaParseStrategy extends BaseParseStrategy {
     }
 
     // A one-line returned table such as `return { "a", "b" }` would otherwise
-    // keep only one of its same-row captures. Emit it whole unless it defines
-    // a function.
+    // keep only one of its same-row captures. Emit it whole, or up to the first
+    // function's parameters so an inline body stays hidden.
     if (name === 'table' && node.parent?.parent?.parent?.type === 'return_statement') {
       const table = node.parent;
-      if (
-        table.startPosition.row === table.endPosition.row &&
-        table.descendantsOfType('function_definition').length === 0
-      ) {
+      if (table.startPosition.row === table.endPosition.row) {
         const statement = table.parent?.parent ?? table;
-        return { content: statement.text, startRow: statement.startPosition.row };
+        const params = table
+          .descendantsOfType('function_definition')
+          .filter((fn) => fn !== null)
+          .sort((a, b) => a.startIndex - b.startIndex)[0]
+          ?.childForFieldName('parameters');
+        const end = params ? params.endIndex : statement.endIndex;
+        return { content: context.fileContent.slice(statement.startIndex, end), startRow: statement.startPosition.row };
       }
     }
 
@@ -91,6 +94,9 @@ const requireEnd = (node: Node): Node => {
   let end = node.parent ?? node;
   while (end.parent && ['dot_index_expression', 'bracket_index_expression'].includes(end.parent.type)) {
     if (end.parent.childForFieldName('table')?.id !== end.id) break;
+    // Stop before a computed index that builds a table or callback.
+    const field = end.parent.childForFieldName('field');
+    if (field && field.descendantsOfType(['table_constructor', 'function_definition']).length > 0) break;
     end = end.parent;
   }
   return end;

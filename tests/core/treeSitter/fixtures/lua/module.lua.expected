@@ -1,6 +1,7 @@
 -- Module API
 local util = require "util"
 local Path = require("plenary.path").Path
+require("picker")
 local M = {
 ⋮----
 run = function(opts)
