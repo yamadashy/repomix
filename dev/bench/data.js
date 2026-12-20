@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797746481122,
+  "lastUpdate": 1797746629564,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19163,6 +19163,51 @@ window.BENCHMARK_DATA = {
             "range": "±17",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 1121ms, Q3: 1138ms\nAll times: 1107, 1108, 1110, 1112, 1116, 1121, 1123, 1123, 1124, 1125, 1126, 1128, 1128, 1129, 1136, 1138, 1138, 1141, 1141, 1156ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "75e3f39b0385e4fec9a370f013cc84324fae6d42",
+          "message": "Merge pull request #2114 from yamadashy/dependabot/npm_and_yarn/browser/npm_and_yarn-4c289f5062\n\nbuild(deps): Bump css-what from 6.2.2 to 8.1.0 in /browser in the npm_and_yarn group across 1 directory",
+          "timestamp": "2026-12-20T15:00:13+09:00",
+          "tree_id": "1efaab4e81d6b1ab3ae0de63fddec91c058693ec",
+          "url": "https://github.com/yamadashy/repomix/commit/75e3f39b0385e4fec9a370f013cc84324fae6d42"
+        },
+        "date": 1797746628448,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 699,
+            "range": "±243",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 609ms, Q3: 852ms\nAll times: 525, 533, 554, 557, 562, 566, 603, 609, 620, 622, 649, 661, 667, 681, 693, 699, 701, 728, 791, 799, 809, 829, 852, 856, 872, 892, 958, 961, 1104, 1113ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 458,
+            "range": "±24",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 447ms, Q3: 471ms\nAll times: 439, 443, 443, 443, 444, 447, 449, 450, 450, 454, 458, 458, 461, 467, 471, 471, 490, 521, 540, 552ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 822,
+            "range": "±24",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 811ms, Q3: 835ms\nAll times: 800, 802, 807, 808, 811, 811, 817, 818, 820, 821, 822, 826, 827, 828, 830, 835, 838, 871, 871, 1144ms"
           }
         ]
       }
