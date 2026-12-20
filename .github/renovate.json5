@@ -5,9 +5,11 @@
   ],
   "schedule": ["on saturday", "before 1pm on sunday"],
   "rangeStrategy": "bump",
-  // Updates are grouped per area (root/browser/website/scripts/actions/
-  // dockerfile/nix), each split into major and non-major groups, so the
-  // open-PR count stays small even without rate limits.
+  // Non-major updates are grouped per area (root/browser/website/scripts/
+  // actions/dockerfile/nix) so the open-PR count stays small even without
+  // rate limits. Major updates always get one PR per package (no groups,
+  // including preset groups) so one blocked major does not hold back the
+  // others.
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "dependencyDashboard": false,
@@ -23,21 +25,11 @@
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'root non-major dependencies',
     },
-    {
-      matchFileNames: ['package.json'],
-      matchUpdateTypes: ['major'],
-      groupName: 'root major dependencies',
-    },
     // Browser extension
     {
       matchFileNames: ['browser/package.json'],
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'browser non-major dependencies',
-    },
-    {
-      matchFileNames: ['browser/package.json'],
-      matchUpdateTypes: ['major'],
-      groupName: 'browser major dependencies',
     },
     // Website packages (client & server)
     {
@@ -45,21 +37,11 @@
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'website non-major dependencies',
     },
-    {
-      matchFileNames: ['website/**/package.json'],
-      matchUpdateTypes: ['major'],
-      groupName: 'website major dependencies',
-    },
     // Scripts packages
     {
       matchFileNames: ['scripts/**/package.json'],
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'scripts non-major dependencies',
-    },
-    {
-      matchFileNames: ['scripts/**/package.json'],
-      matchUpdateTypes: ['major'],
-      groupName: 'scripts major dependencies',
     },
     // GitHub Actions
     {
@@ -69,21 +51,11 @@
       matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
       groupName: 'github-actions non-major dependencies',
     },
-    {
-      matchManagers: ['github-actions'],
-      matchUpdateTypes: ['major'],
-      groupName: 'github-actions major dependencies',
-    },
     // Dockerfiles
     {
       matchManagers: ['dockerfile'],
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'dockerfile non-major dependencies',
-    },
-    {
-      matchManagers: ['dockerfile'],
-      matchUpdateTypes: ['major'],
-      groupName: 'dockerfile major dependencies',
     },
     // Nix flake
     {
@@ -91,15 +63,25 @@
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'nix non-major dependencies',
     },
-    {
-      matchManagers: ['nix'],
-      matchUpdateTypes: ['major'],
-      groupName: 'nix major dependencies',
-    },
     // Owner's own packages; ship new releases without the cooldown
     {
       matchPackageNames: ['@repomix/strip-comments', '@repomix/tree-sitter-wasms'],
       minimumReleaseAge: null,
+    },
+    // Keep this after every group rule: clear any group on major updates,
+    // including groups inherited from config:recommended presets
+    // (e.g. group:monorepos), so every major gets its own PR
+    {
+      matchUpdateTypes: ['major'],
+      groupName: null,
+    },
+    // Renovate strips `@types/` from branch names, so give @types majors a
+    // distinct branch; otherwise e.g. `asciichart` and `@types/asciichart`
+    // majors would land in one PR
+    {
+      matchPackageNames: ['@types/**'],
+      matchUpdateTypes: ['major'],
+      additionalBranchPrefix: 'types-',
     },
   ],
   "ignoreDeps": [

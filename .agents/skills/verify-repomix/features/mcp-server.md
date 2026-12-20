@@ -20,11 +20,13 @@ it to pack code, then reads or greps the result.
 
 Preconditions: doctor OK. No port is used; the client spawns the server on stdio.
 
-- **Normal mode.** `$V mcp head`: JSON with `"ok": true` and checks `initialize` (asserts serverInfo name `repomix-mcp-server` and a non-empty version), `tools/list has pack_remote_repository, not file_system_read_file`, `pack_codebase` (`totalFiles: 6` on the default sample), `grep_repomix_output finds verify-marker` (2 matches), `read_repomix_output lines 1-3`.
-- **Sandbox.** `$V mcp head --sandbox`: same flow with `directory: "."`, plus `tools/list has file_system_read_file, not pack_remote_repository`, `sandbox reads README.md` (control) and `sandbox refuses /etc/hosts as out of scope` (asserts the path-scope error text, not just any error).
+- **Normal mode.** `$V mcp head`: JSON with `"ok": true` and checks `initialize` (asserts serverInfo name `repomix-mcp-server` and a non-empty version), `tools/list has pack_remote_repository, not file_system_read_file`, `pack_codebase` (`totalFiles: 19` on the default sample), `grep_repomix_output finds verify-marker` (at least 2 matches; 9 on the default sample), `read_repomix_output lines 1-3`, and `pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config` (#1960; a temp dir under the run's `tmp/` with the fake key, a config that disables the scan, and a `control.txt` that must be packed).
+- **Sandbox.** `$V mcp head --sandbox`: same flow with `directory: "."`, plus `tools/list has file_system_read_file, not pack_remote_repository`, `sandbox reads README.md` (control) and `sandbox refuses /etc/hosts as out of scope` (asserts the path-scope error text, not just any error), and `sandbox pack does not read through a symlink to outside the root` (#1769; `verify-gateway-<pid> -> <run>/tmp/sandbox-outside-*`, `pack_codebase includePatterns: verify-gateway-<pid>/secret.txt`, 0 grep matches).
 - **Baseline.** `$V mcp base` runs the same client against the main build.
 
 ## Gotchas
+
+- The sandbox symlink check creates `verify-gateway-<pid>` in the sample and removes only that link afterwards, also when `mcp-call.mjs` fails early. The name is per process, so `mcp head --sandbox` and `mcp base --sandbox` can run at the same time on one run; a link left by a killed process is inert (CLI search does not follow symlinks) and `$V sample` removes it.
 
 - stdout is the JSON-RPC channel; anything the server logs to stdout breaks clients. `mcp-call.mjs` records a non-JSON line or a JSON-RPC error as a failure in its JSON summary.
 - The refused `/etc/hosts` read prints `Error in file_system_read_file tool: PathScopeError ...` on stderr. That line is expected.

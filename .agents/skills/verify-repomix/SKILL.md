@@ -33,9 +33,12 @@ $V baseline                                               # optional ref arg, de
 ```
 
 `init` writes `$VERIFY_RUN/sample/`: a 2-commit git repo with TS and Python files, comments,
-a `.gitignore`d `dist/`, a fake private key in `config/credentials.pem`, and one uncommitted
-edit. `baseline` extracts the ref with `git archive` into `$VERIFY_RUN/base/`, runs
-`npm ci --ignore-scripts` and `npm run build` there (a few seconds with a warm npm cache; log
+a `.gitignore`d `dist/`, a fake private key in `config/credentials.pem`, and two uncommitted
+edits. It also holds boundary inputs taken from past bug repros (wildcard-ignored files, a
+nested `.gitignore`, glob characters in file names, multi-line Rust and CSS, shell `#`, a
+Markdown code fence); `cmd_sample` names the PR behind each one. `baseline` extracts the ref
+with `git archive` into `$VERIFY_RUN/base/`, runs `npm ci --ignore-scripts` and
+`npm run build` there (a few seconds with a warm npm cache; log
 in `$VERIFY_RUN/baseline-build.log`). It never touches this worktree or the git worktree list.
 A new `baseline` deletes `evidence/base`, so old results cannot be compared against a new build.
 
@@ -71,7 +74,8 @@ VERIFY_RUN=<dir> $V cli head          # case matrix against this worktree's buil
 VERIFY_RUN=<dir> $V cli base          # same matrix against the baseline build
 VERIFY_RUN=<dir> $V compare           # diff packed outputs + exit codes, base vs head
 VERIFY_RUN=<dir> $V mcp head          # MCP: initialize, tools/list, pack_codebase, grep, read
-VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus an in-root read and a refused /etc/hosts read
+VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus an in-root read, a refused /etc/hosts read
+                                        # and a symlink to outside the root that pack must not read through
 VERIFY_RUN=<dir> VERIFY_REMOTE=1 $V cli head   # adds --remote octocat/Hello-World (network);
                                                # pass it to `cli base` too or compare shows Only in remote.*
 ```
@@ -83,14 +87,19 @@ failed content check:
 |---|---|---|
 | xml / markdown / json / plain | `--style <s>` | file blocks present, JSON parses |
 | parsable-lines | `--parsable-style --output-show-line-numbers` | diffed only |
-| compress | `--compress` | `⋮----` separators |
-| remove-comments | `--remove-comments --remove-empty-lines` | TS comment and Python docstring gone |
+| compress | `--compress` | `⋮----` separators; multi-line Rust signature and CSS selector list kept whole, their bodies dropped |
+| remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | no-security | `--no-security-check` | fake key included (default cases exclude it) |
 | config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
+| ignore-wildcard | `--ignore '**/.*'` | `.env.example` dropped (xml also checks built-in `npm-debug.log.1`, `repomix-output.1.xml` dropped) |
+| ignore-negation | `--ignore '!src/app.ts'` | `src/app.ts` still packed |
+| nested-gitignore | `--ignore '**/.gitignore'` | `pkg/.gitignore` rules still drop `pkg/noisy.draft` |
+| stdin-literal | `--stdin` with `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]` | exactly those files, no glob expansion, no crash |
+| markdown-diffs | `--style markdown --include-diffs` | diff fence longer than the 4-backtick lines that exist only in the `docs/code.md` diff |
 
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
 an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.
