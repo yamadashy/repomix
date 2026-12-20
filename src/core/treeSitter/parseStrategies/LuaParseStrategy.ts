@@ -24,6 +24,20 @@ export class LuaParseStrategy extends BaseParseStrategy {
       return node.text;
     }
 
+    // A one-line returned table such as `return { "a", "b" }` would otherwise
+    // keep only one of its same-row captures. Emit it whole unless it defines
+    // a function.
+    if (name === 'table' && node.parent?.parent?.parent?.type === 'return_statement') {
+      const table = node.parent;
+      if (
+        table.startPosition.row === table.endPosition.row &&
+        table.descendantsOfType('function_definition').length === 0
+      ) {
+        const statement = table.parent?.parent ?? table;
+        return { content: statement.text, startRow: statement.startPosition.row };
+      }
+    }
+
     // A function stored in a module table field: keep `name = function(args)`.
     if (name === 'field') {
       const field = node.parent?.parent ?? node;
