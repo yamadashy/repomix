@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797761968365,
+  "lastUpdate": 1797762375032,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19433,6 +19433,51 @@ window.BENCHMARK_DATA = {
             "range": "±18",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 807ms, Q3: 825ms\nAll times: 796, 800, 801, 806, 806, 807, 810, 814, 814, 818, 818, 818, 819, 823, 823, 825, 831, 835, 841, 843ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3a00567a278ae7ca341483a7158ca04b418de50e",
+          "message": "Merge pull request #2168 from yamadashy/feat/compress-elixir\n\nfeat(core): Add Elixir support to --compress",
+          "timestamp": "2026-12-20T19:24:40+09:00",
+          "tree_id": "edc928a23219b0ad23082b94c256b63eb5868309",
+          "url": "https://github.com/yamadashy/repomix/commit/3a00567a278ae7ca341483a7158ca04b418de50e"
+        },
+        "date": 1797762373628,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 507,
+            "range": "±108",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 484ms, Q3: 592ms\nAll times: 446, 448, 450, 455, 457, 471, 477, 484, 485, 487, 487, 487, 492, 493, 498, 507, 520, 526, 549, 552, 555, 583, 592, 608, 611, 614, 650, 712, 734, 812ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 641,
+            "range": "±80",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 628ms, Q3: 708ms\nAll times: 613, 620, 624, 625, 627, 628, 630, 631, 637, 638, 641, 643, 646, 704, 705, 708, 713, 714, 715, 734ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1048,
+            "range": "±35",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1033ms, Q3: 1068ms\nAll times: 1016, 1021, 1029, 1030, 1031, 1033, 1039, 1039, 1043, 1046, 1048, 1048, 1050, 1052, 1061, 1068, 1097, 1123, 1178, 1275ms"
           }
         ]
       }
