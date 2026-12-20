@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797763216265,
+  "lastUpdate": 1797772580176,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19568,6 +19568,51 @@ window.BENCHMARK_DATA = {
             "range": "±15",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 796ms, Q3: 811ms\nAll times: 780, 783, 783, 791, 793, 796, 798, 800, 802, 802, 803, 804, 806, 809, 810, 811, 812, 812, 816, 824ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3217425efb63baf4c6b2181746783d0fa2961d44",
+          "message": "Merge pull request #2177 from yamadashy/fix/git-url-parse-17\n\nfix(deps): Update git-url-parse to v17 and reject local paths as remotes",
+          "timestamp": "2026-12-20T22:14:48+09:00",
+          "tree_id": "8a037eb4f99171469c92c89c0c37ee1a21189dcd",
+          "url": "https://github.com/yamadashy/repomix/commit/3217425efb63baf4c6b2181746783d0fa2961d44"
+        },
+        "date": 1797772578864,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 644,
+            "range": "±202",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 606ms, Q3: 808ms\nAll times: 504, 534, 549, 567, 576, 590, 606, 606, 616, 617, 623, 629, 636, 640, 644, 644, 651, 665, 674, 684, 691, 734, 808, 817, 828, 838, 858, 913, 956, 991ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 525,
+            "range": "±27",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 514ms, Q3: 541ms\nAll times: 506, 506, 506, 511, 514, 514, 518, 520, 521, 522, 525, 528, 531, 532, 536, 541, 571, 585, 596, 603ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 645,
+            "range": "±35",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 628ms, Q3: 663ms\nAll times: 598, 606, 614, 615, 620, 628, 631, 636, 636, 644, 645, 647, 648, 654, 660, 663, 670, 670, 672, 745ms"
           }
         ]
       }
