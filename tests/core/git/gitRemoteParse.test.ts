@@ -48,12 +48,31 @@ describe('remoteAction functions', () => {
       expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
     });
 
-    test('resolves a pull request URL to the repository without inferring a branch', () => {
-      expect(parseRemoteValue('https://github.com/o/r/pull/12')).toEqual({
-        repoUrl: 'https://github.com/o/r.git',
-        remoteBranch: undefined,
+    test('strips a single git suffix from shorthand without a ref', () => {
+      expect(parseRemoteValue('user/repo.git').repoUrl).toBe('https://github.com/user/repo.git');
+      expect(parseGitHubRepoInfo('user/repo.git')).toEqual({ owner: 'user', repo: 'repo' });
+    });
+
+    test.each(['pull', 'pulls'])('keeps a GitLab subgroup named %s in web URLs', (group) => {
+      const url = `https://gitlab.com/group/subgroup/${group}/repo`;
+      expect(parseRemoteValue(url).repoUrl).toBe(`${url}.git`);
+      expect(parseRemoteValue(`${url}/-/tree/dev`)).toEqual({ repoUrl: `${url}.git`, remoteBranch: 'dev' });
+      expect(parseRemoteValue(`${url}/-/tree/feat/x/src`, ['feat/x'])).toEqual({
+        repoUrl: `${url}.git`,
+        remoteBranch: 'feat/x',
+        subpath: { path: 'src', kind: 'directory' },
       });
     });
+
+    test.each(['github.com', 'enterprise.example.org'])(
+      'resolves a pull request URL on %s without inferring a branch',
+      (host) => {
+        expect(parseRemoteValue(`https://${host}/o/r/pull/12`)).toEqual({
+          repoUrl: `https://${host}/o/r.git`,
+          remoteBranch: undefined,
+        });
+      },
+    );
 
     test('refuses a cloud metadata endpoint before any git command runs', () => {
       // Through MCP an agent picks the URL, so an injected instruction could aim a

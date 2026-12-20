@@ -189,7 +189,46 @@ const parseShorthand = (value: string): GitHubRepoInfo | undefined => {
   }
   const [owner, repo] = shorthand.split('/');
   const ref = hash === -1 ? '' : value.slice(hash + 1);
-  return ref ? { owner, repo: repo.replace(/\.git$/, ''), ref: decodePathSegment(ref) } : { owner, repo };
+  const name = repo.replace(/\.git$/, '');
+  return ref ? { owner, repo: name, ref: decodePathSegment(ref) } : { owner, repo: name };
+};
+
+// v17 treats pull and pulls as GitHub routes even in nested GitLab groups.
+// Keep numbered pull requests on enterprise hosts and the GitHub pulls list.
+const restoreNestedClonePath = (parsed: IGitUrl): void => {
+  if (parsed.source === 'github.com' || parsed.filepathtype || parsed.ref || parsed.commit) {
+    return;
+  }
+  const rawSegments = parsed.pathname.replace(/^\/|\/$/g, '').split('/');
+  const segments = rawSegments.map(decodePathSegment);
+  const index = parsed.full_name.split('/').length;
+  if (segments[index] !== 'pull' && segments[index] !== 'pulls') {
+    return;
+  }
+  const separator = segments.indexOf('-', index + 1);
+  const end = separator === -1 ? segments.length : separator;
+  if (
+    end <= index + 1 ||
+    (separator === -1 && !parsed.git_suffix && parsed.source !== 'gitlab.com' && /^\d+$/.test(segments[index + 1]))
+  ) {
+    return;
+  }
+
+  parsed.full_name = segments
+    .slice(0, end)
+    .join('/')
+    .replace(/\.git$/, '');
+  if (separator === -1) {
+    parsed.ref = decodePathSegment(parsed.hash || '');
+    return;
+  }
+
+  // Let the parser interpret the GitLab route without the ambiguous subgroup.
+  const route = rawSegments.slice(separator + 1).join('/');
+  const fields = gitUrlParse(`https://gitlab.com/o/r/-/${route}`) as IGitUrl;
+  parsed.filepathtype = fields.filepathtype;
+  parsed.ref = fields.ref;
+  parsed.commit = fields.commit;
 };
 
 const invalidRemote = () => new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
@@ -223,16 +262,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       throw invalidRemote();
     }
 
-    // v17 treats "pull" and "pulls" as GitHub web routes even when they
-    // are subgroup names in an explicit clone path on another host.
-    if (parsedFields.git_suffix && parsedFields.source !== 'github.com') {
-      const clonePath = parsedFields.pathname.replace(/^\//, '').slice(0, -4).split('/').map(decodePathSegment);
-      const marker = clonePath[parsedFields.full_name.split('/').length];
-      if (marker === 'pull' || marker === 'pulls') {
-        parsedFields.full_name = clonePath.join('/');
-        parsedFields.ref = decodePathSegment(parsedFields.hash || '');
-      }
-    }
+    restoreNestedClonePath(parsedFields);
 
     // This will make parsedFields.toString() automatically append '.git' to the returned url
     parsedFields.git_suffix = true;
