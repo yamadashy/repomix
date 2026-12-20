@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797776175612,
+  "lastUpdate": 1797779852198,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19703,6 +19703,51 @@ window.BENCHMARK_DATA = {
             "range": "±14",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 994ms, Q3: 1008ms\nAll times: 958, 983, 985, 985, 988, 994, 994, 994, 994, 997, 999, 1001, 1001, 1001, 1005, 1008, 1010, 1017, 1027, 1030ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fa29116ec120de766ee97db9e39de64c7076bb89",
+          "message": "ci(core): Verify the Repomix CLI and MCP server on every PR and main push (#2180)\n\nintent(ci): Catch regressions in the built CLI and both MCP modes before release.\ndecision(ci): Use a separate workflow because the existing CI skips some paths and PR targets.\nlearned(verification): Plain and parsable-lines could exit successfully without producing output.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T00:15:55+09:00",
+          "tree_id": "9fde0939bdd76f7f0ec9b98eee79f18cbf70c2e3",
+          "url": "https://github.com/yamadashy/repomix/commit/fa29116ec120de766ee97db9e39de64c7076bb89"
+        },
+        "date": 1797779850488,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 595,
+            "range": "±176",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 509ms, Q3: 685ms\nAll times: 476, 477, 481, 482, 487, 493, 502, 509, 511, 519, 523, 540, 566, 587, 589, 595, 615, 615, 631, 655, 662, 662, 685, 685, 694, 698, 707, 751, 790, 952ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 386,
+            "range": "±6",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 383ms, Q3: 389ms\nAll times: 378, 381, 382, 382, 383, 383, 384, 384, 385, 386, 386, 387, 387, 388, 388, 389, 390, 392, 398, 400ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 614,
+            "range": "±27",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 607ms, Q3: 634ms\nAll times: 593, 594, 594, 601, 606, 607, 610, 611, 611, 613, 614, 619, 621, 628, 630, 634, 665, 669, 696, 701ms"
           }
         ]
       }
