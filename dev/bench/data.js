@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797772580176,
+  "lastUpdate": 1797775799946,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -19613,6 +19613,51 @@ window.BENCHMARK_DATA = {
             "range": "±35",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 628ms, Q3: 663ms\nAll times: 598, 606, 614, 615, 620, 628, 631, 636, 636, 644, 645, 647, 648, 654, 660, 663, 670, 670, 672, 745ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "96c837277110729f7ea936622e75c05a74bbe304",
+          "message": "test(core): Add golden tests for remove-comments (#2176)\n\n* test(core): Add golden tests for remove-comments\n\nintent(remove-comments): Make JS and TS output changes in #2160 visible during review\ndecision(fixtures): Compare raw output for every supported extension with adjacent file snapshots\nconstraint(baseline): Preserve current truncations and retained comments from #2044 until the scanner changes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* ci(codeql): Skip remove-comments golden fixtures\n\nintent(codeql): Avoid escaping alerts on source samples read as text for #2044\ndecision(analysis): Exclude only the fixture directory so CodeQL still checks the runner and production code\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-20T23:08:39+09:00",
+          "tree_id": "955217d022ab4372e424b5a6d0874e25add94482",
+          "url": "https://github.com/yamadashy/repomix/commit/96c837277110729f7ea936622e75c05a74bbe304"
+        },
+        "date": 1797775798772,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 681,
+            "range": "±62",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 639ms, Q3: 701ms\nAll times: 579, 603, 609, 621, 626, 634, 638, 639, 652, 653, 655, 657, 659, 669, 670, 681, 693, 694, 694, 695, 698, 700, 701, 704, 732, 734, 741, 773, 797, 909ms"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 532,
+            "range": "±38",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 523ms, Q3: 561ms\nAll times: 509, 510, 513, 517, 520, 523, 524, 525, 525, 528, 532, 534, 537, 540, 548, 561, 575, 615, 627, 633ms"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 903,
+            "range": "±98",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 893ms, Q3: 991ms\nAll times: 873, 886, 886, 888, 890, 893, 894, 897, 901, 902, 903, 906, 907, 910, 926, 991, 999, 1006, 1010, 1017ms"
           }
         ]
       }
