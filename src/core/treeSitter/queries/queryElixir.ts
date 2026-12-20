@@ -14,11 +14,8 @@ const moduleTargets = '^(defmodule|defprotocol|defimpl)$';
 // schemas, Phoenix router pipelines and scopes, ExUnit describe.
 const dslBlockTargets = '^(schema|embedded_schema|pipeline|scope|live_session|describe)$';
 
-// Regexes below are embedded in query string literals, so backslashes are doubled
-// once for TypeScript and once for the query parser.
-// Text of a keyword list argument: its first key (plain, Unicode or quoted) and a
-// colon. A string argument never matches, even one with a colon inside it.
-const keywordListPattern = '^(\\"([^\\"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\"|[^\\\\s:\\"{}\\\\[\\\\]()]+):\\\\s';
+// Embedded in a query string literal, so backslashes are doubled once for
+// TypeScript and once for the query parser.
 const doKeywordPattern = '(^|[\\\\s,])do:';
 
 // Receiver-less calls directly in a module body are declarations, the same rule
@@ -26,11 +23,12 @@ const doKeywordPattern = '(^|[\\\\s,])do:';
 // ExUnit "test"). The call name and its arguments are kept, a trailing do...end
 // block or a "do:" keyword body is not: the argument list is captured whole when
 // it has no "do:" (so continuation lines keep their indentation), otherwise
-// argument by argument without the "do:" pair.
+// argument by argument without the "do:" pair (ElixirParseStrategy drops the
+// keyword list itself there, as its pairs are captured one by one).
 const declarationCalls = [
   `(call target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
   `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${doKeywordPattern}"))`,
-  `(call target: (identifier) @_call (arguments [(_) @name.definition.declaration (keywords (pair key: [(keyword) (quoted_keyword)] @_key) @name.definition.argument)]) (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${keywordListPattern}") (#not-match? @_key "^\\"?do\\"?:"))`,
+  `(call target: (identifier) @_call (arguments [(_) @name.definition.declaration (keywords (pair key: [(keyword) (quoted_keyword)] @_key) @name.definition.argument)]) (#not-match? @_call "${ownPatternTargets}") (#not-match? @_key "^\\"?do\\"?:"))`,
 ];
 
 // Calls are declarations directly in a module body or a DSL block at any depth

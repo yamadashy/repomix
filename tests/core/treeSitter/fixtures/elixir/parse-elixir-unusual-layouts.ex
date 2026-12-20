@@ -112,3 +112,15 @@ b": 1,
       assert false
     )
 end
+
+defmodule MyApp.InterpolatedNameTest do
+  test "#{": "}", do: (assert false)
+
+  test(
+    "first\
+#{": status"} result",
+    do: (
+      assert false
+    )
+  )
+end

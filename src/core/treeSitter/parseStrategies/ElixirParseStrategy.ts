@@ -5,10 +5,14 @@ import { DefaultParseStrategy } from './DefaultParseStrategy.js';
 const FUNCTION_DEFINITION_TARGETS = new Set(['def', 'defp', 'defmacro', 'defmacrop', 'defguard', 'defguardp']);
 
 /**
- * The Elixir query matches DSL blocks (scope, schema, describe, ...) wherever they
- * are, because nesting the patterns from the module makes the query slow to
- * compile. A DSL-named block inside a function body is executable code, so its
- * declaration captures are dropped here.
+ * Filters the Elixir DSL declaration captures that the query cannot express:
+ * - The query matches DSL blocks (scope, schema, describe, ...) wherever they
+ *   are, because nesting the patterns from the module makes the query slow to
+ *   compile. A DSL-named block inside a function body is executable code.
+ * - When a call has a "do:" body, its arguments are captured one by one. The
+ *   keyword list holding "do:" is dropped as a whole; its other pairs are
+ *   captured separately. Telling it apart by node type, not text, keeps string
+ *   arguments that merely look like "key: value".
  */
 export class ElixirParseStrategy extends DefaultParseStrategy {
   parseCapture(
@@ -19,7 +23,7 @@ export class ElixirParseStrategy extends DefaultParseStrategy {
   ): CaptureResult {
     const isDslCapture =
       capture.name.includes('definition.declaration') || capture.name.includes('definition.argument');
-    if (isDslCapture && isInsideFunctionBody(capture.node)) {
+    if (isDslCapture && (capture.node.type === 'keywords' || isInsideFunctionBody(capture.node))) {
       return null;
     }
     return super.parseCapture(capture, lines, processedChunks, context);

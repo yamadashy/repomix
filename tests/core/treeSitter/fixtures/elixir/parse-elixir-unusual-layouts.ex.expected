@@ -66,3 +66,10 @@ test "escaped key", "a\"b": 1,
 defmodule MyApp.EscapedNewlineKeyTest do
 test "works", "a\
 b": 1,
+⋮----
+defmodule MyApp.InterpolatedNameTest do
+test "#{": "}", do: (assert false)
+⋮----
+test(
+"first\
+#{": status"} result",
