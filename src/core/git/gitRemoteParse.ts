@@ -176,7 +176,8 @@ const resolveRemoteRef = (remoteValue: string, parsedFields: IGitUrl, refs: stri
       longest = ref;
     }
   }
-  return longest ?? gitUrlParse(remoteValue).ref ?? undefined;
+  // Re-parsing the original URL would lose any recovered GitLab subgroup.
+  return longest ?? decodedSegments[markerIndex + 1];
 };
 
 // git-url-parse accepts fewer owner names in shorthand than Repomix does.

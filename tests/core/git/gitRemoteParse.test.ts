@@ -103,6 +103,16 @@ describe('remoteAction functions', () => {
         const url = `https://${host}/g/s/tree/r`;
         const repoUrl = `${url}.git`;
         expect(parseRemoteValue(`${url}/-/tree/main`)).toEqual({ repoUrl, remoteBranch: 'main' });
+        expect(parseRemoteValue(`${url}/-/tree/abc1234/src`, ['main', 'r'])).toEqual({
+          repoUrl,
+          remoteBranch: 'abc1234',
+          subpath: { path: 'src', kind: 'directory' },
+        });
+        for (const route of ['blob/deadbeef/file.ts', 'edit/deadbeef/file.ts', 'commits/deadbeef']) {
+          const parsed = parseRemoteValue(`${url}/-/${route}`, ['main', 'r']);
+          expect(parsed.repoUrl).toBe(repoUrl);
+          expect(parsed.remoteBranch).toBe('deadbeef');
+        }
         expect(parseRemoteValue(`${url}/-/edit/main/file.ts`)).toEqual({
           repoUrl,
           remoteBranch: 'main',
