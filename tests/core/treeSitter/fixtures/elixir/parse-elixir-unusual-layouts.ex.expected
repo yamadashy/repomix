@@ -7,6 +7,7 @@ for: Map do
 def size(m), do: map_size(m)
 ⋮----
 defp(
+foo(x)
 ⋮----
 defmodule(
 # A module whose name is on its own line
@@ -15,3 +16,8 @@ Bar
 def(
 # A head after a comment
 baz(x)
+⋮----
+defmodule(
+Qux
+⋮----
+@moduledoc false

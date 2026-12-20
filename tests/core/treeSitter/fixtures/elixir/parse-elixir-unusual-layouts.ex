@@ -27,3 +27,9 @@ defmodule(
     x
   end
 end
+
+defmodule(
+  Qux
+) do
+  @moduledoc false
+end

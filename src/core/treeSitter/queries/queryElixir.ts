@@ -25,9 +25,10 @@ export const queryElixir = `
   target: (identifier) @_target
   (arguments
     .
-    (comment)*
-    .
-    (_) @name.definition.module)
+    [
+      (_) @name.definition.module
+      ((comment)+ . (_) @name.definition.module)
+    ])
   (#not-match? @name.definition.module "^#")
   (#match? @_target "^(defmodule|defprotocol|defimpl)$"))
 
@@ -47,9 +48,10 @@ export const queryElixir = `
   target: (identifier) @_target
   (arguments
     .
-    (comment)*
-    .
-    (_) @name.definition.function)
+    [
+      (_) @name.definition.function
+      ((comment)+ . (_) @name.definition.function)
+    ])
   (#not-match? @name.definition.function "^#")
   (#match? @_target "^(def|defp|defmacro|defmacrop|defguard|defguardp)$"))
 
