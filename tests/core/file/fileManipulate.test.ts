@@ -1457,6 +1457,16 @@ const url = 'http://example.com';
       expect(manipulator?.removeComments(input)).toBe("const n = function(){} / 2; const glob = 'src/foo/*';\nrun();");
     });
 
+    // `await` and `yield` are plain identifiers in a sloppy-mode script, so a `/` after them
+    // is a division, not the start of a regex.
+    test.each([
+      "const await = 2; const n = await / 2; const glob = 'src/foo/*'; const keep = 1;",
+      "var yield = 4; var n = yield / 2; var glob = 'src/foo/*'; var keep = 1;",
+    ])('keeps code after dividing an identifier named like a keyword in .cjs: %s', (code) => {
+      const manipulator = getFileManipulator('test.cjs');
+      expect(manipulator?.removeComments(`${code} // comment`)).toBe(code);
+    });
+
     test('strips a comment after a TSX element with a function type argument', () => {
       const manipulator = getFileManipulator('App.tsx');
       const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
