@@ -1,0 +1,38 @@
+package example
+⋮----
+import kotlin.math.abs
+⋮----
+/** Public API */
+sealed class Result
+⋮----
+data class Success(
+        val value: Int,
+        val message: String
+    ) : Result()
+⋮----
+object Failure : Result()
+⋮----
+interface Reader
+⋮----
+fun read(key: String): Result
+⋮----
+enum class Mode
+⋮----
+FAST
+SAFE
+⋮----
+class Store : Reader
+⋮----
+companion object
+⋮----
+const val DEFAULT
+fun create(): Store
+⋮----
+override fun read(
+        key: String
+    ): Result
+⋮----
+val transform: (Int) -> Int
+⋮----
+fun String.normalize(): String
+fun main()

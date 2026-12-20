@@ -428,6 +428,38 @@ const elixirDslArb: fc.Arbitrary<Source> = fc
     };
   });
 
+const kotlinSourceArb: fc.Arbitrary<Source> = fc
+  .record({
+    receiver: fc.constantFrom('', 'String.', 'List<T>.'),
+    params: uniqueParams(fc.constantFrom('value: Int', 'name: String', 'flag: Boolean')),
+    layout: layoutArb,
+    body: fc.constantFrom('= "hidden"', '{\n  return "hidden"\n}'),
+  })
+  .map(({ receiver, params, layout, body }) => {
+    const head = `fun ${receiver === 'List<T>.' ? '<T> ' : ''}${receiver}format`;
+    return {
+      filePath: 'generated.kt',
+      content: `${head}(${joinParams(params, layout, '  ')}): String ${body}\n`,
+      mustKeep: [head, ...params, '): String'],
+    };
+  });
+
+const luaSourceArb: fc.Arbitrary<Source> = fc
+  .record({
+    head: fc.constantFrom('function run', 'local function run', 'function M:run', 'M.run = function'),
+    params: uniqueParams(fc.constantFrom('value', 'key', 'options')),
+    layout: layoutArb,
+    variadic: fc.boolean(),
+  })
+  .map(({ head, params, layout, variadic }) => {
+    const args = variadic ? [...params, '...'] : params;
+    return {
+      filePath: 'generated.lua',
+      content: `local M = {}\n${head}(${joinParams(args, layout, '  ', false)})\n  return true\nend\n`,
+      mustKeep: ['local M = {', head, ...args, ')'],
+    };
+  });
+
 const generatedSourceArb = fc.oneof(
   pythonSourceArb,
   goSourceArb,
@@ -437,6 +469,8 @@ const generatedSourceArb = fc.oneof(
   classHeaderArb,
   cssRuleArb,
   elixirDslArb,
+  kotlinSourceArb,
+  luaSourceArb,
 );
 const sourceArb = fc.oneof(fc.constantFrom(...fixtures), generatedSourceArb);
 

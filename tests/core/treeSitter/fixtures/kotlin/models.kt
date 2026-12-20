@@ -1,0 +1,45 @@
+package example
+
+import kotlin.math.abs
+
+/** Public API */
+sealed class Result {
+    data class Success(
+        val value: Int,
+        val message: String
+    ) : Result()
+
+    object Failure : Result()
+}
+
+interface Reader {
+    fun read(key: String): Result
+}
+
+enum class Mode {
+    FAST,
+    SAFE
+}
+
+class Store : Reader {
+    companion object {
+        const val DEFAULT = "fallback"
+        fun create(): Store = Store()
+    }
+
+    override fun read(
+        key: String
+    ): Result {
+        val internal = key.length
+        return Result.Success(internal, key)
+    }
+}
+
+val transform: (Int) -> Int = { number ->
+    abs(number)
+}
+
+fun String.normalize(): String = trim()
+fun main() {
+    println("hidden")
+}

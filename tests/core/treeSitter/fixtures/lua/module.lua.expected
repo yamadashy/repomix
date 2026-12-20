@@ -1,0 +1,14 @@
+-- Module API
+local util = require "util"
+local M = {
+⋮----
+M.options = {
+⋮----
+function global(x)
+local function helper(
+  a, b
+)
+⋮----
+M.foo = function(x, ...)
+⋮----
+function M:method(arg)
