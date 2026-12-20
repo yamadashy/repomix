@@ -1,0 +1,10 @@
+defmodule Foo,
+⋮----
+def bar(x) do
+⋮----
+defimpl Size,
+for: Map do
+def size(m), do: map_size(m)
+⋮----
+defp(
+foo(x)
