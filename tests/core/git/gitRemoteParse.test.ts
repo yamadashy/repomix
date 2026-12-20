@@ -14,9 +14,16 @@ describe('remoteAction functions', () => {
   });
 
   describe('parseRemoteValue', () => {
-    test.each(['/repo', '~', '..', './x'])('rejects the local path %s', (path) => {
-      expect(isValidRemoteValue(path)).toBe(false);
-      expect(() => parseRemoteValue(path)).toThrow(/Invalid remote repository/);
+    test.each(['/repo', '~', '..', './x', 'C:/Users/me/repo', 'C:\\Users\\me\\repo'])(
+      'rejects the local path %s',
+      (path) => {
+        expect(isValidRemoteValue(path)).toBe(false);
+        expect(() => parseRemoteValue(path)).toThrow(/Invalid remote repository/);
+      },
+    );
+
+    test('accepts explicit file URLs with a hidden repository name', () => {
+      expect(parseRemoteValue('file:///tmp/.repo').repoUrl).toBe('file:///tmp/.repo');
     });
 
     test.each(['file:///x', 'FILE:///x'])('accepts an explicit file URL %s', (url) => {
@@ -42,10 +49,19 @@ describe('remoteAction functions', () => {
       'git://host.example/o/r.git',
       'file:///tmp/x',
       'https://gitlab.com/group/subgroup/pull/repo.git',
+      'https://gitlab.com/g/s/releases/r.git',
+      'https://gitlab.com/g/s/commits/r.git',
       'git@gitlab.com:group/subgroup/pulls/repo.git',
     ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
       expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
       expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
+    test('preserves a GitLab commits route without a clone suffix', () => {
+      expect(parseRemoteValue('https://gitlab.com/g/s/commits/main')).toEqual({
+        repoUrl: 'https://gitlab.com/g/s.git',
+        remoteBranch: 'main',
+      });
     });
 
     test('strips a single git suffix from shorthand without a ref', () => {

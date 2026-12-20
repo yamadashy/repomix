@@ -167,7 +167,7 @@ const resolveRemoteRef = (remoteValue: string, parsedFields: IGitUrl, refs: stri
   if (segments?.[markerIndex] !== (filepathtype || 'commits') || markerIndex + 1 >= segments.length) {
     // A fragment already specifies the entire ref. A known ref matching the
     // host or repository name must not override it, even for shorthand.
-    return parsedFields.hash ? gitUrlParse(remoteValue).ref : undefined;
+    return parsedFields.hash && !filepathtype ? decodePathSegment(parsedFields.hash) : undefined;
   }
   const decodedSegments = segments.map(decodePathSegment);
   let longest: string | undefined;
@@ -193,25 +193,30 @@ const parseShorthand = (value: string): GitHubRepoInfo | undefined => {
   return ref ? { owner, repo: name, ref: decodePathSegment(ref) } : { owner, repo: name };
 };
 
-// v17 treats pull and pulls as GitHub routes even in nested GitLab groups.
+// v17 treats subgroup names as web routes even inside nested GitLab clone paths.
 // Keep numbered pull requests on enterprise hosts and the GitHub pulls list.
 const restoreNestedClonePath = (parsed: IGitUrl): void => {
-  if (parsed.source === 'github.com' || parsed.filepathtype || parsed.ref || parsed.commit) {
+  if (parsed.source === 'github.com') {
     return;
   }
   const rawSegments = parsed.pathname.replace(/^\/|\/$/g, '').split('/');
   const segments = rawSegments.map(decodePathSegment);
   const index = parsed.full_name.split('/').length;
-  if (segments[index] !== 'pull' && segments[index] !== 'pulls') {
+  const marker = segments[index];
+  const isPullRoute = marker === 'pull' || marker === 'pulls';
+  if (!isPullRoute && marker !== 'commits' && marker !== 'releases' && marker !== 'issues') {
     return;
   }
   const separator = segments.indexOf('-', index + 1);
   const end = separator === -1 ? segments.length : separator;
-  if (
-    end <= index + 1 ||
-    (separator === -1 && !parsed.git_suffix && parsed.source !== 'gitlab.com' && /^\d+$/.test(segments[index + 1]))
-  ) {
+  if (end <= index + 1) {
     return;
+  }
+  if (separator === -1 && !parsed.git_suffix) {
+    // Preserve /commits/<ref> and numbered enterprise pull requests.
+    if (!isPullRoute || (parsed.source !== 'gitlab.com' && /^\d+$/.test(segments[index + 1]))) {
+      return;
+    }
   }
 
   parsed.full_name = segments
@@ -236,7 +241,7 @@ const invalidRemote = () => new RepomixError('Invalid remote repository URL or r
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
   const shorthand = parseShorthand(remoteValue);
   if (shorthand) {
-    logger.trace(`Formatting GitHub shorthand: ${remoteValue}`);
+    logger.trace(`Formatting GitHub shorthand: ${shorthand.owner}/${shorthand.repo}`);
     return {
       repoUrl: `https://github.com/${shorthand.owner}/${shorthand.repo}.git`,
       remoteBranch: shorthand.ref,
@@ -257,8 +262,9 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
   try {
     const parsedFields = gitUrlParse(remoteValue, refs) as IGitUrl;
 
-    // git-url-parse v17 also assigns the file protocol to bare local paths.
-    if (parsedFields.protocol === 'file' && !/^file:/i.test(remoteValue)) {
+    // v17 infers file for POSIX paths but treats Windows drive letters as schemes.
+    const explicitFile = /^file:/i.test(remoteValue);
+    if ((parsedFields.protocol === 'file' && !explicitFile) || /^[a-z]:[\\/]/i.test(remoteValue)) {
       throw invalidRemote();
     }
 
@@ -274,9 +280,10 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
     // (e.g. the org-profile repo `owner/.github`), which the shorthand regex rejects —
     // but git-url-parse preserves malformed paths (doubled slashes, extra segments)
     // in full_name, so explicit URLs still need their own segment check.
-    const isOwnerSlashRepoValid = isExplicitRemoteUrl(remoteValue)
-      ? isValidExplicitUrlOwnerRepo(ownerSlashRepo)
-      : isValidShorthand(ownerSlashRepo);
+    const isOwnerSlashRepoValid =
+      explicitFile || isExplicitRemoteUrl(remoteValue)
+        ? isValidExplicitUrlOwnerRepo(ownerSlashRepo)
+        : isValidShorthand(ownerSlashRepo);
     if (ownerSlashRepo !== '' && !isOwnerSlashRepoValid) {
       throw invalidRemote();
     }
