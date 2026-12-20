@@ -11,12 +11,11 @@ export class LuaParseStrategy extends BaseParseStrategy {
     if (name === 'comment' || name === 'plugin') return node.text;
 
     // Configuration files often consist entirely of setup calls. Stop at the
-    // first table or callback in the arguments, even when it is nested in
-    // another call, so an inline body is never copied.
+    // first table or callback anywhere in the call (nested arguments, or a
+    // receiver like `f({...}):g(...)`), so an inline body is never copied.
     if (name === 'call') {
-      const args = node.childForFieldName('arguments');
-      const first = args
-        ?.descendantsOfType(['table_constructor', 'function_definition'])
+      const first = node
+        .descendantsOfType(['table_constructor', 'function_definition'])
         .filter((child) => child !== null)
         .sort((a, b) => a.startIndex - b.startIndex)[0];
       if (first?.type === 'table_constructor') return context.fileContent.slice(node.startIndex, first.startIndex + 1);
@@ -47,11 +46,12 @@ export class LuaParseStrategy extends BaseParseStrategy {
         }
       }
       // Include the assignment target only when the require is the assigned
-      // value. Otherwise (a condition, a call argument) start at the require
+      // (first) value. Otherwise (a condition, a call argument) start at the require
       // itself so preceding branches or arguments are not copied.
       const end = requireEnd(node);
       const assigned =
         end.parent?.type === 'expression_list' &&
+        end.parent.firstNamedChild?.id === end.id &&
         end.parent.parent?.type === 'assignment_statement' &&
         (end.parent.parent.id === statement.id || end.parent.parent.parent?.id === statement.id);
       const start = assigned ? statement : (node.parent ?? node);

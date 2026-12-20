@@ -11,3 +11,6 @@ local extra = require("extra")
 register(wrap(function(x)
 ⋮----
 require("optional")
+⋮----
+register({
+require("mod")

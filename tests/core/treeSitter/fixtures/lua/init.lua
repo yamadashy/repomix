@@ -26,3 +26,6 @@ if ready then
 elseif require("optional") then
   start()
 end
+
+register({ secret = 1 }):start(function() hidden() end)
+local _, mod = wrap(function() secret() end), require("mod")
