@@ -1,0 +1,4 @@
+const special = /[
+
+
+export const isPlain = (value: string) => !needsEscape(value);

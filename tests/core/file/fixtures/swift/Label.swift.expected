@@ -1,0 +1,5 @@
+
+func label(_ page: Int) -> String {
+
+    return "Page \(page) // print"
+}

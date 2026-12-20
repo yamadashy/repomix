@@ -1,0 +1,2 @@
+const separator = "\\"; // Windows
+export = separator + "docs";

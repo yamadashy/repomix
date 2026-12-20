@@ -1,0 +1,6 @@
+package assets
+
+
+func Pattern() string {
+    return `images/*`
+}

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": [
     "tests/integration-tests/**/*",
+    "tests/core/file/fixtures/**/*",
     "tests/core/treeSitter/fixtures/**/*"
   ]
 }
