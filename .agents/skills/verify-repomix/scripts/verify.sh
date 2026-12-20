@@ -201,6 +201,11 @@ run_case() {
   # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
   sed -i.bak "s|$VERIFY_RUN|\$RUN|g" "$EVID/$name.log" && rm -f "$EVID/$name.log.bak"
   local mark=ok; [ "$code" = "$want" ] || { mark="UNEXPECTED (want $want)"; FAILS=$((FAILS + 1)); }
+  # Some successful cases (plain, parsable-lines) have no content checks.
+  if [ "$want" = 0 ] && [ "$code" = 0 ] && [ ! -s "$out" ]; then
+    mark="MISSING OR EMPTY"
+    FAILS=$((FAILS + 1))
+  fi
   printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
 }
 
