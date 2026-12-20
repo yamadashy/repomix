@@ -1,0 +1,6 @@
+
+
+echo "$#"
+for name in "$@"; do
+  echo "${name##*/}" '#file'
+done

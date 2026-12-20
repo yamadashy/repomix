@@ -4,3 +4,7 @@ tests/core/treeSitter/fixtures/** text eol=lf
 
 # Golden fixtures for the output style renderers: same reason.
 tests/core/output/outputStyles/fixtures/** text eol=lf
+
+# Keep remove-comments snapshots LF, but preserve the shell input byte for byte.
+tests/core/file/fixtures/** text eol=lf
+tests/core/file/fixtures/shell/heredoc-crlf.sh -text -eol whitespace=-blank-at-eol
