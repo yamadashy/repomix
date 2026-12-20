@@ -198,6 +198,14 @@ const GITLAB_ROUTES = new Set([
   'blob',
   'raw',
   'blame',
+  'edit',
+  'archive',
+  'pipelines',
+  'jobs',
+  'wikis',
+  'branches',
+  'milestones',
+  'labels',
   'commit',
   'commits',
   'merge_requests',
@@ -217,10 +225,12 @@ const restoreNestedClonePath = (parsed: IGitUrl): void => {
   const segments = rawSegments.map(decodePathSegment);
   const index = parsed.full_name.split('/').length;
   const marker = segments[index];
-  // A self-hosted GitLab and a GitHub Enterprise release page can have
-  // identical paths. Only infer GitLab from an exact hostname label.
-  const isGitLab = parsed.resource.toLowerCase().split('.').includes('gitlab');
-  if (!marker || marker === '-' || (!isGitLab && (parsed.filepathtype || parsed.commit))) {
+  // On unbranded hosts, prefer an explicit GitLab route. On recognizable
+  // enterprise hosts the same path can be a directory named '-' in a tree.
+  const labels = parsed.resource.toLowerCase().split('.');
+  const isGitLab = labels.includes('gitlab');
+  const isEnterprise = labels.includes('github') || labels.includes('ghe');
+  if (!marker || marker === '-' || (isEnterprise && (parsed.filepathtype || parsed.commit))) {
     return;
   }
   // GitLab's explicit /-/ separator takes precedence over every earlier

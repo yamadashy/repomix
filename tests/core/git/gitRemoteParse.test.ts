@@ -97,6 +97,23 @@ describe('remoteAction functions', () => {
       expect(parsed.subpath?.path).toBe(path);
     });
 
+    test.each(['gitlab.com', 'code.example.com', 'git.example.com'])(
+      'recovers GitLab routes after a nested tree subgroup on %s',
+      (host) => {
+        const url = `https://${host}/g/s/tree/r`;
+        const repoUrl = `${url}.git`;
+        expect(parseRemoteValue(`${url}/-/tree/main`)).toEqual({ repoUrl, remoteBranch: 'main' });
+        expect(parseRemoteValue(`${url}/-/edit/main/file.ts`)).toEqual({
+          repoUrl,
+          remoteBranch: 'main',
+          subpath: { path: 'file.ts', kind: 'unknown' },
+        });
+        for (const route of ['archive/main/r-main.zip', 'pipelines', 'wikis', 'branches']) {
+          expect(parseRemoteValue(`${url}/-/${route}`).repoUrl).toBe(repoUrl);
+        }
+      },
+    );
+
     test.each(['tree', 'blob', 'raw', 'src', 'edit', 'commit', 'commits', 'issues'])(
       'uses the GitLab separator after a subgroup named %s',
       (group) => {
