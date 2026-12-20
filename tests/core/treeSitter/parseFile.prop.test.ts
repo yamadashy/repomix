@@ -397,6 +397,37 @@ const cssRuleArb: fc.Arbitrary<Source> = fc
     mustKeep: selectors,
   }));
 
+// Elixir DSL declarations in a module body (Phoenix router, Ecto schema, ExUnit),
+// optionally nested in structural blocks. Each declaration keeps its own line.
+const elixirDslArb: fc.Arbitrary<Source> = fc
+  .record({
+    kind: fc.constantFrom(
+      { outer: 'scope "/", MyAppWeb', inner: ['get "/", PageController, :home', 'live "/users", UserLive.Index'] },
+      { outer: 'pipeline :browser', inner: ['plug :accepts, ["html"]', 'plug :fetch_session'] },
+      { outer: 'schema "posts"', inner: ['field :title, :string', 'belongs_to :author, User', 'timestamps()'] },
+      { outer: 'describe "create/1"', inner: ['test "works", %{conn: conn}', 'setup [:create_user]'] },
+    ),
+    wrappers: fc.subarray(['scope "/api"', 'if Mix.env() == :dev'], { maxLength: 2 }),
+    count: fc.integer({ min: 1, max: 3 }),
+    moduleName: fc.constantFrom('MyAppWeb.Router', 'MyApp.Post', 'MyApp.PostTest'),
+  })
+  .map(({ kind, wrappers, count, moduleName }) => {
+    const inner = kind.inner.slice(0, count);
+    const lines = [...wrappers, kind.outer].map((head, depth) => `${'  '.repeat(depth + 1)}${head} do`);
+    const depth = wrappers.length + 2;
+    // A do block on an inner declaration is a body (e.g. a test), so its statements are dropped
+    const body = inner.map(
+      (decl) =>
+        `${'  '.repeat(depth)}${decl}${decl.startsWith('test') ? ' do\n' + '  '.repeat(depth + 1) + 'assert 1 + 1 == 2\n' + '  '.repeat(depth) + 'end' : ''}`,
+    );
+    const ends = lines.map((_, i) => `${'  '.repeat(lines.length - i)}end`);
+    return {
+      filePath: 'generated.ex',
+      content: `defmodule ${moduleName} do\n${[...lines, ...body, ...ends].join('\n')}\nend\n`,
+      mustKeep: [`defmodule ${moduleName} do`, ...wrappers, kind.outer, ...inner],
+    };
+  });
+
 const generatedSourceArb = fc.oneof(
   pythonSourceArb,
   goSourceArb,
@@ -405,6 +436,7 @@ const generatedSourceArb = fc.oneof(
   ...functionSpecs.map(functionArb),
   classHeaderArb,
   cssRuleArb,
+  elixirDslArb,
 );
 const sourceArb = fc.oneof(fc.constantFrom(...fixtures), generatedSourceArb);
 

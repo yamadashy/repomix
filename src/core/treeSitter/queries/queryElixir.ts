@@ -2,6 +2,45 @@
 // all plain calls whose target identifier names the construct. Definitions are
 // therefore matched by that identifier, and only the head is captured, so the
 // `do ... end` block (or a `do:` keyword on a later line) is left out.
+
+// Definitions and imports that have their own patterns below; the module-body
+// declaration rule skips them so a def head is not emitted twice and its body
+// (or a later-line "do:") never leaks through the argument list.
+const ownPatternTargets =
+  '^(def|defp|defmacro|defmacrop|defguard|defguardp|defmodule|defprotocol|defimpl|defdelegate|defstruct|defexception|alias|import|require|use)$';
+const moduleTargets = '^(defmodule|defprotocol|defimpl)$';
+
+// DSL blocks whose body declares the module rather than running code: Ecto
+// schemas, Phoenix router pipelines and scopes, ExUnit describe, and module-level
+// if/unless around conditional definitions (e.g. dev-only routes).
+const structuralBlockPattern = '^(schema|embedded_schema|pipeline|scope|live_session|describe|if|unless)$';
+// Nested structural blocks followed (e.g. scope > live_session > live)
+const maxStructuralDepth = 3;
+
+// Receiver-less calls directly in a module body are declarations, the same rule
+// the Ruby query applies to class bodies (e.g. Ecto "schema", Phoenix "plug",
+// ExUnit "test"). The call name and its argument list are kept, a trailing
+// do...end block is not. Inside a structural block the calls are declarations
+// too (e.g. "field" in "schema", "get" in "scope", "test" in "describe"); other
+// blocks such as a test body or "setup do" are executable code.
+const declarationCalls = [
+  `(call target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
+  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}"))`,
+];
+const wrapInStructuralBlocks = (call: string, depth: number): string =>
+  depth === 0
+    ? call
+    : `(call target: (identifier) @_block${depth} (do_block ${wrapInStructuralBlocks(call, depth - 1)}) (#match? @_block${depth} "${structuralBlockPattern}"))`;
+const moduleBodyDeclarations = declarationCalls
+  .flatMap((call) =>
+    Array.from(
+      { length: maxStructuralDepth + 1 },
+      (_, depth) =>
+        `(call target: (identifier) @_module (do_block ${wrapInStructuralBlocks(call, depth)}) (#match? @_module "${moduleTargets}"))`,
+    ),
+  )
+  .join('\n\n');
+
 export const queryElixir = `
 (comment) @comment
 
@@ -67,6 +106,8 @@ export const queryElixir = `
   target: (identifier) @name.definition.module
   (arguments)
   (#match? @name.definition.module "^(defmodule|defprotocol|defimpl)$"))
+
+${moduleBodyDeclarations}
 
 ; Bodyless definitions that are kept whole: delegations, struct and exception fields
 (call

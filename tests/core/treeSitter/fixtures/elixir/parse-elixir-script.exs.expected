@@ -6,4 +6,8 @@ defmodule MyApp.UserTest do
 use ExUnit.Case, async: true
 alias MyApp.Accounts.User
 ⋮----
+setup do
+⋮----
+test "creates a user", %{user: user} do
+⋮----
 defp build(attrs) do
