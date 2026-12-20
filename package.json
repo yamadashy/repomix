@@ -114,7 +114,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "@xmldom/xmldom": "^0.9.9",
     "fast-check": "4.11.0",
-    "git-up": "^8.1.2",
+    "git-up": "^9.0.0",
     "oxlint": "^1.97.0",
     "rimraf": "^6.1.4",
     "secretlint": "^14.1.0",
