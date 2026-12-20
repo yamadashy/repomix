@@ -71,3 +71,23 @@ defmodule MyApp.KeywordEdgeCases do
   test "tab before do",
 	do: (assert false)
 end
+
+defmodule MyApp.ColonInNameTest do
+  use ExUnit.Case
+
+  test(
+    "HTTP: GET
+    returns data",
+    do: (
+      assert false
+    )
+  )
+end
+
+defmodule MyApp.Runner do
+  def run do
+    scope "/hidden" do
+      execute_runtime(:hidden)
+    end
+  end
+end

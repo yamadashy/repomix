@@ -1,6 +1,7 @@
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 import { CssParseStrategy } from './parseStrategies/CssParseStrategy.js';
 import { DefaultParseStrategy } from './parseStrategies/DefaultParseStrategy.js';
+import { ElixirParseStrategy } from './parseStrategies/ElixirParseStrategy.js';
 import { GoParseStrategy } from './parseStrategies/GoParseStrategy.js';
 import { PythonParseStrategy } from './parseStrategies/PythonParseStrategy.js';
 import { TypeScriptParseStrategy } from './parseStrategies/TypeScriptParseStrategy.js';
@@ -164,7 +165,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'elixir',
     extensions: ['ex', 'exs'],
     query: queryElixir,
-    createStrategy: () => new DefaultParseStrategy(),
+    createStrategy: () => new ElixirParseStrategy(),
   },
 ];
 

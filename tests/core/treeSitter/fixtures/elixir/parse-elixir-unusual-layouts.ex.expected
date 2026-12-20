@@ -47,3 +47,13 @@ as: :admin,
 "host": "example.com",
 ⋮----
 test "tab before do",
+⋮----
+defmodule MyApp.ColonInNameTest do
+use ExUnit.Case
+⋮----
+test(
+"HTTP: GET
+    returns data",
+⋮----
+defmodule MyApp.Runner do
+def run do

@@ -16,8 +16,9 @@ const dslBlockTargets = '^(schema|embedded_schema|pipeline|scope|live_session|de
 
 // Regexes below are embedded in query string literals, so backslashes are doubled
 // once for TypeScript and once for the query parser.
-// Text of a keyword list argument: its first key (plain, Unicode or quoted) and a colon
-const keywordListPattern = '^[^\\\\s:{}\\\\[\\\\]()]+:\\\\s';
+// Text of a keyword list argument: its first key (plain, Unicode or quoted) and a
+// colon. A string argument never matches, even one with a colon inside it.
+const keywordListPattern = '^(\\"[^\\"]*\\"|[^\\\\s:\\"{}\\\\[\\\\]()]+):\\\\s';
 const doKeywordPattern = '(^|[\\\\s,])do:';
 
 // Receiver-less calls directly in a module body are declarations, the same rule
@@ -37,7 +38,8 @@ const declarationCalls = [
 // in both branches of an if/unless directly inside either (e.g. dev-only routes,
 // version-gated tests). Other blocks such as a test body or "setup do" are executable
 // code. DSL blocks are matched wherever they are rather than through nested
-// patterns from the module, which keeps the query fast to compile.
+// patterns from the module, which keeps the query fast to compile;
+// ElixirParseStrategy drops the ones inside function bodies.
 // Module and DSL blocks share one pattern per call shape: query compile time grows
 // with the number of patterns, so they are not split per context.
 const declarationScopeTargets = `^(defmodule|defprotocol|defimpl|${dslBlockTargets.slice(2, -2)})$`;
