@@ -15,7 +15,8 @@ const minSuccessfulRuns = Math.ceil(runs / 2);
 // is then dropped for the rest of the job instead of burning the job timeout,
 // which would skip the upload and lose every series for this OS.
 const runTimeoutMs = 30_000;
-// Once a case fails more often than this it cannot pass, so stop running it.
+// Once a case fails more often than this it is dropped. Warmup failures count
+// too, so a borderline flaky case may be dropped slightly early; that is fine.
 const maxFailures = runs - minSuccessfulRuns;
 
 // Series names are the chart keys on gh-pages. The first case keeps the
