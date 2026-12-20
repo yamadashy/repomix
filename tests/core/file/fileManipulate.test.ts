@@ -1481,12 +1481,17 @@ const url = 'http://example.com';
       );
     });
 
-    // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/re/` is a comparison
+    // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/[//]/` is a comparison
     // and a regex in JavaScript, so the scanner must know which language it reads.
     test.each([
       ['App.tsx', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
       ['test.ts', 'const y = f<T>/x; // comment\nconst z = 1; // comment2', 'const y = f<T>/x;\nconst z = 1;'],
-      ['test.js', 'const y = a<b>/re/; // comment\nconst z = 1; // comment2', 'const y = a<b>/re/;\nconst z = 1;'],
+      // A regex containing `//` cuts the line if `.js` is wrongly read as TypeScript.
+      [
+        'test.js',
+        'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2',
+        'const y = a<b>/[//]/.test(s);\nconst z = 1;',
+      ],
       [
         'App.vue',
         '<script lang="tsx">\nconst y = f<T>/x; // comment\nconst z = 1; // comment2\n</script>',
