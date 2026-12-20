@@ -1,0 +1,3 @@
+return {
+"owner/plugin"
+config = function()

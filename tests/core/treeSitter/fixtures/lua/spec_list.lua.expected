@@ -1,0 +1,7 @@
+return {
+"folke/tokyonight.nvim"
+"nvim-lua/plenary.nvim"
+"a/b"
+"c/d"
+setup = function(opts)
+"e/f"

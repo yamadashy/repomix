@@ -19,7 +19,7 @@ jobs:
   benchmark:
     name: Benchmark (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +40,14 @@ jobs:
           node-version-file: .tool-versions
           cache: npm
 
+      # Pinned on purpose: the Bun series should move only when repomix
+      # changes or when this version is bumped deliberately. A setup failure
+      # must not skip the Node cases; the bench script reports the Bun ones.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        continue-on-error: true
+        with:
+          bun-version: 1.5.0
+
       - name: Install and build
         run: npm ci && node --run build
 
@@ -49,9 +57,13 @@ jobs:
           BENCH_RUNS: ${{ matrix.runs }}
         run: node .github/scripts/perf-benchmark-history/bench-run.mjs "$GITHUB_WORKSPACE"
 
+      # Upload partial results too: the bench script writes the cases that
+      # succeeded before failing on a case where every run failed.
       - name: Upload benchmark result
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          if-no-files-found: ignore
           name: bench-history-${{ matrix.os }}
           path: ${{ runner.temp }}/bench-result.json
           retention-days: 1
@@ -96,7 +108,12 @@ jobs:
             const path = require("path");
             const combined = [];
             const resultsDir = "results";
-            if (fs.existsSync(resultsDir)) {
+            // download-artifact extracts flat when only one artifact matches,
+            // and into per-artifact subdirectories otherwise.
+            const flatFile = path.join(resultsDir, "bench-result.json");
+            if (fs.existsSync(flatFile)) {
+              combined.push(...JSON.parse(fs.readFileSync(flatFile, "utf8")));
+            } else if (fs.existsSync(resultsDir)) {
               for (const dir of fs.readdirSync(resultsDir).sort()) {
                 const file = path.join(resultsDir, dir, "bench-result.json");
                 if (fs.existsSync(file)) {
