@@ -4,13 +4,15 @@ import { BaseParseStrategy, type CaptureResult, type ParseContext } from './Base
 export class KotlinParseStrategy extends BaseParseStrategy {
   parseCapture(
     { node, name }: { node: Node; name: string },
-    lines: string[],
+    _lines: string[],
     _processedChunks: Set<string>,
     context: ParseContext,
   ): CaptureResult {
     if (name === 'dsl') {
       const lambda = node.namedChildren.find((child) => child?.type === 'annotated_lambda');
-      return lambda ? context.fileContent.slice(node.startIndex, lambda.startIndex + 1) : lines[node.startPosition.row];
+      // Keep a call without a trailing lambda whole so a multi-line entry like
+      // `implementation(\n  "group:name:1.0"\n)` keeps its arguments.
+      return lambda ? context.fileContent.slice(node.startIndex, lambda.startIndex + 1) : node.text;
     }
 
     // Only expose declarations and comments at file or class scope.
