@@ -1,0 +1,33 @@
+defprotocol MyApp.Sizeable do
+@doc "Returns the size of the data."
+@spec size(t()) :: non_neg_integer()
+def size(data)
+⋮----
+defimpl MyApp.Sizeable, for: Map do
+def size(map), do: map_size(map)
+⋮----
+defmodule MyApp.NotFoundError do
+defexception message: "not found", id: nil
+⋮----
+@impl true
+def message(%{id: id}) do
+⋮----
+defmodule MyApp.Server do
+use GenServer
+⋮----
+@callback handle(term()) :: :ok | {:error, term()}
+⋮----
+def start_link(opts \\ []) do
+⋮----
+@impl GenServer
+def init(state), do: {:ok, state}
+⋮----
+@impl GenServer
+def handle_call(:get, _from, state) do
+⋮----
+def handle_call({:put, value}, _from, _state) do
+⋮----
+defmodule Nested do
+@moduledoc false
+defstruct id: nil,
+              name: nil
