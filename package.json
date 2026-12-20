@@ -82,7 +82,7 @@
     "@clack/prompts": "^0.11.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@repomix/strip-comments": "^2.5.2",
-    "@repomix/tree-sitter-wasms": "^0.1.18",
+    "@repomix/tree-sitter-wasms": "^0.1.19",
     "@secretlint/core": "^14.1.0",
     "chokidar": "^6.0.1",
     "commander": "^15.1.0",
