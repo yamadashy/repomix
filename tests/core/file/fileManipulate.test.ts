@@ -1489,6 +1489,18 @@ const url = 'http://example.com';
       expect(getFileManipulator('test.js')?.removeComments(input)).toBe(expected);
     });
 
+    test('keeps strings after a TSX interface call signature', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = "interface F { <T>(x: T): T }\nconst s = '{/* keep */}'; // bye";
+      expect(manipulator?.removeComments(input)).toBe("interface F { <T>(x: T): T }\nconst s = '{/* keep */}';");
+    });
+
+    test.each(['function(){}', 'class {}'])('keeps code after dividing an arrow body `%s` in .js', (body) => {
+      const manipulator = getFileManipulator('test.js');
+      const code = `const n = x => ${body} / 2; const glob = 'src/foo/*'; run();`;
+      expect(manipulator?.removeComments(`${code} /* end */`)).toBe(code);
+    });
+
     test('strips a comment after a TSX element with a function type argument', () => {
       const manipulator = getFileManipulator('App.tsx');
       const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
