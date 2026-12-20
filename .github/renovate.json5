@@ -68,12 +68,20 @@
       matchPackageNames: ['@repomix/strip-comments', '@repomix/tree-sitter-wasms'],
       minimumReleaseAge: null,
     },
-    // Keep this last: clear any group on major updates, including groups
-    // inherited from config:recommended presets (e.g. group:monorepos), so
-    // every major gets its own PR
+    // Keep this after every group rule: clear any group on major updates,
+    // including groups inherited from config:recommended presets
+    // (e.g. group:monorepos), so every major gets its own PR
     {
       matchUpdateTypes: ['major'],
       groupName: null,
+    },
+    // Renovate strips `@types/` from branch names, so give @types majors a
+    // distinct branch; otherwise e.g. `asciichart` and `@types/asciichart`
+    // majors would land in one PR
+    {
+      matchPackageNames: ['@types/**'],
+      matchUpdateTypes: ['major'],
+      additionalBranchPrefix: 'types-',
     },
   ],
   "ignoreDeps": [
