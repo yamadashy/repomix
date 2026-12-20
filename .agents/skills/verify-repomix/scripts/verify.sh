@@ -117,9 +117,10 @@ EOF
   background: url(http://example.com/logo.png);
 }
 EOF
-  # #1725: a Markdown file with a code fence; its uncommitted edit puts a bare fence line into the diff.
-  code_md() { printf '# Code\n\n%s\n%s\n%s\n' '```' "$1" '```'; }
-  code_md old >"$s/docs/code.md"
+  # #1725: the committed docs/code.md uses a 4-backtick fence and its uncommitted edit a 3-backtick one,
+  # so the longest backtick run (4) exists only in the diff and the fence must be sized from the diff too.
+  code_md() { printf '# Code\n\n%s\n%s\n%s\n' "$1" "$2" "$1"; }
+  code_md '````' old >"$s/docs/code.md"
   # A fake private key, assembled at runtime so repo-level secret scanners don't flag this script.
   {
     printf '%s\n' "-----BEGIN RSA ""PRIVATE KEY-----"
@@ -139,7 +140,7 @@ EOF
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
     # Uncommitted change for --include-diffs.
     printf 'export const uncommitted = true;\n' >>src/greet.ts
-    code_md new >docs/code.md
+    code_md '```' new >docs/code.md
   )
   echo "$s"
 }
@@ -285,17 +286,20 @@ cmd_cli() {
   expect stdin-literal   has   '<file path="literal/q?.ts">'
   expect stdin-literal   has   '<file path="literal/x[1]">'
   expect stdin-literal   lacks '<file path="literal/a.ts">'
+  expect stdin-literal   lacks '<file path="literal/b.ts">'
   expect stdin-literal   lacks '<file path="literal/qa.ts">'
   expect compress        has   ') -> i32 {'
+  expect compress        lacks 'x + y'
   expect compress        has   '.b > e {'
+  expect compress        lacks 'background:'
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
   expect remove-comments lacks 'shell comment'
   expect remove-comments has   'url(http://example.com/logo.png)'
   expect remove-comments lacks 'css comment'
-  # A bare ``` context line in the diff must not close the diff block (#1725): the fence must be longer.
-  expect markdown-diffs  has   '````diff'
+  # The diff's removed ```` lines must not close the diff block (#1725): its fence needs 5+ backticks.
+  expect markdown-diffs  has   '`````diff'
   if grep -qF 'exceeds the token budget' "$EVID/token-budget.log"; then
     echo "  check token-budget     log   exceeds the token budget"
   else

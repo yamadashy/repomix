@@ -28,7 +28,7 @@ Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src
 - **Wildcard ignores (#1963).** Case `ignore-wildcard` (`--ignore '**/.*'`): `lacks verify-marker: env-example`; the default `xml` case checks the built-ins drop `npm-debug.log.1` and `repomix-output.1.xml`.
 - **Negated ignore (#1975).** Case `ignore-negation` (`--ignore '!src/app.ts'`): `has <file path="src/app.ts">`. Negation is skipped with a warning, not inverted.
 - **Nested .gitignore (#1622).** Case `nested-gitignore` (`--ignore '**/.gitignore'`): `has <file path="pkg/index.ts">`, `lacks verify-marker: nested-draft`; `xml` checks the same rule without the flag.
-- **Literal stdin paths (#2124).** Case `stdin-literal` feeds `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]`: each is packed, `literal/a.ts` and `literal/qa.ts` are not, and the run does not crash.
+- **Literal stdin paths (#2124).** Case `stdin-literal` feeds `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]`: each is packed, `literal/a.ts`, `literal/b.ts` and `literal/qa.ts` are not, and the run does not crash.
 - **Config.** Case `config` uses `-c $VERIFY_RUN/verify.config.json` (markdown style, header text, ignore `docs/**`): `has verify-marker: config`, `has ## File: src/app.ts`, `lacks verify-marker: guide`.
 
 ## Gotchas

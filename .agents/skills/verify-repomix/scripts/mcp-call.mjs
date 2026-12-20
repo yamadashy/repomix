@@ -45,7 +45,14 @@ const callTool = async (name, args) => (await request('tools/call', { name, argu
 
 const checks = [];
 const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail });
+// Temp fixtures register their removal here; fail() exits without unwinding finally blocks.
+const cleanups = new Set();
+const runCleanups = () => {
+  for (const cleanup of cleanups) cleanup();
+  cleanups.clear();
+};
 function fail(reason) {
+  runCleanups();
   console.log(JSON.stringify({ error: reason, checks }, null, 2));
   child.kill();
   process.exit(1);
@@ -86,22 +93,33 @@ if (!sandbox) {
   // #1960: the tool asks for the secret scan, so a config in the packed directory must not turn it off.
   // The fixture lives under TMPDIR (the run's tmp/ under verify.sh), not in the sample, so CLI cases never see it.
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-secret-'));
-  fs.copyFileSync('config/credentials.pem', path.join(fixture, 'credentials.pem'));
-  fs.writeFileSync(path.join(fixture, 'repomix.config.json'), '{"security":{"enableSecurityCheck":false}}\n');
-  const secretPack = await callTool('pack_codebase', { directory: fixture, style: 'xml' });
-  const leak = await callTool('grep_repomix_output', {
-    outputId: secretPack.structuredContent?.outputId,
-    pattern: 'BEGIN RSA',
-  });
-  fs.rmSync(fixture, { recursive: true, force: true });
-  check(
-    'pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config',
-    !secretPack.isError && leak.structuredContent?.totalMatches === 0,
-    { totalFiles: secretPack.structuredContent?.totalFiles, keyMatches: leak.structuredContent?.totalMatches },
-  );
-}
-
-if (sandbox) {
+  const removeFixture = () => fs.rmSync(fixture, { recursive: true, force: true });
+  cleanups.add(removeFixture);
+  try {
+    fs.copyFileSync('config/credentials.pem', path.join(fixture, 'credentials.pem'));
+    // Positive control: a plain file next to the key proves the fixture was packed at all.
+    fs.writeFileSync(path.join(fixture, 'control.txt'), 'verify-marker: secret-control\n');
+    fs.writeFileSync(path.join(fixture, 'repomix.config.json'), '{"security":{"enableSecurityCheck":false}}\n');
+    const secretPack = await callTool('pack_codebase', { directory: fixture, style: 'xml' });
+    const outputId = secretPack.structuredContent?.outputId;
+    const leak = await callTool('grep_repomix_output', { outputId, pattern: 'BEGIN RSA' });
+    const control = await callTool('grep_repomix_output', { outputId, pattern: 'verify-marker: secret-control' });
+    check(
+      'pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config',
+      !secretPack.isError &&
+        leak.structuredContent?.totalMatches === 0 &&
+        control.structuredContent?.totalMatches === 1,
+      {
+        totalFiles: secretPack.structuredContent?.totalFiles,
+        keyMatches: leak.structuredContent?.totalMatches,
+        controlMatches: control.structuredContent?.totalMatches,
+      },
+    );
+  } finally {
+    removeFixture();
+    cleanups.delete(removeFixture);
+  }
+} else {
   // Control: an in-root read works, so a refusal below is about scope, not a broken tool.
   const inside = await callTool('file_system_read_file', { path: 'README.md' });
   check('sandbox reads README.md', !inside.isError && inside.structuredContent?.content?.includes('verify-marker'), {
@@ -119,9 +137,15 @@ if (sandbox) {
   // #1769: an in-root symlink to an outside directory must not let a sandboxed pack read through it.
   // The link is created for this check only and removed afterwards, so CLI cases never see it.
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'sandbox-outside-'));
-  fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
-  fs.symlinkSync(outside, 'gateway', 'dir');
+  const removeLink = () => {
+    fs.rmSync('gateway', { force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  };
+  cleanups.add(removeLink);
   try {
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
+    fs.rmSync('gateway', { force: true }); // a link left by a killed run would make symlinkSync throw EEXIST
+    fs.symlinkSync(outside, 'gateway', 'dir');
     const linkPack = await callTool('pack_codebase', {
       directory: '.',
       includePatterns: 'gateway/secret.txt',
@@ -137,8 +161,8 @@ if (sandbox) {
       { totalFiles: linkPack.structuredContent?.totalFiles, matches: linkLeak.structuredContent?.totalMatches },
     );
   } finally {
-    fs.rmSync('gateway', { force: true });
-    fs.rmSync(outside, { recursive: true, force: true });
+    removeLink();
+    cleanups.delete(removeLink);
   }
 }
 

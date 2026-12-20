@@ -36,8 +36,9 @@ $V baseline                                               # optional ref arg, de
 a `.gitignore`d `dist/`, a fake private key in `config/credentials.pem`, and two uncommitted
 edits. It also holds boundary inputs taken from past bug repros (wildcard-ignored files, a
 nested `.gitignore`, glob characters in file names, multi-line Rust and CSS, shell `#`, a
-Markdown code fence); `cmd_sample` names the PR behind each one. `baseline` extracts the ref with `git archive` into `$VERIFY_RUN/base/`, runs
-`npm ci --ignore-scripts` and `npm run build` there (a few seconds with a warm npm cache; log
+Markdown code fence); `cmd_sample` names the PR behind each one. `baseline` extracts the ref
+with `git archive` into `$VERIFY_RUN/base/`, runs `npm ci --ignore-scripts` and
+`npm run build` there (a few seconds with a warm npm cache; log
 in `$VERIFY_RUN/baseline-build.log`). It never touches this worktree or the git worktree list.
 A new `baseline` deletes `evidence/base`, so old results cannot be compared against a new build.
 
@@ -86,7 +87,7 @@ failed content check:
 |---|---|---|
 | xml / markdown / json / plain | `--style <s>` | file blocks present, JSON parses |
 | parsable-lines | `--parsable-style --output-show-line-numbers` | diffed only |
-| compress | `--compress` | `⋮----` separators; multi-line Rust signature and CSS selector list kept whole |
+| compress | `--compress` | `⋮----` separators; multi-line Rust signature and CSS selector list kept whole, their bodies dropped |
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
@@ -98,7 +99,7 @@ failed content check:
 | ignore-negation | `--ignore '!src/app.ts'` | `src/app.ts` still packed |
 | nested-gitignore | `--ignore '**/.gitignore'` | `pkg/.gitignore` rules still drop `pkg/noisy.draft` |
 | stdin-literal | `--stdin` with `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]` | exactly those files, no glob expansion, no crash |
-| markdown-diffs | `--style markdown --include-diffs` | diff fence longer than the bare fence in the `docs/code.md` diff |
+| markdown-diffs | `--style markdown --include-diffs` | diff fence longer than the 4-backtick lines that exist only in the `docs/code.md` diff |
 
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
 an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.
