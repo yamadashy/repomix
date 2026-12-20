@@ -36,6 +36,10 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # These source samples are read as text by the remove-comments golden tests.
+          config: |
+            paths-ignore:
+              - tests/core/file/fixtures
 
       - if: matrix.build-mode == 'manual'
         shell: bash

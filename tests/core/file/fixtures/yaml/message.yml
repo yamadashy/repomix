@@ -1,0 +1,6 @@
+message: | # literal
+  # Welcome
+  Hello
+details: >-
+  Keep # here
+enabled: true # flag

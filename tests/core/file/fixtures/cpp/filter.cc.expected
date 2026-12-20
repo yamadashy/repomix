@@ -1,0 +1,5 @@
+#include <string>
+
+bool ignore(const std::string& pattern) {
+    return pattern == R"(tmp
+}

@@ -1,0 +1,3 @@
+const quote = /'/;
+const help = 'https:
+export const clean = link => (link || help).replace(quote, '%27');
