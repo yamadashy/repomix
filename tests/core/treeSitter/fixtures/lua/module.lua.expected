@@ -3,6 +3,8 @@ local util = require "util"
 local Path = require("plenary.path").Path
 local M = {
 ⋮----
+run = function(opts)
+⋮----
 M.options = {
 ⋮----
 function global(x)

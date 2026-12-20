@@ -3,6 +3,9 @@ local util = require "util"
 local Path = require("plenary.path").Path
 local M = {
   secret = 42,
+  run = function(opts)
+    return opts
+  end,
 }
 M.options = { enabled = true }
 

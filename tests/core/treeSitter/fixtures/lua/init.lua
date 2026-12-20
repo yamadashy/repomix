@@ -18,3 +18,11 @@ if vim.g.use_extra then
   local extra = require("extra")
   extra.run()
 end
+
+register(wrap(function(x) print(x) end))
+
+if ready then
+  secret()
+elseif require("optional") then
+  start()
+end

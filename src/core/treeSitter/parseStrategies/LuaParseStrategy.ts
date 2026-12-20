@@ -10,18 +10,25 @@ export class LuaParseStrategy extends BaseParseStrategy {
   ): CaptureResult {
     if (name === 'comment' || name === 'plugin') return node.text;
 
-    // Configuration files often consist entirely of setup calls. Stop at
-    // a table or callback argument, including when its body is inline.
+    // Configuration files often consist entirely of setup calls. Stop at the
+    // first table or callback in the arguments, even when it is nested in
+    // another call, so an inline body is never copied.
     if (name === 'call') {
       const args = node.childForFieldName('arguments');
-      for (const arg of args?.namedChildren ?? []) {
-        if (arg?.type === 'table_constructor') return context.fileContent.slice(node.startIndex, arg.startIndex + 1);
-        if (arg?.type === 'function_definition') {
-          const params = arg.childForFieldName('parameters');
-          if (params) return context.fileContent.slice(node.startIndex, params.endIndex);
-        }
-      }
+      const first = args
+        ?.descendantsOfType(['table_constructor', 'function_definition'])
+        .filter((child) => child !== null)
+        .sort((a, b) => a.startIndex - b.startIndex)[0];
+      if (first?.type === 'table_constructor') return context.fileContent.slice(node.startIndex, first.startIndex + 1);
+      const params = first?.childForFieldName('parameters');
+      if (params) return context.fileContent.slice(node.startIndex, params.endIndex);
       return node.text;
+    }
+
+    // A function stored in a module table field: keep `name = function(args)`.
+    if (name === 'field') {
+      const field = node.parent?.parent ?? node;
+      return { content: context.fileContent.slice(field.startIndex, node.endIndex), startRow: field.startPosition.row };
     }
 
     // Start at the statement so local, the assignment target and the method
@@ -39,20 +46,32 @@ export class LuaParseStrategy extends BaseParseStrategy {
           return null;
         }
       }
+      // Include the assignment target only when the require is the assigned
+      // value. Otherwise (a condition, a call argument) start at the require
+      // itself so preceding branches or arguments are not copied.
+      const end = requireEnd(node);
+      const assigned =
+        end.parent?.type === 'expression_list' &&
+        end.parent.parent?.type === 'assignment_statement' &&
+        (end.parent.parent.id === statement.id || end.parent.parent.parent?.id === statement.id);
+      const start = assigned ? statement : (node.parent ?? node);
+      return { content: context.fileContent.slice(start.startIndex, end.endIndex), startRow: start.startPosition.row };
     }
-    const end = name === 'require' ? requireEnd(node) : node.endIndex;
-    return { content: context.fileContent.slice(statement.startIndex, end), startRow: statement.startPosition.row };
+    return {
+      content: context.fileContent.slice(statement.startIndex, node.endIndex),
+      startRow: statement.startPosition.row,
+    };
   }
 }
 
 // End a require after field accesses on its result (`require("a").b.c`) so the
 // import is not cut mid-expression, but stop before any further call, whose
 // arguments can hold a whole table or callback.
-const requireEnd = (node: Node): number => {
+const requireEnd = (node: Node): Node => {
   let end = node.parent ?? node;
   while (end.parent && ['dot_index_expression', 'bracket_index_expression'].includes(end.parent.type)) {
     if (end.parent.childForFieldName('table')?.id !== end.id) break;
     end = end.parent;
   }
-  return end.endIndex;
+  return end;
 };

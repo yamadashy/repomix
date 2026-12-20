@@ -7,3 +7,7 @@ vim.keymap.set("n", "<leader>f", function()
 lazy.setup({
 ⋮----
 local extra = require("extra")
+⋮----
+register(wrap(function(x)
+⋮----
+require("optional")
