@@ -26,13 +26,17 @@ export class ElixirParseStrategy extends DefaultParseStrategy {
   }
 }
 
+// A body is the do...end block of a function definition, or any of its
+// arguments after the head (a keyword-form "do:" body)
 const isInsideFunctionBody = (node: Node): boolean => {
-  for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) {
-    if (ancestor.type !== 'do_block') {
+  let child = node;
+  for (let ancestor = node.parent; ancestor; child = ancestor, ancestor = ancestor.parent) {
+    const definition = ancestor.type === 'do_block' || ancestor.type === 'arguments' ? ancestor.parent : null;
+    const target = definition?.type === 'call' ? definition.childForFieldName('target') : null;
+    if (target?.type !== 'identifier' || !FUNCTION_DEFINITION_TARGETS.has(target.text)) {
       continue;
     }
-    const target = ancestor.parent?.childForFieldName('target');
-    if (target?.type === 'identifier' && FUNCTION_DEFINITION_TARGETS.has(target.text)) {
+    if (ancestor.type === 'do_block' || !child.equals(ancestor.namedChild(0) as Node)) {
       return true;
     }
   }

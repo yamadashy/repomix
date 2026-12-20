@@ -91,3 +91,16 @@ defmodule MyApp.Runner do
     end
   end
 end
+
+defmodule MyApp.KeywordFormRunner do
+  def run, do: (
+    scope "/" do
+      execute_runtime(:hidden_kw)
+    end
+  )
+
+  test "escaped key", "a\"b": 1,
+    do: (
+      assert false
+    )
+end
