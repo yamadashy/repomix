@@ -203,18 +203,25 @@ const restoreNestedClonePath = (parsed: IGitUrl): void => {
   const segments = rawSegments.map(decodePathSegment);
   const index = parsed.full_name.split('/').length;
   const marker = segments[index];
-  const isPullRoute = marker === 'pull' || marker === 'pulls';
-  if (!isPullRoute && marker !== 'commits' && marker !== 'releases' && marker !== 'issues') {
+  if (!marker || marker === '-' || parsed.source === 'bitbucket-server') {
     return;
   }
+  // GitLab's explicit /-/ separator takes precedence over every earlier
+  // keyword, including subgroup names like tree, blob and commit.
   const separator = segments.indexOf('-', index + 1);
   const end = separator === -1 ? segments.length : separator;
   if (end <= index + 1) {
     return;
   }
-  if (separator === -1 && !parsed.git_suffix) {
-    // Preserve /commits/<ref> and numbered enterprise pull requests.
-    if (!isPullRoute || (parsed.source !== 'gitlab.com' && /^\d+$/.test(segments[index + 1]))) {
+  if (separator === -1) {
+    const isPull = marker === 'pull' || marker === 'pulls';
+    const isRelease = marker === 'releases';
+    const explicitClone = parsed.git_suffix && (marker === 'commits' || marker === 'issues');
+    if (!isPull && !isRelease && !explicitClone) {
+      return;
+    }
+    // Preserve numbered enterprise pull requests and release pages.
+    if (!parsed.git_suffix && parsed.source !== 'gitlab.com' && (isRelease || /^\d+$/.test(segments[index + 1]))) {
       return;
     }
   }

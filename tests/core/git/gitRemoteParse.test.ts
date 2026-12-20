@@ -66,6 +66,11 @@ describe('remoteAction functions', () => {
       expect(parseRemoteValue(url, ['dev', 'project']).remoteBranch).toBe('dev');
     });
 
+    test('keeps fully qualified Bitbucket refs for an unambiguous git fetch', () => {
+      const url = 'https://bitbucket.example.com/projects/TEAM/repos/project/browse?at=refs%2Fheads%2Fdev';
+      expect(parseRemoteValue(url, ['dev', 'project']).remoteBranch).toBe('refs/heads/dev');
+    });
+
     test('preserves a GitLab commits route without a clone suffix', () => {
       expect(parseRemoteValue('https://gitlab.com/g/s/commits/main')).toEqual({
         repoUrl: 'https://gitlab.com/g/s.git',
@@ -78,7 +83,18 @@ describe('remoteAction functions', () => {
       expect(parseGitHubRepoInfo('user/repo.git')).toEqual({ owner: 'user', repo: 'repo' });
     });
 
-    test.each(['pull', 'pulls'])('keeps a GitLab subgroup named %s in web URLs', (group) => {
+    test.each(['tree', 'blob', 'raw', 'src', 'edit', 'commit', 'commits', 'issues'])(
+      'uses the GitLab separator after a subgroup named %s',
+      (group) => {
+        const url = `https://gitlab.com/group/subgroup/${group}/repo`;
+        expect(parseRemoteValue(`${url}/-/tree/main`, ['repo', 'main'])).toEqual({
+          repoUrl: `${url}.git`,
+          remoteBranch: 'main',
+        });
+      },
+    );
+
+    test.each(['pull', 'pulls', 'releases'])('keeps a GitLab subgroup named %s in web URLs', (group) => {
       const url = `https://gitlab.com/group/subgroup/${group}/repo`;
       expect(parseRemoteValue(url).repoUrl).toBe(`${url}.git`);
       expect(parseRemoteValue(`${url}/-/tree/dev`)).toEqual({ repoUrl: `${url}.git`, remoteBranch: 'dev' });
