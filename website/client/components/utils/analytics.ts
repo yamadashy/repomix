@@ -86,14 +86,7 @@ export function normalizeRepoLabel(input: string): string {
 }
 
 export type ErrorCategory =
-  | 'timeout'
-  | 'rate_limit'
-  | 'not_found'
-  | 'verification'
-  | 'invalid_input'
-  | 'network'
-  | 'server'
-  | 'unknown';
+  'timeout' | 'rate_limit' | 'not_found' | 'verification' | 'invalid_input' | 'network' | 'server' | 'unknown';
 
 // Map a free-form error message to a stable category code so analytics
 // labels stay bounded and do not echo server-supplied strings verbatim.
