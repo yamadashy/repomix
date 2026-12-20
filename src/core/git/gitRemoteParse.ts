@@ -223,6 +223,17 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       throw invalidRemote();
     }
 
+    // v17 treats "pull" and "pulls" as GitHub web routes even when they
+    // are subgroup names in an explicit clone path on another host.
+    if (parsedFields.git_suffix && parsedFields.source !== 'github.com') {
+      const clonePath = parsedFields.pathname.replace(/^\//, '').slice(0, -4).split('/').map(decodePathSegment);
+      const marker = clonePath[parsedFields.full_name.split('/').length];
+      if (marker === 'pull' || marker === 'pulls') {
+        parsedFields.full_name = clonePath.join('/');
+        parsedFields.ref = decodePathSegment(parsedFields.hash || '');
+      }
+    }
+
     // This will make parsedFields.toString() automatically append '.git' to the returned url
     parsedFields.git_suffix = true;
 
@@ -240,7 +251,8 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
       throw invalidRemote();
     }
 
-    const repoUrl = parsedFields.toString(parsedFields.protocol);
+    // For git:// and file: the serializer returns the original href, including its fragment.
+    const repoUrl = parsedFields.toString(parsedFields.protocol).split('#', 1)[0];
 
     // Bitbucket Server names the ref in the query (`?at=`), not after the filepath type
     const resolvedRef =

@@ -38,6 +38,16 @@ describe('remoteAction functions', () => {
       expect(parseGitHubRepoInfo(url)).toEqual({ owner, repo, ref });
     });
 
+    test.each([
+      'git://host.example/o/r.git',
+      'file:///tmp/x',
+      'https://gitlab.com/group/subgroup/pull/repo.git',
+      'git@gitlab.com:group/subgroup/pulls/repo.git',
+    ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
+      expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
+      expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
     test('resolves a pull request URL to the repository without inferring a branch', () => {
       expect(parseRemoteValue('https://github.com/o/r/pull/12')).toEqual({
         repoUrl: 'https://github.com/o/r.git',
