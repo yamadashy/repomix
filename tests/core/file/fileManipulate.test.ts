@@ -1467,6 +1467,28 @@ const url = 'http://example.com';
       expect(manipulator?.removeComments(`${code} // comment`)).toBe(code);
     });
 
+    test('keeps code after dividing a TypeScript instantiation expression on a computed member', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = "const n = arr[0]<T> / 2; const glob = 'src/foo/*'; run(); /* end */";
+      expect(manipulator?.removeComments(input)).toBe("const n = arr[0]<T> / 2; const glob = 'src/foo/*'; run();");
+    });
+
+    test('keeps code after dividing an assigned `await` identifier in .cjs', () => {
+      const manipulator = getFileManipulator('test.cjs');
+      const input = "await = 4; const n = await / 2 + 1; const glob = 'src/foo/*'; run(); /* end */";
+      expect(manipulator?.removeComments(input)).toBe(
+        "await = 4; const n = await / 2 + 1; const glob = 'src/foo/*'; run();",
+      );
+    });
+
+    // Dropping a block comment between two words must not join them into one identifier.
+    test.each([
+      ['const t = typeof/* note */value;', 'const t = typeof value;'],
+      ['const s = `${typeof/* note */value}`;', 'const s = `${typeof value}`;'],
+    ])('keeps words apart when stripping %s', (input, expected) => {
+      expect(getFileManipulator('test.js')?.removeComments(input)).toBe(expected);
+    });
+
     test('strips a comment after a TSX element with a function type argument', () => {
       const manipulator = getFileManipulator('App.tsx');
       const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
