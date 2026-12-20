@@ -11,9 +11,12 @@ const osName = process.env.RUNNER_OS ?? process.platform;
 const resultDir = process.env.RUNNER_TEMP ?? tmpdir();
 // A case with fewer successful runs than this is treated as broken.
 const minSuccessfulRuns = Math.ceil(runs / 2);
-// Turns a hung run into an ordinary failed run instead of letting the job hit
-// its timeout, which would drop every series for this OS.
-const runTimeoutMs = 120_000;
+// A pack takes a few seconds at most, so a run hitting this is hung. The case
+// is then dropped for the rest of the job instead of burning the job timeout,
+// which would skip the upload and lose every series for this OS.
+const runTimeoutMs = 30_000;
+// Once a case fails more often than this it cannot pass, so stop running it.
+const maxFailures = runs - minSuccessfulRuns;
 
 // Series names are the chart keys on gh-pages. The first case keeps the
 // historical name so the existing chart stays continuous; do not rename it.
@@ -35,7 +38,12 @@ const cases = [
 const runCase = (c) => {
   const start = Date.now();
   // No shell needed on Windows: spawn resolves `node`/`bun` to their .exe on PATH.
-  execFileSync(c.runtime, [bin, dir, '--output', output, ...c.args], { stdio: 'ignore', timeout: runTimeoutMs });
+  // SIGKILL because a child stuck in CPU-bound JS cannot run repomix's SIGTERM handler.
+  execFileSync(c.runtime, [bin, dir, '--output', output, ...c.args], {
+    stdio: 'ignore',
+    timeout: runTimeoutMs,
+    killSignal: 'SIGKILL',
+  });
   return Date.now() - start;
 };
 
@@ -43,26 +51,40 @@ const runCase = (c) => {
 // cache warming evenly across cases instead of always favoring the first one.
 const rotated = (i) => cases.map((_, k) => cases[(i + k) % cases.length]);
 
-// Warmup runs to stabilize OS page cache, JIT and the WASM compile cache
+const times = cases.map(() => []);
+const failures = cases.map(() => 0);
+const dropped = cases.map(() => false);
+
+// Returns the duration, or undefined when the run failed. Tolerates sporadic
+// failures (e.g. Bun's rare process.memoryUsage() error on Linux) up to
+// maxFailures; a timeout drops the case immediately.
+const tryRun = (c, label) => {
+  const idx = cases.indexOf(c);
+  if (dropped[idx]) return undefined;
+  try {
+    return runCase(c);
+  } catch (e) {
+    failures[idx]++;
+    const timedOut = e.code === 'ETIMEDOUT';
+    if (timedOut || failures[idx] > maxFailures) dropped[idx] = true;
+    console.error(`${c.name} ${label} failed${timedOut ? ' (timed out)' : ''}: ${e.message}`);
+    return undefined;
+  }
+};
+
+// Warmup runs to stabilize OS page cache, JIT and the WASM compile cache.
+// Warmup failures count toward the failure budget too.
 for (let i = 0; i < 2; i++) {
   for (const c of rotated(i)) {
-    try {
-      runCase(c);
-    } catch {}
+    tryRun(c, `warmup ${i + 1}/2`);
   }
 }
 
 // Measurement runs, interleaved across cases
-const times = cases.map(() => []);
 for (let i = 0; i < runs; i++) {
   for (const c of rotated(i)) {
-    try {
-      times[cases.indexOf(c)].push(runCase(c));
-    } catch (e) {
-      // Tolerate sporadic failures (e.g. Bun's rare process.memoryUsage()
-      // error on Linux) as long as at least minSuccessfulRuns succeed.
-      console.error(`${c.name} run ${i + 1}/${runs} failed: ${e.message}`);
-    }
+    const ms = tryRun(c, `run ${i + 1}/${runs}`);
+    if (ms !== undefined) times[cases.indexOf(c)].push(ms);
   }
 }
 
@@ -107,7 +129,7 @@ cases.forEach((c, idx) => {
     `Runtime: ${c.runtime} ${runtimeVersions[c.runtime]}`,
   ];
   const baselineIdx = c.nodeBaseline ? cases.findIndex((b) => b.id === c.nodeBaseline) : -1;
-  if (baselineIdx !== -1 && times[baselineIdx].length > 0) {
+  if (baselineIdx !== -1 && times[baselineIdx].length >= minSuccessfulRuns) {
     // Same-runner ratio is immune to runner speed differences, unlike the
     // absolute medians.
     const nodeMedian = stats(times[baselineIdx]).median;
