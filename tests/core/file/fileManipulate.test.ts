@@ -1501,6 +1501,35 @@ const url = 'http://example.com';
       expect(manipulator?.removeComments(`${code} /* end */`)).toBe(code);
     });
 
+    test.each([
+      "const n = value as Size<<T>(x: T) => T> / 2; const glob = 'src/foo/*'; run();",
+      "const n = value as Size<1e+5> / 2; const glob = 'src/foo/*'; run();",
+    ])('keeps code after dividing a type assertion with complex type arguments in .ts: %s', (code) => {
+      expect(getFileManipulator('test.ts')?.removeComments(`${code} // comment`)).toBe(code);
+    });
+
+    // `await /re/` after a concise arrow or inside a typed generic arrow is a regex, not a division.
+    test.each([
+      ['test.js', 'async function f(){x=>x\nawait /[//]/}\n// comment', 'async function f(){x=>x\nawait /[//]/}\n'],
+      [
+        'test.ts',
+        'async function f(){let x:()=>T\nawait /[//]/}\n// comment',
+        'async function f(){let x:()=>T\nawait /[//]/}\n',
+      ],
+      [
+        'App.tsx',
+        'const f = async <T,>(x: T): T => { await /[//]/.test(s); }; // comment',
+        'const f = async <T,>(x: T): T => { await /[//]/.test(s); };',
+      ],
+    ])('keeps an awaited regex in %s', (fileName, input, expected) => {
+      expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
+    });
+
+    test('keeps an HTML-like comment line in a .js script and strips the next comment', () => {
+      const manipulator = getFileManipulator('test.js');
+      expect(manipulator?.removeComments('a <!--b; /* ok */\nrun(); // bye')).toBe('a <!--b; /* ok */\nrun();');
+    });
+
     test('strips a comment after a TSX element with a function type argument', () => {
       const manipulator = getFileManipulator('App.tsx');
       const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
