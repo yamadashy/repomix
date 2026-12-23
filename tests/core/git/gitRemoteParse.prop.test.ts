@@ -191,6 +191,27 @@ describe('parseRemoteValue (property)', () => {
       }),
     );
   });
+
+  test('preserves embedded userinfo credentials on HTTPS remote URLs', () => {
+    const credChar = fc.constantFrom(...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-');
+    const credArb = fc.string({ unit: credChar, minLength: 1, maxLength: 16 });
+    const hostArb = fc.constantFrom('gitlab.com', 'github.com', 'git.example.com:8443');
+
+    fc.assert(
+      fc.property(
+        fc.option(credArb, { nil: '' }),
+        credArb,
+        hostArb,
+        nameArb,
+        nameArb,
+        fc.boolean(),
+        (u, p, h, o, r, g) => {
+          const parsed = new URL(parseRemoteValue(`https://${u}:${p}@${h}/${o}/${r}${g ? '.git' : ''}`).repoUrl);
+          expect([parsed.username, parsed.password, parsed.host, parsed.pathname]).toEqual([u, p, h, `/${o}/${r}.git`]);
+        },
+      ),
+    );
+  });
 });
 
 describe('parseGitHubRepoInfo (property)', () => {

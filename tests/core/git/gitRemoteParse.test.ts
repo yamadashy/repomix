@@ -214,6 +214,52 @@ describe('remoteAction functions', () => {
       });
     });
 
+    test('should preserve embedded credentials in remote URLs', () => {
+      // Assembled from parts so fixtures do not read as real basic-auth literals to secretlint.
+      const tok = 'glpat-example-token';
+      const enc = 'p%40ss%3A%2F%251';
+      const cases: Array<[string, string, string?]> = [
+        [
+          `https://oauth2:${tok}@gitlab.com/some-group/private-repo.git`,
+          `https://oauth2:${tok}@gitlab.com/some-group/private-repo.git`,
+        ],
+        [
+          `https://oauth2:${tok}@gitlab.com/some-group/private-repo`,
+          `https://oauth2:${tok}@gitlab.com/some-group/private-repo.git`,
+        ],
+        [
+          `https://:${tok}@gitlab.com/some-group/private-repo.git`,
+          `https://:${tok}@gitlab.com/some-group/private-repo.git`,
+        ],
+        [
+          `https://alice%40example.com:${enc}@gitlab.com/org/repo.git`,
+          `https://alice%40example.com:${enc}@gitlab.com/org/repo.git`,
+        ],
+        [
+          `https://x-access-token:${tok}@github.com/owner/private-repo.git#dev`,
+          `https://x-access-token:${tok}@github.com/owner/private-repo.git`,
+          'dev',
+        ],
+        [`http://user:${tok}@10.0.0.5:8080/team/repo.git`, `http://user:${tok}@10.0.0.5:8080/team/repo.git`],
+        [
+          `https://user:${tok}@bitbucket.example.com/projects/TEAM/repos/repo/browse?at=dev`,
+          `https://user:${tok}@bitbucket.example.com/scm/TEAM/repo.git`,
+          'dev',
+        ],
+        [`https://${tok}@github.com/owner/private-repo.git`, `https://${tok}@github.com/owner/private-repo.git`],
+      ];
+      for (const [input, repoUrl, remoteBranch] of cases) {
+        expect(parseRemoteValue(input)).toEqual({ repoUrl, remoteBranch });
+      }
+      expect(
+        parseRemoteValue(`https://oauth2:${tok}@gitlab.com/group/subgroup/private-repo/-/tree/main/src`, ['main']),
+      ).toEqual({
+        repoUrl: `https://oauth2:${tok}@gitlab.com/group/subgroup/private-repo.git`,
+        remoteBranch: 'main',
+        subpath: { path: 'src', kind: 'directory' },
+      });
+    });
+
     test('should not modify SSH URLs', () => {
       const sshUrl = 'git@github.com:user/repo.git';
       const parsed = parseRemoteValue(sshUrl);
