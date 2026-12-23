@@ -1530,6 +1530,27 @@ const url = 'http://example.com';
       expect(manipulator?.removeComments('a <!--b; /* ok */\nrun(); // bye')).toBe('a <!--b; /* ok */\nrun();');
     });
 
+    test('keeps JSX text after a TSX function with a generic return type and still strips real comments', () => {
+      const manipulator = getFileManipulator('Page.tsx');
+      const page =
+        'async function Page(): Promise<JSX.Element> {\n  return <p>\n    See https://example.org\n  </p>;\n}\n';
+      expect(manipulator?.removeComments(`// header\n${page}`)).toBe(`\n${page}`);
+    });
+
+    test('keeps all code after type arguments holding a call in .ts', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = 'const r = a<(f)()> /[//]/;\nrun();\n';
+      expect(manipulator?.removeComments(input)).toBe(input);
+    });
+
+    // strip-comments 2.5.8 keeps a comment when another reading of the line could make it part
+    // of a regex. No code is lost, but this comment after `f<T>/x` stays.
+    test('keeps a comment on a line with an ambiguous slash in .ts', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = 'const y = f<T>/x; // comment\nconst z = 1; // comment2\n';
+      expect(manipulator?.removeComments(input)).toBe('const y = f<T>/x; // comment\nconst z = 1;\n');
+    });
+
     test('strips a comment after a TSX element with a function type argument', () => {
       const manipulator = getFileManipulator('App.tsx');
       const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
@@ -1547,18 +1568,14 @@ const url = 'http://example.com';
     // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/[//]/` is a comparison
     // and a regex in JavaScript, so the scanner must know which language it reads. A TypeScript
     // reading of the JS input cuts it at `/[`; a JavaScript reading of the TS input keeps `// comment`.
-    const tsInput = 'const y = f<T>/x; // comment\nconst z = 1; // comment2';
-    const tsOutput = 'const y = f<T>/x;\nconst z = 1;';
+    const tsInput = "const y = f<T>/x; const g = 'a/*b'; // comment\nconst z = 1; // comment2";
+    const tsOutput = "const y = f<T>/x; const g = 'a/*b';\nconst z = 1;";
     const jsInput = 'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2';
     const jsOutput = 'const y = a<b>/[//]/.test(s);\nconst z = 1;';
     test.each([
       ...['test.ts', 'App.tsx', 'test.mts', 'test.cts', 'App.mtsx'].map((fileName) => [fileName, tsInput, tsOutput]),
       ...['test.js', 'App.jsx', 'test.mjs', 'test.cjs', 'App.mjsx'].map((fileName) => [fileName, jsInput, jsOutput]),
-      [
-        'App.vue',
-        '<script lang="tsx">\nconst y = f<T>/x; // comment\nconst z = 1; // comment2\n</script>',
-        '<script lang="tsx">\nconst y = f<T>/x;\nconst z = 1;\n</script>',
-      ],
+      ['App.vue', `<script lang="tsx">\n${tsInput}\n</script>`, `<script lang="tsx">\n${tsOutput}\n</script>`],
     ])('reads `<...>/` by the language of %s', (fileName, input, expected) => {
       expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
     });
@@ -1593,10 +1610,10 @@ const url = 'http://example.com';
       `<script title="x lang='tsx'" lang="ts">`,
     ])('reads `<T>value` as a type assertion in a Svelte script opened by %s', (openTag) => {
       const manipulator = getFileManipulator('App.svelte');
-      // `f<T>/x` keeps its comment unless the script is also read as TypeScript.
-      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\nconst y = f<T>/x; // comment2\n</script>`;
+      // The `f<T>/x` line keeps its comment unless the script is also read as TypeScript.
+      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\nconst y = f<T>/x; const g = 'a/*b'; // comment2\n</script>`;
       expect(manipulator?.removeComments(input)).toBe(
-        `${openTag}\nconst value = <Foo | Bar>x;\nconst y = f<T>/x;\n</script>`,
+        `${openTag}\nconst value = <Foo | Bar>x;\nconst y = f<T>/x; const g = 'a/*b';\n</script>`,
       );
     });
 
