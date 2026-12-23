@@ -271,6 +271,23 @@ const splitCloneRef = (remoteValue: string): ParsedRemoteValue => {
   };
 };
 
+// git-url-parse's stringify() emits only `user` for http(s) URLs unless `token` is set,
+// dropping the password half of `https://oauth2:<token>@gitlab.com/...` URLs.
+// Re-apply userinfo from the original URL whenever it carried a password.
+const preserveUrlCredentials = (remoteValue: string, repoUrl: string): string => {
+  try {
+    const inputUrl = new URL(remoteValue);
+    if (!inputUrl.password) {
+      return repoUrl;
+    }
+    const outputUrl = new URL(repoUrl);
+    outputUrl.username = inputUrl.username;
+    outputUrl.password = inputUrl.password;
+    return outputUrl.href;
+  } catch {
+    return repoUrl;
+  }
+};
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
   const shorthand = parseShorthand(remoteValue);
   if (shorthand) {
@@ -331,7 +348,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
     }
 
     // For git:// and file: the serializer returns the original href, including its fragment.
-    const repoUrl = parsedFields.toString(parsedFields.protocol).split('#', 1)[0];
+    const repoUrl = preserveUrlCredentials(remoteValue, parsedFields.toString(parsedFields.protocol).split('#', 1)[0]);
 
     return { repoUrl, ...resolveRemoteRef(parsedFields, segments, refs) };
   } catch (error) {
