@@ -1566,8 +1566,8 @@ const url = 'http://example.com';
     });
 
     // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/[//]/` is a comparison
-    // and a regex in JavaScript, so the scanner must know which language it reads. A TypeScript
-    // reading of the JS input cuts it at `/[`; a JavaScript reading of the TS input keeps `// comment`.
+    // and a regex in JavaScript, so the scanner must know which language it reads. Read in the
+    // wrong language, either input keeps its `// comment`.
     const tsInput = "const y = f<T>/x; const g = 'a/*b'; // comment\nconst z = 1; // comment2";
     const tsOutput = "const y = f<T>/x; const g = 'a/*b';\nconst z = 1;";
     const jsInput = 'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2';
@@ -1580,14 +1580,14 @@ const url = 'http://example.com';
       expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
     });
 
-    test.each(['.jsx', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
+    test.each(['.js', '.jsx', '.mjs', '.cjs', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
       const manipulator = getFileManipulator(`App${ext}`);
       const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';
       expect(manipulator?.removeComments(input)).toBe('const App = () => <p>Docs at https://example.com</p>;');
     });
 
-    test('reads `<T>value` in a .ts file as a type assertion, not JSX', () => {
-      const manipulator = getFileManipulator('test.ts');
+    test.each(['.ts', '.mts', '.cts'])('reads `<T>value` in a %s file as a type assertion, not JSX', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
       const input = "const a = <string>b; // comment\nconst c = 'https://example.com';";
       expect(manipulator?.removeComments(input)).toBe("const a = <string>b;\nconst c = 'https://example.com';");
     });
@@ -1617,11 +1617,11 @@ const url = 'http://example.com';
       );
     });
 
-    test('keeps JSX text in a Vue script with lang="tsx"', () => {
+    test.each(['<script lang="tsx">', '<script>'])('keeps JSX text in a Vue script opened by %s', (openTag) => {
       const manipulator = getFileManipulator('App.vue');
-      const input = '<script lang="tsx">\nconst v = <p>Docs at https://example.com</p>; // comment\n</script>';
+      const input = `${openTag}\nconst v = <p>Docs at https://example.com</p>; // comment\n</script>`;
       expect(manipulator?.removeComments(input)).toBe(
-        '<script lang="tsx">\nconst v = <p>Docs at https://example.com</p>;\n</script>',
+        `${openTag}\nconst v = <p>Docs at https://example.com</p>;\n</script>`,
       );
     });
 
