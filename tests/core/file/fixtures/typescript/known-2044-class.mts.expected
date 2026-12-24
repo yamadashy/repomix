@@ -1,4 +1,4 @@
-const special = /[
-
+const special = /[/*]/;
+export const needsEscape = (value: string) => special.test(value);
 
 export const isPlain = (value: string) => !needsEscape(value);

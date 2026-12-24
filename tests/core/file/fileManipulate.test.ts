@@ -1407,6 +1407,239 @@ const url = 'http://example.com';
     });
   });
 
+  describe('JS-family files keep `//` and `/*` that are not comments (#2044)', () => {
+    test.each(['.js', '.ts', '.tsx', '.mjsx', '.mtsx'])('keeps a URL after an empty string literal in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const a = '';\nconst b = 'https://example.com'; // docs";
+      expect(manipulator?.removeComments(input)).toBe("const a = '';\nconst b = 'https://example.com';");
+    });
+
+    test.each(['.js', '.ts', '.tsx'])('keeps regex literals and template literals in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = [
+        "const quote = /'/;",
+        "const url = 'https://example.com'; // trailing",
+        'const re = /[/*]/;',
+        'const kept = 1;',
+        '/* real */',
+        'const Box = styled.div`background: url(//cdn.example.com/a.png);`;',
+      ].join('\n');
+      expect(manipulator?.removeComments(input)).toBe(
+        [
+          "const quote = /'/;",
+          "const url = 'https://example.com';",
+          'const re = /[/*]/;',
+          'const kept = 1;',
+          '',
+          'const Box = styled.div`background: url(//cdn.example.com/a.png);`;',
+        ].join('\n'),
+      );
+    });
+
+    test.each(['.js', '.ts', '.tsx'])('keeps code after dividing an object literal in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const n = {} / 2; const glob = 'src/foo/*'; const keep = 1; // comment";
+      expect(manipulator?.removeComments(input)).toBe("const n = {} / 2; const glob = 'src/foo/*'; const keep = 1;");
+    });
+
+    test('keeps stripping comments after a generic arrow when a later tag starts with its name in .tsx', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input =
+        'const f = <T extends unknown>(x: T) => x; // comment\nconst A = () => <Table>https://example.com</Table>; // comment2';
+      expect(manipulator?.removeComments(input)).toBe(
+        'const f = <T extends unknown>(x: T) => x;\nconst A = () => <Table>https://example.com</Table>;',
+      );
+    });
+
+    test.each(['.js', '.ts'])('keeps code after dividing a function expression in %s', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const n = function(){} / 2; const glob = 'src/foo/*';\nrun(); // comment";
+      expect(manipulator?.removeComments(input)).toBe("const n = function(){} / 2; const glob = 'src/foo/*';\nrun();");
+    });
+
+    // `await` and `yield` are plain identifiers in a sloppy-mode script, so a `/` after them
+    // is a division, not the start of a regex.
+    test.each([
+      "const await = 2; const n = await / 2; const glob = 'src/foo/*'; const keep = 1;",
+      "var yield = 4; var n = yield / 2; var glob = 'src/foo/*'; var keep = 1;",
+    ])('keeps code after dividing an identifier named like a keyword in .cjs: %s', (code) => {
+      const manipulator = getFileManipulator('test.cjs');
+      expect(manipulator?.removeComments(`${code} // comment`)).toBe(code);
+    });
+
+    test('keeps code after dividing a TypeScript instantiation expression on a computed member', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = "const n = arr[0]<T> / 2; const glob = 'src/foo/*'; run(); /* end */";
+      expect(manipulator?.removeComments(input)).toBe("const n = arr[0]<T> / 2; const glob = 'src/foo/*'; run();");
+    });
+
+    test('keeps code after dividing an assigned `await` identifier in .cjs', () => {
+      const manipulator = getFileManipulator('test.cjs');
+      const input = "await = 4; const n = await / 2 + 1; const glob = 'src/foo/*'; run(); /* end */";
+      expect(manipulator?.removeComments(input)).toBe(
+        "await = 4; const n = await / 2 + 1; const glob = 'src/foo/*'; run();",
+      );
+    });
+
+    // Dropping a block comment between two words must not join them into one identifier.
+    test.each([
+      ['const t = typeof/* note */value;', 'const t = typeof value;'],
+      ['const s = `${typeof/* note */value}`;', 'const s = `${typeof value}`;'],
+    ])('keeps words apart when stripping %s', (input, expected) => {
+      expect(getFileManipulator('test.js')?.removeComments(input)).toBe(expected);
+    });
+
+    test('keeps strings after a TSX interface call signature', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = "interface F { <T>(x: T): T }\nconst s = '{/* keep */}'; // bye";
+      expect(manipulator?.removeComments(input)).toBe("interface F { <T>(x: T): T }\nconst s = '{/* keep */}';");
+    });
+
+    test.each(['function(){}', 'class {}'])('keeps code after dividing an arrow body `%s` in .js', (body) => {
+      const manipulator = getFileManipulator('test.js');
+      const code = `const n = x => ${body} / 2; const glob = 'src/foo/*'; run();`;
+      expect(manipulator?.removeComments(`${code} /* end */`)).toBe(code);
+    });
+
+    test.each([
+      "const n = value as Size<<T>(x: T) => T> / 2; const glob = 'src/foo/*'; run();",
+      "const n = value as Size<1e+5> / 2; const glob = 'src/foo/*'; run();",
+    ])('keeps code after dividing a type assertion with complex type arguments in .ts: %s', (code) => {
+      expect(getFileManipulator('test.ts')?.removeComments(`${code} // comment`)).toBe(code);
+    });
+
+    // `await /re/` after a concise arrow or inside a typed generic arrow is a regex, not a division.
+    test.each([
+      ['test.js', 'async function f(){x=>x\nawait /[//]/}\n// comment', 'async function f(){x=>x\nawait /[//]/}\n'],
+      [
+        'test.ts',
+        'async function f(){let x:()=>T\nawait /[//]/}\n// comment',
+        'async function f(){let x:()=>T\nawait /[//]/}\n',
+      ],
+      [
+        'App.tsx',
+        'const f = async <T,>(x: T): T => { await /[//]/.test(s); }; // comment',
+        'const f = async <T,>(x: T): T => { await /[//]/.test(s); };',
+      ],
+    ])('keeps an awaited regex in %s', (fileName, input, expected) => {
+      expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
+    });
+
+    test('keeps an HTML-like comment line in a .js script and strips the next comment', () => {
+      const manipulator = getFileManipulator('test.js');
+      expect(manipulator?.removeComments('a <!--b; /* ok */\nrun(); // bye')).toBe('a <!--b; /* ok */\nrun();');
+    });
+
+    test('keeps JSX text after a TSX function with a generic return type and still strips real comments', () => {
+      const manipulator = getFileManipulator('Page.tsx');
+      const page =
+        'async function Page(): Promise<JSX.Element> {\n  return <p>\n    See https://example.org\n  </p>;\n}\n';
+      expect(manipulator?.removeComments(`// header\n${page}`)).toBe(`\n${page}`);
+    });
+
+    test('keeps all code after type arguments holding a call in .ts', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = 'const r = a<(f)()> /[//]/;\nrun();\n';
+      expect(manipulator?.removeComments(input)).toBe(input);
+    });
+
+    // strip-comments 2.5.8 keeps a comment when another reading of the line could make it part
+    // of a regex. No code is lost, but this comment after `f<T>/x` stays.
+    test('keeps a comment on a line with an ambiguous slash in .ts', () => {
+      const manipulator = getFileManipulator('test.ts');
+      const input = 'const y = f<T>/x; // comment\nconst z = 1; // comment2\n';
+      expect(manipulator?.removeComments(input)).toBe('const y = f<T>/x; // comment\nconst z = 1;\n');
+    });
+
+    test('strips a comment after a TSX element with a function type argument', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = 'const x = <Box<() => void> />;\n// comment\nrun();';
+      expect(manipulator?.removeComments(input)).toBe('const x = <Box<() => void> />;\n\nrun();');
+    });
+
+    test('keeps stripping comments after a generic arrow and a JSX tag of the same name in .tsx', () => {
+      const manipulator = getFileManipulator('App.tsx');
+      const input = 'const f = <T extends unknown>(x: T) => x; // comment\nconst A = () => <T>hello</T>; // comment2';
+      expect(manipulator?.removeComments(input)).toBe(
+        'const f = <T extends unknown>(x: T) => x;\nconst A = () => <T>hello</T>;',
+      );
+    });
+
+    // `f<T>/x` is type arguments and a division in TypeScript, but `a<b>/[//]/` is a comparison
+    // and a regex in JavaScript, so the scanner must know which language it reads. Read in the
+    // wrong language, either input keeps its `// comment`.
+    const tsInput = "const y = f<T>/x; const g = 'a/*b'; // comment\nconst z = 1; // comment2";
+    const tsOutput = "const y = f<T>/x; const g = 'a/*b';\nconst z = 1;";
+    const jsInput = 'const y = a<b>/[//]/.test(s); // comment\nconst z = 1; // comment2';
+    const jsOutput = 'const y = a<b>/[//]/.test(s);\nconst z = 1;';
+    test.each([
+      ...['test.ts', 'App.tsx', 'test.mts', 'test.cts', 'App.mtsx'].map((fileName) => [fileName, tsInput, tsOutput]),
+      ...['test.js', 'App.jsx', 'test.mjs', 'test.cjs', 'App.mjsx'].map((fileName) => [fileName, jsInput, jsOutput]),
+      ['App.vue', `<script lang="tsx">\n${tsInput}\n</script>`, `<script lang="tsx">\n${tsOutput}\n</script>`],
+    ])('reads `<...>/` by the language of %s', (fileName, input, expected) => {
+      expect(getFileManipulator(fileName)?.removeComments(input)).toBe(expected);
+    });
+
+    test.each(['.js', '.jsx', '.mjs', '.cjs', '.tsx', '.mjsx', '.mtsx'])('keeps `//` in JSX text in %s', (ext) => {
+      const manipulator = getFileManipulator(`App${ext}`);
+      const input = 'const App = () => <p>Docs at https://example.com</p>; // comment';
+      expect(manipulator?.removeComments(input)).toBe('const App = () => <p>Docs at https://example.com</p>;');
+    });
+
+    test.each(['.ts', '.mts', '.cts'])('reads `<T>value` in a %s file as a type assertion, not JSX', (ext) => {
+      const manipulator = getFileManipulator(`test${ext}`);
+      const input = "const a = <string>b; // comment\nconst c = 'https://example.com';";
+      expect(manipulator?.removeComments(input)).toBe("const a = <string>b;\nconst c = 'https://example.com';");
+    });
+
+    test.each([
+      ['App.vue', '<script setup lang="ts">'],
+      ['App.svelte', '<script lang="ts">'],
+      ['App.vue', '<script>'],
+    ])('keeps a URL after an empty string literal in the script of %s (%s)', (fileName, openTag) => {
+      const manipulator = getFileManipulator(fileName);
+      const input = `${openTag}\nconst a = '';\nconst b = 'https://example.com'; // docs\nconst re = /[/*]/;\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(
+        `${openTag}\nconst a = '';\nconst b = 'https://example.com';\nconst re = /[/*]/;\n</script>`,
+      );
+    });
+
+    test.each([
+      '<script lang="typescript">',
+      '<script data-lang="tsx" lang="ts">',
+      `<script title="x lang='tsx'" lang="ts">`,
+    ])('reads `<T>value` as a type assertion in a Svelte script opened by %s', (openTag) => {
+      const manipulator = getFileManipulator('App.svelte');
+      // The `f<T>/x` line keeps its comment unless the script is also read as TypeScript.
+      const input = `${openTag}\nconst value = <Foo | Bar>x; // comment\nconst y = f<T>/x; const g = 'a/*b'; // comment2\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(
+        `${openTag}\nconst value = <Foo | Bar>x;\nconst y = f<T>/x; const g = 'a/*b';\n</script>`,
+      );
+    });
+
+    test.each(['<script lang="tsx">', '<script>'])('keeps JSX text in a Vue script opened by %s', (openTag) => {
+      const manipulator = getFileManipulator('App.vue');
+      const input = `${openTag}\nconst v = <p>Docs at https://example.com</p>; // comment\n</script>`;
+      expect(manipulator?.removeComments(input)).toBe(
+        `${openTag}\nconst v = <p>Docs at https://example.com</p>;\n</script>`,
+      );
+    });
+
+    test('leaves Python comment removal unchanged', () => {
+      const manipulator = getFileManipulator('test.py');
+      const input = [
+        '# comment',
+        "url = 'https://example.com'  # trailing",
+        'def f():',
+        '    """docstring"""',
+        "    return ''",
+      ].join('\n');
+      expect(manipulator?.removeComments(input)).toBe(
+        ['', "url = 'https://example.com'", 'def f():', '', "    return ''"].join('\n'),
+      );
+    });
+  });
+
   describe('JS/TS module extension variants', () => {
     // .mjs/.cjs/.mjsx/.mts/.cts/.mtsx are ESM/CommonJS variants of .js/.ts and are
     // treated as JavaScript/TypeScript everywhere else (tree-sitter languageConfig,
