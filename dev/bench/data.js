@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797780930107,
+  "lastUpdate": 1798126177876,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -20006,6 +20006,135 @@ window.BENCHMARK_DATA = {
             "range": "±48",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 2052ms, Q3: 2100ms\nAll times: 1864, 1894, 1906, 1918, 2043, 2052, 2061, 2064, 2064, 2070, 2072, 2074, 2076, 2086, 2095, 2100, 2100, 2116, 2122, 2156ms\nRunner: AMD EPYC 9V74 80-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.73 (Node median 2853ms on the same runner)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "546f9c500fc824bb44191d576ee278e51895ab7a",
+          "message": "fix(core): Strip JS and TS comments with the strip-comments js-scanner (#2160)\n\n* fix(core): Strip JS and TS comments with the strip-comments js-scanner\n\nThe shared regex-based `javascript` profile read `//` and `/*` after an empty\nstring, or inside regex literals, template literals and JSX text, as\ncomments, cutting the rest of the line or deleting whole lines under\n--remove-comments. Route .js/.jsx/.mjs/.cjs/.ts/.mts/.cts/.tsx and the\n<script> of Vue and Svelte files to the opt-in `js-scanner` added in\n@repomix/strip-comments 2.5.0 (2.5.1 fixes CRLF handling).\n\nintent(remove-comments): fix #2044, where `'https://example.com'` became `'https:` and regex literals swallowed code\ndecision(js-scanner-scope): only JS-family extensions and SFC scripts use js-scanner; every other language keeps the shared regex profile\ndecision(jsx-flag): jsx off for .ts/.mts/.cts and lang=\"ts\" scripts so `<T>value` stays a type assertion; on for everything else\nrejected(tree-sitter): stripping comments via tree-sitter, out of scope per owner\nconstraint(strip-comments): needs 2.5.1, since 2.5.0 treated a backslash before CRLF inside a regex literal differently from LF and failed the CRLF property test\nlearned(npm-cooldown): min-release-age only blocks resolving a new version; npm ci from the lockfile installs a fresh release without an exclusion\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(core): Route .mjsx and .mtsx to js-scanner and read only the real lang attribute\n\nintent(remove-comments): address review on #2160; .mjsx/.mtsx still cut code as in #2044\ndecision(js-scanner-scope): .mjsx and .mtsx join the JS family with jsx on, matching .jsx/.tsx and the tree-sitter language map\ndecision(jsx-flag): Svelte lang=\"typescript\" turns jsx off like lang=\"ts\"\ndecision(lang-attr): a lookbehind stops data-lang and similar names from matching the lang attribute\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(core): Read the SFC lang attribute by walking whole attributes\n\nintent(remove-comments): address review on #2160; a `lang=` inside another attribute's quoted value still picked the JSX mode\ndecision(lang-attr): parse name/value pairs of the opening tag instead of a lookbehind regex, so quoted values of other attributes are skipped\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.2\n\n2.5.2 fixes the js-scanner issues raised in review on #2160: code after\na divided object literal (`{} / 2`) was dropped, a later `</Table>` tag\nleft a TSX generic arrow in JSX mode, and generics without a closing tag\nscanned quadratically.\n\nintent(remove-comments): close the review blockers on #2160 before merge\ndecision(regression-tests): cover the `{} / 2` code loss for .js/.ts/.tsx and the TSX generic plus `</Table>` case through getFileManipulator\nlearned(npm-cooldown): #2159 exempts the package in .npmrc, so 2.5.2 installed without a CLI flag\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(core): Pass the typescript option to js-scanner and bump strip-comments to 2.5.3\n\nstrip-comments 2.5.3 keeps code after dividing a function expression,\nreads `=>` inside JSX type arguments, and handles a generic arrow next to\na JSX tag of the same name. It also adds a `typescript` option to\njs-scanner, which defaults to `!jsx` and so was wrong for .tsx.\n\nintent(remove-comments): close the scanner bugs found in the codex review of #2160 and apply TypeScript-only readings to every TypeScript source\ndecision(typescript-flag): typescript true for .ts/.mts/.cts/.tsx/.mtsx and for SFC scripts with lang ts, typescript or tsx; false for .js/.jsx/.mjs/.cjs/.mjsx and plain scripts; jsx unchanged\nlearned(js-scanner): `f<T>/x` is type arguments plus a division in TypeScript but a comparison plus a regex in JavaScript, so .tsx needs typescript set explicitly\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.4\n\n2.5.4 reads `await` and `yield` used as identifiers in sloppy-mode\nscripts, so a division after them no longer starts a regex that ran into\na later `/*` and dropped the rest of the line.\n\nintent(remove-comments): fix the code loss CodeRabbit reported on #2160 before merging, per owner\ndecision(regression-tests): cover both the await and the yield variant in .cjs through getFileManipulator\nconstraint(strip-comments): fixed upstream; repomix does not patch around scanner bugs\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Update remove-comments goldens for the js-scanner\n\nThe JS and TS goldens from #2176 recorded the regex profile's #2044\ntruncation. With js-scanner they keep the code and strip the real\ncomments.\n\nintent(remove-comments): regenerate goldens after merging #2176 into #2160, reviewing each diff against its input\ndecision(goldens): every changed fixture keeps code that was cut or strips a comment that was missed; Vue, Svelte, .mjsx, .mtsx and the endpoint.ts golden are unchanged\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Describe known-2044 goldens as regression cases\n\nintent(goldens): adopt the review suggestion on #2160 so the header no longer points at an in-flight PR\ndecision(goldens): keep the known-2044-* names and the rule to review every .expected diff against its input\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Make the .js routing case fail when read as TypeScript\n\nintent(remove-comments): address the final Codex review of #2160; the `a<b>/re/` case passed with typescript true or false, so it did not guard the .js routing\ndecision(routing-test): use `a<b>/[//]/.test(s)`, which a TypeScript reading cuts at `/[` and a JavaScript reading keeps\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.5\n\n2.5.5 reads type arguments after a computed member (`arr[0]<T> / 2`),\ntreats an assigned `await` in a script as an identifier, and keeps a\nspace where a removed block comment separated two words.\n\nintent(remove-comments): close the scanner issues found in the final Codex review of #2160 before merge\ndecision(regression-tests): cover each case through getFileManipulator, including `typeof/* note */value` inside a template expression\nlearned(goldens): no .expected file changed with 2.5.5\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Cover typescript routing for every JS and TS extension\n\nintent(remove-comments): address the Codex review of #2160 after 2.5.5; .mts, .cts, .mtsx, .mjs, .cjs and .mjsx had no test that failed when their typescript flag was inverted\ndecision(routing-test): run the `f<T>/x` input for every TS extension and the `a<b>/[//]/` input for every JS extension; flipping the flag for any of the six fails the test\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.6\n\n2.5.6 reads a generic call signature inside a TSX interface as types,\nnot JSX, and treats `/` after an arrow body that is a function or class\nexpression as division.\n\nintent(remove-comments): close the scanner issues from the Codex review of #2160 on 2.5.5\ndecision(regression-tests): cover the TSX interface case and both arrow-body variants through getFileManipulator\nlearned(goldens): no .expected file changed with 2.5.6\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Check typescript routing for SFC scripts with lang ts\n\nintent(remove-comments): address the Codex review of #2160 on 2.5.6; the Svelte lang=\"typescript\" and lang=\"ts\" cases still passed with typescript off\ndecision(routing-test): add an `f<T>/x` line to those cases, which keeps its comment unless the script is read as TypeScript\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.7\n\n2.5.7 keeps code after a division that follows TypeScript type arguments\nwith generic function types or numeric literal types, tracks async scopes\nafter concise arrows and through typed generic arrows, and keeps\nHTML-like comment lines in scripts.\n\nintent(remove-comments): close the last Codex finding on #2160 and pick up the scanner fixes from the full 2.5.7 review\ndecision(regression-tests): cover the `value as Size<...> / 2` cases in .ts, awaited regexes in .js, .ts and .tsx, and a `<!--` line in .js through getFileManipulator\nlearned(goldens): no .expected file changed with 2.5.7\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* fix(deps): Bump @repomix/strip-comments to 2.5.8\n\n2.5.8 keeps `//` after a URL scheme, so JSX text after a function with a\n`Promise<JSX.Element>` return type is no longer cut, and keeps a comment\nwhen another reading of the line could make it part of a regex, which\nstops code loss after shapes such as `a<(f)()> /[//]/`.\n\nintent(remove-comments): take the 2.5.8 scanner fixes into #2160\ndecision(routing-tests): the old TS discriminator `f<T>/x; // comment` now keeps its comment in both readings, so the 9 routing cases use `f<T>/x; const g = 'a/*b'; // comment`, which still strips only under a TypeScript reading; flipping typescript for each extension, or typescript/jsx for SFC scripts, fails its case\ndecision(trade-off-test): document that a comment after `f<T>/x` in .ts is kept while code stays intact, the trade-off named in the 2.5.8 release notes\nlearned(self-pack): packing this repository with --remove-comments gives byte-identical output on 2.5.7 and 2.5.8\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* test(core): Cover the jsx option for every JS-family extension\n\nintent(remove-comments): address the Codex review of #2160; flipping jsx for .js, .mjs, .cjs, .mts or .cts did not fail any test, and one comment still described the 2.5.7 behavior\ndecision(jsx-tests): run the JSX-text URL case for .js, .mjs and .cjs and for a plain Vue <script>, and the `<string>b` assertion case for .mts and .cts; flipping jsx for each of the five extensions now fails its case\ndecision(routing-comment): with 2.5.8 a wrong-language reading keeps `// comment` for both inputs, so the comment says that instead of the old cut at `/[`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-25T00:24:24+09:00",
+          "tree_id": "b4c388dbbb80da5f5914bd7e8793d37625eaa1aa",
+          "url": "https://github.com/yamadashy/repomix/commit/546f9c500fc824bb44191d576ee278e51895ab7a"
+        },
+        "date": 1798126176719,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 756,
+            "range": "±129",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 687ms, Q3: 816ms\nAll times: 537, 594, 614, 628, 644, 657, 666, 687, 698, 706, 720, 735, 738, 738, 747, 756, 756, 778, 781, 783, 784, 812, 816, 842, 865, 904, 964, 982, 1252, 1262ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (macOS)",
+            "value": 2644,
+            "range": "±446",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 2501ms, Q3: 2947ms\nAll times: 2264, 2358, 2396, 2404, 2439, 2445, 2480, 2501, 2510, 2568, 2570, 2602, 2603, 2615, 2621, 2644, 2728, 2807, 2843, 2869, 2899, 2902, 2947, 2974, 3030, 3153, 3155, 3316, 3358, 3628ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (macOS)",
+            "value": 781,
+            "range": "±137",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 704ms, Q3: 841ms\nAll times: 606, 650, 671, 671, 675, 698, 702, 704, 708, 708, 712, 728, 740, 769, 776, 781, 783, 785, 789, 791, 797, 816, 841, 859, 862, 905, 917, 923, 942, 1081ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (macOS)",
+            "value": 601,
+            "range": "±105",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 547ms, Q3: 652ms\nAll times: 495, 505, 519, 528, 535, 540, 542, 547, 555, 566, 569, 573, 586, 592, 601, 601, 608, 612, 616, 630, 641, 641, 652, 675, 678, 725, 726, 789, 851, 857ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.79 (Node median 756ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (macOS)",
+            "value": 2211,
+            "range": "±498",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 2043ms, Q3: 2541ms\nAll times: 1861, 1869, 1879, 1942, 2021, 2024, 2031, 2043, 2059, 2075, 2088, 2123, 2143, 2177, 2203, 2211, 2275, 2316, 2381, 2412, 2434, 2475, 2541, 2561, 2589, 2624, 2873, 2918, 3178, 3443ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.84 (Node median 2644ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 525,
+            "range": "±8",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 520ms, Q3: 528ms\nAll times: 516, 516, 517, 517, 520, 520, 521, 523, 524, 525, 525, 525, 525, 526, 526, 528, 528, 529, 535, 545ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (Linux)",
+            "value": 2655,
+            "range": "±44",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2633ms, Q3: 2677ms\nAll times: 2437, 2531, 2544, 2618, 2631, 2633, 2636, 2644, 2647, 2649, 2655, 2659, 2667, 2667, 2668, 2677, 2680, 2684, 2688, 2733ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (Linux)",
+            "value": 550,
+            "range": "±10",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 547ms, Q3: 557ms\nAll times: 541, 543, 546, 546, 547, 547, 547, 547, 548, 550, 550, 551, 552, 556, 556, 557, 557, 558, 561, 566ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Linux)",
+            "value": 459,
+            "range": "±7",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 457ms, Q3: 464ms\nAll times: 449, 452, 455, 455, 456, 457, 458, 458, 459, 459, 459, 460, 462, 463, 464, 464, 469, 470, 471, 488ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: bun 1.5.0\nBun/Node: 0.87 (Node median 525ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Linux)",
+            "value": 1998,
+            "range": "±164",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1838ms, Q3: 2002ms\nAll times: 1757, 1818, 1819, 1821, 1827, 1838, 1981, 1986, 1992, 1993, 1998, 1999, 2000, 2000, 2000, 2002, 2007, 2018, 2020, 2075ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: bun 1.5.0\nBun/Node: 0.75 (Node median 2655ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 956,
+            "range": "±16",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 953ms, Q3: 969ms\nAll times: 943, 946, 947, 948, 948, 953, 953, 953, 954, 955, 956, 959, 962, 964, 966, 969, 972, 980, 990, 998ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (Windows)",
+            "value": 3733,
+            "range": "±124",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 3702ms, Q3: 3826ms\nAll times: 3672, 3683, 3695, 3697, 3699, 3702, 3706, 3710, 3716, 3732, 3733, 3740, 3743, 3753, 3766, 3826, 3858, 3900, 4186, 4288ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (Windows)",
+            "value": 979,
+            "range": "±26",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 973ms, Q3: 999ms\nAll times: 947, 963, 969, 971, 972, 973, 975, 975, 976, 979, 979, 981, 986, 986, 997, 999, 1014, 1026, 1028, 1090ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Windows)",
+            "value": 868,
+            "range": "±18",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 858ms, Q3: 876ms\nAll times: 847, 848, 853, 855, 856, 858, 858, 861, 864, 868, 868, 870, 871, 875, 875, 876, 876, 877, 877, 953ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.91 (Node median 956ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Windows)",
+            "value": 2717,
+            "range": "±80",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2698ms, Q3: 2778ms\nAll times: 2475, 2489, 2502, 2580, 2692, 2698, 2701, 2704, 2705, 2714, 2717, 2732, 2740, 2748, 2759, 2778, 2789, 2841, 2909, 3288ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.73 (Node median 3733ms on the same runner)"
           }
         ]
       }
