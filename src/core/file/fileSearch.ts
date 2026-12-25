@@ -170,6 +170,12 @@ export const escapeGlobLiteralPath = (filePath: string, platform: NodeJS.Platfor
   return /\\[\]}]$/.test(escaped) ? `${escaped.slice(0, -2)}@(${escaped.slice(-2)})` : escaped;
 };
 
+// A trailing slash marks a directory. Strip it before the `**/` conversion so
+// `**/folder/` and `**/folder` take the same path; patterns ending in `**/` keep
+// their slash because it is part of the glob itself.
+const stripTrailingSlash = (pattern: string): string =>
+  pattern.endsWith('/') && !pattern.endsWith('**/') ? pattern.slice(0, -1) : pattern;
+
 /**
  * Normalizes glob patterns by removing trailing slashes and ensuring consistent directory pattern handling.
  * Makes "**\/folder", "**\/folder/", and "**\/folder/**\/*" behave identically.
@@ -178,17 +184,14 @@ export const escapeGlobLiteralPath = (filePath: string, platform: NodeJS.Platfor
  * @returns The normalized pattern
  */
 export const normalizeGlobPattern = (pattern: string): string => {
-  // Remove trailing slash but preserve patterns that end with "**/"
-  if (pattern.endsWith('/') && !pattern.endsWith('**/')) {
-    return pattern.slice(0, -1);
-  }
+  const stripped = stripTrailingSlash(pattern);
 
   // Convert **/folder to **/folder/** for consistent ignore pattern behavior
-  if (pattern.startsWith('**/') && !pattern.includes('/**')) {
-    return `${pattern}/**`;
+  if (stripped.startsWith('**/') && !stripped.includes('/**')) {
+    return `${stripped}/**`;
   }
 
-  return pattern;
+  return stripped;
 };
 
 /**
@@ -202,10 +205,11 @@ export const normalizeGlobPattern = (pattern: string): string => {
  * so nothing excluded today becomes included.
  */
 export const expandIgnorePattern = (pattern: string): string[] => {
+  const stripped = stripTrailingSlash(pattern);
   const normalized = normalizeGlobPattern(pattern);
-  const lastSegment = pattern.slice(pattern.lastIndexOf('/') + 1);
-  if (normalized === `${pattern}/**` && /[*?[{]/.test(lastSegment)) {
-    return [pattern, normalized];
+  const lastSegment = stripped.slice(stripped.lastIndexOf('/') + 1);
+  if (normalized === `${stripped}/**` && /[*?[{]/.test(lastSegment)) {
+    return [stripped, normalized];
   }
   return [normalized];
 };
