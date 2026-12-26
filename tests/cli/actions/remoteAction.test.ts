@@ -1041,5 +1041,37 @@ describe('remoteAction functions', () => {
       expect(error?.message).not.toContain(token);
       expect(error?.message).toContain('https://***@github.com/owner/repo.git');
     });
+
+    test('runRemoteAction preserves credentials for ls-remote and clone while redacting logs', async () => {
+      const gitlabUrl = `https://oauth2:${token}@gitlab.com/some-group/private-repo.git`;
+      const getRemoteRefsMock = vi.fn(async () => ['main']);
+      const execGitShallowCloneMock = vi.fn(async () => undefined);
+
+      await runRemoteAction(gitlabUrl, {}, undefined, {
+        isGitInstalled: async () => true,
+        getRemoteRefs: getRemoteRefsMock,
+        execGitShallowClone: execGitShallowCloneMock,
+        runDefaultAction: vi.fn(async () => createMockDefaultActionResult()),
+        downloadGitHubArchive: vi.fn(),
+        parseGitHubRepoInfo: vi.fn().mockReturnValue(null),
+        isArchiveDownloadSupported: vi.fn().mockReturnValue(false),
+        confirmRemoteConfigTrust: vi.fn(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      expect(getRemoteRefsMock).toHaveBeenCalledWith(gitlabUrl);
+      expect(execGitShallowCloneMock).toHaveBeenCalledWith(
+        gitlabUrl,
+        expect.any(String),
+        undefined,
+        undefined,
+        undefined,
+      );
+      const logged = [...loggerSpies.log.mock.calls, ...loggerSpies.trace.mock.calls, ...loggerSpies.warn.mock.calls]
+        .flat()
+        .join('\n');
+      expect(logged).not.toContain(token);
+    });
   });
 });
