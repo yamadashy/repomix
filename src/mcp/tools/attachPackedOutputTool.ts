@@ -4,6 +4,7 @@ import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { defaultFilePathMap } from '../../config/configSchema.js';
 import type { ProcessedFile } from '../../core/file/fileTypes.js';
+import { unescapeXmlAttribute } from '../../core/output/xmlSerialize.js';
 import {
   buildMcpToolErrorResponse,
   convertErrorToJson,
@@ -171,6 +172,7 @@ export function extractFileMetricsXml(content: string): {
 } {
   const filePaths: string[] = [];
   const fileCharCounts: Record<string, number> = Object.create(null);
+  const parsable = content.trimStart().startsWith('<repomix>');
   // The template style writes the path and contents unescaped as
   // `<file path="...">\n{content}\n</file>`, so a path may contain `"` or a line break and the
   // contents may contain `</file>`. The path runs up to the `">` that closes the
@@ -183,7 +185,7 @@ export function extractFileMetricsXml(content: string): {
   const fileRegex = /<file path="((?:[^"]|"(?!>)){1,4096})">(\r?\n)?([\s\S]*?)\2<\/file>(?=\s*<(?:file path="|\/))/g;
 
   for (const match of content.matchAll(fileRegex)) {
-    const filePath = match[1];
+    const filePath = parsable ? unescapeXmlAttribute(match[1]) : match[1];
     const fileContent = match[3];
     filePaths.push(filePath);
     fileCharCounts[filePath] = fileContent.length;
