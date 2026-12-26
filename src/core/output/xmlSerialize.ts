@@ -50,6 +50,12 @@ const escapeXml = (value: string): string => value.replace(/[&><'"]/g, (char) =>
 const escapeXmlAttribute = (value: string): string =>
   value.replace(/[&><'"\t\n\r]/g, (char) => ATTRIBUTE_ESCAPES[char]);
 
+const ATTRIBUTE_UNESCAPES = new Map(Object.entries(ATTRIBUTE_ESCAPES).map(([char, entity]) => [entity, char]));
+
+// Decode in one pass so a literal "&amp;" in a file name stays "&amp;".
+export const unescapeXmlAttribute = (value: string): string =>
+  value.replace(/&(?:[a-z]+|#\d+);/g, (entity) => ATTRIBUTE_UNESCAPES.get(entity) ?? entity);
+
 // String(-0) is '0'; the library keeps the sign
 const primitiveToString = (value: string | number | boolean): string =>
   typeof value === 'number' && Object.is(value, -0) ? '-0' : String(value);
