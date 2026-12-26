@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.4",
-    "isbot": "^5.2.5",
+    "isbot": "^5.2.6",
     "lucide-vue-next": "^1.0.0",
     "vue3-ace-editor": "^2.2.4"
   },
@@ -19,11 +19,11 @@
     "@types/gtag.js": "^0.0.20",
     "@types/node": "^26.6.12",
     "rollup-plugin-visualizer": "^7.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.15.0",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "overrides": {
     "vitepress": {
