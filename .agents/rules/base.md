@@ -58,6 +58,8 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/) with scope: 
 
 - Follow the template at `.github/pull_request_template.md`
 - Include a clear summary of changes at the top
+- Set `Origin` and fill in `Verification` with real CLI or MCP results and any gaps.
+- For bug fixes, show the same check failing before and passing after, and include `Regressed-by` and `Found-by` when known.
 - Reference related issues using `#issue-number`
 - Combine small, related changes in the same area into one PR rather than splitting them
 
