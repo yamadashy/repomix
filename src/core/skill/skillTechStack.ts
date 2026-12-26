@@ -314,11 +314,47 @@ function parseComposerJson(content: string): Partial<TechStackInfo> {
   }
 }
 
+// A commented-out gem is not a dependency, and Rails ships a Gemfile with several
+// `# gem "..."` lines, so only lines that are actually evaluated are kept. A heredoc
+// body is a string rather than code, so it is blanked out as a whole: dropping only
+// its `#` lines would leave the rest looking like a declaration.
+function stripGemfileInactiveLines(content: string): string {
+  const lines: string[] = [];
+  let heredocTerminator: string | null = null;
+
+  for (const line of content.split(/\r?\n/)) {
+    if (heredocTerminator !== null) {
+      const isClosing = line.trim() === heredocTerminator;
+      if (isClosing) heredocTerminator = null;
+      lines.push(isClosing ? line : '');
+
+      continue;
+    }
+
+    if (line.trimStart().startsWith('#')) {
+      lines.push('');
+
+      continue;
+    }
+
+    // `<<~LABEL`, `<<-LABEL`, `<<'LABEL'` and `<<"LABEL"` all open a heredoc; the
+    // body starts on the next line and ends with the label on a line of its own.
+    const heredoc = line.match(/<<[~-]?(['"]?)([A-Za-z_]\w*)\1/);
+    if (heredoc) heredocTerminator = heredoc[2];
+
+    lines.push(line);
+  }
+
+  return lines.join('\n');
+}
+
 function parseGemfile(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  const gemMatches = content.matchAll(/gem\s+['"]([^'"]+)['"]/g);
+  const activeLines = stripGemfileInactiveLines(content);
+
+  const gemMatches = activeLines.matchAll(/gem\s+['"]([^'"]+)['"]/g);
   for (const match of gemMatches) {
     const name = match[1];
     dependencies.push({ name });
@@ -330,12 +366,42 @@ function parseGemfile(content: string): Partial<TechStackInfo> {
   return { dependencies, frameworks: [...new Set(frameworks)] };
 }
 
+function stripXmlComments(content: string): string {
+  const kept: string[] = [];
+  let index = 0;
+
+  while (index < content.length) {
+    if (content.startsWith('<![CDATA[', index)) {
+      const end = content.indexOf(']]>', index + '<![CDATA['.length);
+      index = end === -1 ? content.length : end + ']]>'.length;
+
+      // CDATA holds text, never elements, so it is dropped along with the wrapper.
+      continue;
+    }
+
+    if (content.startsWith('<!--', index)) {
+      const end = content.indexOf('-->', index + '<!--'.length);
+      index = end === -1 ? content.length : end + '-->'.length;
+
+      continue;
+    }
+
+    kept.push(content[index]);
+    index += 1;
+  }
+
+  return kept.join('');
+}
+
 function parsePomXml(content: string): Partial<TechStackInfo> {
   const dependencies: DependencyInfo[] = [];
   const frameworks: string[] = [];
 
-  // Simple XML parsing for dependencies
-  const depMatches = content.matchAll(/<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g);
+  // Simple XML parsing for dependencies. Comments are not elements, so a
+  // commented-out <dependency> must not be reported as one. A CDATA section is text,
+  // so a `<!--` inside it does not open a comment and must not swallow what follows.
+  const xml = stripXmlComments(content);
+  const depMatches = xml.matchAll(/<dependency>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<\/dependency>/g);
   for (const match of depMatches) {
     const name = match[1];
     dependencies.push({ name });
