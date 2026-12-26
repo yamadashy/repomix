@@ -1,4 +1,3 @@
-import nodepath from 'node:path';
 import { toPosixPath } from '../../shared/pathUtils.js';
 
 export interface TreeNode {
@@ -21,7 +20,12 @@ const getOrCreateChildMap = (node: TreeNode): Map<string, TreeNode> => {
   return map;
 };
 
-export const generateFileTree = (files: string[], emptyDirPaths: string[] = []): TreeNode => {
+// The public helpers accept paths with either separator. Internal display paths
+// have already been normalized, and a remaining backslash is part of a name.
+export const generateFileTree = (files: string[], emptyDirPaths: string[] = []): TreeNode =>
+  buildDisplayTree(files.map(toPosixPath), emptyDirPaths.map(toPosixPath));
+
+const buildDisplayTree = (files: string[], emptyDirPaths: string[] = []): TreeNode => {
   const root: TreeNode = createTreeNode('root', true);
 
   for (const file of files) {
@@ -37,10 +41,7 @@ export const generateFileTree = (files: string[], emptyDirPaths: string[] = []):
 };
 
 const addPathToTree = (root: TreeNode, path: string, isDirectory: boolean): void => {
-  // Paths arrive normalized to POSIX separators (globby output, buildFileDisplayPath),
-  // so split on "/" instead of the OS separator: on Windows path.sep is "\\", so a
-  // "/"-separated path would never split and the whole tree would collapse into a flat list.
-  const parts = toPosixPath(path).split(nodepath.posix.sep);
+  const parts = path.split('/');
   let currentNode = root;
 
   for (let i = 0; i < parts.length; i++) {
@@ -128,12 +129,15 @@ export const generateTreeString = (files: string[], emptyDirPaths: string[] = []
   return treeToString(tree).trim();
 };
 
+export const generateDisplayTreeString = (files: string[], emptyDirPaths: string[] = []): string =>
+  treeToString(buildDisplayTree(files, emptyDirPaths)).trim();
+
 export const generateTreeStringWithLineCounts = (
   files: string[],
   lineCounts: Record<string, number>,
   emptyDirPaths: string[] = [],
 ): string => {
-  const tree = generateFileTree(files, emptyDirPaths);
+  const tree = buildDisplayTree(files, emptyDirPaths);
   return treeToStringWithLineCounts(tree, lineCounts).trim();
 };
 
@@ -165,7 +169,7 @@ const generateMultiRootSections = (
       continue;
     }
 
-    const tree = generateFileTree(files);
+    const tree = buildDisplayTree(files);
     const treeContent = treeToStringFn(tree, '  ', rootLabel);
     sections.push(`[${rootLabel}]/\n${treeContent}`);
   }
@@ -184,7 +188,7 @@ const generateMultiRootSections = (
 export const generateTreeStringWithRoots = (filesByRoot: FilesByRoot[], emptyDirPaths: string[] = []): string => {
   // Single root: use existing behavior without labels
   if (filesByRoot.length === 1) {
-    return generateTreeString(filesByRoot[0].files, emptyDirPaths);
+    return generateDisplayTreeString(filesByRoot[0].files, emptyDirPaths);
   }
 
   // Multiple roots: generate labeled sections

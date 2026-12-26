@@ -5,7 +5,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { runCli } from '../../cli/cliRun.js';
 import type { CliOptions } from '../../cli/types.js';
-import { generateTreeString } from '../../core/file/fileTreeGenerate.js';
+import { generateDisplayTreeString } from '../../core/file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../../core/file/fileTypes.js';
 import { logger, type RepomixLogLevel } from '../../shared/logger.js';
 import { getRepomixTmpDir } from '../../shared/tmpDir.js';
@@ -247,7 +247,7 @@ export const formatPackToolResponse = async (
     .sort((a, b) => b.charCount - a.charCount)
     .slice(0, topFilesLen);
 
-  const directoryStructure = generateTreeString(metrics.safeFilePaths, []);
+  const directoryStructure = generateDisplayTreeString(metrics.safeFilePaths, []);
 
   // In sandbox mode, never expose the host output path or the host directory.
   const outputFilePathDisplay = scope?.sandboxed ? '' : outputFilePath;

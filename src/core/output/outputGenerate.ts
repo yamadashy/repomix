@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { listDirectories, listFiles, searchFiles } from '../file/fileSearch.js';
-import { type FilesByRoot, generateTreeString, generateTreeStringWithRoots } from '../file/fileTreeGenerate.js';
+import { type FilesByRoot, generateDisplayTreeString, generateTreeStringWithRoots } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
@@ -442,12 +442,12 @@ export const buildOutputGeneratorContext = async (
     // directory into filePathsForTree/directoryPathsForTree above. Render those directly:
     // filePathsByRoot only carries the included files, so it would drop the non-included
     // ones and defeat the purpose of --include-full-directory-structure.
-    treeString = generateTreeString(filePathsForTree, directoryPathsForTree);
+    treeString = generateDisplayTreeString(filePathsForTree, directoryPathsForTree);
   } else if (filePathsByRoot) {
     treeString = generateTreeStringWithRoots(filePathsByRoot, directoryPathsForTree);
   } else {
     // Fallback for when root info is not available
-    treeString = generateTreeString(filePathsForTree, directoryPathsForTree);
+    treeString = generateDisplayTreeString(filePathsForTree, directoryPathsForTree);
   }
 
   return {
