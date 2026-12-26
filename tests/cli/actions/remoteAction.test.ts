@@ -410,6 +410,56 @@ describe('remoteAction functions', () => {
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('--include "some/path/**"'));
     });
 
+    test('keeps the archive path for a blob URL when --remote-branch provides the ref', async () => {
+      const downloadGitHubArchiveMock = vi.fn(async () => {});
+      const execGitShallowCloneMock = vi.fn(async () => {});
+
+      await runRemoteAction(
+        'https://github.com/owner/repo/blob/develop/src/a.ts',
+        { remoteBranch: 'develop' },
+        undefined,
+        {
+          isGitInstalled: async () => false,
+          execGitShallowClone: execGitShallowCloneMock,
+          getRemoteRefs: async () => ['develop'],
+          runDefaultAction: async () => createMockDefaultActionResult(),
+          downloadGitHubArchive: downloadGitHubArchiveMock,
+          isArchiveDownloadSupported: vi.fn().mockReturnValue(true),
+          confirmRemoteConfigTrust: vi.fn(),
+          copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+          Spinner: MockSpinner,
+        },
+      );
+
+      expect(downloadGitHubArchiveMock).toHaveBeenCalledWith(
+        expect.objectContaining({ owner: 'owner', repo: 'repo', ref: 'develop' }),
+        expect.any(String),
+        expect.any(Object),
+        expect.any(Function),
+      );
+      expect(execGitShallowCloneMock).not.toHaveBeenCalled();
+    });
+
+    test('falls back to git clone for a blob URL without an explicit ref', async () => {
+      const downloadGitHubArchiveMock = vi.fn(async () => {});
+      const execGitShallowCloneMock = vi.fn(async () => {});
+
+      await runRemoteAction('https://github.com/owner/repo/blob/develop/src/a.ts', {}, undefined, {
+        isGitInstalled: async () => true,
+        execGitShallowClone: execGitShallowCloneMock,
+        getRemoteRefs: async () => ['develop'],
+        runDefaultAction: async () => createMockDefaultActionResult(),
+        downloadGitHubArchive: downloadGitHubArchiveMock,
+        isArchiveDownloadSupported: vi.fn().mockReturnValue(true),
+        confirmRemoteConfigTrust: vi.fn(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      expect(downloadGitHubArchiveMock).not.toHaveBeenCalled();
+      expect(execGitShallowCloneMock).toHaveBeenCalledTimes(1);
+    });
+
     test('does not name a path it cannot split from an unknown ref', async () => {
       await runRemoteAction('https://github.com/owner/repo/blob/feature/x/a.ts', {}, undefined, {
         isGitInstalled: async () => true,

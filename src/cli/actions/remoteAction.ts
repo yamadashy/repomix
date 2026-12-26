@@ -56,7 +56,7 @@ export const runRemoteAction = async (
 
   try {
     // Check if this is a GitHub repository and archive download is supported
-    const githubRepoInfo = deps.parseGitHubRepoInfo(repoUrl);
+    const githubRepoInfo = deps.parseGitHubRepoInfo(repoUrl, cliOptions.remoteBranch);
     const shouldTryArchive = githubRepoInfo && deps.isArchiveDownloadSupported(githubRepoInfo);
 
     if (shouldTryArchive) {
