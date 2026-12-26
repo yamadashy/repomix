@@ -5,6 +5,18 @@ import { createSecretLintConfig, runSecretLint } from '../../../../src/core/secu
 describe('securityCheck', () => {
   const config: SecretLintCoreConfig = createSecretLintConfig();
 
+  test('should detect a GCP service account key only in JSON files', async () => {
+    // Keep the fake key too short to trigger the generic private key rule.
+    const content = JSON.stringify({
+      type: 'service_account',
+      private_key_id: 'fake-id',
+      private_key: ['-----BEGIN', 'PRIVATE KEY-----', 'fake'].join(' '),
+    });
+
+    expect(await runSecretLint('account.json', content, 'file', config)).not.toBeNull();
+    expect(await runSecretLint('account.txt', content, 'file', config)).toBeNull();
+  });
+
   test('should detect sensitive information', async () => {
     // Sensitive content with secrets from https://secretlint.github.io/
     // secretlint-disable
