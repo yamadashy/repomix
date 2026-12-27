@@ -139,6 +139,8 @@ export class VueParseStrategy extends BaseParseStrategy {
     let startRow = script.startPosition.row;
     let droppedBody: Node | null = null;
     let skipUntil = 0;
+    let keptRow = 0; // Last row already emitted from the dropped body
+    let setupStart = -1;
 
     for (const node of root.descendantsOfType([...FUNCTION_TYPES, 'pair', 'call_expression'])) {
       if (!node) {
@@ -147,33 +149,40 @@ export class VueParseStrategy extends BaseParseStrategy {
       const callee = node.childForFieldName('function');
       if (node.startIndex < skipUntil) {
         // Vue 2 components rarely declare `emits`, so their events show only in these calls
-        const event = node.childForFieldName('arguments')?.namedChildren[0]?.text;
-        if (
-          callee?.childForFieldName('property')?.text === '$emit' &&
-          droppedBody &&
-          node.startPosition.row > droppedBody.startPosition.row &&
-          node.endPosition.row < droppedBody.endPosition.row &&
-          !events.has(event)
-        ) {
+        const args = node.childForFieldName('arguments')?.namedChildren;
+        const event = args?.find((arg) => arg?.type !== 'comment')?.text;
+        if (droppedBody && callee?.childForFieldName('property')?.text === '$emit' && !events.has(event)) {
           events.add(event);
-          captures.push({ name: CaptureType.Rows, node });
+          const start = Math.max(node.startPosition.row, keptRow + 1);
+          const end = Math.min(node.endPosition.row, droppedBody.endPosition.row - 1);
+          if (start <= end) {
+            captures.push({ name: CaptureType.Rows, node: rowSpan(start, end) });
+            keptRow = end;
+          }
         }
         continue;
       }
 
-      const name = (callee ?? node.childForFieldName('key') ?? node.childForFieldName('name'))?.text;
+      const name = (callee ?? node.childForFieldName('key') ?? node.childForFieldName('name'))?.text.replace(
+        /^['"]|['"]$/g,
+        '',
+      );
       if (name && KEPT_WHOLE.has(name) && node.type !== 'function_declaration') {
         droppedBody = null;
         skipUntil = node.endIndex;
         continue;
       }
       // `setup()` holds what `<script setup>` has at its top level, so only the functions in it lose their bodies
-      const isSetup = node.type === 'method_definition' && name === 'setup';
+      if (name === 'setup' && (node.type === 'pair' || node.type === 'method_definition')) {
+        setupStart = (node.childForFieldName('value') ?? node).startIndex;
+      }
+      const isSetup = node.startIndex === setupStart;
       const body = FUNCTION_TYPES.has(node.type) && !isSetup ? node.childForFieldName('body') : null;
       if (body && body.endPosition.row - body.startPosition.row > 1) {
         captures.push({ name: CaptureType.Rows, node: rowSpan(startRow, body.startPosition.row) });
         startRow = body.endPosition.row;
         droppedBody = body;
+        keptRow = body.startPosition.row;
         skipUntil = body.endIndex;
       }
     }
@@ -183,12 +192,14 @@ export class VueParseStrategy extends BaseParseStrategy {
 
   private getTemplateCaptures(template: Node): Capture[] | null {
     const lang = getLangAttribute(template);
-    if (template.hasError || (lang && lang !== 'html')) {
+    const openTag = template.namedChildren[0];
+    const isEmpty = template.namedChildCount < 3; // Only the opening and closing tags
+    if (!openTag || isEmpty || template.hasError || (lang && lang !== 'html')) {
       return null;
     }
 
     const seen = new Set<string>();
-    const byRow = new Map<number, Capture>();
+    const byRow = new Map([[openTag.startPosition.row, { name: CaptureType.Text, node: openTag } as Capture]]);
     for (const node of template.descendantsOfType(['start_tag', 'self_closing_tag', 'comment'])) {
       if (!node) {
         continue;

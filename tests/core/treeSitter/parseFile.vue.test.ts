@@ -250,7 +250,45 @@ test('parseFile for Vue keeps the first $emit call of each undeclared event', as
   expect(result).not.toContain('this.visible');
 });
 
+test.each([
+  ['arrow function', 'setup: () => {'],
+  ['function expression', 'setup: function () {'],
+])('parseFile for Vue keeps the top level of setup written as an %s', async (_, open) => {
+  const result = await compress(
+    script(['export default {', open, 'const count = ref(0)', 'const add = () => {', 'count.value++', '}', '}', '}']),
+  );
+  expect(result).toContain('const count = ref(0)');
+  expect(result).not.toContain('count.value++');
+});
+
+test('parseFile for Vue recognizes quoted option names', async () => {
+  const lines = script(['export default {', "'data'() {", 'return { count: 0 }', '},', '}'], '');
+  expect(await compress(lines)).toBe(lines.join('\n'));
+});
+
+test('parseFile for Vue keeps $emit calls that share rows, end with the body or start with a comment', async () => {
+  const lines = script(
+    [
+      'export default {',
+      'mounted() {',
+      "this.$emit('a',",
+      "1); this.$emit('b')",
+      "this.$emit(/* c */ 'c')",
+      "this.$emit(/* d */ 'd',",
+      '1) },',
+      '}',
+    ],
+    '',
+  );
+  expect(await compress(lines)).toBe(lines.join('\n'));
+});
+
 describe('parseFile for Vue: template and style', () => {
+  test('keeps a slot or child component on the row of the template tag', async () => {
+    expect(await compress(['<template><slot /></template>'])).toBe('<template><slot /></template>');
+    expect(await compress(['<template><Child :a="1" /></template>'])).toBe('<template><Child :a="1" /></template>');
+  });
+
   test('keeps slots, the first use of each child component and comments', async () => {
     const result = await compress([
       '<template>',
@@ -294,6 +332,8 @@ describe('parseFile for Vue: template and style', () => {
 describe('parseFile for Vue: blocks it cannot compress stay whole', () => {
   test.each([
     ['empty script', ['<script></script>']],
+    ['empty template', ['<template></template>']],
+    ['blank template', ['<template>', '', '</template>']],
     ['script with code on the tag row', ['<script>export default {}', '</script>']],
     ['script with a syntax error', script(['const = {', 'function a() {', '  return 1', '}'])],
     ['script without functions', script(['if (ready) {', '  start()', '}'], '')],
