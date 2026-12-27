@@ -76,6 +76,12 @@ EOF
 def add(a, b):
     """Docstring that --remove-comments strips."""
     return a + b
+
+@route(
+    "/items",
+)
+def items[T](value: T) -> T:
+    return value
 EOF
   printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
@@ -297,6 +303,10 @@ cmd_cli() {
   expect compress        lacks 'x + y'
   expect compress        has   '.b > e {'
   expect compress        lacks 'background:'
+  # #2104: keep both the multiline decorator and the generic Python definition.
+  expect compress        has   '@route('
+  expect compress        has   'def items[T](value: T) -> T'
+  expect compress        lacks 'return value'
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
