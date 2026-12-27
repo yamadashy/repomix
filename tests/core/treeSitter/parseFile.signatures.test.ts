@@ -5,6 +5,22 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['ts', 'js'])('same-line functions in .%s', (extension) => {
+    test.each(['const outer = () =>', 'function outer()', 'export const outer = () =>'])(
+      'omits inner statements from %s',
+      async (signature) => {
+        const source = `${signature} { initialize(); const inner = () => 1; }`;
+        expect(await compress(source, `a.${extension}`)).toBe(signature);
+      },
+    );
+
+    test('keeps adjacent methods without a variable declaration', async () => {
+      const param = extension === 'ts' ? 'x: number' : 'x';
+      const source = `class A {\n  a() { return 1; } b(${param}) { return x; }\n}`;
+      expect(await compress(source, `a.${extension}`)).toContain(`a() { return 1; } b(${param})`);
+    });
+  });
+
   test.each(['ts', 'tsx'])('keeps an arrow after a non-function declarator in .%s', async (extension) => {
     const source = 'const flag = true,\n  load = (id: number) => id';
     expect(await compress(source, `a.${extension}`)).toBe('const flag = true,\n⋮----\nload = (id: number)');

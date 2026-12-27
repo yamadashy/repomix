@@ -82,6 +82,14 @@ def add(a, b):
 )
 def items[T](value: T) -> T:
     return value
+
+class User:
+    def display(self):
+        return self.name
+
+class Team:
+    def display(self):
+        return self.name
 EOF
   printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
@@ -218,15 +226,19 @@ run_case() {
   printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
 }
 
-# Content check on a case's output: expect <case> has|lacks <fixed string>.
+# Content check on a case's output: expect <case> has|lacks|twice <fixed string>.
 expect() {
   local f="$EVID/$1.out" hit=0
   # A missing or empty output must not satisfy a `lacks` check.
   if [ ! -s "$f" ]; then
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
   fi
-  grep -qF -- "$3" "$f" && hit=1
-  if { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
+  if [ "$2" = twice ]; then
+    hit=$(grep -Fxc -- "$3" "$f" || true)
+  else
+    grep -qF -- "$3" "$f" && hit=1
+  fi
+  if { [ "$2" = twice ] && [ "$hit" = 2 ]; } || { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
     printf '  check %-16s %-5s %s\n' "$1" "$2" "$3"
   else
     printf '  CHECK FAILED %-9s %-5s %s\n' "$1" "$2" "$3"; FAILS=$((FAILS + 1))
@@ -316,6 +328,8 @@ cmd_cli() {
   expect compress        has   '@route('
   expect compress        has   'def items[T](value: T) -> T'
   expect compress        lacks 'return value'
+  expect compress        twice 'def display(self)'
+  expect compress        lacks 'return self.name'
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
