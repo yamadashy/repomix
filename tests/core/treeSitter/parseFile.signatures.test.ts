@@ -8,12 +8,18 @@ describe('parseFile signatures', () => {
   describe.each(['tsx', 'jsx', 'js'])('JSX comments in .%s', (extension) => {
     test.each([
       ['<div>{/* only a comment */}</div>', '/* only a comment */'],
+      ['<div>{/* first */}{/* second */}</div>', '/* first */\n/* second */'],
       ['<div>{errors.name && <p>name error</p>} {/* note */}</div>', '/* note */'],
       ['<input ref={r} /* note */ onChange={update} />', '/* note */'],
       ['<input ref={r} // note\n  onChange={update} />', '// note'],
       ['<div>{/* first\n  second */}</div>', '/* first\n  second */'],
     ])('keeps only the comment in %s', async (jsx, expected) => {
       expect(await compress(`const view = ${jsx};`, `view.${extension}`)).toBe(expected);
+    });
+
+    test.each(['short', 'Accessible account settings panel'])('keeps the signature alongside %s', async (note) => {
+      const source = `export const Card = () => <div>{/* ${note} */}</div>;`;
+      expect(await compress(source, `view.${extension}`)).toBe(`export const Card = () =>\n/* ${note} */`);
     });
 
     test('keeps the full line for a trailing comment outside JSX', async () => {
