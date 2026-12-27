@@ -2,12 +2,11 @@ export const queryRust = `
 (line_comment) @comment
 (block_comment) @comment
 
-; Import statements
-(use_declaration
-  (scoped_identifier) @name.reference.module) @definition.import
+(source_file (use_declaration) @definition.import.use)
+(declaration_list (use_declaration) @definition.import.use)
 
-(use_declaration
-  (identifier) @name.reference.module) @definition.import
+; Preserve the simple local uses already included in function bodies.
+(block (use_declaration [(scoped_identifier) (identifier)]) @definition.import)
 
 (extern_crate_declaration
   (identifier) @name.reference.module) @definition.import

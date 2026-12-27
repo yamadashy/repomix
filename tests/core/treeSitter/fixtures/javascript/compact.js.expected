@@ -1,0 +1,8 @@
+const api = require('./api');
+var first = require('one'),
+    second = require('two');
+third = require('three')
+import './init';
+⋮----
+require('a');
+require('b');

@@ -48,6 +48,11 @@ export class DefaultParseStrategy extends BaseParseStrategy {
       return null;
     }
 
+    // Rust module imports are deduplicated by text. Local uses keep their original positions.
+    if (name === 'definition.import.use' && !this.checkAndAddToProcessed(node.text, processedChunks)) {
+      return null;
+    }
+
     // Dedupe by source position, not by text: two captures of the same lines
     // (e.g. a name and its definition) are duplicates, but an identical line
     // elsewhere in the file (the same method signature or doc comment in

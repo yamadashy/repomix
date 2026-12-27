@@ -142,6 +142,8 @@ EOF
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
     "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
+  cp "$fixtures/typescript/index.ts" "$fixtures/javascript/imports.js" \
+    "$fixtures/python/__init__.py" "$fixtures/rust/imports.rs" "$s/src/"
   # #2045: JSX containing URLs must not be captured as comments.
   cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
   printf '%s\n' 'const view = <div>' '  {/* standalone */}' '  <p>name error</p> {/* JSX note */}' '</div>;' >"$s/src/view.jsx"
@@ -332,6 +334,11 @@ cmd_cli() {
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
+  expect compress        has   "export * from './a.js';"
+  expect compress        has   "require('./setup');"
+  expect compress        lacks "require('hidden')"
+  expect compress        has   'from .api import ('
+  expect compress        has   'pub use crate::api::{'
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
