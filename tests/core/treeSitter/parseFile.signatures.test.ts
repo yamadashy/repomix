@@ -28,6 +28,11 @@ describe('parseFile signatures', () => {
       expect(await compress(source, `view.${extension}`)).toBe(signature);
     });
 
+    test('avoids repeating comments in a class header after another statement', async () => {
+      const header = 'class C extends mixin(<div>{/* note */}</div>)';
+      expect(await compress(`if (ok) { ${header} {} }`, `view.${extension}`)).toBe(header);
+    });
+
     test('keeps an identical comment outside the signature', async () => {
       const signature = 'export const Card = (view = <div>{/* note */}</div>) =>';
       expect(await compress(`${signature} <div>{/* note */}</div>;`, `view.${extension}`)).toBe(
