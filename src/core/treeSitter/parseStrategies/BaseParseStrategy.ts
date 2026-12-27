@@ -14,7 +14,7 @@ export interface ParseContext {
  * the captured node (e.g. a C return type on the line above a function name)
  * returns that row with it, so parseFile can tell which rows the chunk covers.
  */
-export type CaptureResult = string | { content: string; startRow: number; independent?: boolean } | null;
+export type CaptureResult = string | { content: string; startRow: number } | null;
 
 export interface ParseStrategy {
   parseCapture(

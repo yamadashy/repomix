@@ -29,7 +29,6 @@ interface CapturedChunk {
   content: string;
   startRow: number;
   endRow: number;
-  independentColumn?: number;
 }
 
 let languageParserSingleton: LanguageParser | null = null;
@@ -101,10 +100,6 @@ export const parseFile = async (
         capturedChunks.push({
           content,
           startRow,
-          independentColumn:
-            typeof captureResult !== 'string' && captureResult.independent
-              ? capture.node.startPosition.column
-              : undefined,
           // A strategy may emit lines past the node (e.g. a Ruby =begin block the
           // grammar ends early), so cover the emitted lines for adjacency merging
           endRow: Math.max(getNodeEndRow(capture.node), startRow + countLines(content) - 1),
@@ -112,7 +107,7 @@ export const parseFile = async (
       }
     }
 
-    const filteredChunks = filterDuplicatedChunks(capturedChunks, lines);
+    const filteredChunks = filterDuplicatedChunks(capturedChunks);
     const mergedChunks = mergeAdjacentChunks(filteredChunks);
 
     return mergedChunks
@@ -174,7 +169,7 @@ const countLines = (text: string): number => {
   return count;
 };
 
-const filterDuplicatedChunks = (chunks: CapturedChunk[], lines: string[]): CapturedChunk[] => {
+const filterDuplicatedChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
   // Group chunks by their start row
   const chunksByStartRow = new Map<number, CapturedChunk[]>();
 
@@ -186,49 +181,11 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[], lines: string[]): Captu
     chunksByStartRow.get(startRow)?.push(chunk);
   }
 
-  // Keep the longest overlapping capture plus independent captures such as JSX comments.
+  // For each start row, keep the chunk with the most content
   const filteredChunks: CapturedChunk[] = [];
-  for (const [startRow, rowChunks] of chunksByStartRow) {
-    if (rowChunks.length === 1) {
-      filteredChunks.push(rowChunks[0]);
-      continue;
-    }
-    let longest: CapturedChunk | undefined;
-    for (const chunk of rowChunks) {
-      if (chunk.independentColumn === undefined && (!longest || chunk.content.length > longest.content.length)) {
-        longest = chunk;
-      }
-    }
-    // Signatures can already contain JSX in default parameters. Compare at the
-    // source column so an identical comment in the body still survives.
-    const retainedColumn = longest ? lines[startRow].indexOf(longest.content.split('\n', 1)[0]) : -1;
-    const kept: CapturedChunk[] = [];
-    for (const chunk of rowChunks) {
-      if (chunk === longest) {
-        kept.push(chunk);
-      } else if (chunk.independentColumn !== undefined) {
-        if (retainedColumn < 0 || chunk.independentColumn < retainedColumn) {
-          kept.push(chunk);
-          continue;
-        }
-        const offset = chunk.independentColumn - retainedColumn;
-        if (longest?.content.startsWith(chunk.content, offset)) {
-          continue;
-        }
-        // An outside comment can cover just the first line of a JSX comment.
-        const newline = chunk.content.indexOf('\n');
-        if (newline !== -1 && longest?.content.startsWith(chunk.content.slice(0, newline).trimEnd(), offset)) {
-          kept.push({ ...chunk, content: chunk.content.slice(newline + 1) });
-        } else {
-          kept.push(chunk);
-        }
-      }
-    }
-    filteredChunks.push({
-      startRow,
-      endRow: kept.reduce((end, chunk) => Math.max(end, chunk.endRow), startRow),
-      content: kept.map((chunk) => chunk.content).join('\n'),
-    });
+  for (const [_, rowChunks] of chunksByStartRow) {
+    rowChunks.sort((a, b) => b.content.length - a.content.length);
+    filteredChunks.push(rowChunks[0]);
   }
 
   // Sort filtered chunks by start row
