@@ -23,7 +23,11 @@ export const SheetContent = ({ className, children, ...props }: ComponentProps<t
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (opener.current instanceof HTMLElement || opener.current instanceof SVGElement) opener.current.focus();
+          // Comparing from the sheet switches the tab, which removes the opener.
+          const target = opener.current?.isConnected
+            ? opener.current
+            : document.querySelector('[role="tab"][aria-selected="true"]');
+          if (target instanceof HTMLElement || target instanceof SVGElement) target.focus();
         }}
         {...props}
       >
