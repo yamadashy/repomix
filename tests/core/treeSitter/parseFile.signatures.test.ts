@@ -50,6 +50,11 @@ describe('parseFile signatures', () => {
   });
 
   describe('Python definitions', () => {
+    test('keeps decorated Python headers with CRLF line endings', async () => {
+      const header = '@route(\r\n    "/items",\r\n)\r\ndef items(\r\n    x: int,\r\n)';
+      expect(await compress(`${header}:\r\n    pass\r\n`, 'a.py')).toBe(header);
+    });
+
     test('keeps functions whose signature spans several lines', async () => {
       const source = [
         'class A:',
