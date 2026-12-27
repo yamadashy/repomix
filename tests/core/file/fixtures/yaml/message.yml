@@ -3,11 +3,24 @@ message: | # literal
   Hello
 details: >-
   Keep # here
+ # outside implicit
 literal: |2- # header
   # Heading
   Hello # world
+ # outside literal
 folded: >2+
   Keep # folded
+ # outside folded
 reverse: |-2
   Keep # reversed
+ # outside reversed
+plain: some- |2-
+  continuation # outside plain
+items:
+  - >+2
+    Keep # item
+   # outside item
+  - key: |2-
+      # compact
+     # outside compact
 enabled: true # flag
