@@ -6,11 +6,22 @@ export interface FileManipulator {
   removeEmptyLines(content: string): string;
 }
 
-const rtrimLines = (content: string): string =>
-  content
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .join('\n');
+export const rtrimLines = (content: string): string => {
+  let result = '';
+  let copyFrom = 0;
+  let start = 0;
+  while (start < content.length) {
+    const newline = content.indexOf('\n', start);
+    const end = newline === -1 ? content.length : newline;
+    if (end > start && /\s/.test(content[end - 1])) {
+      // Keep earlier newlines outside trimEnd() even when this whole line is whitespace.
+      result += content.slice(copyFrom, start) + content.slice(start, end).trimEnd();
+      copyFrom = end;
+    }
+    start = end + 1;
+  }
+  return copyFrom === 0 ? content : result + content.slice(copyFrom);
+};
 
 // Language-agnostic, so output.removeEmptyLines also applies to files that have no
 // comment manipulator (Markdown, JSON, plain text, ...).
