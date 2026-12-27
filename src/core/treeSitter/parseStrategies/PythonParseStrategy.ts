@@ -1,6 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, type ParseResult } from './BaseParseStrategy.js';
+import { groupModuleStatements, type ModuleCapture } from './moduleStatements.js';
 
 enum CaptureType {
   Comment = 'comment',
@@ -11,12 +12,17 @@ enum CaptureType {
 }
 
 export class PythonParseStrategy extends BaseParseStrategy {
+  expandCaptures = groupModuleStatements;
+
   parseCapture(
-    capture: { node: Node; name: string },
+    capture: ModuleCapture,
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
   ): CaptureResult {
+    if (capture.statements) {
+      return capture.statements.join('\n');
+    }
     const { node, name } = capture;
     const startRow = node.startPosition.row;
     const endRow = node.endPosition.row;
