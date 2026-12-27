@@ -1665,8 +1665,8 @@ When `output.removeComments` is set to `true`, Repomix will attempt to remove co
 feature can help reduce the size of the output file and focus on the essential code content.
 
 Supported languages include:  
-HTML, CSS, JavaScript, TypeScript, Vue, Svelte, Python, PHP, Ruby, C, C#, Java, Go, Rust, Swift, Kotlin, Dart, Shell,
-and YAML.
+HTML, CSS, JavaScript, TypeScript, Vue, Svelte, Python, PHP, Ruby, C, C#, Java, Go, Rust, Swift, Kotlin, Dart, Lua,
+Elixir, Shell, and YAML.
 
 Note: The comment removal process is conservative to avoid accidentally removing code. In complex cases, some comments
 might be retained.

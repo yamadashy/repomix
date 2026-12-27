@@ -29,6 +29,8 @@ Repomix unterstützt die Kommentarentfernung für eine Vielzahl von Programmiers
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
 - Und viele mehr...
 
 ## Beispiel

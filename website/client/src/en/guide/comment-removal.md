@@ -29,6 +29,8 @@ Repomix supports comment removal for a wide range of programming languages, incl
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
 - And many more...
 
 ## Example

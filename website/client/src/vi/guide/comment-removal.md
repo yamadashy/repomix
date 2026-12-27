@@ -110,6 +110,8 @@ Tính năng xóa bình luận hỗ trợ nhiều ngôn ngữ lập trình, bao g
 - Rust
 - Swift
 - Kotlin
+- Lua
+- Elixir
 
 ## Khi nào nên sử dụng xóa bình luận
 
