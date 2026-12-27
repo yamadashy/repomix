@@ -53,6 +53,7 @@ export const parseFile = async (
   const lines = fileContent.split('\n');
 
   let tree: Tree | null | undefined;
+  const embeddedTrees: Tree[] = [];
   try {
     const languageParser = await getLanguageParserSingleton(deps.createLanguageParser);
 
@@ -87,7 +88,9 @@ export const parseFile = async (
     };
 
     // Apply the query to the AST and get the captures
-    const captures = query.captures(tree.rootNode);
+    const fileCaptures = query.captures(tree.rootNode);
+    const captures =
+      (await parseStrategy.expandCaptures?.(fileCaptures, context, languageParser, embeddedTrees)) ?? fileCaptures;
 
     // Sort captures by their start position
     captures.sort((a, b) => a.node.startPosition.row - b.node.startPosition.row);
@@ -130,6 +133,9 @@ export const parseFile = async (
     return undefined;
   } finally {
     tree?.delete();
+    for (const embeddedTree of embeddedTrees) {
+      embeddedTree.delete();
+    }
   }
 };
 
