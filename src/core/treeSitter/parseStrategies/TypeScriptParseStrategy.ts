@@ -55,6 +55,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     // Comment capture
     if (captureTypes.has(CaptureType.Comment)) {
+      // Whole lines can include surrounding JSX tags or attributes.
+      if (node.parent?.type.startsWith('jsx_')) {
+        return node.text;
+      }
       return lines
         .slice(startRow, endRow + 1)
         .join('\n')
