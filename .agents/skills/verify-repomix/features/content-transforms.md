@@ -21,7 +21,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 
 - **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `increment(): number` and loses its body.
 - **Compress boundaries (#2155).** Same case: `has ) -> i32 {` (multi-line `pub fn add(` in `src/lib.rs`) and `has .b > e {` (second row of the selector list in `src/style.css`), plus `lacks x + y` and `lacks background:` so the checks fail if those files bypass compression.
-- **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `/* JSX note */` without the surrounding markup.
+- **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
 - **Python headers (#2104).** In `compress`, check that `src/util.py` keeps `@route(` and `def items[T](value: T) -> T` and drops `return value`.
 - **Comments.** Case `remove-comments`: `has export class Counter`, `lacks Line comment` and `lacks Docstring`.
 - **Comment-like text (#1752, #1912).** Same case: `has base=${name##*/}`, `has count=$#`, `lacks shell comment` (`src/run.sh`); `has url(http://example.com/logo.png)`, `lacks css comment` (`src/style.css`).

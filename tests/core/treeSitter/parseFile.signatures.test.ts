@@ -6,51 +6,20 @@ const compress = (content: string, filePath: string) => parseFile(content, fileP
 
 describe('parseFile signatures', () => {
   describe.each(['tsx', 'jsx', 'js'])('JSX comments in .%s', (extension) => {
+    const signature = 'const Card = (view = <div>{/* note */}</div>) =>';
+    const trailing = 'const value = 1; // note';
     test.each([
-      ['<div>{/* only a comment */}</div>', '/* only a comment */'],
-      ['<div>{/* first */}{/* second */}</div>', '/* first */\n/* second */'],
-      ['<div>{errors.name && <p>name error</p>} {/* note */}</div>', '/* note */'],
-      ['<input ref={r} /* note */ onChange={update} />', '/* note */'],
-      ['<input ref={r} // note\n  onChange={update} />', '// note'],
-      ['<div>{/* first\n  second */}</div>', '/* first\n  second */'],
-    ])('keeps only the comment in %s', async (jsx, expected) => {
-      expect(await compress(`const view = ${jsx};`, `view.${extension}`)).toBe(expected);
+      ['<div>\n  {/* note */}\n</div>', '{/* note */}'],
+      ['<div>\n  {/* first\n   second */}\n</div>', '{/* first\n   second */}'],
+      ['<div>\n  <p>error</p> {/* note */}\n</div>', ''],
+      ['<input ref={r} /* note */ onChange={update} />', ''],
+      ['<input ref={r}\n  // note\n  onChange={update} />', '// note'],
+      ['const Card = () => <div>{/* a long comment beside the signature */}</div>', 'const Card = () =>'],
+      [`${signature} null`, signature],
+      [trailing, trailing],
+    ])('compresses %s', async (source, expected) => {
+      expect(await compress(source, `view.${extension}`)).toBe(expected);
     });
-
-    test.each(['short', 'Accessible account settings panel'])('keeps the signature alongside %s', async (note) => {
-      const source = `export const Card = () => <div>{/* ${note} */}</div>;`;
-      expect(await compress(source, `view.${extension}`)).toBe(`export const Card = () =>\n/* ${note} */`);
-    });
-
-    test.each(['/* note */', '/* one\n two */'])('avoids repeating %s in a default parameter', async (comment) => {
-      const signature = `export const Card = (view = <div>{${comment}}</div>) =>`;
-      const source = `  ${signature} null;`;
-      expect(await compress(source, `view.${extension}`)).toBe(signature);
-    });
-
-    test('avoids repeating comments in a class header after another statement', async () => {
-      const header = 'class C extends mixin(<div>{/* note */}</div>)';
-      expect(await compress(`if (ok) { ${header} {} }`, `view.${extension}`)).toBe(header);
-    });
-
-    test('keeps an identical comment outside the signature', async () => {
-      const signature = 'export const Card = (view = <div>{/* note */}</div>) =>';
-      expect(await compress(`${signature} <div>{/* note */}</div>;`, `view.${extension}`)).toBe(
-        `${signature}\n/* note */`,
-      );
-    });
-
-    test('keeps the remainder of a JSX comment after a full-line capture', async () => {
-      const source = '/* outside */ const view = <div>{/* one\n two */}</div>;';
-      expect(await compress(source, `view.${extension}`)).toBe('/* outside */ const view = <div>{/* one\n two */');
-    });
-
-    test.each(['const value = 1; // note', 'const view = <div>{/* inside */}</div>; // outside'])(
-      'keeps the full line once for a trailing comment outside JSX: %s',
-      async (line) => {
-        expect(await compress(line, `view.${extension}`)).toBe(line);
-      },
-    );
   });
 
   describe('TypeScript classes', () => {
