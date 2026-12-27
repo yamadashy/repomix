@@ -33,7 +33,12 @@ export const querySolidity = `
 (enum_declaration "enum" @name.definition.type)
 (enum_value) @name.definition.member
 (error_declaration) @name.definition.error
-(state_variable_declaration) @name.definition.state
+(struct_member) @name.definition.field
+
+; Keep split types and names, but not subsequent lines of the initializer.
+(state_variable_declaration
+  type: (_) @name.definition.state
+  name: (identifier) @name.definition.state)
 
 (constructor_definition "constructor" @name.definition.method)
 (fallback_receive_definition ["fallback" "receive"] @name.definition.method)

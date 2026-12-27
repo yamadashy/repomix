@@ -1,5 +1,6 @@
 export const querySwift = `
 (comment) @comment
+(import_declaration) @definition.import
 
 (class_declaration
   name: [(type_identifier) (user_type)] @name) @definition.class

@@ -3,7 +3,6 @@
 const declarations = `[
   (using_declaration) @definition.import.using
   (alias_declaration) @name.definition.type
-  (enum_specifier body: (enumerator_list (enumerator) @name.definition.member))
 ]`;
 
 export const queryCpp = `
@@ -25,7 +24,7 @@ export const queryCpp = `
 (type_definition declarator: (type_identifier) @name.definition.type) @definition.type
 
 (enum_specifier name: (type_identifier) @name.definition.type) @definition.type
-(field_declaration type: (enum_specifier body: (enumerator_list (enumerator) @name.definition.member)))
+(enumerator) @name.definition.member
 
 (class_specifier name: (type_identifier) @name.definition.class) @definition.class
 
