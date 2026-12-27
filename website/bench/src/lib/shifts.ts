@@ -5,6 +5,8 @@ import type { Dataset, Point, SeriesData, SeriesInfo } from './types';
 
 export interface SeriesShift extends ChangePoint {
   info: SeriesInfo;
+  /** Like `from`, but without the commits that have no result. A long gap must not join separate shifts. */
+  firstMeasured: number;
   /** after / before */
   ratio: number;
   cpuMix: 'changed' | 'same' | 'unknown';
@@ -56,6 +58,7 @@ const seriesShifts = ({ info, points }: SeriesData): SeriesShift[] =>
     at: points[cp.at].index,
     // Commits without a result since the last point of the old level can be the cause too.
     from: points[cp.from - 1].index + 1,
+    firstMeasured: points[cp.from].index,
     to: points[cp.to].index,
     info,
     ratio: cp.after / cp.before,
@@ -105,7 +108,7 @@ export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEv
       group &&
       !group.some((s) => s.info.id === shift.info.id) &&
       group[0].ratio < 1 === shift.ratio < 1 &&
-      group.some((s) => shift.from - s.to <= GROUP_DISTANCE && s.from - shift.to <= GROUP_DISTANCE);
+      group.some((s) => shift.firstMeasured - s.to <= GROUP_DISTANCE && s.firstMeasured - shift.to <= GROUP_DISTANCE);
     if (joins) group.push(shift);
     else groups.push([shift]);
   }

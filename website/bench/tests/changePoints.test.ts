@@ -88,6 +88,20 @@ describe('findShiftEvents', () => {
     expect([event.from, event.at]).toEqual([20, 25]);
   });
 
+  test('a gap in one system does not join shifts that are far apart', () => {
+    const flat = (at: number) => pointsOf([...Array(at).fill(1000), ...Array(80 - at).fill(700)]);
+    const series = [
+      seriesOf('Linux', flat(20)),
+      seriesOf(
+        'Windows',
+        flat(59).filter((p) => p.index < 23 || p.index > 58),
+      ),
+      seriesOf('macOS', flat(60)),
+    ];
+    const events = findShiftEvents(datasetOf(80), series);
+    expect(events.map((e) => e.shifts.map((s) => s.info.os))).toEqual([['Linux'], ['Windows', 'macOS']]);
+  });
+
   test('a system with too few results does not count as unaffected', () => {
     const few = pointsOf(level(80, 1000, 0.06, noise(3))).filter((p) => p.index === 5 || p.index === 70);
     const series = [seriesOf('Linux', pointsOf(step(40, 1))), seriesOf('Windows', few)];
