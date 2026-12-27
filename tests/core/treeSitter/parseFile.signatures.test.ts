@@ -5,6 +5,19 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['ts', 'js'])('curried arrows in .%s', (extension) => {
+    const typed =
+      extension === 'ts' ? 'export const typed: Middleware' : '/** @type {Middleware} */\nexport const typed';
+    test.each([
+      [`${typed} = (store) => (next) => (action) =>`, '{ return next(action); }'],
+      ['const load = (id) => async (dispatch) =>', '{ await dispatch(id); }'],
+      ['const send = (store) =>\n  (next) =>\n    (action) =>', '{ return next(action); }'],
+      ['const add = (a) => (b) =>', 'a + b;'],
+    ])('keeps all parameters in %s', async (signature, body) => {
+      expect(await compress(`${signature} ${body}`, `a.${extension}`)).toBe(signature);
+    });
+  });
+
   describe.each(['tsx', 'jsx', 'js'])('JSX comments in .%s', (extension) => {
     const signature = 'const Card = (view = <div>{/* note */}</div>) =>';
     const trailing = 'const value = 1; // note';
