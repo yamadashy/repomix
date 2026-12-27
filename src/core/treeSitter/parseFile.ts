@@ -29,7 +29,7 @@ interface CapturedChunk {
   content: string;
   startRow: number;
   endRow: number;
-  independent?: boolean;
+  independentColumn?: number;
 }
 
 let languageParserSingleton: LanguageParser | null = null;
@@ -101,7 +101,10 @@ export const parseFile = async (
         capturedChunks.push({
           content,
           startRow,
-          independent: typeof captureResult !== 'string' && captureResult.independent,
+          independentColumn:
+            typeof captureResult !== 'string' && captureResult.independent
+              ? capture.node.startPosition.column
+              : undefined,
           // A strategy may emit lines past the node (e.g. a Ruby =begin block the
           // grammar ends early), so cover the emitted lines for adjacency merging
           endRow: Math.max(getNodeEndRow(capture.node), startRow + countLines(content) - 1),
@@ -192,21 +195,31 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[], lines: string[]): Captu
     }
     let longest: CapturedChunk | undefined;
     for (const chunk of rowChunks) {
-      if (!chunk.independent && (!longest || chunk.content.length > longest.content.length)) {
+      if (chunk.independentColumn === undefined && (!longest || chunk.content.length > longest.content.length)) {
         longest = chunk;
       }
     }
-    // An outside comment preserves the whole row, but a JSX comment may continue below it.
-    if (longest && longest.content.startsWith(lines[startRow].trim())) {
-      const continuing = rowChunks.find((chunk) => chunk.independent && chunk.endRow > startRow);
-      if (continuing) {
-        longest.content += continuing.content.slice(continuing.content.indexOf('\n'));
-        longest.endRow = Math.max(longest.endRow, continuing.endRow);
+    // Signatures can already contain JSX in default parameters. Compare at the
+    // source column so an identical comment in the body still survives.
+    const indent = lines[startRow].length - lines[startRow].trimStart().length;
+    const kept: CapturedChunk[] = [];
+    for (const chunk of rowChunks) {
+      if (chunk === longest) {
+        kept.push(chunk);
+      } else if (chunk.independentColumn !== undefined) {
+        const offset = chunk.independentColumn - indent;
+        if (longest?.content.startsWith(chunk.content, offset)) {
+          continue;
+        }
+        // An outside comment can cover just the first line of a JSX comment.
+        const newline = chunk.content.indexOf('\n');
+        if (newline !== -1 && longest?.content.startsWith(chunk.content.slice(0, newline).trimEnd(), offset)) {
+          kept.push({ ...chunk, content: chunk.content.slice(newline + 1) });
+        } else {
+          kept.push(chunk);
+        }
       }
-      filteredChunks.push(longest);
-      continue;
     }
-    const kept = rowChunks.filter((chunk) => chunk.independent || chunk === longest);
     filteredChunks.push({
       startRow,
       endRow: kept.reduce((end, chunk) => Math.max(end, chunk.endRow), startRow),
