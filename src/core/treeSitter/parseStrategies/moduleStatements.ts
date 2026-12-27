@@ -19,7 +19,10 @@ export const groupModuleStatements = async (captures: ModuleCapture[]): Promise<
       continue;
     }
     seen.add(text);
-    const statement = name === 'definition.require' && node.namedChildCount > 1 ? requireStatement(node, text) : text;
+    const statement = name === 'definition.require' ? requireStatement(node, text) : text;
+    if (!statement) {
+      continue;
+    }
     if (group?.statements && group.node.startPosition.row === node.startPosition.row) {
       group.statements.push(statement);
     } else {
@@ -49,12 +52,22 @@ const insideFunction = (node: Node): boolean => {
   return false;
 };
 
-const requireStatement = (node: Node, text: string): string => {
+// AMD calls take a dependency list and a callback. Never include the callback body.
+const isSingleRequire = (call: Node | null | undefined): boolean => {
+  if (call?.type !== 'call_expression' || call.childForFieldName('function')?.text !== 'require') {
+    return false;
+  }
+  const args = call.childForFieldName('arguments');
+  return args?.type === 'arguments' && args.namedChildren.filter((arg) => !arg?.isExtra).length === 1;
+};
+
+const requireStatement = (node: Node, text: string): string | null => {
+  if (node.type === 'expression_statement') {
+    return isSingleRequire(node.firstNamedChild) ? text : null;
+  }
+
   // Keep grouped requires together without pulling in unrelated initializers.
   const declarations = node.namedChildren.filter((child) => child?.type === 'variable_declarator');
-  const imports = declarations.filter((child) => {
-    const value = child?.childForFieldName('value');
-    return value?.type === 'call_expression' && value.childForFieldName('function')?.text === 'require';
-  });
+  const imports = declarations.filter((child) => isSingleRequire(child?.childForFieldName('value')));
   return imports.length === declarations.length ? text : imports.map((child) => child?.text).join('\n');
 };
