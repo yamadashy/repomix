@@ -145,7 +145,7 @@ EOF
   # #2045: JSX containing URLs must not be captured as comments.
   cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
   printf '%s\n' 'const view = <div>' '  {/* standalone */}' '  <p>name error</p> {/* JSX note */}' '</div>;' >"$s/src/view.jsx"
-  # #2155: multi-line Rust signature; #1752: shell `#` that is not a comment.
+  # #2155: multi-line Rust signature. #2060: comment markers after a lifetime and inside a raw string.
   cat >"$s/src/lib.rs" <<'EOF'
 pub fn add(
     x: i32,
@@ -153,7 +153,18 @@ pub fn add(
 ) -> i32 {
     x + y
 }
+
+pub fn message() -> &'static str {
+    "can't reach https://example.com" // Rust URL comment
+}
+pub const QUOTE: &str = r#"say "hi" // twice"#; // Rust raw string comment
 EOF
+  cat >"$s/src/routes.php" <<'EOF'
+<?php
+#[Route('/users')]
+function users() {}
+EOF
+  # #1752: shell `#` that is not a comment.
   cat >"$s/src/run.sh" <<'EOF'
 # shell comment that --remove-comments strips
 base=${name##*/}
@@ -379,6 +390,11 @@ cmd_cli() {
   expect compress        lacks "emit('close')"
   expect compress        has   '<slot name="actions" />'
   expect compress        lacks '<section class="panel">'
+  expect remove-comments has   "\"can't reach https://example.com\""
+  expect remove-comments lacks 'Rust URL comment'
+  expect remove-comments has   'r#"say "hi" // twice"#'
+  expect remove-comments lacks 'Rust raw string comment'
+  expect remove-comments has   "#[Route('/users')]"
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'

@@ -28,11 +28,10 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Python headers (#2104).** In `compress`, check that `src/util.py` keeps `@route(` and `def items[T](value: T) -> T` and drops `return value`.
 - **Comments.** Case `remove-comments`: `has export class Counter`, `lacks Line comment` and `lacks Docstring`.
 - **Comment-like text (#1752, #1912).** Same case: `has base=${name##*/}`, `has count=$#`, `lacks shell comment` (`src/run.sh`); `has url(http://example.com/logo.png)`, `lacks css comment` (`src/style.css`).
+- **Rust (#2060) and PHP.** In `remove-comments`, keep `"can't reach https://example.com"` after a lifetime and `r#"say "hi" // twice"#` in `src/lib.rs`, drop both trailing comments, and keep `#[Route('/users')]` in `src/routes.php`.
 - **Language changes.** For a parser or query change in `src/core/treeSitter/`, add a sample file in that language to `cmd_sample`, a `run_case`, and compare against base: the diff hunk for that file is the proof.
 
 ## Gotchas
-
-- The shell and CSS checks in `remove-comments` guard current behavior. They must keep passing after the strip-comments scanner rewrite (#2044); if the rewrite changes them, that is a regression, not a stale check.
 
 - `--compress` keeps comments (the block comment and `// inner comment` survive); combine with `--remove-comments` to drop them.
 - Files without a Tree-sitter grammar (for example `.txt`) pass through `--compress` unchanged; an unchanged file is not proof that compression ran.
