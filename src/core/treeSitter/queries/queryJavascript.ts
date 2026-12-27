@@ -1,4 +1,27 @@
+export const queryModuleStatements = `
+(import_statement) @definition.import
+(export_statement "*" source: (string)) @definition.import
+(export_statement (namespace_export)) @definition.import
+(export_statement (export_clause)) @definition.import
+(export_statement "default" value: (identifier)) @definition.import
+`;
+
 export const queryJavascript = `
+${queryModuleStatements}
+
+; Only direct top-level calls.
+(
+  (program
+    [
+      (lexical_declaration (variable_declarator
+        value: (call_expression function: (identifier) @callee)))
+      (variable_declaration (variable_declarator
+        value: (call_expression function: (identifier) @callee)))
+      (expression_statement (call_expression function: (identifier) @callee))
+    ] @definition.require)
+  (#eq? @callee "require")
+)
+
 (comment) @comment
 
 (
