@@ -26,6 +26,15 @@ const mockGetFileManipulator = (filePath: string): FileManipulator | null => {
 
 const mockInitTaskRunner = inlineInitTaskRunner(fileProcessWorker);
 
+const createRecordingTaskRunner = () => {
+  const seenOptions: WorkerOptions[] = [];
+  const recordingInitTaskRunner = <T, R>(options: WorkerOptions) => {
+    seenOptions.push(options);
+    return mockInitTaskRunner<T, R>(options);
+  };
+  return { seenOptions, recordingInitTaskRunner };
+};
+
 describe('fileProcess', () => {
   describe('getFileProcessMaxWorkerThreads', () => {
     it('scales the cap with the square root of the task count when compressing on Bun', () => {
@@ -79,6 +88,43 @@ describe('fileProcess', () => {
   });
 
   describe('processFiles', () => {
+    it.each([false, true])('sizes the pool by file count with needsCompression=%s', async (needsCompression) => {
+      const config = createMockConfig({ output: { removeComments: true } });
+      const files: RawFile[] = Array.from({ length: 101 }, (_, i) => ({ path: `${i}.txt`, content: 'abc' }));
+      if (needsCompression) files[0].level = 'compress';
+      const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
+
+      await processFiles(files, config, () => {}, {
+        initTaskRunner: recordingInitTaskRunner,
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(seenOptions).toHaveLength(1);
+      expect(seenOptions[0].numOfTasks).toBe(files.length);
+      expect(seenOptions[0].maxWorkerThreads).toBe(getFileProcessMaxWorkerThreads(needsCompression, files.length));
+    });
+
+    it('groups up to a million characters in order and sends oversized files alone', async () => {
+      const config = createMockConfig({ output: { removeComments: true } });
+      const files = [600_000, 400_000, 1, 2, 1_000_001, 3, 4].map((length, i) => ({
+        path: `${i}.txt`,
+        content: 'x'.repeat(length),
+      }));
+      const worker = vi.fn(fileProcessWorker);
+      const result = await processFiles(files, config, () => {}, {
+        initTaskRunner: inlineInitTaskRunner(worker),
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(worker.mock.calls.map(([task]) => task.files.map(({ rawFile }) => rawFile.path))).toEqual([
+        ['0.txt', '1.txt'],
+        ['2.txt', '3.txt'],
+        ['4.txt'],
+        ['5.txt', '6.txt'],
+      ]);
+      expect(result).toEqual(files);
+    });
+
     it('reports completed files and preserves input order when the last batch finishes first', async () => {
       const config = createMockConfig({ output: { removeComments: true } });
       const files = Array.from({ length: 53 }, (_, i) => ({ path: `${i}.js`, content: `const n = ${i}; // note` }));
@@ -164,11 +210,7 @@ describe('fileProcess', () => {
     });
 
     it('keeps deps as the fourth positional parameter and takes the abort signal after it', async () => {
-      const seenOptions: WorkerOptions[] = [];
-      const recordingInitTaskRunner = <T, R>(options: WorkerOptions) => {
-        seenOptions.push(options);
-        return mockInitTaskRunner<T, R>(options);
-      };
+      const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
       const rawFiles: RawFile[] = [{ path: 'file1.js', content: '// comment\nconst a = 1;' }];
       const config = createMockConfig({ output: { removeComments: true } });
       const deps = { initTaskRunner: recordingInitTaskRunner, getFileManipulator: mockGetFileManipulator };

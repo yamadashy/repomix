@@ -12,6 +12,7 @@ import type { FileProcessTask } from './workers/fileProcessWorker.js';
 type GetFileManipulator = (filePath: string) => FileManipulator | null;
 
 const BATCH_SIZE = 50;
+const MAX_BATCH_CHARS = 1_000_000;
 
 // JavaScriptCore (Bun) compiles the tree-sitter WASM separately in every worker, while V8
 // shares the compiled code across threads. Each extra worker therefore pays a fixed JIT
@@ -37,7 +38,7 @@ export const getFileProcessMaxWorkerThreads = (
   processConcurrency = getProcessConcurrency(),
 ): number | undefined => {
   // Comment removal is cheap enough that worker startup and messaging dominate.
-  // Batching with fewer workers cut whole-run time by 8-14% on 2-4 Linux cores and 7% on VS Code on 18 cores.
+  // Batching and the worker cap alone cut whole-run time by 8-14% on 2-4 Linux cores and 7% on VS Code on 18 cores.
   if (!needsCompression) {
     return Math.max(1, Math.min(4, Math.floor(processConcurrency / 2)));
   }
@@ -183,8 +184,18 @@ export const processFiles = async (
       // 1-6% slower because the last large batch kept one worker busy while the others sat idle.
       const batchSize = needsCompression ? 1 : BATCH_SIZE;
       const batches: FileProcessTask[] = [];
-      for (let i = 0; i < leveledFiles.length; i += batchSize) {
-        batches.push({ files: leveledFiles.slice(i, i + batchSize), config });
+      // Holding the results of many large files at once can exhaust the worker heap.
+      let batch: FileProcessTask | undefined;
+      let chars = 0;
+      for (const file of leveledFiles) {
+        const length = file.rawFile.content.length;
+        if (!batch || batch.files.length === batchSize || chars + length > MAX_BATCH_CHARS) {
+          batch = { files: [], config };
+          batches.push(batch);
+          chars = 0;
+        }
+        batch.files.push(file);
+        chars += length;
       }
 
       let completedFiles = 0;
