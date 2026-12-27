@@ -4,6 +4,7 @@ export const AnalyticsCategory = {
   FORMAT: 'format',
   OPTIONS: 'options',
   OUTPUT: 'output',
+  SPONSOR: 'sponsor',
 } as const;
 
 // Analytics event actions
@@ -14,6 +15,10 @@ export const AnalyticsAction = {
   PACK_SUCCESS_FILES: 'pack_success_files',
   PACK_SUCCESS_CHARS: 'pack_success_chars',
   PACK_ERROR: 'pack_error',
+
+  // Sponsor events
+  SPONSOR_CARD_VIEW: 'sponsor_card_view',
+  SPONSOR_CARD_CLICK: 'sponsor_card_click',
 
   // Format events
   FORMAT_CHANGE: 'format_change',

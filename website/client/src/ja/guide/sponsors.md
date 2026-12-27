@@ -21,6 +21,8 @@ Repomixをサポートしてくださる素晴らしい個人・組織の皆様�
 - プロジェクトを無料でオープンソースに保つ
 - 広範なAI開発者ツールエコシステムのサポート
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## 現在のスポンサー
 
 <!--@include: ../../shared/sponsors-section.md-->

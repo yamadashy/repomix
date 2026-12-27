@@ -21,6 +21,8 @@ La vostra sponsorizzazione ci aiuta a:
 - Mantenere il progetto gratuito e open source
 - Supportare l'ecosistema più ampio degli strumenti di sviluppo IA
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Sponsor Attuali
 
 <!--@include: ../../shared/sponsors-section.md-->

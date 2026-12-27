@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { DisplayProgressStage } from '../api/client';
+import SponsorCard from './SponsorCard.vue';
 
 interface Props {
+  showSponsor?: boolean;
   stage?: DisplayProgressStage | null;
   message?: string | null;
 }
@@ -34,6 +36,7 @@ const detailMessage = computed(() => {
       <p>Processing repository...</p>
     </div>
     <p class="loading-detail">{{ detailMessage }}</p>
+    <SponsorCard v-if="showSponsor" />
   </div>
 </template>
 
@@ -72,5 +75,11 @@ const detailMessage = computed(() => {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .loading {
+    padding-inline: 12px;
+  }
 }
 </style>

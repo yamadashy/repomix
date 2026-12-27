@@ -21,6 +21,8 @@ Sponsorluğunuz şunlara katkı sağlar:
 - Projeyi ücretsiz ve açık kaynak tutmak
 - Daha geniş yapay zeka geliştirici araçları ekosistemine destek vermek
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Mevcut Sponsorlar
 
 <!--@include: ../../shared/sponsors-section.md-->

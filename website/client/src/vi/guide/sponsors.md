@@ -21,6 +21,8 @@ Sự tài trợ của bạn giúp chúng tôi:
 - Giữ dự án miễn phí và mã nguồn mở
 - Hỗ trợ hệ sinh thái công cụ phát triển AI rộng lớn hơn
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Nhà tài trợ hiện tại
 
 <!--@include: ../../shared/sponsors-section.md-->
