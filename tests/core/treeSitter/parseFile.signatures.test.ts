@@ -14,6 +14,11 @@ describe('parseFile signatures', () => {
       },
     );
 
+    test('keeps a method starting on the last row of another signature', async () => {
+      const source = 'class A {\n  a(\n    x\n  ) { const y = x; } b() {}\n}';
+      expect(await compress(source, `a.${extension}`)).toContain('b()');
+    });
+
     test('keeps adjacent methods without a variable declaration', async () => {
       const param = extension === 'ts' ? 'x: number' : 'x';
       const source = `class A {\n  a() { return 1; } b(${param}) { return x; }\n}`;

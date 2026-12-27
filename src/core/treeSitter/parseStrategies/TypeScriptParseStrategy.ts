@@ -37,8 +37,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       if (name.startsWith('name.') && processedChunks.has(`signature-row:${startRow}`)) {
         return null;
       }
+      // On a variable declaration row, a later capture can include the entire
+      // preceding function body. Only compare starts, not continuation rows.
+      const startKey = `signature-start:${startRow}`;
+      if (processedChunks.has(startKey) && /(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=/.test(lines[startRow])) {
+        return null;
+      }
       const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
       if (content !== null) {
+        processedChunks.add(startKey);
         const end = startRow + content.split('\n').length;
         for (let row = startRow; row < end; row++) {
           processedChunks.add(`signature-row:${row}`);
