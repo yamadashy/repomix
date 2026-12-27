@@ -40,3 +40,11 @@ contract Wallet {
         return input;
     }
 }
+
+contract Limits {
+    uint256
+        public
+        constant
+        CAP =
+            2000 ether;
+}
