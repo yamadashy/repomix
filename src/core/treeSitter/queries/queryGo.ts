@@ -25,27 +25,11 @@ export const queryGo = `
   (#set-adjacent! @doc @definition.method)
 )
 
-(call_expression
-  function: [
-    (identifier) @name
-    (parenthesized_expression (identifier) @name)
-    (selector_expression field: (field_identifier) @name)
-    (parenthesized_expression (selector_expression field: (field_identifier) @name))
-  ]) @reference.call
-
 (type_spec
   name: (type_identifier) @name) @definition.type
 
 (type_alias
   name: (type_identifier) @name) @definition.type
-
-(type_identifier) @name @reference.type
-
-(package_clause "package" (package_identifier) @name)
-
-(type_declaration (type_spec name: (type_identifier) @name type: (interface_type)))
-
-(type_declaration (type_spec name: (type_identifier) @name type: (struct_type)))
 
 ; Import statements
 (import_declaration
@@ -59,8 +43,4 @@ export const queryGo = `
 
 (package_clause
   (package_identifier) @name.reference.module) @definition.package
-
-(var_declaration (var_spec name: (identifier) @name))
-
-(const_declaration (const_spec name: (identifier) @name))
 `;
