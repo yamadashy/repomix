@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, type ParseResult } from './BaseParseStrategy.js';
 
 enum CaptureType {
@@ -16,7 +16,7 @@ export class PythonParseStrategy extends BaseParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
     const { node, name } = capture;
     const startRow = node.startPosition.row;
     const endRow = node.endPosition.row;
@@ -27,14 +27,13 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
-    // Class definition
-    if (captureTypes.has(CaptureType.Class)) {
-      return this.parseClassDefinition(node, lines, startRow, processedChunks).content;
+    if (captureTypes.has(CaptureType.Class) || captureTypes.has(CaptureType.Function)) {
+      // The query captures both the definition and its name. Only the former owns the header.
+      return node.type === 'identifier' ? null : this.parseDefinition(node, lines, processedChunks);
     }
 
-    // Function definition
-    if (captureTypes.has(CaptureType.Function)) {
-      return this.parseFunctionDefinition(node, lines, startRow, processedChunks).content;
+    if (captureTypes.size === 0 || this.isInHeader(node)) {
+      return null;
     }
 
     // Docstring
@@ -55,106 +54,50 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return null;
   }
 
-  private getDecorators(lines: string[], startRow: number): string[] {
-    const decorators: string[] = [];
-    let currentRow = startRow - 1;
-
-    while (currentRow >= 0) {
-      const line = lines[currentRow].trim();
-      if (line.startsWith('@')) {
-        decorators.unshift(line); // Add to beginning to maintain order
-      } else {
-        break;
-      }
-      currentRow--;
-    }
-
-    return decorators;
-  }
-
-  private getClassInheritance(node: Node, lines: string[], startRow: number): string | null {
-    // Base classes split across lines (`class A(\n    Base,\n):`) end at the header's colon
-    const headerEndRow = this.findHeaderEndRow(node);
-    if (headerEndRow !== null && headerEndRow > startRow) {
-      return lines
-        .slice(startRow, headerEndRow + 1)
-        .join('\n')
-        .replace(/:\s*$/, '');
-    }
-    const line = lines[startRow];
-    const match = line.match(/class\s+\w+\s*\((.*?)\):/);
-    return match ? line.replace(/:\s*$/, '') : line.replace(/:\s*$/, '');
-  }
-
-  private getFunctionSignature(node: Node, lines: string[], startRow: number): string | null {
-    // A signature split across lines (`def f(\n    x: int,\n) -> int:`) ends at the header's
-    // colon. Checked before the regex, which can match a `):` inside a string default.
-    const headerEndRow = this.findHeaderEndRow(node);
-    if (headerEndRow !== null && headerEndRow > startRow) {
-      return lines
-        .slice(startRow, headerEndRow + 1)
-        .join('\n')
-        .replace(/:\s*$/, '');
-    }
-    const line = lines[startRow];
-    // Python identifiers are Unicode (PEP 3131): `\w` alone would drop `def 日本(x):`
-    const match = line.match(/def\s+([\p{XID_Start}_]\p{XID_Continue}*)\s*\((.*?)\)(\s*->\s*[^:]+)?:/u);
-    if (!match) return null;
-    return line.replace(/:\s*$/, '');
-  }
-
-  /**
-   * Row of the `:` that ends a def or class header, taken from the AST, or null when the
-   * node is not a tree-sitter node. Colons inside the header (annotations, lambdas,
-   * dict defaults) belong to child nodes, so only the definition's own `:` child counts.
-   */
-  private findHeaderEndRow(node: Node): number | null {
-    // Hand-built nodes in unit tests may not implement the tree-sitter Node API
-    if (typeof node.childForFieldName !== 'function') {
+  private parseDefinition(node: Node, lines: string[], processedChunks: Set<string>): CaptureResult {
+    const colonRow = this.headerEndRow(node);
+    if (colonRow === undefined) {
       return null;
     }
-    // The capture is the definition or its name
-    const definition = node.childForFieldName('body') ? node : node.parent;
-    const colon = definition?.children.find((child) => child?.type === ':');
-    return colon ? colon.startPosition.row : null;
+
+    const parent = node.parent;
+    const decorated = parent?.type === 'decorated_definition' ? parent : null;
+    const startRow = (decorated ?? node).startPosition.row;
+    const header = lines.slice(startRow, colonRow + 1);
+
+    // Keep the existing flush-left decorator style, including stacked method decorators.
+    // Continuation lines and the definition itself retain their original indentation.
+    if (decorated) {
+      for (const child of decorated.children) {
+        if (child?.type === 'decorator') {
+          const index = child.startPosition.row - startRow;
+          header[index] = header[index].trimStart();
+        }
+      }
+    }
+
+    const content = header.join('\n').replace(/:\s*$/, '');
+    return this.checkAndAddToProcessed(content, processedChunks) ? { content, startRow } : null;
   }
 
-  private parseClassDefinition(
-    node: Node,
-    lines: string[],
-    startRow: number,
-    processedChunks: Set<string>,
-  ): ParseResult {
-    const decorators = this.getDecorators(lines, startRow);
-    const classDefinition = this.getClassInheritance(node, lines, startRow);
-    const fullDefinition = [...decorators, classDefinition].join('\n');
-
-    if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {
-      return this.createNullResult();
-    }
-
-    return this.createResult(fullDefinition);
+  private headerEndRow(node: Node): number | undefined {
+    // Colons in annotations and defaults belong to descendants, not the definition.
+    return node.children.find((child) => child?.type === ':')?.startPosition.row;
   }
 
-  private parseFunctionDefinition(
-    node: Node,
-    lines: string[],
-    startRow: number,
-    processedChunks: Set<string>,
-  ): ParseResult {
-    const decorators = this.getDecorators(lines, startRow);
-    const signature = this.getFunctionSignature(node, lines, startRow);
-
-    if (!signature) {
-      return this.createNullResult();
+  private isInHeader(node: Node): boolean {
+    // Decorator comments can be captured before the definition. Check containment
+    // in the AST instead of relying on which captures have already been processed.
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (parent.type === 'decorated_definition') {
+        return true;
+      }
+      if (parent.type === 'function_definition' || parent.type === 'class_definition') {
+        const colonRow = this.headerEndRow(parent);
+        return colonRow !== undefined && node.endPosition.row <= colonRow;
+      }
     }
-
-    const fullDefinition = [...decorators, signature].join('\n');
-    if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {
-      return this.createNullResult();
-    }
-
-    return this.createResult(fullDefinition);
+    return false;
   }
 
   private parseDocstringOrComment(
