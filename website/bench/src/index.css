@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f5f6f8;
+  --surface: #ffffff;
+  --foreground: #16191d;
+  --muted: #eceef1;
+  --muted-foreground: #5b626c;
+  --border: #dfe2e7;
+  --input: #cdd2d9;
+  --ring: #257de0;
+  --primary: #16191d;
+  --primary-foreground: #ffffff;
+  --faster: #006c10;
+  --slower: #b42527;
+  --grid: #e8eaee;
+  --axis: #c1c6cd;
+  /* Validated for colour vision deficiency as a set of three. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #6a4ce2;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0f1114;
+  --surface: #17191d;
+  --foreground: #eceef0;
+  --muted: #24272c;
+  --muted-foreground: #9ba2ac;
+  --border: #2b2f35;
+  --input: #3b4048;
+  --ring: #338ced;
+  --primary: #eceef0;
+  --primary-foreground: #16191d;
+  --faster: #53c556;
+  --slower: #f58384;
+  --grid: #25282d;
+  --axis: #454b54;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #9887ef;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-faster: var(--faster);
+  --color-slower: var(--slower);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: has to win over every utility class */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: has to win over every utility class */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

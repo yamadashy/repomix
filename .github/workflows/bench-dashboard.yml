@@ -1,0 +1,86 @@
+name: Benchmark Dashboard
+
+# Builds website/bench and publishes it next to data.js on gh-pages. New
+# benchmark results need no rebuild, because the page reads data.js itself.
+# perf-benchmark-history.yml ignores website/**, so this never starts a benchmark.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/bench/**'
+      - '.github/scripts/bench-dashboard/**'
+      - '.github/workflows/bench-dashboard.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'website/bench/**'
+      - '.github/scripts/bench-dashboard/**'
+      - '.github/workflows/bench-dashboard.yml'
+  workflow_dispatch:
+
+# Deliberately not the perf-benchmark-history group: a queued run in a shared
+# group would replace a waiting benchmark run and lose its result. Pushing at
+# the same time is safe, because both sides retry on the new branch tip.
+concurrency:
+  group: bench-dashboard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+          cache-dependency-path: website/bench/package-lock.json
+      - name: Install dependencies
+        working-directory: website/bench
+        run: npm ci
+      - name: Lint
+        working-directory: website/bench
+        run: node --run lint
+      - name: Test
+        working-directory: website/bench
+        run: node --run test
+      - name: Build
+        working-directory: website/bench
+        run: node --run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-dashboard
+          path: website/bench/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # Separate from the build, so that no npm package runs with a write token.
+  publish:
+    name: Publish to gh-pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/bench-dashboard
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bench-dashboard
+          path: dist
+      - name: Publish
+        env:
+          REMOTE_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          SOURCE_SHA: ${{ github.sha }}
+        run: .github/scripts/bench-dashboard/publish.sh dist
