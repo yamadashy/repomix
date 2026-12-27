@@ -100,11 +100,10 @@ class PhpManipulator extends StripCommentsManipulator {
 // Matches a shell heredoc opener (`<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`), excluding the
 // `<<<` herestring operator via the lookaround guards.
 const HEREDOC_START = /(?<!<)<<(?!<)(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/;
-// Matches a YAML block scalar opener (`key: |`, `- >-`, etc.) — the `|`/`>` indicator must
-// sit at a value position (right after a `:` or `-` introducer) and be the last non-comment
-// token on the line, so a plain scalar that merely ends in `|`/`>` isn't mistaken for one.
+// Match the document start as a whole so its last dash isn't read as a sequence marker.
+// The block header must follow `---`, a mapping colon or a sequence dash.
 // YAML 1.2 §8.1.1 allows the indentation and chomping indicators in either order (`|2-` or `|-2`).
-const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>](?:([1-9])[+-]?|[+-]([1-9])?)?\s*$/;
+const YAML_BLOCK_SCALAR_START = /(?:^---|[:-])\s+[|>](?:([1-9])[+-]?|[+-]([1-9])?)?\s*$/;
 
 const getYamlBlockScalar = (line: string) => {
   const header = YAML_BLOCK_SCALAR_START.exec(line);
