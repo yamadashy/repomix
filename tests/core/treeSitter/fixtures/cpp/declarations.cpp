@@ -21,6 +21,10 @@ struct Box {
     }
     bool operator==(
         const Box& other) const {
+        enum LocalMode {
+            Strict,
+            Loose
+        };
         using Local = int;
         using std::swap;
         return false;

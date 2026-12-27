@@ -20,6 +20,9 @@ using Value =
 ⋮----
 bool operator==(
         const Box& other) const {
+enum LocalMode {
+Strict,
+Loose
 ⋮----
 operator bool(
     ) const {

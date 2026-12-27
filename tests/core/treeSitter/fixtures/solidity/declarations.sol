@@ -10,6 +10,8 @@ library
     struct
     Pair {
         uint256 x;
+        uint256
+            y;
     }
     enum
     State {
@@ -23,6 +25,8 @@ library
 contract Wallet {
     uint256 public
         balance;
+    uint256 public constant LIMIT =
+        1000 ether;
     constructor(
         uint256 initial) {
         balance = initial;

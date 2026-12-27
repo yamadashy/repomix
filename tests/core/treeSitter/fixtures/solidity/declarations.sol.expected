@@ -9,6 +9,9 @@ library
     Helpers {
 struct
     Pair {
+uint256 x;
+uint256
+            y;
 ⋮----
 enum
     State {
@@ -20,7 +23,9 @@ error Invalid(
 ⋮----
 contract Wallet {
 uint256 public
-        balance;
+balance;
+uint256 public constant LIMIT =
+⋮----
 constructor(
         uint256 initial) {
 ⋮----

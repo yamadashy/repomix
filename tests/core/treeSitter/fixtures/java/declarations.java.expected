@@ -10,6 +10,8 @@ RED(
 public void print() {
 ⋮----
 Color(int code) {
+record Local(int n) {}
+enum Hidden { VALUE }
 ⋮----
 @interface
 Label {
