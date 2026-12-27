@@ -367,6 +367,8 @@ describe('gitHubArchive', () => {
         await vi.advanceTimersByTimeAsync(999);
         expect(mockFetch).toHaveBeenCalledTimes(1);
         await vi.advanceTimersByTimeAsync(1);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
         await failure;
 
         // 2 retries × 1 URL (tag fallback is null with codeload.github.com) = 2 total attempts
