@@ -35,10 +35,9 @@ export const querySolidity = `
 (error_declaration) @name.definition.error
 (struct_member) @name.definition.field
 
-; Keep split types and names, but not subsequent lines of the initializer.
+; Keep every token up to the name, but not subsequent lines of the initializer.
 (state_variable_declaration
-  type: (_) @name.definition.state
-  name: (identifier) @name.definition.state)
+  [(type_name) (visibility) "constant" (immutable) (override_specifier) (state_location) (identifier)] @name.definition.state)
 
 (constructor_definition "constructor" @name.definition.method)
 (fallback_receive_definition ["fallback" "receive"] @name.definition.method)
