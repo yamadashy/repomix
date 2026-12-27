@@ -5,6 +5,23 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['tsx', 'jsx', 'js'])('JSX comments in .%s', (extension) => {
+    test.each([
+      ['<div>{/* only a comment */}</div>', '/* only a comment */'],
+      ['<div>{errors.name && <p>name error</p>} {/* note */}</div>', '/* note */'],
+      ['<input ref={r} /* note */ onChange={update} />', '/* note */'],
+      ['<input ref={r} // note\n  onChange={update} />', '// note'],
+      ['<div>{/* first\n  second */}</div>', '/* first\n  second */'],
+    ])('keeps only the comment in %s', async (jsx, expected) => {
+      expect(await compress(`const view = ${jsx};`, `view.${extension}`)).toBe(expected);
+    });
+
+    test('keeps the full line for a trailing comment outside JSX', async () => {
+      const line = 'const value = 1; // note';
+      expect(await compress(line, `view.${extension}`)).toBe(line);
+    });
+  });
+
   describe('TypeScript classes', () => {
     test('keeps braces in type parameters and heritage before the class body', async () => {
       expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(

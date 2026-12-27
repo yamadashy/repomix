@@ -103,6 +103,7 @@ EOF
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
   # #2045: JSX containing URLs must not be captured as comments.
   cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
+  printf '%s\n' 'const view = <div><p>name error</p> {/* JSX note */}</div>;' >"$s/src/view.jsx"
   # #2155: multi-line Rust signature; #1752: shell `#` that is not a comment.
   cat >"$s/src/lib.rs" <<'EOF'
 pub fn add(
@@ -304,6 +305,8 @@ cmd_cli() {
   expect compress        has   'export function Counter({ initial, label }: CounterProps)'
   expect compress        lacks 'https://example.com/docs'
   expect compress        lacks '<button onClick='
+  expect compress        has   '/* JSX note */'
+  expect compress        lacks '<p>name error</p>'
   expect compress        has   ') -> i32 {'
   expect compress        lacks 'x + y'
   expect compress        has   '.b > e {'
