@@ -104,7 +104,21 @@ const HEREDOC_START = /(?<!<)<<(?!<)(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/;
 // sit at a value position (right after a `:` or `-` introducer) and be the last non-comment
 // token on the line, so a plain scalar that merely ends in `|`/`>` isn't mistaken for one.
 // YAML 1.2 §8.1.1 allows the indentation and chomping indicators in either order (`|2-` or `|-2`).
-const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>](?:[1-9][+-]?|[+-][1-9]?)?\s*(#.*)?$/;
+const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>](?:([1-9])[+-]?|[+-]([1-9])?)?\s*$/;
+
+const getYamlBlockScalar = (line: string) => {
+  const header = YAML_BLOCK_SCALAR_START.exec(line);
+  if (!header) return null;
+
+  // In `- key: |2` the key starts two columns in. A sequence marker can only
+  // follow indentation and other sequence markers, never plain text like `some- |2`.
+  const prefix = line.slice(0, header.index);
+  const parentIndent = prefix.match(/^ *(?:- +)*/)?.[0].length ?? 0;
+  if (line[header.index] === '-' && parentIndent !== header.index) return null;
+
+  const digit = header[1] ?? header[2];
+  return { parentIndent, contentIndent: digit ? parentIndent + Number(digit) : undefined };
+};
 
 // Shell and YAML use `#` line comments, but a `#` is only a comment at the start of a
 // line or after whitespace — never inside `${x#y}`, `$#`, `a/b#c`, or a quoted string.
@@ -128,7 +142,7 @@ class HashCommentManipulator extends BaseManipulator {
     let heredocDelimiter: string | null = null;
     let heredocStripLeadingTabs = false;
     let heredocCrlf = false;
-    let blockScalarIndent: number | null = null;
+    let blockScalar: ReturnType<typeof getYamlBlockScalar> = null;
 
     for (const line of lines) {
       if (heredocDelimiter !== null) {
@@ -140,15 +154,19 @@ class HashCommentManipulator extends BaseManipulator {
         continue;
       }
 
-      if (blockScalarIndent !== null) {
-        const indent = line.match(/^[ \t]*/)?.[0].length ?? 0;
-        if (line.trim() !== '' && indent <= blockScalarIndent) {
-          blockScalarIndent = null;
-          // Not a body line — fall through and process it normally below.
-        } else {
+      if (blockScalar) {
+        if (line.trim() === '') {
           output.push(line);
           continue;
         }
+        // Without an explicit digit the first non-empty line sets the content indentation.
+        const indent = line.match(/^ */)?.[0].length ?? 0;
+        blockScalar.contentIndent ??= indent;
+        if (indent > blockScalar.parentIndent && indent >= blockScalar.contentIndent) {
+          output.push(line);
+          continue;
+        }
+        blockScalar = null;
       }
 
       const processed = this.stripLineComment(line, inSingle, inDouble);
@@ -163,8 +181,8 @@ class HashCommentManipulator extends BaseManipulator {
           heredocCrlf = line.endsWith('\r');
           heredocDelimiter = match[3];
         }
-      } else if (this.language === 'yaml' && !inSingle && !inDouble && YAML_BLOCK_SCALAR_START.test(processed.text)) {
-        blockScalarIndent = line.match(/^[ \t]*/)?.[0].length ?? 0;
+      } else if (this.language === 'yaml' && !inSingle && !inDouble) {
+        blockScalar = getYamlBlockScalar(processed.text);
       }
     }
 
