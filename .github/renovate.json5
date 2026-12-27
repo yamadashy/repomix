@@ -31,7 +31,7 @@
       matchUpdateTypes: ['minor', 'patch'],
       groupName: 'browser non-major dependencies',
     },
-    // Website packages (client & server)
+    // Website packages (client, server & bench dashboard)
     {
       matchFileNames: ['website/**/package.json'],
       matchUpdateTypes: ['minor', 'patch'],

@@ -20,6 +20,7 @@
       "!**/website/client/.vitepress/dist",
       "!**/website/client/.vitepress/cache",
       "!**/website/server/dist",
+      "!**/website/bench/dist",
       "!**/browser/dist",
       "!**/browser/.output",
       "!**/browser/.wxt",
@@ -73,6 +74,11 @@
       "quoteStyle": "single",
       "trailingCommas": "all",
       "semicolons": "always"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
   "json": {

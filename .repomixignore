@@ -2,3 +2,6 @@ node_modules
 .yarn
 .eslinttcache
 tests/integration-tests/fixtures
+# The benchmark history packs this repository, so its dashboard must not add to the workload
+website/bench
+.github/scripts/bench-dashboard
