@@ -21,10 +21,15 @@ export function observeSponsorCard(card: HTMLElement, onView: () => void) {
     }
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    inView = entries[entries.length - 1].isIntersecting;
-    updateTimer();
-  });
+  // Touching the viewport edge counts as intersecting even with no visible area.
+  const threshold = Number.EPSILON;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      inView = entries[entries.length - 1].intersectionRatio >= threshold;
+      updateTimer();
+    },
+    { threshold },
+  );
   observer.observe(card);
   document.addEventListener('visibilitychange', updateTimer);
   return stop;
