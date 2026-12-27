@@ -15,8 +15,6 @@ enum CaptureType {
 }
 
 export class TypeScriptParseStrategy extends BaseParseStrategy {
-  private static readonly FUNCTION_NAME_PATTERN = /(?:export\s+)?(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=/;
-
   parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
@@ -33,9 +31,27 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
-    // Function capture
     if (captureTypes.has(CaptureType.Function) || captureTypes.has(CaptureType.Method)) {
-      return this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks).content;
+      // Prefer the full capture, which knows where the body begins. Its line-based
+      // fallback can miss a name on a later row (e.g. a second arrow declarator).
+      if (name.startsWith('name.') && processedChunks.has(`signature-row:${startRow}`)) {
+        return null;
+      }
+      // On a variable declaration row, a later capture can include the entire
+      // preceding function body. Only compare starts, not continuation rows.
+      const startKey = `signature-start:${startRow}`;
+      if (processedChunks.has(startKey) && /(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=/.test(lines[startRow])) {
+        return null;
+      }
+      const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
+      if (content !== null) {
+        processedChunks.add(startKey);
+        const end = startRow + content.split('\n').length;
+        for (let row = startRow; row < end; row++) {
+          processedChunks.add(`signature-row:${row}`);
+        }
+      }
+      return content;
     }
 
     // Class capture
@@ -50,7 +66,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       captureTypes.has(CaptureType.Enum) ||
       captureTypes.has(CaptureType.Import)
     ) {
-      return this.parseTypeOrImport(lines, startRow, endRow, processedChunks).content;
+      return this.parseTypeOrImport(lines, startRow, endRow, processedChunks, captureTypes.has(CaptureType.Import))
+        .content;
     }
 
     // Comment capture
@@ -72,12 +89,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return null;
   }
 
-  private getFunctionName(lines: string[], startRow: number): string | null {
-    const line = lines[startRow];
-    const match = line.match(TypeScriptParseStrategy.FUNCTION_NAME_PATTERN);
-    return match?.[1] ?? null;
-  }
-
   private parseFunctionDefinition(
     node: Node,
     lines: string[],
@@ -85,21 +96,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     endRow: number,
     processedChunks: Set<string>,
   ): ParseResult {
-    const functionName = this.getFunctionName(lines, startRow);
-    if (functionName && processedChunks.has(`func:${functionName}`)) {
-      return this.createNullResult();
-    }
-
     const cleanedSignature =
       this.getSignatureBeforeBody(node, lines, startRow) ??
       this.cleanFunctionSignature(lines.slice(startRow, this.findSignatureEnd(lines, startRow, endRow) + 1));
 
-    if (!this.checkAndAddToProcessed(cleanedSignature, processedChunks)) {
+    if (!this.checkAndAddToProcessed(cleanedSignature, processedChunks, startRow)) {
       return this.createNullResult();
-    }
-
-    if (functionName) {
-      processedChunks.add(`func:${functionName}`);
     }
 
     return this.createResult(cleanedSignature);
@@ -150,7 +152,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     // Declarators, assignments and object pairs hold the function in a field
     const fn = target.childForFieldName('value') ?? target.childForFieldName('right') ?? target;
-    return fn.childForFieldName('body');
+    let body = fn.childForFieldName('body');
+    // Keep the parameters of every arrow in `(a) => (b) => {}`
+    while (body?.type === 'arrow_function') {
+      body = body.childForFieldName('body');
+    }
+    return body;
   }
 
   private findSignatureEnd(lines: string[], startRow: number, endRow: number): number {
@@ -217,7 +224,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     });
     const definition = cleanedLines.join('\n').trim();
 
-    if (!this.checkAndAddToProcessed(definition, processedChunks)) {
+    if (!this.checkAndAddToProcessed(definition, processedChunks, startRow)) {
       return this.createNullResult();
     }
 
@@ -252,11 +259,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     startRow: number,
     endRow: number,
     processedChunks: Set<string>,
+    isImport: boolean,
   ): ParseResult {
     const selectedLines = lines.slice(startRow, endRow + 1);
     const definition = selectedLines.join('\n').trim();
 
-    if (!this.checkAndAddToProcessed(definition, processedChunks)) {
+    if (!this.checkAndAddToProcessed(definition, processedChunks, isImport ? undefined : startRow)) {
       return this.createNullResult();
     }
 

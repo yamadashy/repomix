@@ -245,12 +245,12 @@ describe('TypeScript File Parsing', () => {
           '  console.log(param1, param2);',
           '}',
         ];
-        const capture = createMockCapture('name.definition.function', 0, 2);
+        const capture = createMockCapture('definition.function', 0, 2);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('function myFunction(param1: string, param2: number): void');
-        expect(processedChunks.size).toBe(1);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
 
       test('should correctly parse exported function declarations', () => {
@@ -259,44 +259,44 @@ describe('TypeScript File Parsing', () => {
           '  return param.toUpperCase();',
           '}',
         ];
-        const capture = createMockCapture('name.definition.function', 0, 2);
+        const capture = createMockCapture('definition.function', 0, 2);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('export function exportedFunction(param: string): string');
-        expect(processedChunks.size).toBe(1);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
     });
 
     describe('Arrow functions', () => {
       test('should correctly parse arrow function expressions', () => {
         const lines = ['const arrowFunc = (a: number, b: number): number => {', '  return a + b;', '};'];
-        const capture = createMockCapture('name.definition.function', 0, 2);
+        const capture = createMockCapture('definition.function', 0, 2);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('const arrowFunc = (a: number, b: number): number =>');
-        expect(processedChunks.has('func:arrowFunc')).toBe(true);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
 
       test('should correctly parse exported arrow function expressions', () => {
         const lines = ['export const exportedArrow = (text: string): string => {', '  return text.trim();', '};'];
-        const capture = createMockCapture('name.definition.function', 0, 2);
+        const capture = createMockCapture('definition.function', 0, 2);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('export const exportedArrow = (text: string): string =>');
-        expect(processedChunks.has('func:exportedArrow')).toBe(true);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
 
       test('should correctly parse one-line arrow functions', () => {
         const lines = ['const shortArrow = (x: number): number => x * 2;'];
-        const capture = createMockCapture('name.definition.function', 0, 0);
+        const capture = createMockCapture('definition.function', 0, 0);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('const shortArrow = (x: number): number');
-        expect(processedChunks.has('func:shortArrow')).toBe(true);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
 
       test('should correctly parse async arrow functions', () => {
@@ -305,19 +305,19 @@ describe('TypeScript File Parsing', () => {
           '  return await fetch(url);',
           '};',
         ];
-        const capture = createMockCapture('name.definition.function', 0, 2);
+        const capture = createMockCapture('definition.function', 0, 2);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('const asyncArrow = async (url: string): Promise<Response> =>');
-        expect(processedChunks.has('func:asyncArrow')).toBe(true);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
     });
 
     describe('Method declarations', () => {
       test('should correctly parse class method declarations', () => {
         const lines = ['class MyClass {', '  myMethod(param: string): void {', '    console.log(param);', '  }', '}'];
-        const capture = createMockCapture('name.definition.method', 1, 3);
+        const capture = createMockCapture('definition.method', 1, 3);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
@@ -326,44 +326,11 @@ describe('TypeScript File Parsing', () => {
 
       test('should correctly parse interface method signatures', () => {
         const lines = ['interface MyInterface {', '  methodSignature(param: number): boolean;', '}'];
-        const capture = createMockCapture('name.definition.method', 1, 1);
+        const capture = createMockCapture('definition.method', 1, 1);
 
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('methodSignature(param: number): boolean;');
-      });
-    });
-
-    describe('Function name extraction', () => {
-      test('should extract function name from standard declaration', () => {
-        const lines = ['const myFunc = (a: number) => a * 2;'];
-
-        // Using private method directly through type casting to test name extraction
-        const functionName = (
-          strategy as unknown as { getFunctionName(lines: string[], index: number): string }
-        ).getFunctionName(lines, 0);
-
-        expect(functionName).toBe('myFunc');
-      });
-
-      test('should extract function name from exported declaration', () => {
-        const lines = ['export const exportedFunc = (a: number) => a * 2;'];
-
-        const functionName = (
-          strategy as unknown as { getFunctionName(lines: string[], index: number): string }
-        ).getFunctionName(lines, 0);
-
-        expect(functionName).toBe('exportedFunc');
-      });
-
-      test('should handle variable declarations without function assignment', () => {
-        const lines = ['const justVariable = 42;'];
-
-        const functionName = (
-          strategy as unknown as { getFunctionName(lines: string[], index: number): string }
-        ).getFunctionName(lines, 0);
-
-        expect(functionName).toBe('justVariable');
       });
     });
   });

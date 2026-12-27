@@ -83,7 +83,7 @@ export class PythonParseStrategy extends BaseParseStrategy {
     }
 
     const content = header.join('\n');
-    return this.checkAndAddToProcessed(content, processedChunks) ? { content, startRow } : null;
+    return this.checkAndAddToProcessed(content, processedChunks, node.startPosition.row) ? { content, startRow } : null;
   }
 
   private headerRange(node: Node): { colon: Node; endRow: number } | null {
