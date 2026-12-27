@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { changeFromBefore, compareCommits, comparePeriods } from '../src/lib/compare';
 import { csvCell, toCsv } from '../src/lib/csv';
 import { breakDownByCpu } from '../src/lib/runners';
-import { compareOnSameCpu, overallVerdict, summarize } from '../src/lib/summary';
+import { commonStart, compareOnSameCpu, overallVerdict, summarize } from '../src/lib/summary';
 import { datasetOf, HOUR, noise, pointsOf, seriesOf } from './helpers';
 
 const noisy = (length: number, value: number, seed: number) => {
@@ -42,6 +42,20 @@ describe('summarize', () => {
     expect(overallVerdict([summary])).toBeNull();
     expect(summarize(series, range(500, 600), null)).toMatchObject({ latest: null, level: null, best: null });
   });
+});
+
+test('one start date is only named when every system shares it', () => {
+  const old = seriesOf('Linux', pointsOf(noisy(120, 1000, 1)));
+  const recent = seriesOf('macOS', old.points.slice(90));
+  const period = range(40, 119);
+  const start = (...list: (typeof old)[]) =>
+    commonStart(
+      list.map((s) => summarize(s, period, null)),
+      period,
+    );
+  expect(start(old, old)).toBe(period.from);
+  expect(start(recent, recent)).toBe(90 * HOUR);
+  expect(start(old, recent)).toBeNull();
 });
 
 test('the overall verdict needs most systems to agree', () => {

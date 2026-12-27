@@ -88,6 +88,18 @@ describe('findShiftEvents', () => {
     expect([event.from, event.at]).toEqual([20, 25]);
   });
 
+  test('an opposite shift in between does not split a joint shift', () => {
+    const flat = (at: number, after: number) => pointsOf([...Array(at).fill(1000), ...Array(80 - at).fill(after)]);
+    const systems = (windowsAt: number) =>
+      findShiftEvents(datasetOf(80), [
+        seriesOf('Linux', flat(40, 700)),
+        seriesOf('Windows', flat(windowsAt, 1400)),
+        seriesOf('macOS', flat(42, 700)),
+      ]);
+    expect(systems(41).map((e) => e.shifts.map((s) => s.info.os))).toEqual([['Linux', 'macOS'], ['Windows']]);
+    expect(new Set(systems(40).map((e) => e.id)).size).toBe(2);
+  });
+
   test('a gap in one system does not join shifts that are far apart', () => {
     const flat = (at: number) => pointsOf([...Array(at).fill(1000), ...Array(80 - at).fill(700)]);
     const series = [

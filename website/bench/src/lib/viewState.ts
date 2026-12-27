@@ -118,7 +118,7 @@ export const decodeView = (hash: string): ViewState => {
   for (const key of keysOf(STRINGS)) view[key] = params.get(STRINGS[key]) || null;
   for (const key of keysOf(FLAGS)) {
     const value = params.get(FLAGS[key]);
-    if (value !== null) view[key] = value === '1';
+    if (value === '0' || value === '1') view[key] = value === '1';
   }
   view.layout = LAYOUTS.find((l) => l === params.get('view')) ?? DEFAULT_VIEW.layout;
   view.window = WINDOWS.find((w) => w === Number(params.get('win'))) ?? DEFAULT_VIEW.window;

@@ -1,6 +1,6 @@
 import { median, rollingMedian } from './stats';
 
-/** A level must last this many commits. Shorter bursts are noise. */
+/** Shortest stretch of commits that can be a level. Most of its results must be there, so short bursts do not count. */
 export const MIN_LEVEL_LENGTH = 10;
 
 export interface ChangePoint {

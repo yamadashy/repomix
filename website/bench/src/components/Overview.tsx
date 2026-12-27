@@ -2,7 +2,7 @@ import { formatChange, formatDate, formatMs, joinWords, plural } from '@/lib/for
 import type { TimeRange } from '@/lib/period';
 import { osColor } from '@/lib/series';
 import type { ShiftEvent } from '@/lib/shifts';
-import { overallVerdict, type SeriesSummary } from '@/lib/summary';
+import { commonStart, overallVerdict, type SeriesSummary } from '@/lib/summary';
 import type { Dataset, SeriesData } from '@/lib/types';
 import type { ViewState } from '@/lib/viewState';
 import { Delta } from './Delta';
@@ -20,14 +20,16 @@ interface Props {
   onShowShifts: () => void;
 }
 
-const headline = (summaries: SeriesSummary[], days: number | null, from: number) => {
+const headline = (summaries: SeriesSummary[], days: number | null, from: number | null) => {
   const verdict = overallVerdict(summaries);
   if (!verdict) return 'Too few results in this period to call a trend.';
   if (verdict.direction === 'unclear') {
+    if (from === null) return "No clear change from each system's starting level.";
     return days ? `No clear change in the last ${days} days.` : `No clear change since ${formatDate(from)}.`;
   }
   const percent = Math.abs(Math.round((verdict.ratio - 1) * 100));
   const amount = verdict.direction === 'faster' ? `${percent}% less` : `${percent}% more`;
+  if (from === null) return `Takes ${amount} time than each system's starting level.`;
   return `Takes ${amount} time than ${days ? `${days} days ago` : `on ${formatDate(from)}`}.`;
 };
 
@@ -98,9 +100,8 @@ const SystemSummary = ({
 };
 
 export const Overview = ({ dataset, view, range, caseName, series, summaries, events, onShowShifts }: Props) => {
-  const startsInside = summaries.some((s) => s.startsInside);
+  const from = commonStart(summaries, range);
   const days = view.period.kind === 'preset' ? view.period.days : null;
-  const from = startsInside ? Math.min(...summaries.flatMap((s) => s.points[0]?.date ?? [])) : range.from;
   const last = events.at(-1);
   const commits = new Set(summaries.flatMap((s) => s.points.map((p) => p.index))).size;
 
@@ -113,7 +114,7 @@ export const Overview = ({ dataset, view, range, caseName, series, summaries, ev
         <div>
           <p className="text-sm text-muted-foreground">Packing the Repomix repository, {caseName}</p>
           <h2 className="mt-2 text-balance text-3xl leading-[1.12] font-semibold tracking-[-0.022em] xl:text-4xl">
-            {headline(summaries, startsInside ? null : days, from)}
+            {headline(summaries, from === range.from ? days : null, from)}
           </h2>
         </div>
         <div className="space-y-3 text-sm leading-relaxed">

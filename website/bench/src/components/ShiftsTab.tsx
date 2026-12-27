@@ -27,7 +27,7 @@ const explain = (event: ShiftEvent): string => {
   if (shifts.length > 1) {
     parts.push(`${systems} moved together, which points to code or runtime rather than runner hardware.`);
   } else if (observable > 1) {
-    parts.push(`Only ${systems} moved. Different runner hardware is possible.`);
+    parts.push(`Only ${systems} moved in this direction here. Different runner hardware is possible.`);
   }
   if (shifts.some((s) => s.cpuMix === 'changed')) parts.push('The mix of runner CPUs also changed here.');
   else if (shifts.every((s) => s.cpuMix === 'unknown')) parts.push('Runner CPUs were not recorded.');
@@ -50,8 +50,8 @@ export const ShiftsTab = ({ dataset, events, total, onZoom, onOpen }: Props) => 
   return (
     <div className="space-y-6">
       <p className="max-w-[75ch] text-sm text-muted-foreground">
-        These are estimates. A shift is a change of the typical level that lasted at least 10 commits, and the commit
-        that caused it is somewhere in the listed range.
+        These are estimates. A shift is a change of the typical level that lasted about 10 commits or longer, and the
+        commit that caused it is somewhere in the listed range.
       </p>
       <ol className="divide-y">
         {[...events].reverse().map((event) => {

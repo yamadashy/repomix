@@ -90,5 +90,6 @@ describe('view state in the URL', () => {
 
   test('unknown values in a hand-edited link are ignored', () => {
     expect(decodeView('#view=pie&win=7&tab=x&data=y')).toEqual(DEFAULT_VIEW);
+    expect(decodeView('#pts=invalid&clip=&rel=yes')).toEqual(DEFAULT_VIEW);
   });
 });

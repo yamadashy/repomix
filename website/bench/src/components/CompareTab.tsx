@@ -123,6 +123,10 @@ const PeriodPicker = ({
         value={toDateInput(range.to)}
         onChange={(e) => change('to', e.target.value)}
       />
+      {/* The default periods start and end within a day, which the date fields cannot show. */}
+      <span className="w-full text-[13px] text-muted-foreground">
+        {formatDateTime(range.from)} to {formatDateTime(range.to)}
+      </span>
     </fieldset>
   );
 };

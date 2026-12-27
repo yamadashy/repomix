@@ -106,6 +106,15 @@ export const overallVerdict = (summaries: SeriesSummary[]): Verdict | null => {
   return { ratio, direction: clear ? (ratio < 1 ? 'faster' : 'slower') : 'unclear', count: changes.length };
 };
 
+/** The date every comparison starts from, or null when the systems start on different days. */
+export const commonStart = (summaries: SeriesSummary[], range: TimeRange): number | null => {
+  const compared = summaries.filter((s) => s.sinceStart !== null);
+  const starts = compared.map((s) => (s.startsInside ? s.points[0].date : range.from));
+  const days = new Set(starts.map((ms) => new Date(ms).setHours(0, 0, 0, 0)));
+  if (days.size > 1) return null;
+  return starts.reduce((a, b) => Math.min(a, b), starts[0] ?? range.from);
+};
+
 /** Typical spread around the trend, as a fraction. Single commits inside it say nothing. */
 export const typicalScatter = (series: SeriesData, range: TimeRange): number | null => {
   const deviations = series.points.flatMap((p, i) =>

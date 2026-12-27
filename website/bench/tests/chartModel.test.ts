@@ -36,6 +36,14 @@ describe('buildChartModel', () => {
     expect(model.hidden).toBe(0);
   });
 
+  test('the band fits the axis when nothing is clipped', () => {
+    const series = { ...data, bandLow: values.map(() => 500), bandHigh: values.map(() => 2000) };
+    const patch = { ...options, clip: false, points: false };
+    const model = buildChartModel(datasetOf(25), [{ data: series, baseline: 800 }], { from: 0, to: 24 * HOUR }, patch);
+    expect(model.yDomain[0]).toBeLessThanOrEqual(500);
+    expect(model.yDomain[1]).toBeGreaterThanOrEqual(2000);
+  });
+
   test('zero-based and relative scales', () => {
     expect(build({ zeroBased: true }).yDomain[0]).toBe(0);
     expect(build({ relative: true }).series[0].points[0].y).toBeCloseTo(25);

@@ -103,17 +103,18 @@ const couldShow = ({ points }: SeriesData, at: number): boolean => {
 export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEvent[] => {
   const groups: SeriesShift[][] = [];
   for (const shift of series.flatMap(seriesShifts).sort((a, b) => a.at - b.at)) {
-    const group = groups.at(-1);
-    const joins =
-      group &&
-      !group.some((s) => s.info.id === shift.info.id) &&
-      group[0].ratio < 1 === shift.ratio < 1 &&
-      group.some((s) => shift.firstMeasured - s.to <= GROUP_DISTANCE && s.firstMeasured - shift.to <= GROUP_DISTANCE);
-    if (joins) group.push(shift);
+    // Not only the latest group: a shift in the other direction can lie in between.
+    const group = groups.findLast(
+      (group) =>
+        !group.some((s) => s.info.id === shift.info.id) &&
+        group[0].ratio < 1 === shift.ratio < 1 &&
+        group.some((s) => shift.firstMeasured - s.to <= GROUP_DISTANCE && s.firstMeasured - shift.to <= GROUP_DISTANCE),
+    );
+    if (group) group.push(shift);
     else groups.push([shift]);
   }
 
-  return groups.map((shifts) => {
+  const events = groups.map((shifts) => {
     // The least ambiguous series narrows the range best. The middle estimate is steadier than any single one.
     const sharpest = shifts.reduce((a, b) => (b.to - b.from < a.to - a.from ? b : a));
     const positions = shifts.map((s) => s.at).sort((a, b) => a - b);
@@ -121,7 +122,8 @@ export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEv
     const from = Math.min(sharpest.from, ...shifts.map((s) => s.at));
     const to = Math.max(sharpest.to, ...shifts.map((s) => s.at));
     return {
-      id: dataset.entries[at].sha.slice(0, 8),
+      // Opposite shifts can share a commit, so the commit alone is not unique.
+      id: [dataset.entries[at].sha.slice(0, 8), ...shifts.map((s) => s.info.id)].join(),
       at,
       from,
       to,
@@ -131,4 +133,5 @@ export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEv
       runtimeChanges: runtimeChangesIn(dataset, series, from, to),
     };
   });
+  return events.sort((a, b) => a.at - b.at);
 };

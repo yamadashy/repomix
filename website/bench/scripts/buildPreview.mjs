@@ -7,8 +7,11 @@ if (!output || !main) {
   console.error('Usage: node scripts/buildPreview.mjs <output.html> <data.js> [auto-perf-tuning data.js]');
   process.exit(1);
 }
-/** A preview gets passed around, so it carries no email addresses of commit authors. */
-const readData = (path) => readFileSync(path, 'utf8').replace(/^\s*"email": "[^"]*",\n/gm, '');
+/** A preview gets passed around, so it carries no email addresses, neither from the author fields nor from trailers. */
+const readData = (path) =>
+  readFileSync(path, 'utf8')
+    .replace(/"email":\s*"[^"]*"/g, '"email": ""')
+    .replace(/ ?<[^<>\s@]+@[^<>\s]+>/g, '');
 
 const data = { main: readData(main) };
 if (autoPerfTuning) data['auto-perf-tuning'] = readData(autoPerfTuning);

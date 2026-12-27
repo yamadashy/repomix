@@ -70,7 +70,10 @@ export const buildChartModel = (
       row.median[data.info.id] = scale(data.median[i]);
       const low = data.bandLow[i];
       const high = data.bandHigh[i];
-      if (options.band && low !== null && high !== null) row.band[data.info.id] = [scale(low), scale(high)];
+      if (options.band && low !== null && high !== null) {
+        row.band[data.info.id] = [scale(low), scale(high)];
+        if (!options.clip) extent.push(scale(low), scale(high));
+      }
       points.push({ index: p.index, x: row.x, y, outlier: data.outlier[i] });
       extent.push(row.median[data.info.id]);
       // Only slow outliers are clipped. Fast ones cannot stretch the axis below zero, so they stay visible.
