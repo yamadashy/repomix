@@ -34,7 +34,7 @@ const FUNCTION_TYPES = new Set([
   'method_definition',
 ]);
 // Functions in here hold prop defaults, allowed prop values or the component's state
-const KEPT_WHOLE = new Set(['data', 'props', 'defineProps', 'withDefaults']);
+const KEPT_WHOLE = new Set(['data', 'props', 'defineModel', 'defineProps', 'withDefaults']);
 
 /**
  * Compresses each block of a single-file component: scripts lose their function bodies,

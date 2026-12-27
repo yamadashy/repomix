@@ -255,10 +255,18 @@ test.each([
   ['function expression', 'setup: function () {'],
 ])('parseFile for Vue keeps the top level of setup written as an %s', async (_, open) => {
   const result = await compress(
-    script(['export default {', open, 'const count = ref(0)', 'const add = () => {', 'count.value++', '}', '}', '}'], ''),
+    script(
+      ['export default {', open, 'const count = ref(0)', 'const add = () => {', 'count.value++', '}', '}', '}'],
+      '',
+    ),
   );
   expect(result).toContain('const count = ref(0)');
   expect(result).not.toContain('count.value++');
+});
+
+test('parseFile for Vue keeps the default of defineModel', async () => {
+  const lines = script(['const model = defineModel({', '  default: () => {', '    return { a: 1 }', '  },', '})']);
+  expect(await compress(lines)).toBe(lines.join('\n'));
 });
 
 test('parseFile for Vue recognizes quoted option names', async () => {
