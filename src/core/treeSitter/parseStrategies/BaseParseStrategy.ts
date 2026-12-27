@@ -90,10 +90,12 @@ export abstract class BaseParseStrategy implements ParseStrategy {
    * Check if content has been processed and add it if not
    * @param content - The content to check
    * @param processedChunks - Set of already processed chunks
+   * @param startRow - Scope functions, classes and types to their row. Omit for file-wide text deduplication
+   *   of assignments, Go variables and constants, comments and imports.
    * @returns true if content is new and was added, false if already processed
    */
-  protected checkAndAddToProcessed(content: string, processedChunks: Set<string>): boolean {
-    const normalized = content.trim();
+  protected checkAndAddToProcessed(content: string, processedChunks: Set<string>, startRow?: number): boolean {
+    const normalized = startRow === undefined ? content.trim() : `${startRow}:${content.trim()}`;
     if (processedChunks.has(normalized)) {
       return false;
     }

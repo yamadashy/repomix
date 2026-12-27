@@ -69,37 +69,10 @@ export class GoParseStrategy extends BaseParseStrategy {
       return this.parseTypeDefinition(lines, startRow, endRow, processedChunks).content;
     }
 
-    // Function declarations
-    if (captureTypes.has(CaptureType.Function)) {
-      return this.parseFunctionOrMethod(node, lines, startRow, endRow, processedChunks, false).content;
+    if (captureTypes.has(CaptureType.Function) || captureTypes.has(CaptureType.Method)) {
+      return this.parseFunctionOrMethod(node, lines, startRow, endRow, processedChunks).content;
     }
 
-    // Method declarations
-    if (captureTypes.has(CaptureType.Method)) {
-      return this.parseFunctionOrMethod(node, lines, startRow, endRow, processedChunks, true).content;
-    }
-
-    return null;
-  }
-
-  private getFunctionName(lines: string[], startRow: number): string | null {
-    const line = lines[startRow];
-    // "func funcName(" pattern detection
-    const match = line.match(/func\s+([A-Za-z0-9_]+)\s*\(/);
-    if (match?.[1]) {
-      return match[1];
-    }
-    return null;
-  }
-
-  // Helper to get method name including receiver type
-  private getMethodWithReceiver(lines: string[], startRow: number): string | null {
-    const line = lines[startRow];
-    // "func (r ReceiverType) methodName(" pattern detection
-    const match = line.match(/func\s+\(([^)]+)\)\s+([A-Za-z0-9_]+)\s*\(/);
-    if (match?.[2]) {
-      return match[2];
-    }
     return null;
   }
 
@@ -149,16 +122,7 @@ export class GoParseStrategy extends BaseParseStrategy {
     startRow: number,
     endRow: number,
     processedChunks: Set<string>,
-    isMethod: boolean,
   ): ParseResult {
-    const nameKey = isMethod ? 'method' : 'func';
-    const getName = isMethod ? this.getMethodWithReceiver : this.getFunctionName;
-    const name = getName.call(this, lines, startRow);
-
-    if (name && processedChunks.has(`${nameKey}:${name}`)) {
-      return this.createNullResult();
-    }
-
     const cleanSignature =
       this.getSignatureBeforeBody(node, lines, startRow) ??
       lines
@@ -168,13 +132,10 @@ export class GoParseStrategy extends BaseParseStrategy {
         .split('{')[0]
         .trim();
 
-    if (!this.checkAndAddToProcessed(cleanSignature, processedChunks)) {
+    if (!this.checkAndAddToProcessed(cleanSignature, processedChunks, startRow)) {
       return this.createNullResult();
     }
 
-    if (name) {
-      processedChunks.add(`${nameKey}:${name}`);
-    }
     return this.createResult(cleanSignature);
   }
 
@@ -210,7 +171,7 @@ export class GoParseStrategy extends BaseParseStrategy {
       : endRow;
 
     const definition = lines.slice(startRow, signatureEndRow + 1).join('\n');
-    if (!this.checkAndAddToProcessed(definition, processedChunks)) {
+    if (!this.checkAndAddToProcessed(definition, processedChunks, startRow)) {
       return this.createNullResult();
     }
     return this.createResult(definition);
