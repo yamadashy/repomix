@@ -34,10 +34,9 @@ export const calculateFileMetrics = async (
     const startTime = process.hrtime.bigint();
     logger.trace(`Starting file metrics calculation for ${filesToProcess.length} files using worker pool`);
 
-    // Resolve cache hits before dispatching to workers. MD5 hashing each file
-    // costs ~0.01 ms, far less than a worker round-trip. The key computed here
-    // is carried forward to the miss path so we never hash the same content
-    // twice.
+    // Resolve cache hits before dispatching to workers. Hashing each file
+    // costs far less than a worker round-trip. Reuse the key on a miss so
+    // we never hash the same content twice.
     //
     // Results are assembled by *index* into filesToProcess, not by path —
     // multi-root packs can include the same relative path from different roots
