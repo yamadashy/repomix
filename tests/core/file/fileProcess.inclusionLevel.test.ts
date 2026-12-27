@@ -19,13 +19,17 @@ const parseFile = vi.fn<typeof parseFileType>();
 const mockGetFileManipulator = (_filePath: string): FileManipulator | null => null;
 
 // Runs each task in-process the way fileProcessWorker does, with the stubbed parseFile injected.
-const mockInitTaskRunner = inlineInitTaskRunner(async ({ rawFile, config, level }: FileProcessTask) => {
-  const content = await processContent(rawFile, config, level, {
-    getFileManipulator: mockGetFileManipulator,
-    parseFile,
-  });
-  return { path: rawFile.path, content };
-});
+const mockInitTaskRunner = inlineInitTaskRunner(({ files, config }: FileProcessTask) =>
+  Promise.all(
+    files.map(async ({ rawFile, level }) => {
+      const content = await processContent(rawFile, config, level, {
+        getFileManipulator: mockGetFileManipulator,
+        parseFile,
+      });
+      return { path: rawFile.path, content };
+    }),
+  ),
+);
 
 const byPath = (files: ProcessedFile[]): Record<string, string> =>
   Object.fromEntries(files.map((f) => [f.path, f.content]));
@@ -237,10 +241,9 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
     it('keeps full content when the task level is full even if global compress is on', async () => {
       const config = createMockConfig({ output: { compress: true } });
 
-      const result = await fileProcessWorker({
-        rawFile: { path: 'src/add.ts', content: source },
+      const [result] = await fileProcessWorker({
         config,
-        level: 'full',
+        files: [{ rawFile: { path: 'src/add.ts', content: source }, level: 'full' }],
       });
 
       expect(result).toEqual({ path: 'src/add.ts', content: source });
@@ -249,10 +252,9 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
     it('compresses when the task level is compress even if global compress is off', async () => {
       const config = createMockConfig({ output: { compress: false } });
 
-      const result = await fileProcessWorker({
-        rawFile: { path: 'src/add.ts', content: source },
+      const [result] = await fileProcessWorker({
         config,
-        level: 'compress',
+        files: [{ rawFile: { path: 'src/add.ts', content: source }, level: 'compress' }],
       });
 
       expect(result.path).toBe('src/add.ts');

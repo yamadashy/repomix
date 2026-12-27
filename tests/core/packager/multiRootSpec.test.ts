@@ -50,7 +50,7 @@ const runPack = (rootDirs: string[], config: RepomixConfigMerged) =>
       const processedFiles: ProcessedFile[] = [];
       for (const rawFile of rawFiles) {
         const level = resolveFileLevel(rawFile.path, cfg.output);
-        processedFiles.push(await fileProcessWorker({ rawFile, config: cfg, level }));
+        processedFiles.push(...(await fileProcessWorker({ files: [{ rawFile, level }], config: cfg })));
       }
       return processedFiles;
     },
