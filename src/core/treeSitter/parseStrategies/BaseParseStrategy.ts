@@ -1,5 +1,6 @@
-import type { Node, Query, Tree } from 'web-tree-sitter';
+import type { Node, Query, QueryCapture, Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../../config/configSchema.js';
+import type { LanguageParser } from '../languageParser.js';
 
 export interface ParseContext {
   fileContent: string;
@@ -23,6 +24,17 @@ export interface ParseStrategy {
     processedChunks: Set<string>,
     context: ParseContext,
   ): CaptureResult;
+
+  /**
+   * Swaps the file's captures for others before they are parsed, for files that embed
+   * other languages. Push every extra tree to `trees`; parseFile frees them.
+   */
+  expandCaptures?(
+    captures: QueryCapture[],
+    context: ParseContext,
+    languageParser: LanguageParser,
+    trees: Tree[],
+  ): Promise<Pick<QueryCapture, 'name' | 'node'>[]>;
 }
 
 /**

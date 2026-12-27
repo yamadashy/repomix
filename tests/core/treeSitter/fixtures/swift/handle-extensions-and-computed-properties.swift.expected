@@ -4,7 +4,7 @@ var x: Double
 var y: Double
 ⋮----
 // Extensions
-⋮----
+extension Point {
 // Computed property
 var magnitude: Double {
 ⋮----

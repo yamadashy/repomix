@@ -1,9 +1,4 @@
 <template>
-  <div class="counter">
-    <p>Count: {{ count }}</p>
-    <button @click="increment">Increment</button>
-  </div>
-</template>
 ⋮----
 <script lang="ts">
 // Counter component
@@ -24,8 +19,8 @@ export default defineComponent({
      * Increments the counter
      */
     increment(): void {
-      this.count++;
-    }
+⋮----
+}
   }
 });
 </script>

@@ -1,0 +1,25 @@
+import Foundation
+⋮----
+extension Array
+    where Element: Equatable {
+typealias Pair =
+        (Element, Element)
+func check() {
+⋮----
+protocol Container {
+associatedtype Item:
+        Equatable
+⋮----
+enum Choice {
+case pair(
+        Int, Int)
+⋮----
+infix operator +++:
+    AdditionPrecedence
+⋮----
+func +++(
+    lhs: Int, rhs: Int) -> Int {
+⋮----
+struct Key: Equatable {
+static func ==(
+        lhs: Key, rhs: Key) -> Bool {

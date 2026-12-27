@@ -1,0 +1,41 @@
+using Text =
+    System.String;
+namespace Example
+    .Api;
+⋮----
+public record Point(
+    int X, int Y);
+public record struct Size(
+    int Width, int Height);
+public delegate void Notify(
+    Text message);
+public enum Status :
+    byte {
+Ready =
+        1
+⋮----
+public struct Value :
+    IValue {
+public Value(
+        int x) {
+⋮----
+public static Value operator +(
+        Value a, Value b) {
+⋮----
+public static implicit operator int(
+        Value value) {
+⋮----
+public int this[
+        int index] {
+⋮----
+public event Notify
+Changed;
+public event
+Notify
+Updated {
+⋮----
+class Owner {
+public event Notify Sent = message => {
+⋮----
+~Owner(
+    ) {
