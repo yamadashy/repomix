@@ -4,23 +4,23 @@
 // also body_statement nodes, so the enclosing scope is matched explicitly. Calls
 // one level down in a structural block (e.g. "scope" inside "included do") are
 // declarations too; other blocks such as "before_save do" are executable code.
-const declarationCalls = [
-  '(call !receiver method: (identifier) @name.definition.declaration)',
-  '(call !receiver arguments: (argument_list) @name.definition.declaration)',
-];
+//
+// tree-sitter analyzes every named parent node when it compiles a query, so one pattern
+// per scope and capture cost each worker ~150 ms. The scopes share a pattern through
+// their keyword (a singleton class starts with "class" too; a method starts with "def").
+const classBody = (pattern: string) => `(_ ["class" "module"] body: (body_statement ${pattern}))`;
+const declarationCall =
+  '(call !receiver [method: (identifier) arguments: (argument_list)] @name.definition.declaration)';
 
 // ActiveSupport::Concern, with_options and refinement blocks whose body declares the class
 const structuralBlockPattern = '^(included|extended|prepended|class_methods|concerning|refine|with_options)$';
 
-const classBodyDeclarations = ['class', 'module', 'singleton_class']
-  .flatMap((scope) => [
-    ...declarationCalls.map((call) => `(${scope} body: (body_statement ${call}))`),
-    ...declarationCalls.map(
-      (call) =>
-        `(${scope} body: (body_statement (call !receiver method: (identifier) @_block_scope block: (do_block body: (body_statement ${call}))) (#match? @_block_scope "${structuralBlockPattern}")))`,
-    ),
-  ])
-  .join('\n\n');
+const classBodyDeclarations = `
+${classBody(declarationCall)}
+
+(${classBody(`(call !receiver method: (identifier) @_block_scope block: (do_block body: (body_statement ${declarationCall})))`)}
+  (#match? @_block_scope "${structuralBlockPattern}"))
+`;
 
 export const queryRuby = `
 (comment) @comment

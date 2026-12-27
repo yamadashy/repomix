@@ -25,10 +25,16 @@ const doKeywordPattern = '(^|[\\\\s,])do:';
 // it has no "do:" (so continuation lines keep their indentation), otherwise
 // argument by argument without the "do:" pair (ElixirParseStrategy drops the
 // keyword list itself there, as its pairs are captured one by one).
+//
+// The calls are written as "_" here and in the contexts below: tree-sitter analyzes
+// every named parent node when it compiles a query, and with "call" spelled out each
+// worker spent ~140 ms on compiling instead of ~25. Only "call" and "access_call"
+// (`foo[:key]`) nodes have a "target" field. An access_call has no arguments or
+// do_block child, and "!key" excludes it where neither is required.
 const declarationCalls = [
-  `(call target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
-  `(call target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${doKeywordPattern}"))`,
-  `(call target: (identifier) @_call (arguments [(_) @name.definition.declaration (keywords (pair key: [(keyword) (quoted_keyword)] @_key) @name.definition.argument)]) (#not-match? @_call "${ownPatternTargets}") (#not-match? @_key "^\\"?do\\"?:"))`,
+  `(_ !key target: (identifier) @name.definition.declaration (#not-match? @name.definition.declaration "${ownPatternTargets}"))`,
+  `(_ target: (identifier) @_call (arguments) @name.definition.declaration (#not-match? @_call "${ownPatternTargets}") (#not-match? @name.definition.declaration "${doKeywordPattern}"))`,
+  `(_ target: (identifier) @_call (arguments [(_) @name.definition.declaration (keywords (pair key: [(keyword) (quoted_keyword)] @_key) @name.definition.argument)]) (#not-match? @_call "${ownPatternTargets}") (#not-match? @_key "^\\"?do\\"?:"))`,
 ];
 
 // Calls are declarations directly in a module body or a DSL block at any depth
@@ -43,9 +49,9 @@ const declarationCalls = [
 const declarationScopeTargets = `^(defmodule|defprotocol|defimpl|${dslBlockTargets.slice(2, -2)})$`;
 const declarationContexts = [
   (call: string) =>
-    `(call target: (identifier) @_scope (do_block ${call}) (#match? @_scope "${declarationScopeTargets}"))`,
+    `(_ target: (identifier) @_scope (do_block ${call}) (#match? @_scope "${declarationScopeTargets}"))`,
   (call: string) =>
-    `(call target: (identifier) @_scope (do_block (call target: (identifier) @_if (do_block [${call} (else_block ${call})]) (#match? @_if "^(if|unless)$"))) (#match? @_scope "${declarationScopeTargets}"))`,
+    `(_ target: (identifier) @_scope (do_block (_ target: (identifier) @_if (do_block [${call} (else_block ${call})]) (#match? @_if "^(if|unless)$"))) (#match? @_scope "${declarationScopeTargets}"))`,
 ];
 const moduleBodyDeclarations = declarationCalls
   .flatMap((call) => declarationContexts.map((context) => context(call)))
