@@ -22,6 +22,19 @@ describe('parseFile signatures', () => {
       expect(await compress(source, `view.${extension}`)).toBe(`export const Card = () =>\n/* ${note} */`);
     });
 
+    test.each(['/* note */', '/* one\n two */'])('avoids repeating %s in a default parameter', async (comment) => {
+      const signature = `export const Card = (view = <div>{${comment}}</div>) =>`;
+      const source = `  ${signature} null;`;
+      expect(await compress(source, `view.${extension}`)).toBe(signature);
+    });
+
+    test('keeps an identical comment outside the signature', async () => {
+      const signature = 'export const Card = (view = <div>{/* note */}</div>) =>';
+      expect(await compress(`${signature} <div>{/* note */}</div>;`, `view.${extension}`)).toBe(
+        `${signature}\n/* note */`,
+      );
+    });
+
     test('keeps the remainder of a JSX comment after a full-line capture', async () => {
       const source = '/* outside */ const view = <div>{/* one\n two */}</div>;';
       expect(await compress(source, `view.${extension}`)).toBe('/* outside */ const view = <div>{/* one\n two */');
