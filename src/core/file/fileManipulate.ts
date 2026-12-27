@@ -103,7 +103,8 @@ const HEREDOC_START = /(?<!<)<<(?!<)(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/;
 // Matches a YAML block scalar opener (`key: |`, `- >-`, etc.) — the `|`/`>` indicator must
 // sit at a value position (right after a `:` or `-` introducer) and be the last non-comment
 // token on the line, so a plain scalar that merely ends in `|`/`>` isn't mistaken for one.
-const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>][+-]?\d*\s*(#.*)?$/;
+// YAML 1.2 §8.1.1 allows the indentation and chomping indicators in either order (`|2-` or `|-2`).
+const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>](?:[1-9][+-]?|[+-][1-9]?)?\s*(#.*)?$/;
 
 // Shell and YAML use `#` line comments, but a `#` is only a comment at the start of a
 // line or after whitespace — never inside `${x#y}`, `$#`, `a/b#c`, or a quoted string.
