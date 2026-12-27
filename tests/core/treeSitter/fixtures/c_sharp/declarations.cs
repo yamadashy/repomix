@@ -35,7 +35,8 @@ public struct Value :
     }
     public event Notify
         Changed;
-    public event Notify
+    public event
+        Notify
         Updated {
         add { }
         remove { }
@@ -43,6 +44,10 @@ public struct Value :
 }
 
 class Owner {
+    public event Notify Sent = message => {
+        System.Console.WriteLine(message);
+    };
+
     ~Owner(
     ) {
         Release();

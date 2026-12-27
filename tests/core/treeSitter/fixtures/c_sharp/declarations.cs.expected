@@ -29,10 +29,13 @@ public int this[
         int index] {
 ⋮----
 public event Notify
-        Changed;
-public event Notify
+Changed;
+public event
+Notify
 Updated {
 ⋮----
 class Owner {
+public event Notify Sent = message => {
+⋮----
 ~Owner(
     ) {
