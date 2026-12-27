@@ -25,7 +25,7 @@ export const MAX_CACHE_ENTRIES = 100_000;
 const CACHE_SUBDIR_NAME = 'cache';
 const CACHE_FILE_NAME = 'token-counts.json';
 // Per-repo "we've populated the shared cache for this repo before" markers
-// live under `cache/seen/{md5(rootDirs)}`. Empty files; existence alone is
+// live under `cache/seen/{sha1(rootDirs)}`. Empty files; existence alone is
 // the signal. See `tokenCountCacheSeenMarkerExistsSync` / `markRepoSeen`
 // for the warm-likely heuristic that pairs the global cache file probe
 // with a per-repo probe so unrelated repos cannot trigger a false warm
@@ -34,7 +34,7 @@ const SEEN_SUBDIR_NAME = 'seen';
 
 interface CacheData {
   version: number;
-  // key: `${encoding}:${byteLength}:${md5_16}`, value: tokenCount
+  // key: `${encoding}:${byteLength}:${sha1_16}`, value: tokenCount
   entries: Record<string, number>;
 }
 
@@ -116,7 +116,7 @@ const seenMarkerKey = (rootDirs: ReadonlyArray<string>): string => {
     .map((d) => path.resolve(d))
     .sort()
     .join('\n');
-  return createHash('md5').update(joined).digest('hex');
+  return createHash('sha1').update(joined).digest('hex');
 };
 
 /**
@@ -324,13 +324,14 @@ export const saveTokenCountCache = async (rootDirs: ReadonlyArray<string> = []):
 /**
  * Build a cache key for content under a specific token encoding.
  *
- * Format: `${encoding}:${byteLength}:${md5_16}`. Including the byte length
- * makes the key tolerant to MD5 collisions on differently-sized inputs and
+ * Format: `${encoding}:${byteLength}:${sha1_16}`. Including the byte length
+ * makes the key tolerant to hash collisions on differently-sized inputs and
  * keeps the digest portion short (16 hex chars / 64 bits) for compact JSON.
  */
 export const contentCacheKey = (encoding: TokenEncoding, content: string): string => {
   const byteLength = Buffer.byteLength(content);
-  const digest = createHash('md5').update(content).digest('hex').slice(0, 16);
+  // For this non-security use, SHA-1 is faster than MD5 on CPUs with SHA instructions.
+  const digest = createHash('sha1').update(content).digest('hex').slice(0, 16);
   return `${encoding}:${byteLength}:${digest}`;
 };
 
