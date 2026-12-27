@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DAY, inRange, previousPeriod, resolvePeriod } from '../src/lib/period';
+import { DAY, endOfDay, inRange, previousPeriod, resolvePeriod, splitRange } from '../src/lib/period';
 import { DEFAULT_VIEW, decodePeriod, decodeView, encodePeriod, encodeView } from '../src/lib/viewState';
 import { datasetOf, HOUR } from './helpers';
 
@@ -23,6 +23,19 @@ describe('periods', () => {
     const range = resolvePeriod({ kind: 'preset', days: 30 }, dataset);
     const previous = previousPeriod(range, dataset);
     expect(previous).toEqual({ from: range.from - 30 * DAY, to: range.from - 1 });
+  });
+
+  test('the two halves of a period share no commit', () => {
+    const [a, b] = splitRange({ from: 0, to: 20 * HOUR });
+    expect(inRange(dataset.entries, a)).toHaveLength(11);
+    expect(inRange(dataset.entries, b)).toHaveLength(10);
+  });
+
+  // Covers daylight saving changes when the local time zone has them.
+  test('a day ends right before the next local midnight', () => {
+    for (let day = 1; day <= 365; day++) {
+      expect(endOfDay(new Date(2026, 0, day).getTime()) + 1).toBe(new Date(2026, 0, day + 1).getTime());
+    }
   });
 
   test('an empty dataset does not break', () => {
@@ -61,12 +74,11 @@ describe('view state in the URL', () => {
     expect(decodeView(`#${encodeView(structuredClone(view) as unknown as typeof DEFAULT_VIEW)}`)).toEqual(view);
   });
 
-  test('a zoomed period still contains its last commit after rounding to minutes', () => {
+  test('a period keeps its exact bounds, so the last day does not move', () => {
     const period = { kind: 'range', from: 1_798_000_030_000, to: 1_798_348_087_742 } as const;
-    const decoded = decodePeriod(encodePeriod(period));
-    if (decoded.kind !== 'range') throw new Error('expected a range');
-    expect(decoded.from).toBeLessThanOrEqual(period.from);
-    expect(decoded.to).toBeGreaterThanOrEqual(period.to);
+    expect(decodePeriod(encodePeriod(period))).toEqual(period);
+    const lastDay = { kind: 'range', from: Date.UTC(2026, 11, 1), to: Date.UTC(2026, 11, 2) - 1 } as const;
+    expect(decodePeriod(encodePeriod(lastDay))).toEqual(lastDay);
   });
 
   test.each(['', '0d', 'abc', '2026-01-02T00:00~2026-01-01T00:00', '~'])(

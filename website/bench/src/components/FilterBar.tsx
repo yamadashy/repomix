@@ -2,7 +2,7 @@ import { CalendarDays, SlidersHorizontal } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import type { UpdateView } from '@/hooks/useViewState';
 import { formatDate, toDateInput } from '@/lib/format';
-import { DAY, PRESETS, type TimeRange } from '@/lib/period';
+import { endOfDay, PRESETS, type TimeRange } from '@/lib/period';
 import { modeLabel, runtimeLabel, sortModes, sortOs } from '@/lib/series';
 import type { Dataset } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -34,7 +34,7 @@ const DateRange = ({ dataset, view, range, update }: Omit<Props, 'cpus'>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const from = parseLocalDay(String(data.get('from')));
-    const to = parseLocalDay(String(data.get('to'))) + DAY - 1;
+    const to = endOfDay(parseLocalDay(String(data.get('to'))));
     if (!(from < to)) {
       setError('The start must be on or before the end.');
       return;

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { UpdateView } from '@/hooks/useViewState';
 import { type ComparisonRow, compareCommits, comparePeriods } from '@/lib/compare';
 import { formatDate, formatDateTime, formatMs, plural, shortSha, toDateInput } from '@/lib/format';
-import { DAY, type TimeRange } from '@/lib/period';
+import { endOfDay, splitRange, type TimeRange } from '@/lib/period';
 import { caseLabel } from '@/lib/series';
 import type { Dataset, SeriesData } from '@/lib/types';
 import { decodePeriod, encodePeriod, type ViewState } from '@/lib/viewState';
@@ -103,7 +103,7 @@ const PeriodPicker = ({
   const change = (key: 'from' | 'to', value: string) => {
     const day = new Date(`${value}T00:00:00`).getTime();
     if (!Number.isFinite(day)) return;
-    const next = { ...range, [key]: key === 'from' ? day : day + DAY - 1 };
+    const next = { ...range, [key]: key === 'from' ? day : endOfDay(day) };
     if (next.from < next.to) onChange(next);
   };
   return (
@@ -157,10 +157,10 @@ export const CompareTab = ({ dataset, series, range, previous, view, update }: P
     const period = isPeriod(value) ? decodePeriod(value) : null;
     return period?.kind === 'range' ? { from: period.from, to: period.to } : fallback;
   };
-  const middle = (range.from + range.to) / 2;
   // Without anything before the period, its first half is compared with its second half.
-  const periodA = readPeriod(view.compareA, previous ?? { from: range.from, to: middle });
-  const periodB = readPeriod(view.compareB, previous ? range : { from: middle, to: range.to });
+  const [defaultA, defaultB] = previous ? [previous, range] : splitRange(range);
+  const periodA = readPeriod(view.compareA, defaultA);
+  const periodB = readPeriod(view.compareB, defaultB);
   const a = indexA === -1 ? Math.max(0, last - 1) : indexA;
   const b = indexB === -1 ? last : indexB;
 

@@ -23,6 +23,19 @@ describe('buildChartModel', () => {
     expect(full.hidden).toBe(0);
   });
 
+  test('a fast outlier stays inside the axis', () => {
+    const fast = values.map((v) => (v === 5000 ? 400 : v));
+    const series = { ...data, points: pointsOf(fast) };
+    const model = buildChartModel(
+      datasetOf(25),
+      [{ data: series, baseline: 800 }],
+      { from: 0, to: 24 * HOUR },
+      options,
+    );
+    expect(model.yDomain[0]).toBeLessThanOrEqual(400);
+    expect(model.hidden).toBe(0);
+  });
+
   test('zero-based and relative scales', () => {
     expect(build({ zeroBased: true }).yDomain[0]).toBe(0);
     expect(build({ relative: true }).series[0].points[0].y).toBeCloseTo(25);

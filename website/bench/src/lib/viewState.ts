@@ -54,12 +54,12 @@ export const WINDOWS = [5, 9, 15, 25];
 const TABS: Tab[] = ['shifts', 'commits', 'compare', 'cases', 'runners'];
 const LAYOUTS: Layout[] = ['overlay', 'os', 'case'];
 
-const MINUTE = 60_000;
-const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 16);
+/** Exact to the millisecond, because rounding the end of a day would move it to the next date. */
+const stamp = (ms: number) => new Date(ms).toISOString().replace(/(:00)?\.000Z$|Z$/, '');
 
 export const encodePeriod = (period: Period): string => {
   if (period.kind === 'preset') return period.days === null ? 'all' : `${period.days}d`;
-  return `${stamp(period.from)}~${stamp(Math.ceil(period.to / MINUTE) * MINUTE)}`;
+  return `${stamp(period.from)}~${stamp(period.to)}`;
 };
 
 export const decodePeriod = (value: string | null): Period => {

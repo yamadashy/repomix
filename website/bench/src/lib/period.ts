@@ -2,6 +2,9 @@ import type { Dataset } from './types';
 
 export const DAY = 86_400_000;
 
+/** Last millisecond of the local day. Adding 24 hours would be wrong when daylight saving starts or ends. */
+export const endOfDay = (ms: number): number => new Date(ms).setHours(23, 59, 59, 999);
+
 export type Period = { kind: 'preset'; days: number | null } | { kind: 'range'; from: number; to: number };
 
 export const PRESETS = [7, 30, 90, null] as const;
@@ -26,6 +29,15 @@ export const previousPeriod = (range: TimeRange, dataset: Dataset): TimeRange | 
   const first = dataset.entries[0]?.date ?? 0;
   if (range.from <= first) return null;
   return { from: range.from - (range.to - range.from), to: range.from - 1 };
+};
+
+/** Two halves that share no result, although both ends of a range are inclusive. */
+export const splitRange = ({ from, to }: TimeRange): [TimeRange, TimeRange] => {
+  const middle = Math.floor((from + to) / 2);
+  return [
+    { from, to: middle },
+    { from: middle + 1, to },
+  ];
 };
 
 export const inRange = <T extends { date: number }>(items: T[], range: TimeRange): T[] =>

@@ -73,7 +73,9 @@ export const buildChartModel = (
       if (options.band && low !== null && high !== null) row.band[data.info.id] = [scale(low), scale(high)];
       points.push({ index: p.index, x: row.x, y, outlier: data.outlier[i] });
       extent.push(row.median[data.info.id]);
-      if (options.points && !(options.clip && data.outlier[i])) results.push(y);
+      // Only slow outliers are clipped. Fast ones cannot stretch the axis below zero, so they stay visible.
+      const clipped = options.clip && data.outlier[i] && p.m.value > data.median[i];
+      if (options.points && !clipped) results.push(y);
     });
     return { id: data.info.id, points };
   });

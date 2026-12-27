@@ -122,7 +122,7 @@ export const CommitsTab = ({ dataset, series, range, onOpen }: Props) => {
           className="w-full sm:w-80"
         />
         <p className="text-sm text-muted-foreground">
-          {plural(rows.length, 'commit')}. Changes compare with the 10 commits before.
+          {plural(rows.length, 'commit')}. Changes compare with up to 10 commits before.
         </p>
       </div>
       {rows.length === 0 ? (

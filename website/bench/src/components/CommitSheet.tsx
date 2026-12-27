@@ -144,7 +144,7 @@ export const CommitSheet = ({ dataset, series, entry, update }: Props) => {
                               {change !== null && (
                                 <span className="text-muted-foreground">
                                   {' '}
-                                  {formatChange(change)} from the 10 before
+                                  {formatChange(change)} from up to 10 before
                                 </span>
                               )}
                             </span>
