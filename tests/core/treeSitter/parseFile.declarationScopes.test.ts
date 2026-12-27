@@ -16,6 +16,7 @@ describe('declaration scopes in compressed output', () => {
         'top_level_call :a',
         'class Foo',
         '  in_class :a',
+        '  self.on_receiver :a',
         '  class << self',
         '    in_singleton :a',
         '  end',
@@ -30,6 +31,10 @@ describe('declaration scopes in compressed output', () => {
         '  in_module :a',
         '  included do',
         '    in_included :a',
+        '    self.on_included_receiver :a',
+        '  end',
+        '  other.included do',
+        '    on_block_receiver :a',
         '  end',
         'end',
       ],
@@ -42,6 +47,7 @@ describe('declaration scopes in compressed output', () => {
     for (const dropped of ['top_level_call :a', 'in_method :a', 'in_other_block :a']) {
       expect(output).not.toContain(dropped);
     }
+    expect(output.join('\n')).not.toContain('receiver :a');
   });
 
   test('Elixir does not treat an access expression in a module body as a declaration', async () => {
