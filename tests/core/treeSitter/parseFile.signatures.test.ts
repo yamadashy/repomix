@@ -5,6 +5,23 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['tsx', 'jsx', 'js'])('JSX comments in .%s', (extension) => {
+    const signature = 'const Card = (view = <div>{/* note */}</div>) =>';
+    const trailing = 'const value = 1; // note';
+    test.each([
+      ['<div>\n  {/* note */}\n</div>', '{/* note */}'],
+      ['<div>\n  {/* first\n   second */}\n</div>', '{/* first\n   second */}'],
+      ['<div>\n  <p>error</p> {/* note */}\n</div>', ''],
+      ['<input ref={r} /* note */ onChange={update} />', ''],
+      ['<input ref={r}\n  // note\n  onChange={update} />', '// note'],
+      ['const Card = () => <div>{/* a long comment beside the signature */}</div>', 'const Card = () =>'],
+      [`${signature} null`, signature],
+      [trailing, trailing],
+    ])('compresses %s', async (source, expected) => {
+      expect(await compress(source, `view.${extension}`)).toBe(expected);
+    });
+  });
+
   describe('TypeScript classes', () => {
     test('keeps braces in type parameters and heritage before the class body', async () => {
       expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(

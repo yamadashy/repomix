@@ -55,6 +55,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     // Comment capture
     if (captureTypes.has(CaptureType.Comment)) {
+      // Keep standalone JSX comments with their braces, but avoid emitting surrounding markup.
+      if (node.parent?.type.startsWith('jsx_')) {
+        const before = lines[startRow].slice(0, node.startPosition.column);
+        const after = lines[endRow].slice(node.endPosition.column);
+        if (/[^\s{]/.test(before) || /[^\s}]/.test(after)) {
+          return null;
+        }
+      }
       return lines
         .slice(startRow, endRow + 1)
         .join('\n')
