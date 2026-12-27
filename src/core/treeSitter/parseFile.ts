@@ -29,6 +29,7 @@ interface CapturedChunk {
   content: string;
   startRow: number;
   endRow: number;
+  independent?: boolean;
 }
 
 let languageParserSingleton: LanguageParser | null = null;
@@ -100,6 +101,7 @@ export const parseFile = async (
         capturedChunks.push({
           content,
           startRow,
+          independent: typeof captureResult !== 'string' && captureResult.independent,
           // A strategy may emit lines past the node (e.g. a Ruby =begin block the
           // grammar ends early), so cover the emitted lines for adjacency merging
           endRow: Math.max(getNodeEndRow(capture.node), startRow + countLines(content) - 1),
@@ -107,7 +109,7 @@ export const parseFile = async (
       }
     }
 
-    const filteredChunks = filterDuplicatedChunks(capturedChunks);
+    const filteredChunks = filterDuplicatedChunks(capturedChunks, lines);
     const mergedChunks = mergeAdjacentChunks(filteredChunks);
 
     return mergedChunks
@@ -169,7 +171,7 @@ const countLines = (text: string): number => {
   return count;
 };
 
-const filterDuplicatedChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
+const filterDuplicatedChunks = (chunks: CapturedChunk[], lines: string[]): CapturedChunk[] => {
   // Group chunks by their start row
   const chunksByStartRow = new Map<number, CapturedChunk[]>();
 
@@ -181,11 +183,35 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
     chunksByStartRow.get(startRow)?.push(chunk);
   }
 
-  // For each start row, keep the chunk with the most content
+  // Keep the longest overlapping capture plus independent captures such as JSX comments.
   const filteredChunks: CapturedChunk[] = [];
-  for (const [_, rowChunks] of chunksByStartRow) {
-    rowChunks.sort((a, b) => b.content.length - a.content.length);
-    filteredChunks.push(rowChunks[0]);
+  for (const [startRow, rowChunks] of chunksByStartRow) {
+    if (rowChunks.length === 1) {
+      filteredChunks.push(rowChunks[0]);
+      continue;
+    }
+    let longest: CapturedChunk | undefined;
+    for (const chunk of rowChunks) {
+      if (!chunk.independent && (!longest || chunk.content.length > longest.content.length)) {
+        longest = chunk;
+      }
+    }
+    // An outside comment preserves the whole row, but a JSX comment may continue below it.
+    if (longest && longest.content.startsWith(lines[startRow].trim())) {
+      const continuing = rowChunks.find((chunk) => chunk.independent && chunk.endRow > startRow);
+      if (continuing) {
+        longest.content += continuing.content.slice(continuing.content.indexOf('\n'));
+        longest.endRow = Math.max(longest.endRow, continuing.endRow);
+      }
+      filteredChunks.push(longest);
+      continue;
+    }
+    const kept = rowChunks.filter((chunk) => chunk.independent || chunk === longest);
+    filteredChunks.push({
+      startRow,
+      endRow: kept.reduce((end, chunk) => Math.max(end, chunk.endRow), startRow),
+      content: kept.map((chunk) => chunk.content).join('\n'),
+    });
   }
 
   // Sort filtered chunks by start row

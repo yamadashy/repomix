@@ -22,10 +22,17 @@ describe('parseFile signatures', () => {
       expect(await compress(source, `view.${extension}`)).toBe(`export const Card = () =>\n/* ${note} */`);
     });
 
-    test('keeps the full line for a trailing comment outside JSX', async () => {
-      const line = 'const value = 1; // note';
-      expect(await compress(line, `view.${extension}`)).toBe(line);
+    test('keeps the remainder of a JSX comment after a full-line capture', async () => {
+      const source = '/* outside */ const view = <div>{/* one\n two */}</div>;';
+      expect(await compress(source, `view.${extension}`)).toBe('/* outside */ const view = <div>{/* one\n two */');
     });
+
+    test.each(['const value = 1; // note', 'const view = <div>{/* inside */}</div>; // outside'])(
+      'keeps the full line once for a trailing comment outside JSX: %s',
+      async (line) => {
+        expect(await compress(line, `view.${extension}`)).toBe(line);
+      },
+    );
   });
 
   describe('TypeScript classes', () => {

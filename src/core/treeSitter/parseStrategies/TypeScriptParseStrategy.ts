@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, type ParseResult } from './BaseParseStrategy.js';
 
 enum CaptureType {
@@ -22,7 +22,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
     const { node, name } = capture;
     const startRow = node.startPosition.row;
     const endRow = node.endPosition.row;
@@ -57,7 +57,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     if (captureTypes.has(CaptureType.Comment)) {
       // Whole lines can include surrounding JSX tags or attributes.
       if (node.parent?.type.startsWith('jsx_')) {
-        return node.text;
+        return { content: node.text, startRow, independent: true };
       }
       return lines
         .slice(startRow, endRow + 1)
