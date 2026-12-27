@@ -144,6 +144,7 @@ EOF
     "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
   cp "$fixtures/typescript/index.ts" "$fixtures/javascript/imports.js" \
     "$fixtures/python/__init__.py" "$fixtures/rust/imports.rs" "$s/src/"
+  cp "$REPO_ROOT/tests/core/file/fixtures/yaml/message.yml" "$s/src/message.yml"
   # #2045: JSX containing URLs must not be captured as comments.
   cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
   printf '%s\n' 'const view = <div>' '  {/* standalone */}' '  <p>name error</p> {/* JSX note */}' '</div>;' >"$s/src/view.jsx"
@@ -406,6 +407,9 @@ cmd_cli() {
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
   expect remove-comments lacks 'shell comment'
+  expect remove-comments has   'Hello # world'
+  expect remove-comments has   'Keep # folded'
+  expect remove-comments lacks 'enabled: true # flag'
   expect remove-comments has   'url(http://example.com/logo.png)'
   expect remove-comments lacks 'css comment'
   # The diff's removed ```` lines must not close the diff block (#1725): its fence needs 5+ backticks.

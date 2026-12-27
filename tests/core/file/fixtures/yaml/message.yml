@@ -3,4 +3,11 @@ message: | # literal
   Hello
 details: >-
   Keep # here
+literal: |2- # header
+  # Heading
+  Hello # world
+folded: >2+
+  Keep # folded
+reverse: |-2
+  Keep # reversed
 enabled: true # flag
