@@ -114,3 +114,8 @@ def assigned(): a = (
 @wrap
 def documented(): """hello
 world"""  # docs
+
+
+def f(): """first
+end"""; """second
+tail"""
