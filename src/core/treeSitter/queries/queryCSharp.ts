@@ -65,6 +65,15 @@ export const queryCSharp = `
 (operator_declaration "operator" @name.definition.method)
 (conversion_operator_declaration "operator" @name.definition.method)
 (indexer_declaration "this" @name.definition.property)
-(event_field_declaration) @name.definition.event
-(event_declaration "event" @name.definition.event name: (_) @name.definition.event)
+
+(event_field_declaration
+  "event" @name.definition.event
+  (variable_declaration
+    type: (_) @name.definition.event
+    (variable_declarator name: (identifier) @name.definition.event)))
+
+(event_declaration
+  "event" @name.definition.event
+  type: (_) @name.definition.event
+  name: (_) @name.definition.event)
 `;
