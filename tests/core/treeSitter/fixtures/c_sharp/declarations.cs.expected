@@ -31,7 +31,7 @@ public int this[
 public event Notify
         Changed;
 public event Notify
-        Updated {
+Updated {
 ⋮----
 class Owner {
 ~Owner(

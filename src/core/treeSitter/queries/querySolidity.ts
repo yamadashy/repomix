@@ -24,4 +24,17 @@ export const querySolidity = `
 ; Modifier definitions
 (modifier_definition
   name: (identifier) @name.definition.modifier) @definition.modifier
+
+(pragma_directive) @definition.import
+(using_directive) @definition.import.using
+(user_defined_type_definition) @name.definition.type
+(library_declaration "library" @name.definition.class)
+(struct_declaration "struct" @name.definition.type)
+(enum_declaration "enum" @name.definition.type)
+(enum_value) @name.definition.member
+(error_declaration) @name.definition.error
+(state_variable_declaration) @name.definition.state
+
+(constructor_definition "constructor" @name.definition.method)
+(fallback_receive_definition ["fallback" "receive"] @name.definition.method)
 `;

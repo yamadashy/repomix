@@ -23,3 +23,10 @@ bool operator==(
 ⋮----
 operator bool(
     ) const {
+⋮----
+struct Flags {
+enum class Flag {
+Enabled,
+Disabled
+⋮----
+using Bits = unsigned long;

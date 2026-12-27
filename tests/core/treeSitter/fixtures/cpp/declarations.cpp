@@ -31,3 +31,13 @@ struct Box {
     }
 };
 }
+
+struct Flags {
+    enum class Flag {
+        Enabled,
+        Disabled
+    };
+#ifdef WIDE
+    using Bits = unsigned long;
+#endif
+};

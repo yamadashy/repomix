@@ -17,3 +17,7 @@ infix operator +++:
 ⋮----
 func +++(
     lhs: Int, rhs: Int) -> Int {
+⋮----
+struct Key: Equatable {
+static func ==(
+        lhs: Key, rhs: Key) -> Bool {

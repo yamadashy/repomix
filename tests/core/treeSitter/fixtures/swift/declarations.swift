@@ -24,3 +24,10 @@ func +++(
     lhs: Int, rhs: Int) -> Int {
     return lhs + rhs
 }
+
+struct Key: Equatable {
+    static func ==(
+        lhs: Key, rhs: Key) -> Bool {
+        return true
+    }
+}

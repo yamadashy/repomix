@@ -1,7 +1,7 @@
 record Point(
     int x, int y) {
 public
-Point {
+  Point {
 ⋮----
 enum Color
     implements Printable {
