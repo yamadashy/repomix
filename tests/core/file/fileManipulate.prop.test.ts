@@ -38,6 +38,7 @@ const markerArb = fc.constantFrom(
   'a',
   'url(',
   ')',
+  '<?php ',
   '<script>',
   '</script>',
   '<style>',
@@ -100,9 +101,7 @@ describe('removeComments (property)', () => {
       );
     });
 
-    // The php strip-comments profile does not end a `//` comment at a CRLF line break, so
-    // `//\r\n` keeps the comment. That is in @repomix/strip-comments, not in repomix.
-    test.skipIf(ext === '.php')('gives the same result for CRLF input as for LF input', () => {
+    test('gives the same result for CRLF input as for LF input', () => {
       fc.assert(
         fc.property(contentArb, (content) => {
           // Lone CRs are dropped so the LF and CRLF variants differ only in line breaks.
