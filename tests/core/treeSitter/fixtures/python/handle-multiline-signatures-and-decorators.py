@@ -103,3 +103,14 @@ def spaced(x) :
 def inline(
     value,
 ): x: int = 1
+
+
+@wrap
+def assigned(): a = (
+    1 + 2
+)
+
+
+@wrap
+def documented(): """hello
+world"""  # docs

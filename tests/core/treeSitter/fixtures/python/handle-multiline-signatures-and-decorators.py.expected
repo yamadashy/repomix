@@ -80,3 +80,10 @@ def nested(value="):") -> tuple[
 def inline(
     value,
 ): x: int = 1
+⋮----
+@wrap
+def assigned(): a = (
+⋮----
+@wrap
+def documented(): """hello
+world"""  # docs
