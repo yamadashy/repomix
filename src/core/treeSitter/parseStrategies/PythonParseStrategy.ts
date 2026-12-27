@@ -87,20 +87,24 @@ export class PythonParseStrategy extends BaseParseStrategy {
       return undefined;
     }
 
-    // An inline docstring starts on the header's closing line. Keep its
-    // continuation here since isInHeader skips captures starting on that row.
     const body = node.childForFieldName('body');
-    const inlineString =
-      body?.startPosition.row === colonRow
-        ? body.namedChildren.find(
-            (statement) =>
-              statement?.startPosition.row === colonRow &&
-              statement.endPosition.row > colonRow &&
-              statement.type === 'expression_statement' &&
-              statement.firstNamedChild?.type === 'string',
-          )
-        : null;
-    return inlineString?.endPosition.row ?? colonRow;
+    if (!body || body.startPosition.row !== colonRow) {
+      return colonRow;
+    }
+
+    // A captured string can start on the closing row of another inline string.
+    // Keep each continuation once, including the line shared by both statements.
+    let endRow = colonRow;
+    for (const statement of body.namedChildren) {
+      if (
+        statement?.startPosition.row === endRow &&
+        statement.type === 'expression_statement' &&
+        statement.firstNamedChild?.type === 'string'
+      ) {
+        endRow = statement.endPosition.row;
+      }
+    }
+    return endRow;
   }
 
   private isInHeader(node: Node): boolean {
