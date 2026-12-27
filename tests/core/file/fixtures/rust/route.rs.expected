@@ -1,5 +1,5 @@
 
 pub fn is_root(path: &str) -> bool {
-     double slash. */
-    path == "/" || path == r"
+
+    path == "/" || path == r"//"
 }

@@ -86,61 +86,14 @@ class JsScannerManipulator extends BaseManipulator {
   }
 }
 
-// CSS has no `//` line comments, but its strip profile is the JavaScript one, so a bare
-// `//` — most often an unquoted `url(http://...)` — was cut as a comment together with the
-// rest of the line. Strip block comments only.
-const stripCssComments = (content: string): string =>
-  strip.block(content, {
-    language: 'css',
-    preserveNewlines: true,
-  });
-
-// Scans block comments, quoted strings, unquoted `url(...)` calls and `//` line comments in
-// source order; only the `url(...)` calls are masked. Consuming block comments first means a
-// `url(` mentioned inside one cannot swallow the comment's `*/` and take the code after it
-// along, while a real URL may still contain `*/`. Consuming a line comment keeps a `url(` in it
-// unmasked, so a call spanning lines cannot carry the comment's line break into a placeholder
-// that the comment then removes. The `\s` in the lookahead stops `\s*` from backtracking into a
-// quoted `url( "...")`, whose body the strip profile already treats as a string. An unclosed
-// `/*` runs to the end of input, so the scan stays linear instead of re-searching from every `/*`.
-const CSS_URL_SCAN =
-  /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\(\s*(?!['"\s])[^)\n]*\)|\/\/[^\n]*/gi;
-
-// SCSS, Sass and Less do have `//` line comments, so block-only stripping is not an option,
-// but their strip profile cuts at the `//` of an unquoted `url(http://...)` or `url(//cdn...)`.
-// Mask those calls with placeholders made only of word characters (never read as a comment
-// or a string), strip, then restore. The marker is grown until it does not occur in the
-// content, so every marker seen afterwards is one of ours.
-const stripCssPreprocessorComments = (content: string): string => {
-  let marker = '__REPOMIX_URL_';
-  while (content.includes(marker)) {
-    marker += '_';
+class PhpManipulator extends StripCommentsManipulator {
+  constructor() {
+    super('php');
   }
-  const urls: string[] = [];
-  const masked = content.replace(CSS_URL_SCAN, (match) =>
-    /^url\(/i.test(match) ? `${marker}${urls.push(match) - 1}__` : match,
-  );
-  // `sass` and `less` are the same JavaScript-based profile in strip-comments.
-  const stripped = strip(masked, {
-    language: 'sass',
-    preserveNewlines: true,
-  });
-  // A placeholder inside a removed comment is simply gone; the rest are put back.
-  return stripped.replace(
-    new RegExp(`${marker}(\\d+)__`, 'g'),
-    (placeholder, index) => urls[Number(index)] ?? placeholder,
-  );
-};
 
-class CssManipulator extends BaseManipulator {
-  removeComments(content: string): string {
-    return rtrimLines(stripCssComments(content));
-  }
-}
-
-class CssPreprocessorManipulator extends BaseManipulator {
-  removeComments(content: string): string {
-    return rtrimLines(stripCssPreprocessorComments(content));
+  override removeComments(content: string): string {
+    // Without an opening tag the whole file is markup, where `//` and `#` are literal text.
+    return content.includes('<?') ? super.removeComments(content) : rtrimLines(content);
   }
 }
 
@@ -336,10 +289,8 @@ class SfcManipulator extends BaseManipulator {
       const isTs = lang === 'ts' || lang === 'typescript';
       return stripJsComments(body, { jsx: !isTs, typescript: isTs || lang === 'tsx' });
     }
-    if (lang === 'scss' || lang === 'sass' || lang === 'less') {
-      return stripCssPreprocessorComments(body);
-    }
-    return stripCssComments(body);
+    const language = lang === 'scss' || lang === 'sass' ? 'sass' : lang === 'less' ? 'less' : 'css';
+    return strip(body, { language, preserveNewlines: true });
   }
 }
 
@@ -351,8 +302,8 @@ const manipulators: Record<string, FileManipulator> = {
   '.cc': new StripCommentsManipulator('cpp'),
   '.cxx': new StripCommentsManipulator('cpp'),
   '.cs': new StripCommentsManipulator('csharp'),
-  '.css': new CssManipulator(),
-  '.dart': new StripCommentsManipulator('c'),
+  '.css': new StripCommentsManipulator('css'),
+  '.dart': new StripCommentsManipulator('dart'),
   '.go': new StripCommentsManipulator('go'),
   '.html': new StripCommentsManipulator('html'),
   '.java': new StripCommentsManipulator('java'),
@@ -361,14 +312,14 @@ const manipulators: Record<string, FileManipulator> = {
   '.mjs': new JsScannerManipulator({ jsx: true, typescript: false }),
   '.cjs': new JsScannerManipulator({ jsx: true, typescript: false }),
   '.mjsx': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.kt': new StripCommentsManipulator('c'),
-  '.less': new CssPreprocessorManipulator(),
-  '.php': new StripCommentsManipulator('php'),
+  '.kt': new StripCommentsManipulator('kotlin'),
+  '.less': new StripCommentsManipulator('less'),
+  '.php': new PhpManipulator(),
   '.py': new StripCommentsManipulator('python'),
   '.rb': new StripCommentsManipulator('ruby'),
-  '.rs': new StripCommentsManipulator('c'),
-  '.sass': new CssPreprocessorManipulator(),
-  '.scss': new CssPreprocessorManipulator(),
+  '.rs': new StripCommentsManipulator('rust'),
+  '.sass': new StripCommentsManipulator('sass'),
+  '.scss': new StripCommentsManipulator('sass'),
   '.sh': new HashCommentManipulator('shell'),
   '.sol': new StripCommentsManipulator('c'),
   '.sql': new StripCommentsManipulator('sql'),

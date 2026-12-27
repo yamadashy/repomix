@@ -1242,6 +1242,60 @@ a: "x
     expect(manipulator).toBeNull();
   });
 
+  test.each([
+    ['.rs', `const MESSAGE: &'static str = "can't reach https://example.com";`],
+    ['.rs', 'let text = r#"say "hi" // twice"#;'],
+    ['.kt', 'val text = """raw // text"""'],
+    ['.kt', `val text = "value: \${format("//")}"`],
+    ['.dart', "final slash = r'\\';"],
+    ['.dart', "final text = '''raw // text''';"],
+  ])('keeps language-specific strings in %s: %s', (ext, code) => {
+    const manipulator = getFileManipulator(`test${ext}`);
+    expect(manipulator?.removeComments(`${code} // remove`)).toBe(code);
+  });
+
+  test('removes nested block comments in Rust', () => {
+    const manipulator = getFileManipulator('test.rs');
+    expect(manipulator?.removeComments('let x = /* outer /* inner */ outer */42;')).toBe('let x = 42;');
+  });
+
+  test.each([
+    ['.go', 'a, b := "", "//"', '//'],
+    ['.java', 'String a = "", b = "//";', '//'],
+    ['.c', 'const char *a = "", *b = "//";', '//'],
+    ['.cs', 'string a = "", b = "//";', '//'],
+    ['.swift', 'let a = "", b = "//"', '//'],
+    ['.py', 'a, b = "", "#"', '#'],
+    ['.rb', 'a, b = "", "#"', '#'],
+    ['.php', '<?php $a = ""; $b = "//";', '//'],
+    ['.sql', "SELECT '', '--';", '--'],
+  ])('keeps a comment marker in a string after an empty string in %s', (ext, code, marker) => {
+    const manipulator = getFileManipulator(`test${ext}`);
+    expect(manipulator?.removeComments(`${code} ${marker} remove`)).toBe(code);
+  });
+
+  test('keeps PHP attributes', () => {
+    const manipulator = getFileManipulator('test.php');
+    expect(manipulator?.removeComments('<?php\n#[Attr]\nclass A {} // remove')).toBe('<?php\n#[Attr]\nclass A {}');
+  });
+
+  test('keeps markup in PHP files without an opening tag', () => {
+    const manipulator = getFileManipulator('test.php');
+    expect(manipulator?.removeComments('<p>// text #1</p>  \n')).toBe('<p>// text #1</p>\n');
+  });
+
+  test('strips comments inside PHP short echo tags and keeps surrounding markup', () => {
+    const manipulator = getFileManipulator('test.php');
+    expect(manipulator?.removeComments('<p>// <?= $value // remove\n?> #1</p>')).toBe('<p>// <?= $value\n?> #1</p>');
+  });
+
+  test('keeps protocol-relative URLs in Vue CSS and Less styles', () => {
+    const manipulator = getFileManipulator('App.vue');
+    const rule = '.a { background: url(//cdn.example.com/a.png); }';
+    const input = `<style>${rule} /* remove */\n</style>\n<style lang="less">${rule} // remove\n</style>`;
+    expect(manipulator?.removeComments(input)).toBe(`<style>${rule}\n</style>\n<style lang="less">${rule}\n</style>`);
+  });
+
   describe('SCSS, Sass and Less keep unquoted url() values', () => {
     // These profiles have real `//` line comments, so an unquoted `url(http://...)` used to
     // be cut at its `//` together with the rest of the line.
