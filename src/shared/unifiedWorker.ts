@@ -69,8 +69,8 @@ const inferWorkerTypeFromTask = (task: unknown): WorkerType | null => {
 
   const taskObj = task as Record<string, unknown>;
 
-  // fileProcess: has rawFile (nested object) and config
-  if ('rawFile' in taskObj && 'config' in taskObj) {
+  // fileProcess: has files array and config
+  if (Array.isArray(taskObj.files) && 'config' in taskObj) {
     return 'fileProcess';
   }
 

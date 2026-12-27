@@ -97,7 +97,7 @@ const outputsDir = path.join(fixturesDir, 'outputs');
           const processedFiles: ProcessedFile[] = [];
           for (const rawFile of rawFiles) {
             const level = resolveFileLevel(rawFile.path, config.output);
-            processedFiles.push(await fileProcessWorker({ rawFile, config, level }));
+            processedFiles.push(...(await fileProcessWorker({ files: [{ rawFile, level }], config })));
           }
           return processedFiles;
         },

@@ -11,6 +11,9 @@ import type { FileProcessTask } from './workers/fileProcessWorker.js';
 
 type GetFileManipulator = (filePath: string) => FileManipulator | null;
 
+const BATCH_SIZE = 50;
+const MAX_BATCH_CHARS = 1_000_000;
+
 // JavaScriptCore (Bun) compiles the tree-sitter WASM separately in every worker, while V8
 // shares the compiled code across threads. Each extra worker therefore pays a fixed JIT
 // warm-up cost on Bun, so wall time behaves like `work / n + warmup * n`, which is minimized
@@ -27,7 +30,6 @@ const BUN_COMPRESS_DUAL_CORE_SECOND_THREAD_MIN = 6;
 
 /**
  * Upper bound for the fileProcess worker pool, or undefined to use the default sizing.
- * Only compression loads WASM, so removeComments-only runs keep the default.
  */
 export const getFileProcessMaxWorkerThreads = (
   needsCompression: boolean,
@@ -35,7 +37,13 @@ export const getFileProcessMaxWorkerThreads = (
   isBun = Boolean(process.versions.bun),
   processConcurrency = getProcessConcurrency(),
 ): number | undefined => {
-  if (!needsCompression || !isBun) {
+  // Comment removal is cheap enough that worker startup and messaging dominate.
+  // Batching and the worker cap alone cut whole-run time by 8-14% on 2-4 Linux cores and 7% on VS Code on 18 cores.
+  if (!needsCompression) {
+    return Math.max(1, Math.min(4, Math.floor(processConcurrency / 2)));
+  }
+
+  if (!isBun) {
     return undefined;
   }
 
@@ -163,7 +171,7 @@ export const processFiles = async (
     // Phase 1: Heavy processing via workers (removeComments, compress)
     logger.trace(`Starting file processing for ${leveledFiles.length} files using worker pool`);
 
-    const taskRunner = deps.initTaskRunner<FileProcessTask, ProcessedFile>({
+    const taskRunner = deps.initTaskRunner<FileProcessTask, ProcessedFile[]>({
       numOfTasks: leveledFiles.length,
       workerType: 'fileProcess',
       runtime: 'worker_threads',
@@ -171,29 +179,38 @@ export const processFiles = async (
       signal,
     });
 
-    const tasks = leveledFiles.map(
-      ({ rawFile, level }) =>
-        ({
-          rawFile,
-          config,
-          level,
-        }) satisfies FileProcessTask,
-    );
-
     try {
-      let completedTasks = 0;
-      const totalTasks = tasks.length;
+      // Parsing costs far more than sending a file. On 18 cores, compressing in batches of 50 was
+      // 1-6% slower because the last large batch kept one worker busy while the others sat idle.
+      const batchSize = needsCompression ? 1 : BATCH_SIZE;
+      const batches: FileProcessTask[] = [];
+      // Holding the results of many large files at once can exhaust the worker heap.
+      let batch: FileProcessTask | undefined;
+      let chars = 0;
+      for (const file of leveledFiles) {
+        const length = file.rawFile.content.length;
+        if (!batch || batch.files.length === batchSize || chars + length > MAX_BATCH_CHARS) {
+          batch = { files: [], config };
+          batches.push(batch);
+          chars = 0;
+        }
+        batch.files.push(file);
+        chars += length;
+      }
 
-      files = await Promise.all(
-        tasks.map((task) =>
-          taskRunner.run(task).then((result) => {
-            completedTasks++;
-            progressCallback(`Processing file... (${completedTasks}/${totalTasks}) ${pc.dim(task.rawFile.path)}`);
-            logger.trace(`Processing file... (${completedTasks}/${totalTasks}) ${task.rawFile.path}`);
-            return result;
-          }),
-        ),
+      let completedFiles = 0;
+      const batchResults = await Promise.all(
+        batches.map(async (batch) => {
+          const results = await taskRunner.run(batch);
+          completedFiles += batch.files.length;
+          const lastPath = batch.files[batch.files.length - 1].rawFile.path;
+          const message = `Processing file... (${completedFiles}/${leveledFiles.length})`;
+          progressCallback(`${message} ${pc.dim(lastPath)}`);
+          logger.trace(`${message} ${lastPath}`);
+          return results;
+        }),
       );
+      files = batchResults.flat();
     } catch (error) {
       logger.error('Error during file processing:', error);
       throw error;
