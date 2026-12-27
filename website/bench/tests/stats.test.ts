@@ -43,6 +43,9 @@ test('rankSumPValue separates different samples from equal ones', () => {
     ),
   ).toBeLessThan(0.001);
   expect(rankSumPValue([], low)).toBe(1);
+  expect(rankSumPValue([5, 5, 5], [5, 5, 5])).toBe(1);
+  // Checked against the tie-corrected normal approximation with continuity correction.
+  expect(rankSumPValue(Array(10).fill(100), [...Array(4).fill(100), ...Array(6).fill(120)])).toBeCloseTo(0.00502, 4);
 });
 
 test('niceTicks covers the range with round steps', () => {

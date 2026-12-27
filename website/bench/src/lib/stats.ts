@@ -50,7 +50,13 @@ export const rankSumPValue = (a: number[], b: number[]): number => {
   let u = 0;
   for (const x of a) for (const y of b) u += x > y ? 1 : x === y ? 0.5 : 0;
   const mean = (a.length * b.length) / 2;
-  const sd = Math.sqrt((a.length * b.length * (a.length + b.length + 1)) / 12);
+  const counts = new Map<number, number>();
+  for (const x of [...a, ...b]) counts.set(x, (counts.get(x) ?? 0) + 1);
+  // Equal values lower the variance of U. Without this, repeated results hide real changes.
+  const ties = [...counts.values()].reduce((sum, t) => sum + t ** 3 - t, 0);
+  const n = a.length + b.length;
+  const sd = Math.sqrt(((a.length * b.length) / 12) * (n + 1 - ties / (n * (n - 1))));
+  if (!(sd > 0)) return 1;
   const z = Math.max(0, Math.abs(u - mean) - 0.5) / sd;
   return Math.min(1, 2 * normalTail(z));
 };

@@ -80,6 +80,20 @@ describe('findShiftEvents', () => {
     ).toHaveLength(2);
   });
 
+  test('commits without a result before the shift stay candidates', () => {
+    const points = pointsOf([...Array(25).fill(1000), ...Array(15).fill(700)]).filter(
+      (p) => p.index < 20 || p.index > 24,
+    );
+    const [event] = findShiftEvents(datasetOf(40), [seriesOf('Linux', points)]);
+    expect([event.from, event.at]).toEqual([20, 25]);
+  });
+
+  test('a system with too few results does not count as unaffected', () => {
+    const few = pointsOf(level(80, 1000, 0.06, noise(3))).filter((p) => p.index === 5 || p.index === 70);
+    const series = [seriesOf('Linux', pointsOf(step(40, 1))), seriesOf('Windows', few)];
+    expect(findShiftEvents(datasetOf(80), series)[0].observable).toBe(1);
+  });
+
   test('names a Node.js bump in the range, from the commit or from the recorded version', () => {
     const dataset = { ...datasetOf(80), nodeBumps: [{ version: '26.14.0', index: 40 }] };
     expect(findShiftEvents(dataset, [seriesOf('Linux', pointsOf(step(40, 1)))])[0].runtimeChanges).toEqual([
@@ -100,6 +114,7 @@ describe('findShiftEvents', () => {
       ])[0].shifts[0].cpuMix;
     expect(mix((i) => (i < 40 ? 'slow' : 'fast'))).toBe('changed');
     expect(mix((i) => (i % 2 === 0 ? 'slow' : 'fast'))).toBe('same');
+    expect(mix((i) => (i < 40 || i % 2 === 0 ? 'slow' : 'fast'))).toBe('changed');
     expect(mix(() => null)).toBe('unknown');
   });
 });

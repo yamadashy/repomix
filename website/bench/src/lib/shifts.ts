@@ -1,4 +1,4 @@
-import { type ChangePoint, detectChangePoints } from './changePoints';
+import { type ChangePoint, detectChangePoints, MIN_LEVEL_LENGTH } from './changePoints';
 import { formatRuntime } from './format';
 import { geometricMean } from './stats';
 import type { Dataset, Point, SeriesData, SeriesInfo } from './types';
@@ -30,27 +30,32 @@ const MIN_KNOWN_CPUS = 5;
 /** Share of runs that must have moved to other CPUs before the mix counts as changed. */
 const CPU_MIX_CHANGE = 0.5;
 
-const cpuShares = (points: Point[]) => {
+const countCpus = (points: Point[]) => {
   const known = points.map((p) => p.m.cpu).filter((cpu) => cpu !== null);
-  const shares = new Map<string, number>();
-  for (const cpu of known) shares.set(cpu, (shares.get(cpu) ?? 0) + 1 / known.length);
-  return { known: known.length, shares };
+  const counts = new Map<string, number>();
+  for (const cpu of known) counts.set(cpu, (counts.get(cpu) ?? 0) + 1);
+  return { known: known.length, counts };
 };
 
 export const compareCpuMix = (before: Point[], after: Point[]): SeriesShift['cpuMix'] => {
-  const a = cpuShares(before);
-  const b = cpuShares(after);
+  const a = countCpus(before);
+  const b = countCpus(after);
   if (a.known < MIN_KNOWN_CPUS || b.known < MIN_KNOWN_CPUS) return 'unknown';
-  const cpus = new Set([...a.shares.keys(), ...b.shares.keys()]);
-  const distance = [...cpus].reduce((d, c) => d + Math.abs((a.shares.get(c) ?? 0) - (b.shares.get(c) ?? 0)), 0) / 2;
-  return distance >= CPU_MIX_CHANGE ? 'changed' : 'same';
+  const cpus = new Set([...a.counts.keys(), ...b.counts.keys()]);
+  // Whole numbers over a common denominator, because summed fractions can miss an exact half.
+  const moved = [...cpus].reduce(
+    (sum, c) => sum + Math.abs((a.counts.get(c) ?? 0) * b.known - (b.counts.get(c) ?? 0) * a.known),
+    0,
+  );
+  return moved >= CPU_MIX_CHANGE * 2 * a.known * b.known ? 'changed' : 'same';
 };
 
 const seriesShifts = ({ info, points }: SeriesData): SeriesShift[] =>
   detectChangePoints(points.map((p) => p.m.value)).map((cp) => ({
     ...cp,
     at: points[cp.at].index,
-    from: points[cp.from].index,
+    // Commits without a result since the last point of the old level can be the cause too.
+    from: points[cp.from - 1].index + 1,
     to: points[cp.to].index,
     info,
     ratio: cp.after / cp.before,
@@ -85,6 +90,12 @@ const runtimeChangesIn = (dataset: Dataset, series: SeriesData[], from: number, 
   return [...changes];
 };
 
+/** A system without a full level on both sides could not have shown the shift. */
+const couldShow = ({ points }: SeriesData, at: number): boolean => {
+  const before = points.filter((p) => p.index < at).length;
+  return before >= MIN_LEVEL_LENGTH && points.length - before >= MIN_LEVEL_LENGTH;
+};
+
 /** Groups the shifts of one benchmark case across operating systems. */
 export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEvent[] => {
   const groups: SeriesShift[][] = [];
@@ -113,8 +124,7 @@ export const findShiftEvents = (dataset: Dataset, series: SeriesData[]): ShiftEv
       to,
       shifts,
       ratio: geometricMean(shifts.map((s) => s.ratio)),
-      observable: series.filter((s) => s.points.some((p) => p.index < from) && s.points.some((p) => p.index > to))
-        .length,
+      observable: series.filter((s) => shifts.some((shift) => shift.info.id === s.info.id) || couldShow(s, at)).length,
       runtimeChanges: runtimeChangesIn(dataset, series, from, to),
     };
   });

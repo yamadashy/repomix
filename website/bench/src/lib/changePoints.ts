@@ -1,5 +1,8 @@
 import { median, rollingMedian } from './stats';
 
+/** A level must last this many commits. Shorter bursts are noise. */
+export const MIN_LEVEL_LENGTH = 10;
+
 export interface ChangePoint {
   /** First position of the new level. */
   at: number;
@@ -14,7 +17,6 @@ export interface ChangePoint {
 }
 
 export interface ChangePointOptions {
-  /** A level must last this many commits. Shorter bursts are noise. */
   minLength?: number;
   /** Smaller relative changes are not reported. */
   minChange?: number;
@@ -35,7 +37,7 @@ const POSITION_TOLERANCE = 6;
  */
 export const detectChangePoints = (
   values: number[],
-  { minLength = 10, minChange = 0.08, penalty = 3 }: ChangePointOptions = {},
+  { minLength = MIN_LEVEL_LENGTH, minChange = 0.08, penalty = 3 }: ChangePointOptions = {},
 ): ChangePoint[] => {
   const n = values.length;
   if (n < minLength * 2) return [];
