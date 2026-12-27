@@ -201,13 +201,17 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[], lines: string[]): Captu
     }
     // Signatures can already contain JSX in default parameters. Compare at the
     // source column so an identical comment in the body still survives.
-    const indent = lines[startRow].length - lines[startRow].trimStart().length;
+    const retainedColumn = longest ? lines[startRow].indexOf(longest.content.split('\n', 1)[0]) : -1;
     const kept: CapturedChunk[] = [];
     for (const chunk of rowChunks) {
       if (chunk === longest) {
         kept.push(chunk);
       } else if (chunk.independentColumn !== undefined) {
-        const offset = chunk.independentColumn - indent;
+        if (retainedColumn < 0 || chunk.independentColumn < retainedColumn) {
+          kept.push(chunk);
+          continue;
+        }
+        const offset = chunk.independentColumn - retainedColumn;
         if (longest?.content.startsWith(chunk.content, offset)) {
           continue;
         }
