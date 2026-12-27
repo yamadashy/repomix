@@ -91,6 +91,34 @@ class Team:
     def display(self):
         return self.name
 EOF
+  cat >"$s/src/Panel.vue" <<'EOF'
+<template>
+  <section class="panel">
+    <PanelHeader v-if="open" :title="title">
+      <template #actions>
+        <slot name="actions" />
+      </template>
+    </PanelHeader>
+  </section>
+</template>
+
+<script setup lang="ts">
+import PanelHeader from './PanelHeader.vue'
+
+const props = defineProps<{ title: string }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+
+function closePanel(): void {
+  emit('close')
+}
+</script>
+
+<style scoped>
+.panel {
+  background: white;
+}
+</style>
+EOF
   printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
   printf 'dist/\n' >"$s/.gitignore"
@@ -330,6 +358,12 @@ cmd_cli() {
   expect compress        lacks 'return value'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
+  expect compress        has   'const props = defineProps<{ title: string }>()'
+  expect compress        has   "const emit = defineEmits<{ (e: 'close'): void }>()"
+  expect compress        has   'function closePanel(): void'
+  expect compress        lacks "emit('close')"
+  expect compress        has   '<slot name="actions" />'
+  expect compress        lacks '<section class="panel">'
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
