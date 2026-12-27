@@ -5,6 +5,26 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  test.each(['ts', 'tsx'])('keeps an arrow after a non-function declarator in .%s', async (extension) => {
+    const source = 'const flag = true,\n  load = (id: number) => id';
+    expect(await compress(source, `a.${extension}`)).toBe('const flag = true,\n⋮----\nload = (id: number)');
+  });
+
+  test('keeps later arrows in a single TypeScript declaration', async () => {
+    const source = `const first = (x: number) => {
+  return x;
+},
+second = (y: number) => {
+  return y;
+};`;
+    expect(await compress(source, 'a.ts')).toBe('const first = (x: number) =>\n⋮----\nsecond = (y: number) =>');
+  });
+
+  test('keeps an overload name on the line after function', async () => {
+    const output = await compress('function\nread(x: string): string\nfunction read(x: string) { return x; }', 'a.ts');
+    expect(output).toContain('read(x: string): string');
+  });
+
   describe.each(['ts', 'js'])('curried arrows in .%s', (extension) => {
     const typed =
       extension === 'ts' ? 'export const typed: Middleware' : '/** @type {Middleware} */\nexport const typed';

@@ -31,10 +31,20 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
-    // Both queries capture the whole function and its name. Only the whole node knows
-    // where the body begins, e.g. for `const f = () => save({ x })`.
-    if (name === CaptureType.Function || name === CaptureType.Method) {
-      return this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks).content;
+    if (captureTypes.has(CaptureType.Function) || captureTypes.has(CaptureType.Method)) {
+      // Prefer the full capture, which knows where the body begins. Its line-based
+      // fallback can miss a name on a later row (e.g. a second arrow declarator).
+      if (name.startsWith('name.') && processedChunks.has(`signature-row:${startRow}`)) {
+        return null;
+      }
+      const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
+      if (content !== null) {
+        const end = startRow + content.split('\n').length;
+        for (let row = startRow; row < end; row++) {
+          processedChunks.add(`signature-row:${row}`);
+        }
+      }
+      return content;
     }
 
     // Class capture

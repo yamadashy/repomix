@@ -250,7 +250,7 @@ describe('TypeScript File Parsing', () => {
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('function myFunction(param1: string, param2: number): void');
-        expect(processedChunks.size).toBe(1);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
 
       test('should correctly parse exported function declarations', () => {
@@ -264,7 +264,7 @@ describe('TypeScript File Parsing', () => {
         const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
 
         expect(result).toBe('export function exportedFunction(param: string): string');
-        expect(processedChunks.size).toBe(1);
+        expect(strategy.parseCapture(capture, lines, processedChunks, mockContext)).toBeNull();
       });
     });
 
