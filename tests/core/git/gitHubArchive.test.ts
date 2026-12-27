@@ -311,9 +311,23 @@ describe('gitHubArchive', () => {
         .mockRejectedValueOnce(new Error('Network error'))
         .mockResolvedValueOnce(createMockResponse());
 
-      await downloadGitHubArchive(mockRepoInfo, mockTargetDirectory, { retries: 3 }, undefined, mockDeps);
+      vi.useFakeTimers();
+      try {
+        const download = downloadGitHubArchive(mockRepoInfo, mockTargetDirectory, { retries: 3 }, undefined, mockDeps);
 
-      expect(mockFetch).toHaveBeenCalledTimes(3);
+        await vi.advanceTimersByTimeAsync(999);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+
+        await vi.advanceTimersByTimeAsync(1999);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mockFetch).toHaveBeenCalledTimes(3);
+        await download;
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     test('should try fallback URLs on 404', async () => {
@@ -344,12 +358,24 @@ describe('gitHubArchive', () => {
     test('should throw error after all retries fail', async () => {
       mockFetch.mockRejectedValue(new Error('Network error'));
 
-      await expect(
-        downloadGitHubArchive(mockRepoInfo, mockTargetDirectory, { retries: 2 }, undefined, mockDeps),
-      ).rejects.toThrow(RepomixError);
+      vi.useFakeTimers();
+      try {
+        const failure = expect(
+          downloadGitHubArchive(mockRepoInfo, mockTargetDirectory, { retries: 2 }, undefined, mockDeps),
+        ).rejects.toThrow(RepomixError);
 
-      // 2 retries × 1 URL (tag fallback is null with codeload.github.com) = 2 total attempts
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(999);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+        await failure;
+
+        // 2 retries × 1 URL (tag fallback is null with codeload.github.com) = 2 total attempts
+        expect(mockFetch).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     test('should handle extraction error', async () => {
