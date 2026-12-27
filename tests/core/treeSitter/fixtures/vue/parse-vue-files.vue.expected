@@ -1,9 +1,4 @@
 <template>
-  <div class="hello">
-    <h1>{{ msg }}</h1>
-    <p>{{ greeting }}</p>
-  </div>
-</template>
 ⋮----
 <script>
 // Hello component
@@ -29,16 +24,11 @@ export default {
      * @param newGreeting The new greeting message
      */
     updateGreeting(newGreeting) {
-      this.greeting = newGreeting;
-    }
+⋮----
+}
   }
 };
 </script>
 ⋮----
 <style scoped>
 .hello {
-  margin: 20px;
-  padding: 20px;
-  border: 1px solid #ccc;
-}
-</style>
