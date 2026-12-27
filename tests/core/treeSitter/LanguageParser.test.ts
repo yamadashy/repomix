@@ -15,6 +15,10 @@ describe('LanguageParser', () => {
       const testCases = [
         { filePath: 'file.js', expected: 'javascript' },
         { filePath: 'file.ts', expected: 'typescript' },
+        { filePath: 'file.mts', expected: 'typescript' },
+        { filePath: 'file.cts', expected: 'typescript' },
+        { filePath: 'file.tsx', expected: 'tsx' },
+        { filePath: 'file.mtsx', expected: 'tsx' },
         { filePath: 'file.sol', expected: 'solidity' },
         { filePath: 'Contract.sol', expected: 'solidity' },
         { filePath: 'path/to/MyContract.sol', expected: 'solidity' },

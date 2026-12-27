@@ -1,0 +1,3 @@
+type CounterProps = { initial: number; label: string };
+⋮----
+export function Counter({ initial, label }: CounterProps)

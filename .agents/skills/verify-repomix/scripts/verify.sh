@@ -95,6 +95,8 @@ EOF
   mkdir -p "$s/literal"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # #2045: JSX containing URLs must not be captured as comments.
+  cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
   # #2155: multi-line Rust signature; #1752: shell `#` that is not a comment.
   cat >"$s/src/lib.rs" <<'EOF'
 pub fn add(
@@ -293,6 +295,9 @@ cmd_cli() {
   expect stdin-literal   lacks '<file path="literal/a.ts">'
   expect stdin-literal   lacks '<file path="literal/b.ts">'
   expect stdin-literal   lacks '<file path="literal/qa.ts">'
+  expect compress        has   'export function Counter({ initial, label }: CounterProps)'
+  expect compress        lacks 'https://example.com/docs'
+  expect compress        lacks '<button onClick='
   expect compress        has   ') -> i32 {'
   expect compress        lacks 'x + y'
   expect compress        has   '.b > e {'
