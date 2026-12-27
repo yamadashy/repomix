@@ -21,6 +21,8 @@ editLink: false
 - 保持專案免費和開源
 - 支持更廣泛的 AI 開發者工具生態系統
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## 目前贊助商
 
 <!--@include: ../../shared/sponsors-section.md-->

@@ -21,6 +21,8 @@ Ihr Sponsoring hilft uns dabei:
 - Das Projekt kostenlos und Open Source zu halten
 - Das breitere AI-Entwickler-Tools-Ökosystem zu unterstützen
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Aktuelle Sponsoren
 
 <!--@include: ../../shared/sponsors-section.md-->

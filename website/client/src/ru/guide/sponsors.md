@@ -21,6 +21,8 @@ editLink: false
 - Сохранять проект бесплатным и открытым
 - Поддерживать более широкую экосистему инструментов разработки с ИИ
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Текущие спонсоры
 
 <!--@include: ../../shared/sponsors-section.md-->

@@ -21,6 +21,8 @@ Sponsorship Anda membantu kami:
 - Menjaga proyek tetap gratis dan open source
 - Mendukung ekosistem alat pengembang AI yang lebih luas
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Sponsor Saat Ini
 
 <!--@include: ../../shared/sponsors-section.md-->

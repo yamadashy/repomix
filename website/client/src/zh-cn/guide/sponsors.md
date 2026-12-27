@@ -21,6 +21,8 @@ editLink: false
 - 保持项目免费和开源
 - 支持更广泛的 AI 开发者工具生态系统
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## 当前赞助商
 
 <!--@include: ../../shared/sponsors-section.md-->
