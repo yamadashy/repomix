@@ -410,6 +410,8 @@ cmd_cli() {
   expect remove-comments has   'Hello # world'
   expect remove-comments has   'Keep # folded'
   expect remove-comments has   'Keep # item'
+  expect remove-comments has   'Hello # root'
+  expect remove-comments has   'Folded # root'
   expect remove-comments lacks '# outside'
   expect remove-comments lacks 'enabled: true # flag'
   expect remove-comments has   'url(http://example.com/logo.png)'

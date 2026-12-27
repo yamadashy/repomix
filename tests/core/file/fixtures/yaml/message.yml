@@ -24,3 +24,8 @@ items:
       # compact
      # outside compact
 enabled: true # flag
+--- | # literal document
+  # Heading at root
+  Hello # root
+--- >-
+  Folded # root

@@ -24,3 +24,8 @@ items:
       # compact
 
 enabled: true
+--- |
+  # Heading at root
+  Hello # root
+--- >-
+  Folded # root
