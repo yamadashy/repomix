@@ -22,6 +22,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `increment(): number` and loses its body.
 - **Compress boundaries (#2155).** Same case: `has ) -> i32 {` (multi-line `pub fn add(` in `src/lib.rs`) and `has .b > e {` (second row of the selector list in `src/style.css`), plus `lacks x + y` and `lacks background:` so the checks fail if those files bypass compression.
 - **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
+- **Declarations.** In `compress`, check the Java enum, C# record, Swift import and extension, Solidity struct field, state variable and constructor and C++ template in the declaration fixtures. The constructor body and the continuation of the state initializer must be absent.
 - **Repeated methods.** In `compress`, `src/util.py` keeps `def display(self)` once for each of `User` and `Team` and drops both method bodies.
 - **Vue.** In `compress`, `src/Panel.vue` keeps `defineProps`, `defineEmits`, `function closePanel(): void` and the `<slot>` tag, and drops the function body and the `<section>` markup.
 - **Python headers (#2104).** In `compress`, check that `src/util.py` keeps `@route(` and `def items[T](value: T) -> T` and drops `return value`.

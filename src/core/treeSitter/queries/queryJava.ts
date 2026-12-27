@@ -26,4 +26,14 @@ export const queryJava = `
   (type_identifier) @name.reference.implementation) @reference.implementation
 
 (superclass (type_identifier) @name.reference.class) @reference.class
+
+(record_declaration "record" @name.definition.class)
+(compact_constructor_declaration [(modifiers) (identifier)] @name.definition.method)
+
+(enum_declaration "enum" @name.definition.class)
+(enum_constant name: (_) @name.definition.member)
+(enum_constant !body arguments: (_) @name.definition.member)
+
+(annotation_type_declaration "@interface" @name.definition.interface)
+(annotation_type_element_declaration) @name.definition.method
 `;

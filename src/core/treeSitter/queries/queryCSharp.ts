@@ -47,4 +47,33 @@ export const queryCSharp = `
 (namespace_declaration
   name: (identifier) @name.definition.module
 ) @definition.module
+
+(using_directive) @definition.import.using
+(file_scoped_namespace_declaration) @name.definition.module
+
+(struct_declaration "struct" @name.definition.class)
+(enum_declaration "enum" @name.definition.type)
+(enum_member_declaration) @name.definition.member
+(delegate_declaration) @name.definition.type
+
+; Positional records without a body have no parameters field.
+(record_declaration "record" @name.definition.class body: (_))
+(record_declaration !body) @name.definition.class
+
+(constructor_declaration name: (_) @name.definition.method)
+(destructor_declaration "~" @name.definition.method)
+(operator_declaration "operator" @name.definition.method)
+(conversion_operator_declaration "operator" @name.definition.method)
+(indexer_declaration "this" @name.definition.property)
+
+(event_field_declaration
+  "event" @name.definition.event
+  (variable_declaration
+    type: (_) @name.definition.event
+    (variable_declarator name: (identifier) @name.definition.event)))
+
+(event_declaration
+  "event" @name.definition.event
+  type: (_) @name.definition.event
+  name: (_) @name.definition.event)
 `;

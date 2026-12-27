@@ -11,6 +11,7 @@ column: Int
 ) -> Double {
 ⋮----
 enum Board {
+case empty
 ⋮----
 subscript(
 row: Int,

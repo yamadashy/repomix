@@ -137,6 +137,11 @@ EOF
   mkdir -p "$s/literal"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # Keep the enclosing declarations as well as their methods.
+  local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
+  cp "$fixtures/java/declarations.java" "$s/src/Color.java"
+  cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
+    "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
   # #2045: JSX containing URLs must not be captured as comments.
   cp "$REPO_ROOT/tests/core/treeSitter/fixtures/tsx/Counter.tsx" "$s/src/Counter.tsx"
   printf '%s\n' 'const view = <div>' '  {/* standalone */}' '  <p>name error</p> {/* JSX note */}' '</div>;' >"$s/src/view.jsx"
@@ -356,6 +361,16 @@ cmd_cli() {
   expect compress        has   '@route('
   expect compress        has   'def items[T](value: T) -> T'
   expect compress        lacks 'return value'
+  expect compress        has   'enum Color'
+  expect compress        has   'public record Point('
+  expect compress        has   'extension Array'
+  expect compress        has   'import Foundation'
+  expect compress        has   'uint256 x;'
+  expect compress        has   'uint256 public constant LIMIT ='
+  expect compress        lacks '1000 ether;'
+  expect compress        has   'constructor('
+  expect compress        has   'template <Number T>'
+  expect compress        lacks 'balance = initial'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
   expect compress        has   'const props = defineProps<{ title: string }>()'

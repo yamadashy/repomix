@@ -1,4 +1,5 @@
 // Swift sample demonstrating various language features
+import Foundation
 ⋮----
 /// Protocol defining a shape
 protocol Shape {
