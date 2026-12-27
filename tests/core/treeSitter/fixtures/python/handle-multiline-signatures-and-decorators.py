@@ -119,3 +119,19 @@ world"""  # docs
 def f(): """first
 end"""; """second
 tail"""
+
+
+def f(): 0,"""a
+b"""
+
+
+def h(x):  # note:
+    pass
+
+
+class C:  # note:
+    pass
+
+
+def e(x="😀"):  # 😀:
+    pass

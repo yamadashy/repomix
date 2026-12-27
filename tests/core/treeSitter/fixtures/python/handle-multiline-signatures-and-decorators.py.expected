@@ -91,3 +91,12 @@ world"""  # docs
 def f(): """first
 end"""; """second
 tail"""
+⋮----
+def f(): 0,"""a
+b"""
+⋮----
+def h(x):  # note:
+⋮----
+class C:  # note:
+⋮----
+def e(x="😀"):  # 😀:
