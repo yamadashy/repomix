@@ -12,6 +12,7 @@
 ### [CodeRabbit | AI Code Reviews](https://coderabbit.link/repomix)
 [Cut code review time & bugs in half, instantly.](https://coderabbit.link/repomix)<br>
 
+<br><sub>Want your logo here? <a href="https://repomix.com/guide/sponsors#for-companies">See sponsor options</a></sub><br><br>
 
 </div>
 
