@@ -55,15 +55,15 @@ export class PythonParseStrategy extends BaseParseStrategy {
   }
 
   private parseDefinition(node: Node, lines: string[], processedChunks: Set<string>): CaptureResult {
-    const endRow = this.headerEndRow(node);
-    if (endRow === undefined) {
+    const range = this.headerRange(node);
+    if (!range) {
       return null;
     }
 
     const parent = node.parent;
     const decorated = parent?.type === 'decorated_definition' ? parent : null;
     const startRow = (decorated ?? node).startPosition.row;
-    const header = lines.slice(startRow, endRow + 1);
+    const header = lines.slice(startRow, range.endRow + 1);
 
     // Keep the existing flush-left decorator style, including stacked method decorators.
     // Continuation lines and the definition itself retain their original indentation.
@@ -76,35 +76,28 @@ export class PythonParseStrategy extends BaseParseStrategy {
       }
     }
 
-    const content = header.join('\n').replace(/:\s*$/, '');
+    // Drop the definition's own colon, but not one that ends a trailing comment.
+    const { row, column } = range.colon.startPosition;
+    if (lines[row].slice(column + 1).trim() === '') {
+      header[row - startRow] = lines[row].slice(0, column);
+    }
+
+    const content = header.join('\n');
     return this.checkAndAddToProcessed(content, processedChunks) ? { content, startRow } : null;
   }
 
-  private headerEndRow(node: Node): number | undefined {
+  private headerRange(node: Node): { colon: Node; endRow: number } | null {
     // Colons in annotations and defaults belong to descendants, not the definition.
-    const colonRow = node.children.find((child) => child?.type === ':')?.startPosition.row;
-    if (colonRow === undefined) {
-      return undefined;
+    const colon = node.children.find((child) => child?.type === ':');
+    if (!colon) {
+      return null;
     }
 
+    // Keep an inline body whole, including any continuation lines.
+    const colonRow = colon.startPosition.row;
     const body = node.childForFieldName('body');
-    if (!body || body.startPosition.row !== colonRow) {
-      return colonRow;
-    }
-
-    // A captured string can start on the closing row of another inline string.
-    // Keep each continuation once, including the line shared by both statements.
-    let endRow = colonRow;
-    for (const statement of body.namedChildren) {
-      if (
-        statement?.startPosition.row === endRow &&
-        statement.type === 'expression_statement' &&
-        statement.firstNamedChild?.type === 'string'
-      ) {
-        endRow = statement.endPosition.row;
-      }
-    }
-    return endRow;
+    const endRow = body?.startPosition.row === colonRow ? body.endPosition.row : colonRow;
+    return { colon, endRow };
   }
 
   private isInHeader(node: Node): boolean {
@@ -115,7 +108,7 @@ export class PythonParseStrategy extends BaseParseStrategy {
         return true;
       }
       if (parent.type === 'function_definition' || parent.type === 'class_definition') {
-        const endRow = this.headerEndRow(parent);
+        const endRow = this.headerRange(parent)?.endRow;
         return endRow !== undefined && node.startPosition.row <= endRow;
       }
     }

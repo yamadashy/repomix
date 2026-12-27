@@ -83,6 +83,8 @@ def inline(
 ⋮----
 @wrap
 def assigned(): a = (
+    1 + 2
+)
 ⋮----
 @wrap
 def documented(): """hello
