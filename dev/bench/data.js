@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798348058788,
+  "lastUpdate": 1798357658601,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -21167,6 +21167,135 @@ window.BENCHMARK_DATA = {
             "range": "±202",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 2539ms, Q3: 2741ms\nAll times: 2366, 2395, 2410, 2458, 2487, 2539, 2622, 2649, 2653, 2678, 2681, 2681, 2685, 2722, 2729, 2741, 2772, 2975, 3136, 3334ms\nRunner: AMD EPYC 7763 64-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.73 (Node median 3676ms on the same runner)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1221dfd8caafd932e45b544f1a7711aa74c3e104",
+          "message": "feat(website): Add a dashboard for the benchmark history (#2200)\n\n* feat(website): Add a dashboard for the benchmark history\n\nintent(bench-dashboard): the stock chart page is hard to analyse, so answer \"faster or slower, and since when\" first, with period and series filters\ndecision(source-location): website/bench, because perf-benchmark-history already ignores website/** and Renovate already groups website packages\ndecision(bundle): one index.html with script and styles inside, so a publish is atomic and a cached page never misses its assets\ndecision(chart): Recharts for axes and lines, but raw points as one SVG path per series to keep 450 commits smooth\ndecision(baseline): compare medians of 10 commits with a rank-sum test, because single commits differ by 50% on hosted runners\ndecision(change-points): exact segmentation of log values, joined across systems, because only code or runtime changes move every system\ndecision(axis): space commits evenly by default, because most results fall on a few busy days\nrejected(change-points): correcting old results for CPU speed, because entries before 21 December 2026 recorded no runner\nrejected(releases): GitHub API at runtime, because the page must not depend on third parties; tags are bundled and later bumps are read from data.js\nconstraint(benchmark-workload): the benchmark packs this repository, so .repomixignore excludes the dashboard to keep the measured input unchanged\nconstraint(commit-messages): untrusted text, so data.js is parsed and never executed, and the page allows only its own script\nlearned(recharts): the axis scale hooks return NaN on the first render, so custom layers compute positions from the plot area\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* ci(website): Publish the benchmark dashboard to gh-pages\n\nintent(bench-dashboard): publish the built page next to data.js without starting a benchmark run\ndecision(publish-race): retry on the new gh-pages tip and never force, since github-action-benchmark retries the same way\ndecision(permissions): build and publish in separate jobs, so no npm package runs with a write token\nrejected(concurrency): sharing the perf-benchmark-history group, because a queued publish would replace a waiting benchmark run\nconstraint(data-js): the script stages only the two index.html files, so results cannot be deleted or overwritten\ndecision(ci-website): skip website/bench there, because its jobs only cover the VitePress client and the server\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Commit the dashboard modules that the root ignore rule hid\n\nThe root .gitignore ignores every lib directory, so src/lib existed only\nin the local checkout and the build failed on GitHub.\n\nintent(website): Make the dashboard build from a fresh checkout\ndecision(website): Re-include src/lib in the dashboard's own .gitignore instead of renaming it, because the component imports use the @/lib path\nlearned(website): Local checks pass with ignored files present, so a new package needs a build from a clean clone\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Correct period bounds and hidden outliers in the dashboard\n\nReview found cases where the dashboard showed a wrong date, counted a\ncommit twice or dropped a result without saying so.\n\nintent(website): Make every shown period and count match the results behind it\ndecision(website): Store period bounds in the URL to the millisecond, because rounding the end of a day up moved it to the next date\ndecision(website): Clip only slow outliers, since fast ones cannot stretch the axis below zero and vanished without a marker\nconstraint(website): Local days can last 23 or 25 hours, so the end of a day comes from the calendar and not from adding 24 hours\ndecision(repomix): Exclude the dashboard workflow from packing too, so the benchmark workload stays the same\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Count ties, gaps and thin series correctly in level shifts\n\nintent(website): Keep the statistics from hiding a real change or overstating the evidence for a shift\ndecision(website): Correct the rank test for equal values, because millisecond results repeat and the plain variance is too wide\ndecision(website): Start the candidate range right after the last result of the old level, so commits without a benchmark stay suspects\ndecision(website): Count a system as unaffected only when it has a full level on both sides of the shift\nlearned(website): Summed fractions can land just below an exact half, so the CPU mix is compared with whole numbers\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Keep distant shifts apart when a system has a gap\n\nintent(website): Report separate performance changes as separate shifts\ndecision(website): Group shifts by measured commits only and use the wider range just for the candidate list, because a long gap on one system bridged unrelated shifts\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Address the dashboard review findings\n\nintent(website): Keep the dashboard from claiming more than the data shows\ndecision(website): Name a start date in the headline only when every system shares it\ndecision(website): Search all groups for a matching shift, because an opposite shift in between split a joint one\ndecision(website): Show the exact bounds under the compare dates and keep plain date fields, since picking whole days is the common case\ndecision(website): Describe the level length as about 10 commits and leave the detector alone, because a stricter rule would drop real short levels\nlearned(website): Radix does not restore focus for a dialog without a trigger, so the sheet remembers its opener\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* fix(website): Redact preview emails from parsed data and keep focus\n\nintent(website): Keep addresses out of shared previews without ever breaking the embedded data\ndecision(website): Parse the data and drop email fields and trailer lines, instead of rewriting the raw text with patterns that escaped quotes could break\ndecision(website): Move focus to the active tab when the control that opened the commit sheet is gone\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-27T16:43:03+09:00",
+          "tree_id": "aaaf8c5545a892ce14626543f0b64877f52fe4b4",
+          "url": "https://github.com/yamadashy/repomix/commit/1221dfd8caafd932e45b544f1a7711aa74c3e104"
+        },
+        "date": 1798357656822,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 607,
+            "range": "±90",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 582ms, Q3: 672ms\nAll times: 515, 517, 535, 567, 568, 577, 579, 582, 585, 586, 589, 590, 590, 593, 595, 607, 619, 627, 640, 651, 667, 671, 672, 729, 752, 784, 796, 805, 806, 1054ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (macOS)",
+            "value": 2303,
+            "range": "±189",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 2200ms, Q3: 2389ms\nAll times: 1930, 2071, 2103, 2122, 2144, 2171, 2177, 2200, 2222, 2232, 2241, 2244, 2248, 2258, 2283, 2303, 2319, 2340, 2342, 2362, 2373, 2383, 2389, 2423, 2460, 2462, 2591, 2790, 2901, 3114ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (macOS)",
+            "value": 658,
+            "range": "±125",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 585ms, Q3: 710ms\nAll times: 528, 552, 553, 565, 565, 572, 579, 585, 588, 610, 612, 621, 622, 628, 633, 658, 660, 664, 665, 679, 681, 682, 710, 730, 748, 761, 773, 842, 853, 973ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (macOS)",
+            "value": 488,
+            "range": "±108",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 439ms, Q3: 547ms\nAll times: 416, 418, 418, 420, 423, 426, 429, 439, 453, 470, 471, 474, 476, 481, 482, 488, 488, 490, 496, 514, 519, 531, 547, 605, 606, 625, 654, 667, 690, 698ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.80 (Node median 607ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (macOS)",
+            "value": 1947,
+            "range": "±180",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 1895ms, Q3: 2075ms\nAll times: 1789, 1797, 1809, 1827, 1883, 1883, 1883, 1895, 1902, 1907, 1923, 1923, 1924, 1928, 1943, 1947, 1964, 1978, 1980, 2024, 2030, 2038, 2075, 2092, 2158, 2246, 2270, 2398, 2474, 2761ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.85 (Node median 2303ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 484,
+            "range": "±9",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 481ms, Q3: 490ms\nAll times: 477, 478, 479, 481, 481, 481, 481, 483, 484, 484, 484, 484, 486, 488, 489, 490, 491, 492, 494, 503ms\nRunner: Intel(R) Xeon(R) 6975P-C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (Linux)",
+            "value": 2354,
+            "range": "±35",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2331ms, Q3: 2366ms\nAll times: 2076, 2260, 2264, 2294, 2324, 2331, 2337, 2338, 2342, 2353, 2354, 2356, 2357, 2360, 2360, 2366, 2367, 2368, 2377, 2381ms\nRunner: Intel(R) Xeon(R) 6975P-C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (Linux)",
+            "value": 508,
+            "range": "±5",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 505ms, Q3: 510ms\nAll times: 493, 494, 496, 497, 500, 505, 505, 506, 507, 508, 508, 509, 509, 509, 510, 510, 510, 513, 516, 521ms\nRunner: Intel(R) Xeon(R) 6975P-C x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Linux)",
+            "value": 427,
+            "range": "±10",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 421ms, Q3: 431ms\nAll times: 414, 417, 418, 419, 420, 421, 421, 423, 424, 426, 427, 427, 427, 428, 430, 431, 432, 433, 434, 435ms\nRunner: Intel(R) Xeon(R) 6975P-C x4\nRuntime: bun 1.5.0\nBun/Node: 0.88 (Node median 484ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Linux)",
+            "value": 1750,
+            "range": "±149",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1618ms, Q3: 1767ms\nAll times: 1539, 1543, 1583, 1586, 1594, 1618, 1647, 1723, 1726, 1744, 1750, 1753, 1753, 1761, 1764, 1767, 1768, 1778, 1783, 1827ms\nRunner: Intel(R) Xeon(R) 6975P-C x4\nRuntime: bun 1.5.0\nBun/Node: 0.74 (Node median 2354ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 707,
+            "range": "±22",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 693ms, Q3: 715ms\nAll times: 667, 670, 675, 678, 679, 693, 696, 699, 700, 706, 707, 708, 710, 713, 713, 715, 718, 726, 734, 744ms\nRunner: AMD EPYC 9V45 96-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --compress (Windows)",
+            "value": 2468,
+            "range": "±39",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2445ms, Q3: 2484ms\nAll times: 2374, 2409, 2414, 2416, 2422, 2445, 2452, 2456, 2465, 2468, 2468, 2469, 2470, 2470, 2475, 2484, 2485, 2487, 2545, 2547ms\nRunner: AMD EPYC 9V45 96-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack --style json (Windows)",
+            "value": 707,
+            "range": "±30",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 695ms, Q3: 725ms\nAll times: 688, 688, 694, 694, 695, 695, 696, 699, 702, 703, 707, 709, 717, 721, 725, 725, 728, 729, 738, 740ms\nRunner: AMD EPYC 9V45 96-Core Processor                 x4\nRuntime: node v26.15.1"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Windows)",
+            "value": 641,
+            "range": "±30",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 624ms, Q3: 654ms\nAll times: 595, 604, 613, 616, 619, 624, 630, 631, 633, 634, 641, 642, 648, 650, 652, 654, 655, 656, 656, 658ms\nRunner: AMD EPYC 9V45 96-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.91 (Node median 707ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Windows)",
+            "value": 1820,
+            "range": "±55",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1794ms, Q3: 1849ms\nAll times: 1655, 1703, 1710, 1758, 1794, 1794, 1802, 1807, 1813, 1815, 1820, 1827, 1831, 1831, 1839, 1849, 1849, 1851, 1886, 1888ms\nRunner: AMD EPYC 9V45 96-Core Processor                 x4\nRuntime: bun 1.5.0\nBun/Node: 0.74 (Node median 2468ms on the same runner)"
           }
         ]
       }
