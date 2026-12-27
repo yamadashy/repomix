@@ -55,15 +55,15 @@ export class PythonParseStrategy extends BaseParseStrategy {
   }
 
   private parseDefinition(node: Node, lines: string[], processedChunks: Set<string>): CaptureResult {
-    const colonRow = this.headerEndRow(node);
-    if (colonRow === undefined) {
+    const endRow = this.headerEndRow(node);
+    if (endRow === undefined) {
       return null;
     }
 
     const parent = node.parent;
     const decorated = parent?.type === 'decorated_definition' ? parent : null;
     const startRow = (decorated ?? node).startPosition.row;
-    const header = lines.slice(startRow, colonRow + 1);
+    const header = lines.slice(startRow, endRow + 1);
 
     // Keep the existing flush-left decorator style, including stacked method decorators.
     // Continuation lines and the definition itself retain their original indentation.
@@ -82,7 +82,25 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
   private headerEndRow(node: Node): number | undefined {
     // Colons in annotations and defaults belong to descendants, not the definition.
-    return node.children.find((child) => child?.type === ':')?.startPosition.row;
+    const colonRow = node.children.find((child) => child?.type === ':')?.startPosition.row;
+    if (colonRow === undefined) {
+      return undefined;
+    }
+
+    // An inline docstring starts on the header's closing line. Keep its
+    // continuation here since isInHeader skips captures starting on that row.
+    const body = node.childForFieldName('body');
+    const inlineString =
+      body?.startPosition.row === colonRow
+        ? body.namedChildren.find(
+            (statement) =>
+              statement?.startPosition.row === colonRow &&
+              statement.endPosition.row > colonRow &&
+              statement.type === 'expression_statement' &&
+              statement.firstNamedChild?.type === 'string',
+          )
+        : null;
+    return inlineString?.endPosition.row ?? colonRow;
   }
 
   private isInHeader(node: Node): boolean {
@@ -93,8 +111,8 @@ export class PythonParseStrategy extends BaseParseStrategy {
         return true;
       }
       if (parent.type === 'function_definition' || parent.type === 'class_definition') {
-        const colonRow = this.headerEndRow(parent);
-        return colonRow !== undefined && node.endPosition.row <= colonRow;
+        const endRow = this.headerEndRow(parent);
+        return endRow !== undefined && node.startPosition.row <= endRow;
       }
     }
     return false;
