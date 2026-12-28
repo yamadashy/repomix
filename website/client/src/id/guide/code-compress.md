@@ -89,6 +89,14 @@ interface Item {
 }
 ```
 
+## Bahasa yang Didukung
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Repomix mengenali bahasa berdasarkan ekstensi file.
+
+Dalam file Vue, Repomix memproses blok `script`, `style`, dan `template` secara terpisah. File dalam bahasa lain disertakan secara utuh.
+
 ## Konfigurasi
 
 Anda dapat mengaktifkan kompresi dalam file konfigurasi Anda:

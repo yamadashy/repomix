@@ -113,6 +113,14 @@ class AuthService {
 }
 ```
 
+## समर्थित भाषाएँ
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Repomix फाइल के एक्सटेंशन से भाषा की पहचान करता है।
+
+Vue फाइलों में Repomix `script`, `style` और `template` ब्लॉक को अलग-अलग प्रोसेस करता है। अन्य भाषाओं की फाइलों का पूरा कोड आउटपुट में शामिल होता है।
+
 ## कोड कम्प्रेशन के लाभ
 
 1. **टोकन बचत**: AI मॉडल के लिए टोकन उपयोग कम करें

@@ -88,6 +88,14 @@ interface Item {
 }
 ```
 
+## Unterstützte Sprachen
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Repomix erkennt die Sprache anhand der Dateiendung.
+
+In Vue-Dateien verarbeitet Repomix die Blöcke `script`, `style` und `template` getrennt. Dateien in anderen Sprachen werden vollständig übernommen.
+
 ## Konfiguration
 
 Sie können die Komprimierung in Ihrer Konfigurationsdatei aktivieren:

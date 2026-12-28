@@ -87,6 +87,14 @@ interface Item {
 }
 ```
 
+## 支持的语言
+
+C、C++、C#、CSS、Dart、Elixir、Go、Java、JavaScript、Kotlin、Lua、PHP、Python、Ruby、Rust、Solidity、Swift、TSX、TypeScript、Vue
+
+Repomix 根据文件扩展名识别语言。
+
+对于 Vue 文件，Repomix 会分别处理 `script`、`style` 和 `template` 块。其他语言的文件会完整输出。
+
 ## 配置
 
 你可以在配置文件中启用压缩：
