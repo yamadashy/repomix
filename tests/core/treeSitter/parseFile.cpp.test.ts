@@ -304,3 +304,23 @@ test('keeps a wrapped lambda header when its statements start on another row', a
   expect(result).toContain(header);
   expect(result).not.toContain('consume(x)');
 });
+
+test.each([
+  'auto a = [] { first(); }, b = [] { second(); }; void api();',
+  'auto a = [] { first(); }; auto b = wrap([] { second(); }); void api();',
+  'auto a = 1; auto b = [] { second(); }; void api();',
+])('trims each callback on a shared row in %s', async (source) => {
+  const result = await compress(source, 'cpp');
+  expect(result).toContain('auto a');
+  expect(result).toMatch(/\bb\b/);
+  expect(result).toContain('void api();');
+  expect(result).not.toMatch(/first|second/);
+});
+
+test('trims both default callbacks in a single field declaration', async () => {
+  const result = await compress(`struct Hooks {
+  std::function<void()> a = [] { first(); }, b = [] { second(); };
+};`, 'cpp');
+  expect(result).toContain('a, b');
+  expect(result).not.toMatch(/first|second/);
+});
