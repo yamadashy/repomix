@@ -313,6 +313,7 @@ test.each([
   const result = await compress(source, 'cpp');
   expect(result).toContain('auto a');
   expect(result).toMatch(/\bb\b/);
+  expect(result).toMatch(/auto a.*\bb\b.*void api\(\);/);
   expect(result).toContain('void api();');
   expect(result).not.toMatch(/first|second/);
 });
@@ -326,4 +327,13 @@ test('trims both default callbacks in a single field declaration', async () => {
   );
   expect(result).toContain('a, b');
   expect(result).not.toMatch(/first|second/);
+});
+
+test('keeps a trailing field after nested callback initializers', async () => {
+  const source = `struct S {
+  struct { int a = [] { return 1; }(); } nested{[] { return 2; }()}; int tail;
+};`;
+  const result = await compress(source, 'cpp');
+  expect(result).toContain('struct { int a; } nested; int tail;');
+  expect(result).not.toContain('return');
 });
