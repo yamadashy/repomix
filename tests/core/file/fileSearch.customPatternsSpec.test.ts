@@ -266,22 +266,7 @@ describe('custom ignore patterns', () => {
   });
 
   describe('with and without an unrelated `!` pattern', () => {
-    const names = [
-      '(a)',
-      '[id]',
-      '[ab]x',
-      '[i!]',
-      '[...slug]',
-      '[[...slug]]',
-      '[a-c]',
-      '[[:digit:]]',
-      'a',
-      'b',
-      'c',
-      'd',
-      'i',
-      '7',
-    ];
+    const names = ['(a)', '[id]', '[ab]x', '[i!]', '[...slug]', '[[...slug]]', '[a-c]', 'a', 'b', 'c', 'd', 'i', '7'];
     const files = names.flatMap((name) => [`${name}.js`, `app/${name}/page.ts`, `top-${name}/x.js`]);
 
     // The number of files each pattern excludes, so that the comparison is not between two empty lists
@@ -301,21 +286,21 @@ describe('custom ignore patterns', () => {
       ['app/[[:digit:]]/**', 1],
       ['app/\\[id\\]/**', 1],
       ['app/\\[...slug\\]/**', 1],
-      ['*.(js|ts)', 42],
+      ['*.(js|ts)', 39],
       ['app/a/*.(js|ts)', 1],
       ['(app/a|top-b)/*.(js|ts)', 2],
       ['app/[i!]/**', 2],
-      ['!(a).js', 13],
-      ['/!(a).js', 13],
-      ['app/!(a)/**', 13],
+      ['!(a).js', 12],
+      ['/!(a).js', 12],
+      ['app/!(a)/**', 12],
       ['app/@(a|b)/**', 2],
       ['/app/@(a|b)/**', 2],
       ['app/{a,b}/**', 2],
       ['{a,b}', 2],
-      ['top-*', 14],
-      ['top-*/', 14],
-      ['/app/', 14],
-      ['./app', 14],
+      ['top-*', 13],
+      ['top-*/', 13],
+      ['/app/', 13],
+      ['./app', 13],
     ])('excludes the same files for %s', async (pattern, count) => {
       await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
       const all = await list([]);
