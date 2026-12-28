@@ -25,6 +25,7 @@ Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src
 - **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
 - **gitignore.** Same run, check `xml lacks ignored by .gitignore` (the `dist/bundle.js` body).
 - **stdin.** Case `stdin` feeds `src/app.ts` and `README.md`: `has <file path="README.md">`, `lacks <file path="src/greet.ts">`.
+- **.git/info/exclude.** Same run, the sample's exclude file has `/gen-*/`: `xml lacks verify-marker: exclude-folder` (`gen-out/a.txt`) and `has verify-marker: exclude-file` (`gen-notes.txt`), as Git does.
 - **Wildcard ignores (#1963).** Case `ignore-wildcard` (`--ignore '**/.*'`): `lacks verify-marker: env-example`; the default `xml` case checks the built-ins drop `npm-debug.log.1` and `repomix-output.1.xml`.
 - **Negated ignore (#1975).** Case `ignore-negation` (`--ignore '!src/app.ts'`): `has <file path="src/app.ts">`. Negation is skipped with a warning, not inverted.
 - **Nested .gitignore (#1622).** Case `nested-gitignore` (`--ignore '**/.gitignore'`): `has <file path="pkg/index.ts">`, `lacks verify-marker: nested-draft`; `xml` checks the same rule without the flag.

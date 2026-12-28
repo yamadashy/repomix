@@ -12,6 +12,7 @@ import { logger } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import { redactUrl } from '../../shared/urlRedact.js';
 import { sortPaths } from './filePathSort.js';
+import { type GitInfoExclude, loadGitInfoExclude } from './gitInfoExclude.js';
 import { checkDirectoryPermissions, type PermissionCheckResult, PermissionError } from './permissionCheck.js';
 
 // A leading `!` marks a negation; `\!` is an escaped literal `!` and is not one. Like fast-glob,
@@ -231,11 +232,18 @@ const isIgnoreControlFilePattern = (pattern: string): boolean => {
   return IGNORE_CONTROL_FILE_NAMES.has(path.posix.basename(normalizedPattern));
 };
 
-const filterDeferredIgnoredFiles = (filePaths: string[], deferredIgnorePatterns: string[]): string[] => {
-  if (deferredIgnorePatterns.length === 0) {
+const filterDeferredIgnoredFiles = (
+  filePaths: string[],
+  deferredIgnorePatterns: string[],
+  gitInfoExclude: GitInfoExclude | undefined,
+): string[] => {
+  if (deferredIgnorePatterns.length === 0 && !gitInfoExclude) {
     return filePaths;
   }
   return filePaths.filter((filePath) => {
+    if (gitInfoExclude && !gitInfoExclude.isOnDisk(filePath)) {
+      return false;
+    }
     const normalizedPath = toPosixPath(filePath);
     // Match the control file itself, and — for the pathological case of a
     // directory literally named `.gitignore` — its descendants too. globby
@@ -304,11 +312,8 @@ export const searchFiles = async (
   }
 
   try {
-    const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns } = await prepareIgnoreContext(
-      rootDir,
-      config,
-      deps,
-    );
+    const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude } =
+      await prepareIgnoreContext(rootDir, config, deps, confineToBaseDir);
 
     logger.trace('Ignore patterns:', adjustedIgnorePatterns);
     logger.trace('Ignore file patterns:', ignoreFilePatterns);
@@ -377,7 +382,7 @@ export const searchFiles = async (
       // non-directory entries (which are excluded in both implementations).
       const entries: GlobEntry[] = await deps
         .globby(includePatterns, {
-          ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns),
+          ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, gitInfoExclude?.fs),
           onlyFiles: false,
           objectMode: true,
         })
@@ -392,7 +397,7 @@ export const searchFiles = async (
           directories.push(entry.path);
         }
       }
-      filePaths = filterDeferredIgnoredFiles(files, deferredIgnorePatterns);
+      filePaths = filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude);
 
       const globbyElapsedTime = Date.now() - globbyStartTime;
       logger.debug(
@@ -407,11 +412,12 @@ export const searchFiles = async (
       filePaths = filterDeferredIgnoredFiles(
         await deps
           .globby(includePatterns, {
-            ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns),
+            ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, gitInfoExclude?.fs),
             onlyFiles: true,
           })
           .catch(handleGlobbyError),
         deferredIgnorePatterns,
+        gitInfoExclude,
       );
 
       const globbyElapsedTime = Date.now() - globbyStartTime;
@@ -483,36 +489,6 @@ export const searchFiles = async (
   }
 };
 
-export const parseIgnoreContent = (content: string): string[] => {
-  if (!content) return [];
-
-  return content.split('\n').reduce<string[]>((acc, line) => {
-    const trimmedLine = line.trim();
-    if (trimmedLine && !trimmedLine.startsWith('#')) {
-      acc.push(trimmedLine);
-    }
-    return acc;
-  }, []);
-};
-
-// Git matches an exclude pattern that has no slash in it against names at any depth,
-// whereas globby matches a bare pattern only at the top level of `cwd`. Without this,
-// `secret.txt` in .git/info/exclude leaves `sub/secret.txt` packed, even though the
-// identical pattern in .gitignore is respected at depth by globby's gitignore support.
-// Negations are skipped by the caller and never reach here.
-export const gitExcludePatternToGlob = (pattern: string): string => {
-  // A leading or inner slash anchors the pattern to the repository root. The exclude
-  // file is only read from `rootDir/.git`, so that root is globby's base: an inner-slash
-  // pattern already matches as-is, and a leading slash only needs dropping.
-  if (pattern.startsWith('/')) {
-    return pattern.slice(1);
-  }
-
-  const name = pattern.endsWith('/') ? pattern.slice(0, -1) : pattern;
-
-  return name.includes('/') ? pattern : `**/${pattern}`;
-};
-
 /**
  * Prepares ignore context including patterns and file patterns with git worktree handling.
  * This logic is shared across searchFiles, listDirectories, and listFiles.
@@ -525,10 +501,17 @@ const prepareIgnoreContext = async (
   rootDir: string,
   config: RepomixConfigMerged,
   deps: FileSearchDeps,
-): Promise<{ adjustedIgnorePatterns: string[]; ignoreFilePatterns: string[]; deferredIgnorePatterns: string[] }> => {
-  const [ignorePatterns, ignoreFilePatterns] = await Promise.all([
-    getIgnorePatterns(rootDir, config, deps),
+  confineToBaseDir = false,
+): Promise<{
+  adjustedIgnorePatterns: string[];
+  ignoreFilePatterns: string[];
+  deferredIgnorePatterns: string[];
+  gitInfoExclude: GitInfoExclude | undefined;
+}> => {
+  const [ignorePatterns, ignoreFilePatterns, gitInfoExclude] = await Promise.all([
+    getIgnorePatterns(rootDir, config),
     getIgnoreFilePatterns(config),
+    config.ignore.useGitignore ? loadGitInfoExclude(rootDir, confineToBaseDir) : undefined,
   ]);
 
   // Keep ignore-control files visible to globby so their rules are loaded, then filter them from final file lists.
@@ -563,7 +546,7 @@ const prepareIgnoreContext = async (
     }
   }
 
-  return { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns };
+  return { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude };
 };
 
 /**
@@ -575,6 +558,7 @@ const createBaseGlobbyOptions = (
   config: RepomixConfigMerged,
   ignorePatterns: string[],
   ignoreFilePatterns: string[],
+  globbyFs: GlobbyOptions['fs'],
 ): Omit<GlobbyOptions, 'onlyFiles' | 'onlyDirectories'> => ({
   cwd: rootDir,
   ignore: ignorePatterns,
@@ -583,6 +567,7 @@ const createBaseGlobbyOptions = (
   absolute: false,
   dot: true,
   followSymbolicLinks: false,
+  ...(globbyFs && { fs: globbyFs }),
 });
 
 export const getIgnoreFilePatterns = async (config: RepomixConfigMerged): Promise<string[]> => {
@@ -643,11 +628,7 @@ const getOutputIgnorePatterns = (rootDir: string, config: RepomixConfigMerged): 
   return patterns;
 };
 
-export const getIgnorePatterns = async (
-  rootDir: string,
-  config: RepomixConfigMerged,
-  deps: Pick<FileSearchDeps, 'readFile'> = defaultFileSearchDeps,
-): Promise<string[]> => {
+export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMerged): Promise<string[]> => {
   const ignorePatterns = new Set<string>();
 
   // Add default ignore patterns
@@ -678,29 +659,6 @@ export const getIgnorePatterns = async (
     }
   }
 
-  // Add patterns from .git/info/exclude if useGitignore is enabled
-  if (config.ignore.useGitignore) {
-    // Read .git/info/exclude file
-    const excludeFilePath = path.join(rootDir, '.git', 'info', 'exclude');
-    try {
-      const excludeFileContent = await deps.readFile(excludeFilePath, 'utf8');
-      const excludePatterns = parseIgnoreContent(excludeFileContent);
-
-      for (const pattern of excludePatterns) {
-        // Skipped for the same reason as custom negations above. Git has no extglob, so
-        // every leading `!` here is a negation, `!(...)` included.
-        if (pattern.startsWith('!')) {
-          warnNegatedIgnorePatternOnce(pattern);
-          continue;
-        }
-        ignorePatterns.add(gitExcludePatternToGlob(pattern));
-      }
-    } catch (error) {
-      // File might not exist or might not be accessible, which is fine
-      logger.trace('Could not read .git/info/exclude file:', error instanceof Error ? error.message : String(error));
-    }
-  }
-
   return Array.from(ignorePatterns);
 };
 
@@ -717,10 +675,14 @@ export const listDirectories = async (
   config: RepomixConfigMerged,
   deps: FileSearchDeps = defaultFileSearchDeps,
 ): Promise<string[]> => {
-  const { adjustedIgnorePatterns, ignoreFilePatterns } = await prepareIgnoreContext(rootDir, config, deps);
+  const { adjustedIgnorePatterns, ignoreFilePatterns, gitInfoExclude } = await prepareIgnoreContext(
+    rootDir,
+    config,
+    deps,
+  );
 
   const directories = await deps.globby(['**/*'], {
-    ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns),
+    ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, gitInfoExclude?.fs),
     onlyDirectories: true,
   });
 
@@ -740,16 +702,13 @@ export const listFiles = async (
   config: RepomixConfigMerged,
   deps: FileSearchDeps = defaultFileSearchDeps,
 ): Promise<string[]> => {
-  const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns } = await prepareIgnoreContext(
-    rootDir,
-    config,
-    deps,
-  );
+  const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude } =
+    await prepareIgnoreContext(rootDir, config, deps);
 
   const files = await deps.globby(['**/*'], {
-    ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns),
+    ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, gitInfoExclude?.fs),
     onlyFiles: true,
   });
 
-  return sortPaths(filterDeferredIgnoredFiles(files, deferredIgnorePatterns));
+  return sortPaths(filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude));
 };

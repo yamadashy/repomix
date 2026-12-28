@@ -139,7 +139,9 @@ EOF
   printf 'verify-marker: nested-draft\n' >"$s/pkg/noisy.draft"
   printf 'export const pkg = true;\n' >"$s/pkg/index.ts"
   # #2124: --stdin paths are literal; glob characters must not match a.ts, b.ts or qa.ts, and x[1] must not crash.
-  mkdir -p "$s/literal"
+  mkdir -p "$s/literal" "$s/gen-out"
+  printf 'verify-marker: exclude-folder\n' >"$s/gen-out/a.txt"
+  printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
   # Keep the enclosing declarations as well as their methods.
@@ -232,7 +234,10 @@ EOF
     export GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid
     export GIT_COMMITTER_NAME=verify GIT_COMMITTER_EMAIL=verify@example.invalid
     export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
-    git init -q -b main . && git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    git init -q -b main .
+    # .git/info/exclude: an anchored wildcard folder drops its contents, not a file with a matching name.
+    printf '/gen-*/\n' >>.git/info/exclude
+    git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
     printf '\nverify-marker: second commit\n' >>README.md
     export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
@@ -366,6 +371,8 @@ cmd_cli() {
   expect xml             has   '<file path="src/app.ts">'
   expect markdown        has   '## File: src/app.ts'
   expect xml             lacks 'ignored by .gitignore'
+  expect xml             lacks 'verify-marker: exclude-folder'
+  expect xml             has   'verify-marker: exclude-file'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
