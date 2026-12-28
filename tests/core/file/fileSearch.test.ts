@@ -1100,13 +1100,30 @@ node_modules
       expect(expandIgnorePattern('bin/')).toEqual(['bin']);
     });
 
-    test('expands **/ trailing-slash patterns like their bare form', () => {
-      expect(expandIgnorePattern('**/folder/')).toEqual(['**/folder/**']);
-      expect(expandIgnorePattern('**/folder/')).toEqual(expandIgnorePattern('**/folder'));
+    test('keeps the previous file match when adding a directory glob for a trailing slash', () => {
+      expect(expandIgnorePattern('**/folder/')).toEqual(['**/folder', '**/folder/**']);
+      expect(expandIgnorePattern('**/assets\\/')).toEqual(['**/assets\\', '**/assets\\/**']);
     });
   });
 
   describe('trailing-slash ignore patterns', () => {
+    test('keeps files excluded by a negative extglob when adding the directory glob', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-');
+      await writeFixture(rootDir, { package: 'keep', 'package.json': '{}' });
+      const config = createMockConfig({
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/!(package)/'],
+        },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(['package']);
+    });
+
     test('excludes directory contents for a custom **/cmake-build-*/ pattern', async () => {
       const rootDir = await createTempDir('repomix-trailing-slash-');
       await writeFixture(rootDir, {

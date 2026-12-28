@@ -208,7 +208,9 @@ export const expandIgnorePattern = (pattern: string): string[] => {
   const stripped = stripTrailingSlash(pattern);
   const normalized = normalizeGlobPattern(pattern);
   const lastSegment = stripped.slice(stripped.lastIndexOf('/') + 1);
-  if (normalized === `${stripped}/**` && /[*?[{]/.test(lastSegment)) {
+  // Trailing-slash patterns previously used the stripped form alone. Keep it because
+  // appending /** can change file matches for extglobs and escaped names.
+  if (normalized === `${stripped}/**` && (stripped !== pattern || /[*?[{]/.test(lastSegment))) {
     return [stripped, normalized];
   }
   return [normalized];
