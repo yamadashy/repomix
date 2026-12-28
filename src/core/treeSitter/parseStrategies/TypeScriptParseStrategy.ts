@@ -30,6 +30,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     let completeEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
+      if (node.endIndex <= completeEnd) continue;
       if (name === CaptureType.Constant) {
         const declaration = node.childForFieldName('declaration');
         const bindings = declaration?.namedChildren.filter(
@@ -52,11 +53,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           }
         }
         capture.statements = this.constantText(node, bindings, context.fileContent);
-        // A grouped declaration emitted intact already includes the comments between its bindings.
+        // An intact group already contains its comments and nested definitions.
         if (bindings.length > 1 && capture.statements.length === 1) completeEnd = node.endIndex;
       }
       if (handled.size && handled.has(node.id)) continue;
-      if (name === CaptureType.Comment && node.endIndex <= completeEnd) continue;
       const start = name === CaptureType.Property ? fieldStart(node) : node;
       const row = (start ?? node).startPosition.row;
       const group = rows.get(row);
@@ -64,7 +64,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       else rows.set(row, [capture]);
     }
     const result: ModuleCapture[] = [];
-    for (const [row, group] of rows) {
+    let commentEndRow = -1;
+    for (const [row, capturesOnRow] of rows) {
+      // A standalone multiline comment prints its last row in full, including trailing fields.
+      const group =
+        row === commentEndRow
+          ? capturesOnRow.filter(({ name, node }) => name !== CaptureType.Property || node.endPosition.row > row)
+          : capturesOnRow;
+      if (group.length === 1 && group[0].name === CaptureType.Comment) commentEndRow = group[0].node.endPosition.row;
       if (group.length === 1 || !group.some(isDeclaration)) {
         result.push(...group);
         continue;
