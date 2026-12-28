@@ -189,18 +189,18 @@ register(
 );
 
 const perl = new StripCommentsManipulator('perl');
-const prologClause = /^[^#\r\n\u2028\u2029]*:-/m;
-const perlShebang = /^#![^\r\n]*\bperl/;
+const perlShebang = /^#!.*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
-const perlStatement =
-  /^[ \t]*(?:(?:use|package|require|sub)[ \t][^\r\n]*[;{]|(?:my|our|local)[ \t]*[($@%]|[$@][a-zA-Z_])/m;
+const perlStatement = /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*[($@%]|[$@][a-zA-Z_])/m;
+// A clause with :-, a fact such as `parent(tom, bob).` or a block comment.
+const prolog = /^(?:[^#\r\n\u2028\u2029]*:-|[a-z]\w*\(.*\)\.[ \t]*$|[ \t]*\/\*)/m;
 register(['.pm'], perl);
 register(
   ['.pl'],
   byContent((content) => {
     if (perlShebang.test(content)) return perl;
-    // Prolog facts and DCG rules can lack :- and use # as an operator.
-    return perlStatement.test(content) && !prologClause.test(content) ? perl : null;
+    // Prolog uses # as an operator, so anything that looks like it stays as it is.
+    return perlStatement.test(content) && !prolog.test(content) ? perl : null;
   }),
 );
 
@@ -208,7 +208,7 @@ register(
 // Python can start with `from x import y` or assign to a variable named ARG.
 const isDockerfile = (content: string): boolean => {
   const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
-  return /^(?:ARG|FROM)(?![ \t]+(?:=|\S+[ \t]+import\b))[ \t]/i.test(firstLine);
+  return /^(?:ARG[ \t]+\w|FROM(?![ \t]+\S+[ \t]+import\b)[ \t])/i.test(firstLine);
 };
 
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
