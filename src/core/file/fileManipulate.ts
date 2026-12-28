@@ -192,21 +192,23 @@ const perl = new StripCommentsManipulator('perl');
 const prologClause = /^[^#\r\n\u2028\u2029]*:-/m;
 const perlShebang = /^#![^\r\n]*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
-const perlStatement = /^[ \t]*(?:(?:use|package|sub|my|our|local|require)[ \t]+|[$@][a-zA-Z_])/m;
+const perlStatement =
+  /^[ \t]*(?:(?:use|package|require|sub)[ \t][^\r\n]*[;{]|(?:my|our|local)[ \t]*[($@%]|[$@][a-zA-Z_])/m;
 register(['.pm'], perl);
 register(
   ['.pl'],
   byContent((content) => {
+    if (perlShebang.test(content)) return perl;
     // Prolog facts and DCG rules can lack :- and use # as an operator.
-    if (prologClause.test(content)) return null;
-    return perlShebang.test(content) || perlStatement.test(content) ? perl : null;
+    return perlStatement.test(content) && !prologClause.test(content) ? perl : null;
   }),
 );
 
-// The first instruction of a Dockerfile is always ARG or FROM. Python can start with `from x import y`.
+// The first instruction of a Dockerfile is always ARG or FROM.
+// Python can start with `from x import y` or assign to a variable named ARG.
 const isDockerfile = (content: string): boolean => {
   const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
-  return /^(?:ARG|FROM)(?![ \t]+\S+[ \t]+import\b)[ \t]/i.test(firstLine);
+  return /^(?:ARG|FROM)(?![ \t]+(?:=|\S+[ \t]+import\b))[ \t]/i.test(firstLine);
 };
 
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
