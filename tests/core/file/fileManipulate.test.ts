@@ -1777,6 +1777,7 @@ const url = 'http://example.com';
       ['math.m', '/*\n% documentation\n*/\nint f() { return 10 % 3; }'],
       ['math.m', '  // documentation\n% text\nint x = 10 % 3;'],
       ['facts.pl', 'hash(#).'],
+      ['facts.pl', '%facts about hashes\nhash(#).'],
       ['grammar.pl', 'p(X) --> [X], { X #> 0 }.'],
       ['rules.pl', 'use strict;\np(X) :- hash(#).'],
       ['unknown.pl', 'print "#"; # keep'],

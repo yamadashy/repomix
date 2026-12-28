@@ -191,7 +191,8 @@ register(
 const perl = new StripCommentsManipulator('perl');
 const prologClause = /^[^#\r\n\u2028\u2029]*:-/m;
 const perlShebang = /^#![^\r\n]*\bperl\b/;
-const perlStatement = /^[ \t]*(?:(?:use|package|sub|my|our|local|require)[ \t]+|[$@%][a-zA-Z_])/m;
+// A leading % is left out, because it starts a comment in Prolog.
+const perlStatement = /^[ \t]*(?:(?:use|package|sub|my|our|local|require)[ \t]+|[$@][a-zA-Z_])/m;
 register(['.pm'], perl);
 register(
   ['.pl'],
