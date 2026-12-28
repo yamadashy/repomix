@@ -85,6 +85,14 @@ describe('processConcurrency', () => {
       expect(maxThreads).toBe(3);
     });
 
+    it('should raise the task-based count to workerThreadFloor, but not past the cores or the cap', () => {
+      expect(getWorkerThreadCount(100, undefined, 4).maxThreads).toBe(4);
+      expect(getWorkerThreadCount(600, undefined, 4).maxThreads).toBe(6);
+      expect(getWorkerThreadCount(100, undefined, 12).maxThreads).toBe(8);
+      expect(getWorkerThreadCount(100, 3, 4).maxThreads).toBe(3);
+      expect(getWorkerThreadCount(100, undefined, 0).maxThreads).toBe(1);
+    });
+
     it('should not exceed task-based limit even with higher maxWorkerThreads', () => {
       // 200 tasks → ceil(200/100) = 2 threads, maxWorkerThreads=6 should not increase it
       const { maxThreads } = getWorkerThreadCount(200, 6);
@@ -146,6 +154,15 @@ describe('processConcurrency', () => {
         },
       });
       expect(tinypool).toBe(MockTinypool.mock.instances[0]);
+    });
+
+    it('should pass workerThreadFloor on to the pool size', () => {
+      createWorkerPool(
+        { numOfTasks: 100, workerType: 'fileProcess', runtime: 'child_process', workerThreadFloor: 3 },
+        deps,
+      );
+
+      expect(MockTinypool).toHaveBeenCalledWith(expect.objectContaining({ maxThreads: 3 }));
     });
   });
 

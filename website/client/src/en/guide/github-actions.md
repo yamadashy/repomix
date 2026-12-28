@@ -78,7 +78,7 @@ To make the packed file available for later workflow steps or for download, uplo
 |-------------------|---------------------------------------------|-------------------|
 | `directories`     | Space-separated list of directories to pack | `.`               |
 | `include`         | Comma-separated glob patterns to include    | `""`             |
-| `ignore`          | Comma-separated glob patterns to ignore     | `""`             |
+| `ignore`          | Comma-separated `.gitignore` patterns to ignore     | `""`             |
 | `output`          | Output file path                            | `repomix-output.xml`     |
 | `compress`        | Enable smart compression                    | `true`            |
 | `style`           | Output style (xml, markdown, json, plain)         | `xml`             |

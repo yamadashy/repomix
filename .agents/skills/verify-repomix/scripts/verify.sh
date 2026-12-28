@@ -54,8 +54,9 @@ import { greet } from './greet';
  * Block comment on the class.
  */
 export class Counter {
+  @F() // init
   private count = 0;
-
+  reset = () => { this.count = 0; };
 
   increment(): number {
     // inner comment
@@ -64,6 +65,10 @@ export class Counter {
   }
 }
 
+export const LIMIT = 10;
+export const defaults = Object.freeze({
+  initial: 0,
+});
 export const main = () => greet('repomix'); // trailing comment
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
@@ -134,7 +139,9 @@ EOF
   printf 'verify-marker: nested-draft\n' >"$s/pkg/noisy.draft"
   printf 'export const pkg = true;\n' >"$s/pkg/index.ts"
   # #2124: --stdin paths are literal; glob characters must not match a.ts, b.ts or qa.ts, and x[1] must not crash.
-  mkdir -p "$s/literal"
+  mkdir -p "$s/literal" "$s/gen-out"
+  printf 'verify-marker: exclude-folder\n' >"$s/gen-out/a.txt"
+  printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
   # Keep the enclosing declarations as well as their methods.
@@ -154,6 +161,7 @@ EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
+  cp "$fixtures/c/members.c" "$fixtures/cpp/members.cpp" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
     "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
@@ -232,7 +240,10 @@ EOF
     export GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid
     export GIT_COMMITTER_NAME=verify GIT_COMMITTER_EMAIL=verify@example.invalid
     export GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
-    git init -q -b main . && git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    git init -q -b main .
+    # .git/info/exclude: an anchored wildcard folder drops its contents, not a file with a matching name.
+    printf '/gen-*/\n' >>.git/info/exclude
+    git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
     printf '\nverify-marker: second commit\n' >>README.md
     export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
@@ -350,7 +361,7 @@ cmd_cli() {
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
   run_case ignore-wildcard  0 - --ignore '**/.*'
-  run_case ignore-negation  0 - --ignore '!src/app.ts'
+  run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
   run_case markdown-diffs   0 - --style markdown --include-diffs
@@ -366,9 +377,19 @@ cmd_cli() {
   expect xml             has   '<file path="src/app.ts">'
   expect markdown        has   '## File: src/app.ts'
   expect xml             lacks 'ignored by .gitignore'
+  expect xml             lacks 'verify-marker: exclude-folder'
+  expect xml             has   'verify-marker: exclude-file'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
+  if [ "$label" = head ]; then
+    expect compress        has   '@F() // init'
+    expect compress        has   'export const defaults = Object.freeze({'
+    expect compress        has   'private count = 0'
+    expect compress        has   'reset = () =>'
+    expect compress        lacks 'this.count = 0'
+    expect compress        has   'export const LIMIT = 10'
+  fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
   expect compress        lacks "require('hidden')"
@@ -391,7 +412,9 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
-  expect ignore-negation has   '<file path="src/app.ts">'
+  expect ignore-negation has   'verify-marker: exclude-file'
+  expect ignore-negation lacks 'verify-marker: exclude-folder'
+  expect ignore-negation lacks '<file path="src/app.ts">'
   expect nested-gitignore has  '<file path="pkg/index.ts">'
   expect nested-gitignore lacks 'verify-marker: nested-draft'
   expect stdin-literal   has   '<file path="literal/{a,b}.ts">'
@@ -433,6 +456,17 @@ cmd_cli() {
   expect compress        has   'constructor('
   expect compress        has   'template <Number T>'
   if [ "$label" = head ]; then
+    expect compress        has   'PACKET_READ = 1 << 0,'
+    expect compress        has   'constexpr char kName[] = "a";'
+    expect compress        lacks '4096, 8192'
+    expect compress        has   'unsigned flags : 3;'
+    expect compress        has   'extern int packet_count;'
+    expect compress        has   'static const int packet_sizes[] = {'
+    expect compress        lacks '1024, 2048'
+    expect compress        has   'T result_;'
+    expect compress        has   'requires Printable<T>'
+    expect compress        has   'Iterator* NewEmptyIterator();'
+    expect compress        lacks 'result_ = {};'
     expect compress        has   'namespace metrics {'
     expect compress        has   'int metrics::Counter::value() const'
     expect compress        lacks 'return counter_value;'

@@ -79,13 +79,13 @@ second = (y: number) => {
   describe('TypeScript classes', () => {
     test('keeps braces in type parameters and heritage before the class body', async () => {
       expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
-        'class C<T extends {id: string}>',
+        'class C<T extends {id: string}>\n⋮----\nx = 1',
       );
       expect(await compress('export class Baz\n  extends Base<{a: 1}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
-        'export class Baz\nextends Base<{a: 1}>',
+        'export class Baz\nextends Base<{a: 1}>\n⋮----\nx = 1',
       );
       expect(await compress('class E<T = {}>\n  implements I {\n  x = 1;\n}\n', 'a.ts')).toBe(
-        'class E<T = {}>\nimplements I',
+        'class E<T = {}>\nimplements I\n⋮----\nx = 1',
       );
       expect(await compress('class D extends mixin({ a: 1 }) {}\n', 'a.js')).toBe('class D extends mixin({ a: 1 })');
     });
@@ -99,9 +99,9 @@ second = (y: number) => {
 
     test('drops the opening brace of a class header with CRLF line endings', async () => {
       // `.` does not match the CR left at the end of each line
-      expect(await compress('class Bar {\r\n  x = 1;\r\n}\r\n', 'a.ts')).toBe('class Bar');
+      expect(await compress('class Bar {\r\n  x = 1;\r\n}\r\n', 'a.ts')).toBe('class Bar\n⋮----\nx = 1');
       expect(await compress('export class Baz\r\n  extends Base {\r\n  x = 1;\r\n}\r\n', 'a.ts')).toBe(
-        'export class Baz\nextends Base',
+        'export class Baz\nextends Base\n⋮----\nx = 1',
       );
     });
   });
@@ -190,7 +190,7 @@ second = (y: number) => {
       expect(await compress('static int\nfoo(int a,\n    int b)\n{\n  return a;\n}\n', 'a.c')).toBe(
         'static int\nfoo(int a,\n    int b)',
       );
-      expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);');
+      expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);\n⋮----\nint x;');
       // A comment between the type and the name is emitted first, so the header
       // starts after it rather than repeating it
       expect(await compress('int\n// hi\nf(void);\n', 'a.h')).toBe('// hi\nf(void);');

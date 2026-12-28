@@ -235,7 +235,7 @@ describe('watchAction', () => {
     expect(typeof watchCall[1].ignored).toBe('function');
   });
 
-  it('should re-pack on file change after debounce', async () => {
+  it('should re-pack after debounce without errors when no budget is set', async () => {
     const controller = new AbortController();
     const options: CliOptions = {};
     const mockWatch = createMockWatch(mockWatcher);
@@ -261,6 +261,8 @@ describe('watchAction', () => {
     await clock.advance(350);
 
     expect(flowDeps.pack).toHaveBeenCalledTimes(2);
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(2);
+    expect(logger.error).not.toHaveBeenCalled();
 
     controller.abort();
     await watchPromise;
@@ -528,6 +530,19 @@ describe('watchAction', () => {
     await watchPromise;
   });
 
+  it('rejects without starting the watcher when the initial pack fails', async () => {
+    const mockWatch = createMockWatch(mockWatcher);
+    const error = new Error('initial pack failed');
+    flowDeps.pack.mockRejectedValueOnce(error);
+
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    await expect(runWatchAction(['.'], process.cwd(), {}, { watch: mockWatch, ...flowDeps })).rejects.toBe(error);
+
+    expect(mockSpinner.fail).toHaveBeenCalledWith('Error during packing');
+    expect(flowDeps.reportResults).not.toHaveBeenCalled();
+    expect(mockWatch).not.toHaveBeenCalled();
+  });
+
   it('logs an error when a rebuild pack rejects', async () => {
     const controller = new AbortController();
     const mockWatch = createMockWatch(mockWatcher);
@@ -556,12 +571,95 @@ describe('watchAction', () => {
     await clock.advance(350);
 
     expect(flowDeps.pack).toHaveBeenCalledTimes(2);
+    expect(mockSpinner.fail).toHaveBeenCalledWith('Error during packing');
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith('Watch rebuild failed:', expect.any(Error));
 
     // The failed rebuild must not wedge the watcher — a later change still rebuilds.
     mockWatcher.emit('change', 'src/utils.ts');
     await clock.advance(350);
     expect(flowDeps.pack).toHaveBeenCalledTimes(3);
+
+    controller.abort();
+    await watchPromise;
+  });
+
+  it.each([false, true])('reports an over-budget initial pack once and starts watching (quiet: %s)', async (quiet) => {
+    flowDeps.buildMergedConfig.mockResolvedValue(
+      createMockConfig({ cwd: process.cwd(), output: { filePath: 'repomix-output.xml', tokenBudget: 50 } }),
+    );
+    flowDeps.pack.mockResolvedValue(createMockPackResult({ totalTokens: 100 }));
+
+    const errorOutput = quiet ? vi.spyOn(process.stderr, 'write').mockReturnValue(true) : logger.error;
+    const controller = new AbortController();
+    const mockWatch = createMockWatch(mockWatcher);
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    const watchPromise = runWatchAction(
+      ['.'],
+      process.cwd(),
+      { tokenBudget: 50, quiet },
+      {
+        watch: mockWatch,
+        signal: controller.signal,
+        ...flowDeps,
+      },
+    );
+
+    await Promise.race([mockWatcher.started, watchPromise]);
+    controller.abort();
+    await watchPromise;
+
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
+    expect(errorOutput).toHaveBeenCalledAfter(flowDeps.reportResults);
+    expect(errorOutput).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^.*Packed output exceeds the token budget: 100 > 50 tokens\..+\n?$/),
+    );
+    expect(mockSpinner.fail).not.toHaveBeenCalled();
+    expect(mockWatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an over-budget rebuild, logs one error and recovers on the next change', async () => {
+    flowDeps.buildMergedConfig.mockResolvedValue(
+      createMockConfig({ cwd: process.cwd(), output: { filePath: 'repomix-output.xml', tokenBudget: 50 } }),
+    );
+    flowDeps.pack
+      .mockResolvedValueOnce(createMockPackResult({ totalTokens: 40 }))
+      .mockResolvedValueOnce(createMockPackResult({ totalTokens: 100 }))
+      .mockResolvedValueOnce(createMockPackResult({ totalTokens: 30 }));
+
+    const controller = new AbortController();
+    const mockWatch = createMockWatch(mockWatcher);
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    const watchPromise = runWatchAction(
+      ['.'],
+      process.cwd(),
+      {},
+      {
+        watch: mockWatch,
+        signal: controller.signal,
+        ...flowDeps,
+      },
+    );
+
+    await mockWatcher.started;
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
+    flowDeps.reportResults.mockClear();
+
+    mockWatcher.emit('change', 'src/index.ts');
+    await clock.advance(350);
+
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledAfter(flowDeps.reportResults);
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^Packed output exceeds the token budget: 100 > 50 tokens\..+$/),
+    );
+    expect(mockSpinner.fail).not.toHaveBeenCalled();
+
+    mockWatcher.emit('change', 'src/index.ts');
+    await clock.advance(350);
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(2);
+    expect(logger.error).toHaveBeenCalledTimes(1);
 
     controller.abort();
     await watchPromise;

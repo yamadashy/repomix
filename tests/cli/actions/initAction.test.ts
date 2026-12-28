@@ -319,6 +319,23 @@ describe('initAction', () => {
       expect(await pathExists(ignoreFilePath())).toBe(false);
     });
 
+    it('should return false when user cancels via isCancel on overwrite confirmation', async () => {
+      await fs.writeFile(ignoreFilePath(), 'existing');
+      const mockCancelSymbol = Symbol('cancel');
+      mockPrompts.confirm
+        .mockResolvedValueOnce(true) // First call for creating the file
+        .mockResolvedValueOnce(mockCancelSymbol); // Second call for overwriting
+      mockPrompts.isCancel.mockImplementation((value) => value === mockCancelSymbol);
+
+      const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+
+      const result = await createIgnoreFile(rootDir, false, deps);
+
+      expect(result).toBe(false);
+      expect(mockExit).toHaveBeenCalledWith(0);
+      expect(await fs.readFile(ignoreFilePath(), 'utf8')).toBe('existing');
+    });
+
     it('should return true when ignore file is successfully created', async () => {
       mockPrompts.confirm.mockResolvedValue(true);
 

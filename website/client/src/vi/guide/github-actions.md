@@ -69,7 +69,7 @@ Hành động Repomix hỗ trợ các tùy chọn cấu hình sau:
 | `remove-comments` | Xóa bình luận khỏi mã nguồn | `false` |
 | `show-line-numbers` | Hiển thị số dòng trong đầu ra | `false` |
 | `include` | Mẫu bao gồm (phân tách bằng dấu phẩy) | |
-| `ignore` | Mẫu bỏ qua (phân tách bằng dấu phẩy) | |
+| `ignore` | Mẫu `.gitignore` để bỏ qua (phân tách bằng dấu phẩy) | |
 | `respect-gitignore` | Tôn trọng các tệp .gitignore | `true` |
 | `compress-code` | Nén mã bằng cách chỉ bao gồm chữ ký hàm | `false` |
 | `security-check` | Bật kiểm tra bảo mật | `true` |

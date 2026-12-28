@@ -9,7 +9,9 @@ import {
   buildMcpToolErrorResponse,
   buildMcpToolSuccessResponse,
   convertErrorToJson,
+  ignorePatternsSchema,
   runCliPreservingLogLevel,
+  withoutNegations,
 } from './mcpToolRuntime.js';
 
 const generateSkillInputSchema = z.object({
@@ -32,12 +34,7 @@ const generateSkillInputSchema = z.object({
     .describe(
       'Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**").',
     ),
-  ignorePatterns: z
-    .string()
-    .optional()
-    .describe(
-      'Specify additional files to exclude using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js").',
-    ),
+  ignorePatterns: ignorePatternsSchema,
 });
 
 const generateSkillOutputSchema = z.object({
@@ -135,7 +132,7 @@ Example Path:
           skillDir,
           compress,
           include: includePatterns,
-          ignore: ignorePatterns,
+          ignore: withoutNegations(ignorePatterns),
           securityCheck: true,
           quiet: true,
           signal,

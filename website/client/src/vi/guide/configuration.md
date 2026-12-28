@@ -122,7 +122,7 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 | `ignore.useGitignore`            | Có nên sử dụng các mẫu từ file `.gitignore` của dự án hay không                                                            | `true`                 |
 | `ignore.useDotIgnore`            | Có nên sử dụng các mẫu từ file `.ignore` của dự án hay không                                                               | `true`                 |
 | `ignore.useDefaultPatterns`      | Có nên sử dụng các mẫu ignore mặc định (node_modules, .git, v.v.) hay không                                               | `true`                 |
-| `ignore.customPatterns`          | Các mẫu bổ sung để ignore sử dụng [mẫu glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)       | `[]`                   |
+| `ignore.customPatterns`          | Các mẫu bổ sung để ignore sử dụng [mẫu `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format)       | `[]`                   |
 | `security.enableSecurityCheck`   | Có nên thực hiện kiểm tra bảo mật bằng Secretlint để phát hiện thông tin nhạy cảm hay không                                | `true`                 |
 | `tokenCount.encoding`            | Mã hóa đếm token tương thích OpenAI (ví dụ: `o200k_base` cho GPT-4o, `cl100k_base` cho GPT-4/3.5). Sử dụng [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -246,6 +246,13 @@ Repomix cung cấp nhiều cách để chỉ định file nào nên được ign
    - Khi trong cùng thư mục, các file này được hợp nhất không theo thứ tự cụ thể
 3. Mẫu mặc định (nếu `ignore.useDefaultPatterns` là true và không sử dụng `--no-default-patterns`)
 
+Mẫu tùy chỉnh tuân theo [quy tắc `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), như thể chúng được viết trong file `.gitignore` ở thư mục gốc của thư mục được đóng gói:
+
+- `README.md` không có dấu gạch chéo nên khớp ở mọi cấp
+- `/README.md` (hoặc `./README.md`) chỉ khớp ở thư mục gốc
+- `!README.md` đặt sau `*.md` đưa trở lại file bị một mẫu tùy chỉnh trước đó loại trừ. Nó không đưa trở lại file nằm trong thư mục bị loại trừ, hoặc file bị một file ignore hay các mẫu mặc định loại trừ
+- Dấu ngoặc nhọn như `**/*.{png,jpg}` cũng hoạt động
+
 Ví dụ về `.repomixignore`:
 ```text
 # Thư mục cache
@@ -289,7 +296,7 @@ Lợi ích chính:
 
 ### Mức độ Bao gồm theo Từng File
 
-Trong khi `output.compress` áp dụng một mức duy nhất cho mọi file, `output.patterns` cho phép bạn kiểm soát mức độ chi tiết **theo từng glob** từ file cấu hình của mình. Mỗi mục nhắm đến các file bằng glob (khớp theo cùng cách như `include`/`ignore`) và ghi đè cài đặt `output.compress` toàn cục cho các file khớp.
+Trong khi `output.compress` áp dụng một mức duy nhất cho mọi file, `output.patterns` cho phép bạn kiểm soát mức độ chi tiết **theo từng glob** từ file cấu hình của mình. Mỗi mục nhắm đến các file bằng glob (cú pháp [minimatch](https://github.com/isaacs/minimatch), tương đối so với thư mục gốc: `README.md` chỉ khớp ở thư mục gốc, `**/README.md` khớp ở mọi cấp) và ghi đè cài đặt `output.compress` toàn cục cho các file khớp.
 
 ```json5
 {
@@ -320,7 +327,7 @@ Tùy chọn này chỉ có trong file cấu hình; không có tùy chọn CLI t�
 
 ### Bộ xử lý File
 
-`input.processors` chạy một lệnh bên ngoài để chuyển đổi nội dung file **trước khi** đóng gói. Mỗi mục nhắm đến các file bằng glob (khớp theo cùng cách như `include`/`ignore`) và thay thế nội dung của các file khớp bằng đầu ra chuẩn (standard output) của lệnh đó. Điều này hữu ích cho các phép biến đổi giảm token hoặc chuyển đổi định dạng, ví dụ chuyển đổi JSON sang [TOON](https://github.com/toon-format/toon), minify SVG, hoặc chuyển đổi notebook thành script thuần túy.
+`input.processors` chạy một lệnh bên ngoài để chuyển đổi nội dung file **trước khi** đóng gói. Mỗi mục nhắm đến các file bằng glob (cú pháp [minimatch](https://github.com/isaacs/minimatch), tương đối so với thư mục gốc: `README.md` chỉ khớp ở thư mục gốc, `**/README.md` khớp ở mọi cấp) và thay thế nội dung của các file khớp bằng đầu ra chuẩn (standard output) của lệnh đó. Điều này hữu ích cho các phép biến đổi giảm token hoặc chuyển đổi định dạng, ví dụ chuyển đổi JSON sang [TOON](https://github.com/toon-format/toon), minify SVG, hoặc chuyển đổi notebook thành script thuần túy.
 
 ```json5
 {

@@ -122,7 +122,7 @@ JavaScript yapılandırma dosyaları, `defineConfig` ve dinamik değerleri deste
 | `ignore.useGitignore`            | Projenin `.gitignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                   | `true`                 |
 | `ignore.useDotIgnore`            | Projenin `.ignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                      | `true`                 |
 | `ignore.useDefaultPatterns`      | Varsayılan yoksayma kalıplarının kullanılıp kullanılmayacağı (node_modules, .git vb.)                                       | `true`                 |
-| `ignore.customPatterns`          | [Glob kalıpları](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
+| `ignore.customPatterns`          | [`.gitignore` kalıpları](https://git-scm.com/docs/gitignore#_pattern_format) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
 | `security.enableSecurityCheck`   | Hassas bilgileri tespit etmek için Secretlint kullanılarak güvenlik kontrollerinin yapılıp yapılmayacağı                    | `true`                 |
 | `tokenCount.encoding`            | OpenAI uyumlu token sayımı kodlaması (ör. GPT-4o için `o200k_base`, GPT-4/3.5 için `cl100k_base`). [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) kullanır. | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix, paketleme işlemi sırasında belirli dosyaları veya dizinleri hariç 
    - Aynı dizinde ise bu dosyalar belirli bir sıra gözetilmeksizin birleştirilir
 3. Varsayılan kalıplar (`ignore.useDefaultPatterns` true ise ve `--no-default-patterns` kullanılmıyorsa)
 
+Özel kalıplar, paketlenen dizinin kökündeki bir `.gitignore` dosyasına yazılmış gibi [`.gitignore` kurallarına](https://git-scm.com/docs/gitignore#_pattern_format) uyar:
+
+- `README.md` eğik çizgi içermediği için her düzeyde eşleşir
+- `/README.md` (veya `./README.md`) yalnızca kökte eşleşir
+- `*.md` sonrasında yazılan `!README.md`, önceki bir özel kalıbın hariç tuttuğu dosyayı geri getirir. Hariç tutulan bir klasördeki dosyaları veya bir yoksayma dosyasının ya da varsayılan kalıpların hariç tuttuğu dosyaları geri getirmez
+- `**/*.{png,jpg}` gibi süslü parantezler de çalışır
+
 Bu yaklaşım, projenizin ihtiyaçlarına göre esnek dosya hariç tutma yapılandırmasına olanak tanır. Güvenlik açısından hassas dosyaların ve büyük ikili dosyaların hariç tutulmasını sağlayarak oluşturulan paket dosyasının boyutunu optimize etmeye ve gizli bilgilerin sızmasını önlemeye yardımcı olur.
 
 **Not:** İkili dosyalar varsayılan olarak paketlenmiş çıktıya dahil edilmez, ancak yolları çıktı dosyasının "Depo Yapısı" bölümünde listelenir. Bu, paket dosyasını verimli ve metin tabanlı tutarken depo yapısının tam bir görünümünü sağlar. Daha fazla ayrıntı için [İkili Dosya İşleme](#ikili-dosya-isleme) bölümüne bakın.
@@ -341,7 +348,7 @@ Daha fazla ayrıntı ve örnek için [Kod Sıkıştırma Kılavuzu](code-compres
 
 ### Dosya Bazında Dahil Etme Düzeyleri
 
-`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
+`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
 
 ```json5
 {
@@ -372,7 +379,7 @@ Bu seçenek yalnızca yapılandırma dosyasına özgüdür; eşdeğer bir CLI ba
 
 ### Dosya İşlemcileri
 
-`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
+`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
 
 ```json5
 {

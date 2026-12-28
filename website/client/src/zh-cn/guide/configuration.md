@@ -122,7 +122,7 @@ JavaScript 配置文件的工作方式与 TypeScript 相同，支持 `defineConf
 | `ignore.useGitignore`            | 是否使用项目的 `.gitignore` 文件中的模式                                                                                     | `true`                 |
 | `ignore.useDotIgnore`            | 是否使用项目的 `.ignore` 文件中的模式                                                                                        | `true`                 |
 | `ignore.useDefaultPatterns`      | 是否使用默认忽略模式（node_modules、.git 等）                                                                              | `true`                 |
-| `ignore.customPatterns`          | 额外的忽略模式（使用 [glob 模式](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)）                   | `[]`                   |
+| `ignore.customPatterns`          | 额外的忽略模式（使用 [`.gitignore` 模式](https://git-scm.com/docs/gitignore#_pattern_format)）                   | `[]`                   |
 | `security.enableSecurityCheck`   | 是否使用 Secretlint 执行安全检查以检测敏感信息                                                                              | `true`                 |
 | `tokenCount.encoding`            | OpenAI 兼容的 token 计数编码（GPT-4o 使用 `o200k_base`，GPT-4/3.5 使用 `cl100k_base`）。使用 [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer)。 | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix 提供多种方法来设置忽略模式，以在打包过程中排除特
    - 在同一目录中时，这些文件的合并顺序不确定
 3. 默认模式（如果 `ignore.useDefaultPatterns` 为 true 且未使用 `--no-default-patterns`）
 
+自定义模式遵循 [`.gitignore` 规则](https://git-scm.com/docs/gitignore#_pattern_format)，就像写在打包目录根目录下的 `.gitignore` 文件中一样：
+
+- `README.md` 不含斜杠，因此在每一层都匹配
+- `/README.md`（或 `./README.md`）只在根目录匹配
+- 在 `*.md` 之后写 `!README.md`，会恢复被前面的自定义模式排除的文件。它不会恢复被排除文件夹中的文件，也不会恢复被忽略文件或默认模式排除的文件
+- 也可以使用 `**/*.{png,jpg}` 这样的花括号
+
 这种方法允许根据项目需求灵活配置文件排除。它通过确保排除安全敏感文件和大型二进制文件来帮助优化生成的打包文件的大小，同时防止机密信息泄漏。
 
 **注意：**默认情况下，二进制文件不包含在打包输出中，但它们的路径列在输出文件的"仓库结构"部分。这提供了仓库结构的完整概述，同时保持打包文件高效且基于文本。有关详细信息，请参阅[二进制文件处理](#二进制文件处理)。
@@ -341,7 +348,7 @@ build/
 
 ### 按文件设置包含级别
 
-`output.compress` 为每个文件应用单一级别，而 `output.patterns` 允许你在配置文件中**按 glob** 控制详细级别。每个条目通过 glob 定位文件（匹配方式与 `include`/`ignore` 相同），并为匹配的文件覆盖全局的 `output.compress` 设置。
+`output.compress` 为每个文件应用单一级别，而 `output.patterns` 允许你在配置文件中**按 glob** 控制详细级别。每个条目通过 glob 定位文件（使用 [minimatch](https://github.com/isaacs/minimatch) 语法，相对于根目录：`README.md` 只匹配根目录，`**/README.md` 匹配所有层级），并为匹配的文件覆盖全局的 `output.compress` 设置。
 
 ```json5
 {
@@ -372,7 +379,7 @@ build/
 
 ### 文件处理器
 
-`input.processors` 会在文件被打包**之前**运行外部命令来转换其内容。每个条目通过 glob 定位文件（匹配方式与 `include`/`ignore` 相同），并用命令的标准输出替换匹配文件的内容。这对于减少 token 数量或转换格式的操作很有用，例如将 JSON 转换为 [TOON](https://github.com/toon-format/toon)、压缩 SVG，或将 notebook 转换为纯脚本。
+`input.processors` 会在文件被打包**之前**运行外部命令来转换其内容。每个条目通过 glob 定位文件（使用 [minimatch](https://github.com/isaacs/minimatch) 语法，相对于根目录：`README.md` 只匹配根目录，`**/README.md` 匹配所有层级），并用命令的标准输出替换匹配文件的内容。这对于减少 token 数量或转换格式的操作很有用，例如将 JSON 转换为 [TOON](https://github.com/toon-format/toon)、压缩 SVG，或将 notebook 转换为纯脚本。
 
 ```json5
 {

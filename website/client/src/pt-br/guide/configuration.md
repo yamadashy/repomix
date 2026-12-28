@@ -122,7 +122,7 @@ Os arquivos de configuração JavaScript funcionam da mesma forma que TypeScript
 | `ignore.useGitignore`            | Indica se deve usar os padrões do arquivo `.gitignore` do projeto                                                        | `true`                 |
 | `ignore.useDotIgnore`            | Indica se deve usar os padrões do arquivo `.ignore` do projeto                                                           | `true`                 |
 | `ignore.useDefaultPatterns`      | Indica se deve usar os padrões de ignorar padrão (node_modules, .git, etc.)                                            | `true`                 |
-| `ignore.customPatterns`          | Padrões adicionais para ignorar usando [padrões glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Padrões adicionais para ignorar usando [padrões do `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Indica se deve realizar verificações de segurança usando Secretlint para detectar informações sensíveis                  | `true`                 |
 | `tokenCount.encoding`            | Codificação de contagem de tokens compatível com OpenAI (por ex., `o200k_base` para GPT-4o, `cl100k_base` para GPT-4/3.5). Usa [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ O Repomix oferece múltiplos métodos para definir padrões de ignorar para excl
    - Quando no mesmo diretório, esses arquivos são mesclados sem uma ordem particular
 3. Padrões padrão (se `ignore.useDefaultPatterns` for verdadeiro e `--no-default-patterns` não for usado)
 
+Os padrões personalizados seguem as [regras do `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), como se estivessem escritos em um arquivo `.gitignore` na raiz do diretório empacotado:
+
+- `README.md` não contém barra, por isso corresponde em todos os níveis
+- `/README.md` (ou `./README.md`) corresponde apenas na raiz
+- `!README.md` depois de `*.md` traz de volta um arquivo excluído por um padrão personalizado anterior. Não traz de volta arquivos de uma pasta excluída nem os excluídos por um arquivo de ignorar ou pelos padrões padrão
+- Chaves como `**/*.{png,jpg}` também funcionam
+
 Esta abordagem permite uma configuração flexível de exclusão de arquivos com base nas necessidades do seu projeto. Ajuda a otimizar o tamanho do arquivo empacotado gerado, garantindo a exclusão de arquivos sensíveis à segurança e arquivos binários grandes, enquanto previne o vazamento de informações confidenciais.
 
 **Nota:** Os arquivos binários não são incluídos na saída empacotada por padrão, mas seus caminhos são listados na seção "Estrutura do Repositório" do arquivo de saída. Isso fornece uma visão completa da estrutura do repositório enquanto mantém o arquivo empacotado eficiente e baseado em texto. Veja [Tratamento de Arquivos Binários](#tratamento-de-arquivos-binarios) para mais detalhes.
@@ -341,7 +348,7 @@ Para mais detalhes e exemplos, consulte o [Guia de compressão de código](code-
 
 ### Níveis de inclusão por arquivo
 
-Enquanto `output.compress` aplica um único nível a cada arquivo, `output.patterns` permite controlar o nível de detalhe **por glob** a partir do seu arquivo de configuração. Cada entrada seleciona arquivos por glob (correspondidos da mesma forma que `include`/`ignore`) e substitui a configuração global `output.compress` para os arquivos correspondentes.
+Enquanto `output.compress` aplica um único nível a cada arquivo, `output.patterns` permite controlar o nível de detalhe **por glob** a partir do seu arquivo de configuração. Cada entrada seleciona arquivos por glob (sintaxe do [minimatch](https://github.com/isaacs/minimatch), relativa à raiz: `README.md` corresponde apenas na raiz e `**/README.md` em todos os níveis) e substitui a configuração global `output.compress` para os arquivos correspondentes.
 
 ```json5
 {
@@ -372,7 +379,7 @@ Esta opção é exclusiva do arquivo de configuração; não há opção de linh
 
 ### Processadores de arquivos
 
-`input.processors` executa um comando externo para transformar o conteúdo de um arquivo **antes** de ele ser empacotado. Cada entrada seleciona arquivos por glob (correspondidos da mesma forma que `include`/`ignore`) e substitui o conteúdo dos arquivos correspondentes pela saída padrão do comando. Isso é útil para transformações que reduzem tokens ou convertem formatos, por exemplo convertendo JSON para [TOON](https://github.com/toon-format/toon), minificando SVGs ou convertendo notebooks em scripts simples.
+`input.processors` executa um comando externo para transformar o conteúdo de um arquivo **antes** de ele ser empacotado. Cada entrada seleciona arquivos por glob (sintaxe do [minimatch](https://github.com/isaacs/minimatch), relativa à raiz: `README.md` corresponde apenas na raiz e `**/README.md` em todos os níveis) e substitui o conteúdo dos arquivos correspondentes pela saída padrão do comando. Isso é útil para transformações que reduzem tokens ou convertem formatos, por exemplo convertendo JSON para [TOON](https://github.com/toon-format/toon), minificando SVGs ou convertendo notebooks em scripts simples.
 
 ```json5
 {

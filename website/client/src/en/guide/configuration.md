@@ -122,7 +122,7 @@ JavaScript configuration files work the same as TypeScript, supporting `defineCo
 | `ignore.useGitignore`            | Whether to use patterns from the project's `.gitignore` file                                                                 | `true`                 |
 | `ignore.useDotIgnore`            | Whether to use patterns from the project's `.ignore` file                                                                    | `true`                 |
 | `ignore.useDefaultPatterns`      | Whether to use default ignore patterns (node_modules, .git, etc.)                                                           | `true`                 |
-| `ignore.customPatterns`          | Additional patterns to ignore using [glob patterns](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)   | `[]`                   |
+| `ignore.customPatterns`          | Additional patterns to ignore using [`.gitignore` patterns](https://git-scm.com/docs/gitignore#_pattern_format)   | `[]`                   |
 | `security.enableSecurityCheck`   | Whether to perform security checks using Secretlint to detect sensitive information                                          | `true`                 |
 | `tokenCount.encoding`            | Token count encoding for OpenAI-compatible tokenization (e.g., `o200k_base` for GPT-4o, `cl100k_base` for GPT-4/3.5). Powered by [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix offers multiple methods to set ignore patterns for excluding specific fi
    - When in nested directories, files in deeper directories have higher priority
    - When in the same directory, these files are merged in no particular order
 3. Default patterns (if `ignore.useDefaultPatterns` is true and `--no-default-patterns` is not used)
+
+Custom patterns follow the [`.gitignore` rules](https://git-scm.com/docs/gitignore#_pattern_format), as if they were written in a `.gitignore` file in the root of the packed directory:
+
+- `README.md` has no slash, so it matches at every level
+- `/README.md` (or `./README.md`) matches only in the root
+- `!README.md` after `*.md` brings back a file that an earlier custom pattern excludes. It does not bring back a file that is in an excluded folder, or that an ignore file or the default patterns exclude
+- Braces such as `**/*.{png,jpg}` also work
 
 This approach allows for flexible file exclusion configuration based on your project's needs. It helps optimize the size of the generated pack file by ensuring the exclusion of security-sensitive files and large binary files, while preventing the leakage of confidential information.
 

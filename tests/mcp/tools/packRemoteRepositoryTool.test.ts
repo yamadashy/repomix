@@ -83,7 +83,7 @@ describe('PackRemoteRepositoryTool', () => {
       remote: 'yamadashy/repomix',
       compress: false,
       includePatterns: '**/*.ts',
-      ignorePatterns: 'tests/**',
+      ignorePatterns: 'tests/**,!secret.txt',
       topFilesLength: 7,
       style: 'markdown',
     });

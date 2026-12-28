@@ -1,5 +1,6 @@
 export const queryModuleStatements = `
 (import_statement) @definition.import
+(program (export_statement declaration: (lexical_declaration "const")) @definition.constant)
 (export_statement "*" source: (string)) @definition.import
 (export_statement (namespace_export)) @definition.import
 (export_statement (export_clause)) @definition.import
@@ -23,6 +24,8 @@ ${queryModuleStatements}
 )
 
 (comment) @comment
+
+(field_definition) @definition.property
 
 (
   (method_definition
@@ -55,6 +58,12 @@ ${queryModuleStatements}
   (variable_declarator
     name: (identifier) @name.definition.function
     value: [(arrow_function) (function_declaration)]) @definition.function)
+
+(program
+  (expression_statement
+    (assignment_expression
+      left: (member_expression)
+      right: [(function_expression) (generator_function)]) @definition.assignment))
 
 (assignment_expression
   left: [

@@ -1,0 +1,22 @@
+LEVELDB_EXPORT Iterator* NewEmptyIterator();
+template <class T>
+requires Printable<T>
+class Result {
+T result_;
+struct State {
+int attempts;
+⋮----
+int limits[2] = {
+⋮----
+virtual ~Result();
+void reset() {
+⋮----
+extern int pending;
+namespace packets {
+static const int kMax = 5;
+constexpr char kName[] = "a";
+std::string label = "a";
+const int sizes[] = {
+⋮----
+auto callback
+int next() {

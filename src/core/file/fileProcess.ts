@@ -28,6 +28,32 @@ const BUN_COMPRESS_TASKS_PER_SQUARED_THREAD = 75;
 // ~1,300 files and faster from ~2,000), which is where the square-root rule asks for 6+.
 const BUN_COMPRESS_DUAL_CORE_SECOND_THREAD_MIN = 6;
 
+// Parsing is expensive per file, so the default of 100 files per worker leaves small repositories
+// waiting on one or two workers. Going past 6 workers gained almost nothing at this size.
+const COMPRESS_FILES_PER_THREAD = 25;
+const COMPRESS_MAX_THREAD_FLOOR = 6;
+
+/**
+ * Number of workers to allow at least when compressing, or undefined to use the default sizing.
+ */
+export const getFileProcessWorkerThreadFloor = (
+  numOfCompressedFiles: number,
+  isBun = Boolean(process.versions.bun),
+  processConcurrency = getProcessConcurrency(),
+): number | undefined => {
+  // On Bun every extra worker compiles the WASM again, so few workers are faster there (see above).
+  if (numOfCompressedFiles === 0 || isBun) {
+    return undefined;
+  }
+
+  // Limit the floor to one fewer than the cores: on 2 cores a second worker made some repositories slower.
+  return Math.min(
+    COMPRESS_MAX_THREAD_FLOOR,
+    processConcurrency - 1,
+    Math.ceil(numOfCompressedFiles / COMPRESS_FILES_PER_THREAD),
+  );
+};
+
 /**
  * Upper bound for the fileProcess worker pool, or undefined to use the default sizing.
  */
@@ -164,7 +190,8 @@ export const processFiles = async (
   // Only compress (tree-sitter) and removeComments (AST manipulation) justify worker thread overhead.
   // Compression can be requested globally or per-file via output.patterns, so check the resolved
   // levels rather than the global compress flag alone.
-  const needsCompression = leveledFiles.some((entry) => entry.level === 'compress');
+  const numOfCompressedFiles = leveledFiles.filter((entry) => entry.level === 'compress').length;
+  const needsCompression = numOfCompressedFiles > 0;
   const useWorkers = needsCompression || config.output.removeComments;
 
   if (useWorkers) {
@@ -176,6 +203,7 @@ export const processFiles = async (
       workerType: 'fileProcess',
       runtime: 'worker_threads',
       maxWorkerThreads: getFileProcessMaxWorkerThreads(needsCompression, leveledFiles.length),
+      workerThreadFloor: getFileProcessWorkerThreadFloor(numOfCompressedFiles),
       signal,
     });
 

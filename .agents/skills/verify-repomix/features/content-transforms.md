@@ -19,12 +19,13 @@ comments and blank lines, or truncate long base64 blobs.
 
 Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `src/util.py` has a docstring.
 
-- **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `increment(): number` and loses its body.
+- **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `private count = 0`, `reset = () =>` and `increment(): number` without the function bodies. Keep the comment above the field, `export const LIMIT = 10` and the first line of `export const defaults = Object.freeze({`.
 - **Compress boundaries (#2155).** Same case: `has ) -> i32 {` (multi-line `pub fn add(` in `src/lib.rs`) and `has .b > e {` (second row of the selector list in `src/style.css`), plus `lacks x + y` and `lacks background:` so the checks fail if those files bypass compression.
 - **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
 - **Dart.** In `compress`, keep the enum value and top-level constant in `src/declarations.dart` and drop the multiline arguments and list items.
 - **Declarations.** In `compress`, check the Java enum, C# record, Swift import and extension, Solidity struct field, state variable and constructor and C++ template in the declaration fixtures. The constructor body and the continuation of the state initializer must be absent.
 - **Rust and PHP declarations.** In `compress`, keep the generic Rust impl header, unsafe extern static and backed PHP enum case. Drop the Rust discriminant block body and the continuation lines of both tables.
+- **C and C++ members.** In `compress`, keep fields, C enum values, file and namespace variables, the exported C++ prototype and its neighboring template constraint. Drop the table entries and assignment inside `reset`.
 - **C++ headers and sources.** In `compress`, keep `namespace metrics {` in `counter.h` and the method signature in `counter.cc`, and drop `return counter_value;`.
 - **Imports.** In `compress`, check the barrel in `src/index.ts`, the relative import in `src/__init__.py`, the grouped Rust `pub use` and the standalone JavaScript `require`. Drop the call wrapping a nested `require`.
 - **Repeated methods.** In `compress`, `src/util.py` keeps `def display(self)` once for each of `User` and `Team` and drops both method bodies.

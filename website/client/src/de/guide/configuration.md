@@ -122,7 +122,7 @@ JavaScript-Konfigurationsdateien funktionieren genauso wie TypeScript und unters
 | `ignore.useGitignore`            | Ob Muster aus der `.gitignore`-Datei des Projekts verwendet werden sollen                                                 | `true`                 |
 | `ignore.useDotIgnore`            | Ob Muster aus der `.ignore`-Datei des Projekts verwendet werden sollen                                                    | `true`                 |
 | `ignore.useDefaultPatterns`      | Ob Standard-Ignorier-Muster (node_modules, .git etc.) verwendet werden sollen                                             | `true`                 |
-| `ignore.customPatterns`          | Zusätzliche Ignorier-Muster (verwendet [glob-Muster](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)) | `[]`                   |
+| `ignore.customPatterns`          | Zusätzliche Ignorier-Muster (verwendet [`.gitignore`-Muster](https://git-scm.com/docs/gitignore#_pattern_format)) | `[]`                   |
 | `security.enableSecurityCheck`   | Ob Secretlint verwendet werden soll, um Sicherheitsprüfungen auf sensible Informationen durchzuführen                    | `true`                 |
 | `tokenCount.encoding`            | OpenAI-kompatibles Token-Count-Encoding (z.B. `o200k_base` für GPT-4o, `cl100k_base` für GPT-4/3.5). Verwendet [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix bietet mehrere Methoden zum Festlegen von Ignorier-Mustern, um bestimmte
    - Bei Dateien im selben Verzeichnis werden diese ohne bestimmte Reihenfolge zusammengeführt
 3. Standardmuster (wenn `ignore.useDefaultPatterns` true ist und `--no-default-patterns` nicht verwendet wird)
 
+Benutzerdefinierte Muster folgen den [`.gitignore`-Regeln](https://git-scm.com/docs/gitignore#_pattern_format), als stünden sie in einer `.gitignore`-Datei im Stammverzeichnis des gepackten Verzeichnisses:
+
+- `README.md` enthält keinen Schrägstrich und passt daher auf jeder Ebene
+- `/README.md` (oder `./README.md`) passt nur im Stammverzeichnis
+- `!README.md` nach `*.md` nimmt eine Datei wieder auf, die ein vorheriges benutzerdefiniertes Muster ausschließt. Dateien in einem ausgeschlossenen Ordner und Dateien, die eine Ignorier-Datei oder die Standardmuster ausschließen, bleiben ausgeschlossen
+- Geschweifte Klammern wie `**/*.{png,jpg}` funktionieren ebenfalls
+
 Dieser Ansatz ermöglicht eine flexible Konfiguration des Dateiausschlusses basierend auf den Anforderungen Ihres Projekts. Er hilft, die Größe der generierten Packdatei zu optimieren, indem er den Ausschluss sicherheitssensibler Dateien und großer Binärdateien gewährleistet und gleichzeitig die Preisgabe vertraulicher Informationen verhindert.
 
 **Hinweis:** Binärdateien werden standardmäßig nicht in der gepackten Ausgabe enthalten, aber ihre Pfade werden im Abschnitt "Repository-Struktur" der Ausgabedatei aufgelistet. Dies bietet einen vollständigen Überblick über die Repository-Struktur und hält gleichzeitig die gepackte Datei effizient und textbasiert. Weitere Details finden Sie unter [Binärdateiverarbeitung](#binardateiverarbeitung).
@@ -341,7 +348,7 @@ Weitere Details und Beispiele finden Sie im [Code-Komprimierungs-Leitfaden](code
 
 ### Inklusionsstufen pro Datei
 
-Während `output.compress` für jede Datei eine einzige Stufe anwendet, können Sie mit `output.patterns` die Detailstufe **pro Glob-Muster** über Ihre Konfigurationsdatei steuern. Jeder Eintrag adressiert Dateien per Glob-Muster (auf die gleiche Weise abgeglichen wie `include`/`ignore`) und überschreibt für passende Dateien die globale Einstellung `output.compress`.
+Während `output.compress` für jede Datei eine einzige Stufe anwendet, können Sie mit `output.patterns` die Detailstufe **pro Glob-Muster** über Ihre Konfigurationsdatei steuern. Jeder Eintrag adressiert Dateien per Glob-Muster ([minimatch](https://github.com/isaacs/minimatch)-Syntax, relativ zum Stammverzeichnis: `README.md` passt nur dort, `**/README.md` auf jeder Ebene) und überschreibt für passende Dateien die globale Einstellung `output.compress`.
 
 ```json5
 {
@@ -372,7 +379,7 @@ Diese Option ist nur in der Konfigurationsdatei verfügbar; es gibt keine entspr
 
 ### Dateiprozessoren
 
-`input.processors` führt einen externen Befehl aus, um den Inhalt einer Datei zu transformieren, **bevor** sie gepackt wird. Jeder Eintrag adressiert Dateien per Glob-Muster (auf die gleiche Weise abgeglichen wie `include`/`ignore`) und ersetzt den Inhalt der passenden Dateien durch die Standardausgabe des Befehls. Dies ist nützlich für Token-reduzierende oder formatkonvertierende Transformationen, zum Beispiel die Konvertierung von JSON zu [TOON](https://github.com/toon-format/toon), das Minifizieren von SVGs oder die Konvertierung von Notebooks in einfache Skripte.
+`input.processors` führt einen externen Befehl aus, um den Inhalt einer Datei zu transformieren, **bevor** sie gepackt wird. Jeder Eintrag adressiert Dateien per Glob-Muster ([minimatch](https://github.com/isaacs/minimatch)-Syntax, relativ zum Stammverzeichnis: `README.md` passt nur dort, `**/README.md` auf jeder Ebene) und ersetzt den Inhalt der passenden Dateien durch die Standardausgabe des Befehls. Dies ist nützlich für Token-reduzierende oder formatkonvertierende Transformationen, zum Beispiel die Konvertierung von JSON zu [TOON](https://github.com/toon-format/toon), das Minifizieren von SVGs oder die Konvertierung von Notebooks in einfache Skripte.
 
 ```json5
 {

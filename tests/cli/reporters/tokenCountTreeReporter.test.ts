@@ -103,6 +103,29 @@ describe('reportTokenCountTree', () => {
     expect(calls.some((call) => call.includes('DIM:────────────────────'))).toBe(true);
   });
 
+  test('should honor string token count threshold from config', () => {
+    const processedFiles: ProcessedFile[] = [
+      { path: 'src/small.js', content: 'x' },
+      { path: 'src/big.js', content: 'y' },
+    ];
+
+    const fileTokenCounts = {
+      'src/small.js': 5,
+      'src/big.js': 15,
+    };
+
+    const config = {
+      output: { tokenCountTree: '10' },
+    } as RepomixConfigMerged;
+
+    reportTokenCountTree(processedFiles, fileTokenCounts, config);
+
+    const calls = mockLogger.mock.calls.map((call: unknown[]) => call[0] as string);
+    expect(calls.some((call) => call.includes('Showing entries with 10+ tokens:'))).toBe(true);
+    expect(calls.some((call) => call.includes('small.js'))).toBe(false);
+    expect(calls.some((call) => call.includes('big.js'))).toBe(true);
+  });
+
   test('should skip files without token counts', () => {
     const processedFiles: ProcessedFile[] = [
       { path: 'src/file1.js', content: 'const a = 1;' },

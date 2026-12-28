@@ -1,3 +1,5 @@
+import { queryCVariables } from './queryC.js';
+
 // These declarations also occur inside function bodies. Match them only
 // at file, namespace or class scope, including a surrounding #if or #ifdef.
 const declarations = `[
@@ -7,6 +9,21 @@ const declarations = `[
 
 export const queryCpp = `
 (comment) @comment
+
+(field_declaration declarator: (_) @name.definition.field)
+(field_declaration type: [
+  (struct_specifier !name "struct" @name.definition.aggregate)
+  (union_specifier !name "union" @name.definition.aggregate)
+])
+
+${queryCVariables}
+(declaration declarator: [(reference_declarator) (qualified_identifier)] @name.definition.variable)
+
+; Export macros can leave a pointer result with a type_identifier as the function name.
+(function_declarator declarator: (type_identifier) @name.definition.export)
+; Lambda constraints live on abstract declarators, including inside function bodies.
+(template_declaration (requires_clause) @name.definition.constraint)
+(function_declarator (requires_clause) @name.definition.constraint)
 
 (struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
 
