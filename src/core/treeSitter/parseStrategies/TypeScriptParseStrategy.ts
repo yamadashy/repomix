@@ -18,6 +18,7 @@ enum CaptureType {
 }
 
 const lineLimit = 120;
+const fieldStart = (node: Node) => node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
 const isDeclaration = ({ name }: ModuleCapture) =>
   name === CaptureType.Constant || name === CaptureType.Property || name === CaptureType.Assignment;
 
@@ -26,6 +27,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const grouped = await groupModuleStatements(captures);
     const rows = new Map<number, ModuleCapture[]>();
     const handled = new Set<number>();
+    let completeEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
       if (name === CaptureType.Constant) {
@@ -50,9 +52,13 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           }
         }
         capture.statements = this.constantText(node, bindings, context.fileContent);
+        // A grouped declaration emitted intact already includes the comments between its bindings.
+        if (bindings.length > 1 && capture.statements.length === 1) completeEnd = node.endIndex;
       }
       if (handled.size && handled.has(node.id)) continue;
-      const row = node.startPosition.row;
+      if (name === CaptureType.Comment && node.endIndex <= completeEnd) continue;
+      const start = name === CaptureType.Property ? fieldStart(node) : node;
+      const row = (start ?? node).startPosition.row;
       const group = rows.get(row);
       if (group) group.push(capture);
       else rows.set(row, [capture]);
@@ -68,7 +74,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       result.push(...previous);
       if (context.lines[row].length > lineLimit) continue;
       // Flow recovery can split a local statement into adjacent JS fields without a semicolon.
-      if (group.some(({ node }) => node.type === 'field_definition' && node.nextSibling?.type === 'field_definition')) {
+      if (
+        group.some(
+          ({ node }) =>
+            node.type === 'field_definition' &&
+            node.nextSibling?.type === 'field_definition' &&
+            node.nextSibling.startPosition.row === row,
+        )
+      ) {
         result.push(...group.filter(isDeclaration));
         continue;
       }
@@ -77,10 +90,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       for (const capture of group) {
         const chunk = this.parseCapture(capture, context.lines, seen, context);
         if (!chunk) continue;
-        if (typeof chunk !== 'string' && chunk.startRow !== row) {
-          result.push(capture);
-          continue;
-        }
         const text = typeof chunk === 'string' ? chunk : chunk.content;
         const declaration = isDeclaration(capture);
         // Existing methods and comments can include the preceding source on this row.
@@ -94,7 +103,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         parts.push({ text, declaration });
       }
       if (parts.some((part) => part.declaration)) {
-        result.push({ ...group[0], statements: parts.map((part) => part.text) });
+        const anchor = group.find(({ node }) => node.startPosition.row === row) ?? group[0];
+        result.push({ ...anchor, statements: parts.map((part) => part.text) });
       }
     }
     return result;
@@ -202,7 +212,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
   private fieldCapture(node: Node, source: string): { content: string; startRow: number } | null {
     // Decorators can span multiple lines before the first modifier or name.
-    const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
+    const start = fieldStart(node);
     if (!start) {
       return null;
     }

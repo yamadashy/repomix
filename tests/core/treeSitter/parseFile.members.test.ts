@@ -142,7 +142,9 @@ test('groups a decorated field with the other fields on its printed row', async 
 });
 
 test('keeps a header-row field before a semicolon-free field on another row', async () => {
-  expect(await parseFile('class C { x = 1\n y = 2\n}', 'c.js', createMockConfig())).toBe('class C\nx = 1\ny = 2');
+  expect(await parseFile('class C { x = 1\n y = 2\n}', 'c.js', createMockConfig())).toBe(
+    'class C\nx = 1\n⋮----\ny = 2',
+  );
 });
 
 test('does not turn a recovered Flow local declaration into a standalone const field', async () => {
