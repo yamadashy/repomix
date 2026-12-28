@@ -158,7 +158,7 @@ describe('processConcurrency', () => {
 
     it('should pass workerThreadFloor on to the pool size', () => {
       createWorkerPool(
-        { numOfTasks: 100, workerType: 'fileProcess', runtime: 'worker_threads', workerThreadFloor: 3 },
+        { numOfTasks: 100, workerType: 'fileProcess', runtime: 'child_process', workerThreadFloor: 3 },
         deps,
       );
 
