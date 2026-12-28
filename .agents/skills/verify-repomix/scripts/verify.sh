@@ -153,6 +153,7 @@ int metrics::Counter::value() const {
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
+  cp "$fixtures/dart/declarations.dart" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
     "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
@@ -413,6 +414,9 @@ cmd_cli() {
   expect compress        has   "case Success = 'ok';"
   expect compress        lacks '11, 22, 33,'
   expect compress        lacks "'secret' => 42"
+  expect compress        has   "home('/'),"
+  expect compress        has   'const routes = ['
+  expect compress        lacks "'/details',"
   expect compress        has   'enum Color'
   expect compress        has   'public record Point('
   expect compress        has   'extension Array'

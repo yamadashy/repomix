@@ -3,12 +3,14 @@ export const queryDart = `
 (comment) @comment
 (documentation_comment) @comment
 
-; Import and export statements
-(import_or_export) @definition.import
+; Library directives
+[(import_or_export) (library_name) (part_directive) (part_of_directive)] @definition.import
 
 ; Class declaration
 (class_definition
   name: (identifier) @name.definition.class) @definition.class
+
+(mixin_application_class (identifier) @name.definition.class)
 
 ; Mixin declaration
 ; mixin_declaration has no named field; the identifier child is the mixin name
@@ -20,17 +22,38 @@ export const queryDart = `
 (enum_declaration
   name: (identifier) @name.definition.enum) @definition.enum
 
-; Extension declaration
-(extension_declaration
-  name: (identifier) @name.definition.extension) @definition.extension
+; Keep the value line, including inline arguments, without the rest of the enum body.
+(enum_constant name: (identifier) @name.definition.enumMember)
+
+; Extensions can be anonymous.
+(extension_declaration "extension" @name.definition.extension)
+(extension_type_declaration name: (identifier) @name.definition.extension)
 
 ; Typedef / type alias
 ; type_alias has no named field; the type_identifier (not identifier) is the alias name
 (type_alias
   (type_identifier) @name.definition.type) @definition.type
 
-; Field declaration (e.g. 'final String name;', 'static const int x = 1;')
-; Only class members: local variables use local_variable_declaration instead.
+; Top-level lists sit directly under program. The first identifier is the
+; binding. Later identifiers can belong to a multiline initializer.
+(program
+  (initialized_identifier_list
+    (initialized_identifier . (identifier) @name.definition.variable)))
+
+(program
+  (static_final_declaration_list
+    (static_final_declaration . (identifier) @name.definition.variable)))
+
+; Fields can also occur in enum and extension bodies.
+(declaration
+  (initialized_identifier_list
+    (initialized_identifier . (identifier) @name.definition.field)))
+
+(declaration
+  (static_final_declaration_list
+    (static_final_declaration . (identifier) @name.definition.field)))
+
+; Preserve existing class field captures, including initializer references.
 (class_body
   (declaration
     (initialized_identifier_list
@@ -42,6 +65,9 @@ export const queryDart = `
     (static_final_declaration_list
       (static_final_declaration
         (identifier) @name.definition.field))) @definition.field)
+
+; External fields have no identifier list.
+(declaration (identifier) @name.definition.field)
 
 ; Function declaration
 ; The body is a sibling of function_signature, so capture the whole signature to
@@ -75,8 +101,7 @@ export const queryDart = `
 ; operator_signature has no identifier name field — the operator token is a
 ; (binary_operator) / ([]) / ([]=) child. Capture the whole operator_signature
 ; as the name so DefaultParseStrategy emits its full source range.
-(method_signature
- (operator_signature) @name.definition.method) @definition.method
+(operator_signature) @name.definition.method
 
 ; Factory constructor
 ; Wrapped in method_signature when it has a body, but bare under 'declaration' for
