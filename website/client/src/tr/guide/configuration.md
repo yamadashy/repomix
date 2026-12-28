@@ -122,7 +122,7 @@ JavaScript yapılandırma dosyaları, `defineConfig` ve dinamik değerleri deste
 | `ignore.useGitignore`            | Projenin `.gitignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                   | `true`                 |
 | `ignore.useDotIgnore`            | Projenin `.ignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                      | `true`                 |
 | `ignore.useDefaultPatterns`      | Varsayılan yoksayma kalıplarının kullanılıp kullanılmayacağı (node_modules, .git vb.)                                       | `true`                 |
-| `ignore.customPatterns`          | [Glob kalıpları](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
+| `ignore.customPatterns`          | [`.gitignore` kalıpları](https://git-scm.com/docs/gitignore#_pattern_format) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
 | `security.enableSecurityCheck`   | Hassas bilgileri tespit etmek için Secretlint kullanılarak güvenlik kontrollerinin yapılıp yapılmayacağı                    | `true`                 |
 | `tokenCount.encoding`            | OpenAI uyumlu token sayımı kodlaması (ör. GPT-4o için `o200k_base`, GPT-4/3.5 için `cl100k_base`). [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) kullanır. | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix, paketleme işlemi sırasında belirli dosyaları veya dizinleri hariç 
    - İç içe dizinlerde, daha derin dizinlerdeki dosyalar daha yüksek önceliğe sahiptir
    - Aynı dizinde ise bu dosyalar belirli bir sıra gözetilmeksizin birleştirilir
 3. Varsayılan kalıplar (`ignore.useDefaultPatterns` true ise ve `--no-default-patterns` kullanılmıyorsa)
+
+Özel kalıplar, paketlenen dizinin kökündeki bir `.gitignore` dosyasına yazılmış gibi [`.gitignore` kurallarına](https://git-scm.com/docs/gitignore#_pattern_format) uyar:
+
+- `README.md` eğik çizgi içermediği için her düzeyde eşleşir
+- `/README.md` (veya `./README.md`) yalnızca kökte eşleşir
+- `*.md` sonrasında yazılan `!README.md`, önceki bir özel kalıbın hariç tuttuğu dosyayı geri getirir. Hariç tutulan bir klasördeki dosyaları veya bir yoksayma dosyasının ya da varsayılan kalıpların hariç tuttuğu dosyaları geri getirmez
+- `**/*.{png,jpg}` gibi süslü parantezler de çalışır
 
 Bu yaklaşım, projenizin ihtiyaçlarına göre esnek dosya hariç tutma yapılandırmasına olanak tanır. Güvenlik açısından hassas dosyaların ve büyük ikili dosyaların hariç tutulmasını sağlayarak oluşturulan paket dosyasının boyutunu optimize etmeye ve gizli bilgilerin sızmasını önlemeye yardımcı olur.
 

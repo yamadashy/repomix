@@ -122,7 +122,7 @@ JavaScript設定ファイルはTypeScriptと同様に機能し、`defineConfig`�
 | `ignore.useGitignore`            | プロジェクトの`.gitignore`ファイルのパターンを使用するかどうか                                                             | `true`                 |
 | `ignore.useDotIgnore`            | プロジェクトの`.ignore`ファイルのパターンを使用するかどうか                                                                | `true`                 |
 | `ignore.useDefaultPatterns`      | デフォルトの除外パターン（node_modules、.gitなど）を使用するかどうか                                                       | `true`                 |
-| `ignore.customPatterns`          | 追加の除外パターン（[globパターン](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)を使用）          | `[]`                   |
+| `ignore.customPatterns`          | 追加の除外パターン（[`.gitignore`パターン](https://git-scm.com/docs/gitignore#_pattern_format)を使用）          | `[]`                   |
 | `security.enableSecurityCheck`   | Secretlintを使用して機密情報を検出するセキュリティチェックを実行するかどうか                                               | `true`                 |
 | `tokenCount.encoding`            | OpenAI互換のトークンカウントエンコーディング（GPT-4oの場合は`o200k_base`、GPT-4/3.5の場合は`cl100k_base`）。[gpt-tokenizer](https://github.com/niieani/gpt-tokenizer)を使用。 | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomixは、パッキングプロセス中に特定のファイルやディレ�
    - ネストされたディレクトリにある場合、より深いディレクトリのファイルが優先されます
    - 同じディレクトリにある場合、これらのファイルは順不同でマージされます
 3. デフォルトパターン（`ignore.useDefaultPatterns`がtrueで`--no-default-patterns`が使用されていない場合）
+
+カスタムパターンは、パック対象ディレクトリのルートにある`.gitignore`に書いた場合と同じように、[`.gitignore`のルール](https://git-scm.com/docs/gitignore#_pattern_format)に従います。
+
+- `README.md`はスラッシュを含まないため、すべての階層で一致します
+- `/README.md`（または`./README.md`）はルートだけで一致します
+- `*.md`の後に`!README.md`と書くと、前のカスタムパターンで除外されたファイルを対象に戻せます。除外されたフォルダの中のファイルや、除外ファイルまたはデフォルトパターンで除外されたファイルは戻せません
+- `**/*.{png,jpg}`のような波括弧も使えます
 
 このアプローチにより、プロジェクトのニーズに基づいて柔軟なファイル除外設定が可能になります。セキュリティ上機密性の高いファイルや大きなバイナリファイルの除外を確実にし、機密情報の漏洩を防ぎながら、生成されるパックファイルのサイズを最適化するのに役立ちます。
 

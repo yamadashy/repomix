@@ -122,7 +122,7 @@ Los archivos de configuración JavaScript funcionan igual que TypeScript, admiti
 | `ignore.useGitignore`            | Indica si se deben usar los patrones del archivo `.gitignore` del proyecto                                                  | `true`                 |
 | `ignore.useDotIgnore`            | Indica si se deben usar los patrones del archivo `.ignore` del proyecto                                                     | `true`                 |
 | `ignore.useDefaultPatterns`      | Indica si se deben usar los patrones de ignorar predeterminados (node_modules, .git, etc.)                                | `true`                 |
-| `ignore.customPatterns`          | Patrones adicionales para ignorar usando [patrones glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Patrones adicionales para ignorar usando [patrones de `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Indica si se deben realizar comprobaciones de seguridad usando Secretlint para detectar información sensible               | `true`                 |
 | `tokenCount.encoding`            | Codificación de recuento de tokens compatible con OpenAI (por ejemplo, `o200k_base` para GPT-4o, `cl100k_base` para GPT-4/3.5). Utiliza [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix ofrece múltiples métodos para establecer patrones de ignorar para excl
    - Cuando están en directorios anidados, los archivos en directorios más profundos tienen mayor prioridad
    - Cuando están en el mismo directorio, estos archivos se fusionan sin un orden particular
 3. Patrones predeterminados (si `ignore.useDefaultPatterns` es verdadero y `--no-default-patterns` no se usa)
+
+Los patrones personalizados siguen las [reglas de `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), como si estuvieran escritos en un archivo `.gitignore` en la raíz del directorio empaquetado:
+
+- `README.md` no contiene ninguna barra, por lo que coincide en todos los niveles
+- `/README.md` (o `./README.md`) coincide solo en la raíz
+- `!README.md` después de `*.md` recupera un archivo que excluye un patrón personalizado anterior. No recupera archivos de una carpeta excluida ni los que excluyen un archivo de ignorar o los patrones predeterminados
+- Las llaves como `**/*.{png,jpg}` también funcionan
 
 Este enfoque permite una configuración flexible de exclusión de archivos basada en las necesidades de su proyecto. Ayuda a optimizar el tamaño del archivo empaquetado generado asegurando la exclusión de archivos sensibles a la seguridad y archivos binarios grandes, mientras previene la fuga de información confidencial.
 

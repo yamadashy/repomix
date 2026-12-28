@@ -122,7 +122,7 @@ Les fichiers de configuration JavaScript fonctionnent de la même manière que T
 | `ignore.useGitignore`            | Indique s'il faut utiliser les motifs du fichier `.gitignore` du projet                                                      | `true`                 |
 | `ignore.useDotIgnore`            | Indique s'il faut utiliser les motifs du fichier `.ignore` du projet                                                         | `true`                 |
 | `ignore.useDefaultPatterns`      | Indique s'il faut utiliser les motifs d'ignorance par défaut (node_modules, .git, etc.)                                    | `true`                 |
-| `ignore.customPatterns`          | Motifs supplémentaires à ignorer en utilisant les [motifs glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Motifs supplémentaires à ignorer en utilisant les [motifs `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Indique s'il faut effectuer des vérifications de sécurité à l'aide de Secretlint pour détecter les informations sensibles   | `true`                 |
 | `tokenCount.encoding`            | Encodage du comptage de tokens compatible OpenAI (par ex., `o200k_base` pour GPT-4o, `cl100k_base` pour GPT-4/3.5). Utilise [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix offre plusieurs méthodes pour définir des motifs d'ignorance afin d'ex
    - Lorsqu'ils sont dans des répertoires imbriqués, les fichiers dans les répertoires plus profonds ont une priorité plus élevée
    - Lorsqu'ils sont dans le même répertoire, ces fichiers sont fusionnés sans ordre particulier
 3. Motifs par défaut (si `ignore.useDefaultPatterns` est vrai et `--no-default-patterns` n'est pas utilisé)
+
+Les motifs personnalisés suivent les [règles de `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), comme s'ils étaient écrits dans un fichier `.gitignore` à la racine du répertoire empaqueté :
+
+- `README.md` ne contient pas de barre oblique, il correspond donc à tous les niveaux
+- `/README.md` (ou `./README.md`) correspond uniquement à la racine
+- `!README.md` après `*.md` réintègre un fichier exclu par un motif personnalisé précédent. Les fichiers d'un dossier exclu et ceux exclus par un fichier d'ignorance ou par les motifs par défaut restent exclus
+- Les accolades comme `**/*.{png,jpg}` fonctionnent aussi
 
 Cette approche permet une configuration flexible de l'exclusion de fichiers en fonction des besoins de votre projet. Elle aide à optimiser la taille du fichier empaqueté généré en garantissant l'exclusion des fichiers sensibles à la sécurité et des gros fichiers binaires, tout en empêchant la fuite d'informations confidentielles.
 

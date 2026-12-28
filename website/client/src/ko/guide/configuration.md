@@ -122,7 +122,7 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 | `ignore.useGitignore`            | 프로젝트의 `.gitignore` 파일의 패턴을 사용할지 여부                                                                        | `true`                 |
 | `ignore.useDotIgnore`            | 프로젝트의 `.ignore` 파일의 패턴을 사용할지 여부                                                                          | `true`                 |
 | `ignore.useDefaultPatterns`      | 기본 무시 패턴(node_modules, .git 등)을 사용할지 여부                                                                     | `true`                 |
-| `ignore.customPatterns`          | 추가 무시 패턴([glob 패턴](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) 사용)                   | `[]`                   |
+| `ignore.customPatterns`          | 추가 무시 패턴([`.gitignore` 패턴](https://git-scm.com/docs/gitignore#_pattern_format) 사용)                   | `[]`                   |
 | `security.enableSecurityCheck`   | Secretlint를 사용하여 민감한 정보를 감지하는 보안 검사를 수행할지 여부                                                    | `true`                 |
 | `tokenCount.encoding`            | OpenAI 호환 토큰 카운트 인코딩 (GPT-4o는 `o200k_base`, GPT-4/3.5는 `cl100k_base`). [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) 사용. | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix는 패키징 프로세스 중에 특정 파일이나 디렉토리를 제
    - 중첩된 디렉터리에 있는 경우, 더 깊은 디렉터리의 파일이 더 높은 우선순위를 가집니다
    - 같은 디렉터리에 있는 경우, 이러한 파일들은 특정 순서 없이 병합됩니다
 3. 기본 패턴(`ignore.useDefaultPatterns`가 true이고 `--no-default-patterns`가 사용되지 않은 경우)
+
+사용자 정의 패턴은 패킹 대상 디렉터리의 루트에 있는 `.gitignore` 파일에 작성한 것처럼 [`.gitignore` 규칙](https://git-scm.com/docs/gitignore#_pattern_format)을 따릅니다:
+
+- `README.md`에는 슬래시가 없으므로 모든 수준에서 일치합니다
+- `/README.md`(또는 `./README.md`)는 루트에서만 일치합니다
+- `*.md` 뒤에 `!README.md`를 쓰면 앞의 사용자 정의 패턴이 제외한 파일을 다시 포함합니다. 제외된 폴더 안의 파일이나 무시 파일 또는 기본 패턴이 제외한 파일은 다시 포함하지 않습니다
+- `**/*.{png,jpg}`와 같은 중괄호도 사용할 수 있습니다
 
 이 접근 방식을 통해 프로젝트의 필요에 따라 유연한 파일 제외 설정이 가능합니다. 보안에 민감한 파일과 대용량 바이너리 파일의 제외를 보장하면서 기밀 정보 유출을 방지하여 생성된 팩 파일의 크기를 최적화하는 데 도움이 됩니다.
 

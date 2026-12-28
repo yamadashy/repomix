@@ -122,7 +122,7 @@ JavaScript-Konfigurationsdateien funktionieren genauso wie TypeScript und unters
 | `ignore.useGitignore`            | Ob Muster aus der `.gitignore`-Datei des Projekts verwendet werden sollen                                                 | `true`                 |
 | `ignore.useDotIgnore`            | Ob Muster aus der `.ignore`-Datei des Projekts verwendet werden sollen                                                    | `true`                 |
 | `ignore.useDefaultPatterns`      | Ob Standard-Ignorier-Muster (node_modules, .git etc.) verwendet werden sollen                                             | `true`                 |
-| `ignore.customPatterns`          | Zusätzliche Ignorier-Muster (verwendet [glob-Muster](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)) | `[]`                   |
+| `ignore.customPatterns`          | Zusätzliche Ignorier-Muster (verwendet [`.gitignore`-Muster](https://git-scm.com/docs/gitignore#_pattern_format)) | `[]`                   |
 | `security.enableSecurityCheck`   | Ob Secretlint verwendet werden soll, um Sicherheitsprüfungen auf sensible Informationen durchzuführen                    | `true`                 |
 | `tokenCount.encoding`            | OpenAI-kompatibles Token-Count-Encoding (z.B. `o200k_base` für GPT-4o, `cl100k_base` für GPT-4/3.5). Verwendet [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -263,6 +263,13 @@ Repomix bietet mehrere Methoden zum Festlegen von Ignorier-Mustern, um bestimmte
    - Bei verschachtelten Verzeichnissen haben Dateien in tieferen Verzeichnissen höhere Priorität
    - Bei Dateien im selben Verzeichnis werden diese ohne bestimmte Reihenfolge zusammengeführt
 3. Standardmuster (wenn `ignore.useDefaultPatterns` true ist und `--no-default-patterns` nicht verwendet wird)
+
+Benutzerdefinierte Muster folgen den [`.gitignore`-Regeln](https://git-scm.com/docs/gitignore#_pattern_format), als stünden sie in einer `.gitignore`-Datei im Stammverzeichnis des gepackten Verzeichnisses:
+
+- `README.md` enthält keinen Schrägstrich und passt daher auf jeder Ebene
+- `/README.md` (oder `./README.md`) passt nur im Stammverzeichnis
+- `!README.md` nach `*.md` nimmt eine Datei wieder auf, die ein vorheriges benutzerdefiniertes Muster ausschließt. Dateien in einem ausgeschlossenen Ordner und Dateien, die eine Ignorier-Datei oder die Standardmuster ausschließen, bleiben ausgeschlossen
+- Geschweifte Klammern wie `**/*.{png,jpg}` funktionieren ebenfalls
 
 Dieser Ansatz ermöglicht eine flexible Konfiguration des Dateiausschlusses basierend auf den Anforderungen Ihres Projekts. Er hilft, die Größe der generierten Packdatei zu optimieren, indem er den Ausschluss sicherheitssensibler Dateien und großer Binärdateien gewährleistet und gleichzeitig die Preisgabe vertraulicher Informationen verhindert.
 

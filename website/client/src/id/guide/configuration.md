@@ -122,7 +122,7 @@ File konfigurasi JavaScript bekerja sama seperti TypeScript, mendukung `defineCo
 | `ignore.useGitignore`            | Apakah akan menggunakan pola dari file `.gitignore` proyek                                                                  | `true`                 |
 | `ignore.useDotIgnore`            | Apakah akan menggunakan pola dari file `.ignore` proyek                                                                     | `true`                 |
 | `ignore.useDefaultPatterns`      | Apakah akan menggunakan pola ignore default (node_modules, .git, dll.)                                                     | `true`                 |
-| `ignore.customPatterns`          | Pola tambahan untuk diabaikan menggunakan [pola glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Pola tambahan untuk diabaikan menggunakan [pola `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Apakah akan melakukan pemeriksaan keamanan menggunakan Secretlint untuk mendeteksi informasi sensitif                      | `true`                 |
 | `tokenCount.encoding`            | Encoding penghitungan token yang kompatibel dengan OpenAI (misalnya, `o200k_base` untuk GPT-4o, `cl100k_base` untuk GPT-4/3.5). Menggunakan [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -245,6 +245,13 @@ Repomix menyediakan beberapa cara untuk menentukan file mana yang harus diabaika
    - Ketika berada di direktori bersarang, file di direktori yang lebih dalam memiliki prioritas lebih tinggi
    - Ketika berada di direktori yang sama, file-file ini digabungkan tanpa urutan tertentu
 3. Pola default (jika `ignore.useDefaultPatterns` adalah true dan tidak menggunakan `--no-default-patterns`)
+
+Pola kustom mengikuti [aturan `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), seolah-olah ditulis dalam file `.gitignore` di root direktori yang dikemas:
+
+- `README.md` tidak memiliki garis miring, sehingga cocok di setiap tingkat
+- `/README.md` (atau `./README.md`) hanya cocok di root
+- `!README.md` setelah `*.md` mengembalikan file yang dikecualikan oleh pola kustom sebelumnya. File di dalam folder yang dikecualikan, atau yang dikecualikan oleh file ignore atau pola default, tidak dikembalikan
+- Kurung kurawal seperti `**/*.{png,jpg}` juga berfungsi
 
 Contoh `.repomixignore`:
 ```text

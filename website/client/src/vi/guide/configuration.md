@@ -122,7 +122,7 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 | `ignore.useGitignore`            | Có nên sử dụng các mẫu từ file `.gitignore` của dự án hay không                                                            | `true`                 |
 | `ignore.useDotIgnore`            | Có nên sử dụng các mẫu từ file `.ignore` của dự án hay không                                                               | `true`                 |
 | `ignore.useDefaultPatterns`      | Có nên sử dụng các mẫu ignore mặc định (node_modules, .git, v.v.) hay không                                               | `true`                 |
-| `ignore.customPatterns`          | Các mẫu bổ sung để ignore sử dụng [mẫu glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)       | `[]`                   |
+| `ignore.customPatterns`          | Các mẫu bổ sung để ignore sử dụng [mẫu `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format)       | `[]`                   |
 | `security.enableSecurityCheck`   | Có nên thực hiện kiểm tra bảo mật bằng Secretlint để phát hiện thông tin nhạy cảm hay không                                | `true`                 |
 | `tokenCount.encoding`            | Mã hóa đếm token tương thích OpenAI (ví dụ: `o200k_base` cho GPT-4o, `cl100k_base` cho GPT-4/3.5). Sử dụng [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -245,6 +245,13 @@ Repomix cung cấp nhiều cách để chỉ định file nào nên được ign
    - Khi trong các thư mục lồng nhau, file ở thư mục sâu hơn có ưu tiên cao hơn
    - Khi trong cùng thư mục, các file này được hợp nhất không theo thứ tự cụ thể
 3. Mẫu mặc định (nếu `ignore.useDefaultPatterns` là true và không sử dụng `--no-default-patterns`)
+
+Mẫu tùy chỉnh tuân theo [quy tắc `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), như thể chúng được viết trong file `.gitignore` ở thư mục gốc của thư mục được đóng gói:
+
+- `README.md` không có dấu gạch chéo nên khớp ở mọi cấp
+- `/README.md` (hoặc `./README.md`) chỉ khớp ở thư mục gốc
+- `!README.md` đặt sau `*.md` đưa trở lại file bị một mẫu tùy chỉnh trước đó loại trừ. Nó không đưa trở lại file nằm trong thư mục bị loại trừ, hoặc file bị một file ignore hay các mẫu mặc định loại trừ
+- Dấu ngoặc nhọn như `**/*.{png,jpg}` cũng hoạt động
 
 Ví dụ về `.repomixignore`:
 ```text

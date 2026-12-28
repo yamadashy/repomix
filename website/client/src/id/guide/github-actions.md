@@ -50,7 +50,7 @@ GitHub Action Repomix mendukung semua opsi yang tersedia di CLI. Berikut adalah 
 |------|-----------|---------|
 | `output-path` | Jalur file output | `./repomix-output.xml` |
 | `style` | Format output (`xml`, `markdown`, `json`, `plain`) | `xml` |
-| `ignore` | Pola glob untuk mengabaikan file | - |
+| `ignore` | Pola `.gitignore` untuk mengabaikan file | - |
 | `include` | Pola glob untuk menyertakan file | - |
 | `remove-comments` | Menghapus komentar dari kode sumber | `false` |
 | `compress` | Mengaktifkan kompresi kode | `false` |

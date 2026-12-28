@@ -78,7 +78,7 @@ Para que el archivo empaquetado esté disponible para pasos posteriores o para d
 |--------------------|---------------------------------------------|-------------------|
 | `directories`      | Lista de directorios a empaquetar (separados por espacio) | `.`         |
 | `include`          | Patrones glob a incluir (separados por coma) | `""`         |
-| `ignore`           | Patrones glob a excluir (separados por coma) | `""`         |
+| `ignore`           | Patrones de `.gitignore` a excluir (separados por coma) | `""`         |
 | `output`           | Ruta del archivo de salida                   | `repomix-output.xml`     |
 | `compress`         | Habilitar compresión inteligente             | `true`            |
 | `style`            | Formato de salida (xml, markdown, json, plain)     | `xml`             |

@@ -122,7 +122,7 @@ JavaScript कॉन्फिगरेशन फ़ाइलें TypeScript �
 | `ignore.useGitignore`            | प्रोजेक्ट की `.gitignore` फ़ाइल के पैटर्न का उपयोग करना है या नहीं                                                         | `true`                 |
 | `ignore.useDotIgnore`            | प्रोजेक्ट की `.ignore` फ़ाइल के पैटर्न का उपयोग करना है या नहीं                                                           | `true`                 |
 | `ignore.useDefaultPatterns`      | डिफ़ॉल्ट ignore पैटर्न (node_modules, .git, आदि) का उपयोग करना है या नहीं                                               | `true`                 |
-| `ignore.customPatterns`          | अतिरिक्त ignore पैटर्न [glob patterns](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) का उपयोग करके | `[]`                   |
+| `ignore.customPatterns`          | अतिरिक्त ignore पैटर्न [`.gitignore` पैटर्न](https://git-scm.com/docs/gitignore#_pattern_format) का उपयोग करके | `[]`                   |
 | `security.enableSecurityCheck`   | संवेदनशील जानकारी का पता लगाने के लिए Secretlint का उपयोग करके सुरक्षा जांच करनी है या नहीं                               | `true`                 |
 | `tokenCount.encoding`            | OpenAI संगत टोकन काउंट एन्कोडिंग (उदा., GPT-4o के लिए `o200k_base`, GPT-4/3.5 के लिए `cl100k_base`)। [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) का उपयोग करता है। | `"o200k_base"`         |
 
@@ -245,6 +245,13 @@ Repomix कई तरीके प्रदान करता है जिस�
    - जब नेस्टेड डायरेक्टरीज़ में हों, तो गहरी डायरेक्टरीज़ में फ़ाइलें अधिक प्राथमिकता रखती हैं
    - जब समान डायरेक्टरी में हों, तो ये फ़ाइलें बिना किसी विशेष क्रम के मर्ज की जाती हैं
 3. डिफ़ॉल्ट पैटर्न (यदि `ignore.useDefaultPatterns` true है और `--no-default-patterns` उपयोग नहीं किया गया है)
+
+कस्टम पैटर्न [`.gitignore` के नियमों](https://git-scm.com/docs/gitignore#_pattern_format) का पालन करते हैं, जैसे कि वे पैक की गई डायरेक्टरी के रूट में मौजूद `.gitignore` फ़ाइल में लिखे हों:
+
+- `README.md` में कोई स्लैश नहीं है, इसलिए यह हर स्तर पर मैच करता है
+- `/README.md` (या `./README.md`) केवल रूट में मैच करता है
+- `*.md` के बाद `!README.md` उस फ़ाइल को वापस लाता है जिसे पहले का कोई कस्टम पैटर्न बाहर करता है। यह बाहर किए गए फ़ोल्डर की फ़ाइलों को, या ignore फ़ाइल या डिफ़ॉल्ट पैटर्न द्वारा बाहर की गई फ़ाइलों को वापस नहीं लाता
+- `**/*.{png,jpg}` जैसे ब्रेसेस भी काम करते हैं
 
 `.repomixignore` का उदाहरण:
 ```text
