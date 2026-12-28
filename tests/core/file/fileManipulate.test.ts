@@ -627,9 +627,9 @@ describe('fileManipulate', () => {
       input: `
         # Single line comment
         def test
-          =begin
+=begin
           Multi-line comment
-          =end
+=end
           true
         end
       `,
