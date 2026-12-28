@@ -227,7 +227,7 @@ describe('fileSearch', () => {
 
       const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
-      expect(patterns).toEqual(['repomix-output.xml', '*.custom', 'temp/']);
+      expect(patterns).toEqual(['repomix-output.xml', '**/*.custom', '**/*.custom/**', '**/temp/**']);
     });
 
     test('should combine default and custom patterns', async () => {
@@ -242,8 +242,8 @@ describe('fileSearch', () => {
       const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
       expect(patterns).toContain('**/node_modules/**');
-      expect(patterns).toContain('*.custom');
-      expect(patterns).toContain('temp/');
+      expect(patterns).toContain('**/*.custom');
+      expect(patterns).toContain('**/temp/**');
     });
 
     test('should ignore split output parts of a name with glob syntax literally', async () => {
@@ -407,7 +407,7 @@ describe('fileSearch', () => {
         ['**/*.js'],
         expect.objectContaining({
           cwd: '/mock/root',
-          ignore: expect.arrayContaining(['*.custom']),
+          ignore: expect.arrayContaining(['**/*.custom']),
           gitignore: true,
           ignoreFiles: expect.arrayContaining(['**/.repomixignore']),
           onlyFiles: true,
@@ -1261,7 +1261,7 @@ describe('fileSearch', () => {
         const options = call[1];
 
         const ignorePatterns = options?.ignore as string[];
-        expect(ignorePatterns).toEqual(expect.arrayContaining(customPatterns));
+        expect(ignorePatterns).toEqual(expect.arrayContaining(['**/*.custom', 'temp/**']));
       }
     });
   });

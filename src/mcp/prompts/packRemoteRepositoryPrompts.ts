@@ -22,7 +22,7 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
           .string()
           .optional()
           .describe(
-            'Comma-separated list of glob patterns to ignore (e.g., "**/*.test.js,**/*.spec.js"). It is recommended to pack only necessary files.',
+            'Comma-separated list of .gitignore patterns to ignore (e.g., "**/*.test.js,**/*.spec.js"). Patterns that start with "!" have no effect. It is recommended to pack only necessary files.',
           ),
       }),
     },

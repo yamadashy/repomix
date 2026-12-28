@@ -355,7 +355,7 @@ cmd_cli() {
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
   run_case ignore-wildcard  0 - --ignore '**/.*'
-  run_case ignore-negation  0 - --ignore '!src/app.ts'
+  run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
   run_case markdown-diffs   0 - --style markdown --include-diffs
@@ -406,7 +406,9 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
-  expect ignore-negation has   '<file path="src/app.ts">'
+  expect ignore-negation has   'verify-marker: exclude-file'
+  expect ignore-negation lacks 'verify-marker: exclude-folder'
+  expect ignore-negation lacks '<file path="src/app.ts">'
   expect nested-gitignore has  '<file path="pkg/index.ts">'
   expect nested-gitignore lacks 'verify-marker: nested-draft'
   expect stdin-literal   has   '<file path="literal/{a,b}.ts">'

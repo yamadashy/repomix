@@ -122,7 +122,7 @@ Les fichiers de configuration JavaScript fonctionnent de la même manière que T
 | `ignore.useGitignore`            | Indique s'il faut utiliser les motifs du fichier `.gitignore` du projet                                                      | `true`                 |
 | `ignore.useDotIgnore`            | Indique s'il faut utiliser les motifs du fichier `.ignore` du projet                                                         | `true`                 |
 | `ignore.useDefaultPatterns`      | Indique s'il faut utiliser les motifs d'ignorance par défaut (node_modules, .git, etc.)                                    | `true`                 |
-| `ignore.customPatterns`          | Motifs supplémentaires à ignorer en utilisant les [motifs glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Motifs supplémentaires à ignorer en utilisant les [motifs `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Indique s'il faut effectuer des vérifications de sécurité à l'aide de Secretlint pour détecter les informations sensibles   | `true`                 |
 | `tokenCount.encoding`            | Encodage du comptage de tokens compatible OpenAI (par ex., `o200k_base` pour GPT-4o, `cl100k_base` pour GPT-4/3.5). Utilise [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix offre plusieurs méthodes pour définir des motifs d'ignorance afin d'ex
    - Lorsqu'ils sont dans le même répertoire, ces fichiers sont fusionnés sans ordre particulier
 3. Motifs par défaut (si `ignore.useDefaultPatterns` est vrai et `--no-default-patterns` n'est pas utilisé)
 
+Les motifs personnalisés suivent les [règles de `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), comme s'ils étaient écrits dans un fichier `.gitignore` à la racine du répertoire empaqueté :
+
+- `README.md` ne contient pas de barre oblique, il correspond donc à tous les niveaux
+- `/README.md` (ou `./README.md`) correspond uniquement à la racine
+- `!README.md` après `*.md` réintègre un fichier exclu par un motif personnalisé précédent. Les fichiers d'un dossier exclu et ceux exclus par un fichier d'ignorance ou par les motifs par défaut restent exclus
+- Les accolades comme `**/*.{png,jpg}` fonctionnent aussi
+
 Cette approche permet une configuration flexible de l'exclusion de fichiers en fonction des besoins de votre projet. Elle aide à optimiser la taille du fichier empaqueté généré en garantissant l'exclusion des fichiers sensibles à la sécurité et des gros fichiers binaires, tout en empêchant la fuite d'informations confidentielles.
 
 **Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais leurs chemins sont listés dans la section "Structure du dépôt" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
@@ -341,7 +348,7 @@ Pour plus de détails et d'exemples, consultez le [Guide de compression du code]
 
 ### Niveaux d'inclusion par fichier
 
-Alors que `output.compress` applique un seul niveau à chaque fichier, `output.patterns` vous permet de contrôler le niveau de détail **par motif glob** depuis votre fichier de configuration. Chaque entrée cible des fichiers par motif glob (mis en correspondance de la même manière que `include`/`ignore`) et remplace le réglage global `output.compress` pour les fichiers correspondants.
+Alors que `output.compress` applique un seul niveau à chaque fichier, `output.patterns` vous permet de contrôler le niveau de détail **par motif glob** depuis votre fichier de configuration. Chaque entrée cible des fichiers par motif glob (syntaxe [minimatch](https://github.com/isaacs/minimatch), relative à la racine : `README.md` ne correspond qu'à la racine, `**/README.md` à tous les niveaux) et remplace le réglage global `output.compress` pour les fichiers correspondants.
 
 ```json5
 {
@@ -372,7 +379,7 @@ Cette option est disponible uniquement dans le fichier de configuration ; il n'e
 
 ### Processeurs de fichiers
 
-`input.processors` exécute une commande externe pour transformer le contenu d'un fichier **avant** qu'il ne soit empaqueté. Chaque entrée cible des fichiers par motif glob (mis en correspondance de la même manière que `include`/`ignore`) et remplace le contenu des fichiers correspondants par la sortie standard de la commande. Ceci est utile pour les transformations réduisant le nombre de tokens ou convertissant le format, par exemple la conversion de JSON en [TOON](https://github.com/toon-format/toon), la minification de SVG, ou la conversion de notebooks en scripts simples.
+`input.processors` exécute une commande externe pour transformer le contenu d'un fichier **avant** qu'il ne soit empaqueté. Chaque entrée cible des fichiers par motif glob (syntaxe [minimatch](https://github.com/isaacs/minimatch), relative à la racine : `README.md` ne correspond qu'à la racine, `**/README.md` à tous les niveaux) et remplace le contenu des fichiers correspondants par la sortie standard de la commande. Ceci est utile pour les transformations réduisant le nombre de tokens ou convertissant le format, par exemple la conversion de JSON en [TOON](https://github.com/toon-format/toon), la minification de SVG, ou la conversion de notebooks en scripts simples.
 
 ```json5
 {

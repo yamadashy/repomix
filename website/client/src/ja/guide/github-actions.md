@@ -78,7 +78,7 @@ GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用
 |---------------------|----------------------------------------|--------------------|
 | `directories`       | パック対象ディレクトリ（空白区切り）    | `.`                |
 | `include`           | 含めるファイルのglobパターン（カンマ区切り） | `""`           |
-| `ignore`            | 除外するファイルのglobパターン（カンマ区切り） | `""`           |
+| `ignore`            | 除外するファイルの`.gitignore`パターン（カンマ区切り） | `""`           |
 | `output`            | 出力ファイルパス                        | `repomix-output.xml`      |
 | `compress`          | スマート圧縮の有効化                    | `true`             |
 | `style`             | 出力スタイル（xml, markdown, json, plain）      | `xml`             |

@@ -78,7 +78,7 @@ Um die verpackte Datei für nachfolgende Schritte oder zum Download bereitzustel
 |--------------------|----------------------------------------------|-------------------|
 | `directories`      | Zu verpackende Verzeichnisse (Leerzeichen-getrennt) | `.`         |
 | `include`          | Einzuschließende Glob-Patterns (kommagetrennt) | `""`         |
-| `ignore`           | Auszuschließende Glob-Patterns (kommagetrennt) | `""`         |
+| `ignore`           | Auszuschließende `.gitignore`-Muster (kommagetrennt) | `""`         |
 | `output`           | Pfad der Ausgabedatei                         | `repomix-output.xml`     |
 | `style`            | Ausgabestil (xml, markdown, json, plain)            | `xml`             |
 | `compress`         | Intelligente Komprimierung aktivieren          | `true`            |

@@ -122,7 +122,7 @@ I file di configurazione JavaScript funzionano allo stesso modo di TypeScript, s
 | `ignore.useGitignore`            | Se usare i pattern dal file `.gitignore` del progetto                                                      | `true`                 |
 | `ignore.useDotIgnore`            | Se usare i pattern dal file `.ignore` del progetto                                                         | `true`                 |
 | `ignore.useDefaultPatterns`      | Se usare i pattern di ignore predefiniti (node_modules, .git, ecc.)                                    | `true`                 |
-| `ignore.customPatterns`          | Pattern aggiuntivi da ignorare usando [pattern glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Pattern aggiuntivi da ignorare usando [pattern `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Se eseguire controlli di sicurezza usando Secretlint per rilevare informazioni sensibili   | `true`                 |
 | `tokenCount.encoding`            | Encoding del conteggio token compatibile con OpenAI (ad es., `o200k_base` per GPT-4o, `cl100k_base` per GPT-4/3.5). Utilizza [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix offre diversi metodi per definire pattern di esclusione per escludere fi
    - Quando sono nella stessa directory, questi file sono uniti senza ordine particolare
 3. Pattern predefiniti (se `ignore.useDefaultPatterns` è true e `--no-default-patterns` non è usato)
 
+I pattern personalizzati seguono le [regole di `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), come se fossero scritti in un file `.gitignore` nella radice della directory impacchettata:
+
+- `README.md` non contiene barre, quindi corrisponde a ogni livello
+- `/README.md` (o `./README.md`) corrisponde solo nella radice
+- `!README.md` dopo `*.md` ripristina un file escluso da un pattern personalizzato precedente. Non ripristina i file di una cartella esclusa né quelli esclusi da un file di esclusione o dai pattern predefiniti
+- Funzionano anche le parentesi graffe come `**/*.{png,jpg}`
+
 Questo approccio permette una configurazione flessibile dell'esclusione dei file in base alle esigenze del progetto. Aiuta a ottimizzare la dimensione del file impacchettato generato garantendo l'esclusione di file sensibili alla sicurezza e grandi file binari, mentre previene la fuga di informazioni confidenziali.
 
 **Nota:** I file binari non sono inclusi nell'output impacchettato per impostazione predefinita, ma i loro percorsi sono elencati nella sezione "Struttura del Repository" del file di output. Questo fornisce una panoramica completa della struttura del repository mantenendo il file impacchettato efficiente e basato su testo. Vedi [Gestione File Binari](#gestione-file-binari) per dettagli.
@@ -341,7 +348,7 @@ Per dettagli ed esempi, consulta la [Guida alla Compressione del Codice](code-co
 
 ### Livelli di Inclusione per File
 
-Mentre `output.compress` applica un unico livello a ogni file, `output.patterns` ti permette di controllare il livello di dettaglio **per glob** dal tuo file di configurazione. Ogni voce seleziona i file tramite glob (con la stessa corrispondenza di `include`/`ignore`) e sovrascrive l'impostazione globale `output.compress` per i file corrispondenti.
+Mentre `output.compress` applica un unico livello a ogni file, `output.patterns` ti permette di controllare il livello di dettaglio **per glob** dal tuo file di configurazione. Ogni voce seleziona i file tramite glob (sintassi [minimatch](https://github.com/isaacs/minimatch), relativa alla radice: `README.md` corrisponde solo nella radice, `**/README.md` a ogni livello) e sovrascrive l'impostazione globale `output.compress` per i file corrispondenti.
 
 ```json5
 {
@@ -372,7 +379,7 @@ Questa opzione è disponibile solo nel file di configurazione; non esiste un'opz
 
 ### Processori di File
 
-`input.processors` esegue un comando esterno per trasformare il contenuto di un file **prima** che venga impacchettato. Ogni voce seleziona i file tramite glob (con la stessa corrispondenza di `include`/`ignore`) e sostituisce il contenuto dei file corrispondenti con l'output standard del comando. Questo è utile per trasformazioni che riducono i token o convertono il formato, ad esempio convertire JSON in [TOON](https://github.com/toon-format/toon), minificare SVG, o convertire notebook in script semplici.
+`input.processors` esegue un comando esterno per trasformare il contenuto di un file **prima** che venga impacchettato. Ogni voce seleziona i file tramite glob (sintassi [minimatch](https://github.com/isaacs/minimatch), relativa alla radice: `README.md` corrisponde solo nella radice, `**/README.md` a ogni livello) e sostituisce il contenuto dei file corrispondenti con l'output standard del comando. Questo è utile per trasformazioni che riducono i token o convertono il formato, ad esempio convertire JSON in [TOON](https://github.com/toon-format/toon), minificare SVG, o convertire notebook in script semplici.
 
 ```json5
 {

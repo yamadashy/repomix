@@ -78,7 +78,7 @@ description: 在 GitHub Actions 中自动运行 Repomix，为 AI 分析、CI 流
 |---------------------|----------------------------------------|------------------|
 | `directories`       | 要打包的目录（空格分隔）               | `.`              |
 | `include`           | 包含的 glob 模式（逗号分隔）           | `""`           |
-| `ignore`            | 排除的 glob 模式（逗号分隔）           | `""`           |
+| `ignore`            | 排除的 `.gitignore` 模式（逗号分隔）           | `""`           |
 | `output`            | 输出文件路径                            | `repomix-output.xml`    |
 | `style`             | 输出样式（xml、markdown、json、plain）        | `xml`            |
 | `compress`          | 启用智能压缩                            | `true`           |

@@ -23,7 +23,7 @@ interface ContentInfo {
   };
 }
 
-// Negated patterns are skipped by the file search, so they must not be reported as exclusions.
+// Negated patterns bring files back, so they must not be reported as exclusions.
 const getEffectiveIgnorePatterns = (config: RepomixConfigMerged): string[] =>
   config.ignore.customPatterns.filter((pattern) => !isNegatedIgnorePattern(pattern));
 

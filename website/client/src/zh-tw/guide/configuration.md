@@ -122,7 +122,7 @@ JavaScript設定檔的工作方式與TypeScript相同，支援`defineConfig`和�
 | `ignore.useGitignore`            | 是否使用專案的`.gitignore`檔案中的模式                                                                                     | `true`                 |
 | `ignore.useDotIgnore`            | 是否使用專案的`.ignore`檔案中的模式                                                                                       | `true`                 |
 | `ignore.useDefaultPatterns`      | 是否使用預設忽略模式（node_modules、.git等）                                                                              | `true`                 |
-| `ignore.customPatterns`          | 額外的忽略模式（使用[glob模式](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)）                   | `[]`                   |
+| `ignore.customPatterns`          | 額外的忽略模式（使用[`.gitignore`模式](https://git-scm.com/docs/gitignore#_pattern_format)）                   | `[]`                   |
 | `security.enableSecurityCheck`   | 是否使用Secretlint執行安全檢查以檢測敏感資訊                                                                              | `true`                 |
 | `tokenCount.encoding`            | OpenAI相容的令牌計數編碼（GPT-4o使用`o200k_base`，GPT-4/3.5使用`cl100k_base`）。使用 [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer)。 | `"o200k_base"`         |
 
@@ -264,6 +264,13 @@ Repomix提供多種方法來設定忽略模式，以在打包過程中排除特�
    - 在同一目錄中時，這些檔案以不特定的順序合併
 3. 預設模式（如果`ignore.useDefaultPatterns`為true且未使用`--no-default-patterns`）
 
+自訂模式遵循[`.gitignore`規則](https://git-scm.com/docs/gitignore#_pattern_format)，就像寫在打包目錄根目錄下的`.gitignore`檔案中一樣：
+
+- `README.md`不含斜線，因此在每一層都符合
+- `/README.md`（或`./README.md`）只在根目錄符合
+- 在`*.md`之後寫`!README.md`，會恢復被前面的自訂模式排除的檔案。它不會恢復被排除資料夾中的檔案，也不會恢復被忽略檔案或預設模式排除的檔案
+- 也可以使用`**/*.{png,jpg}`這樣的大括號
+
 這種方法允許根據專案需求靈活設定檔案排除。它透過確保排除安全敏感檔案和大型二進制檔案來幫助優化產生的打包檔案的大小，同時防止機密資訊外洩。
 
 **注意：**預設情況下，二進制檔案不包含在打包輸出中，但它們的路徑列在輸出檔案的「倉庫結構」部分。這提供了倉庫結構的完整概覽，同時保持打包檔案高效且基於文字。有關詳細資訊，請參閱[二進制檔案處理](#二進制檔案處理)。
@@ -341,7 +348,7 @@ build/
 
 ### 每個檔案的包含層級
 
-`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並針對符合的檔案覆寫全域 `output.compress` 設定。
+`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並針對符合的檔案覆寫全域 `output.compress` 設定。
 
 ```json5
 {
@@ -372,7 +379,7 @@ build/
 
 ### 檔案處理器
 
-`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
+`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
 
 ```json5
 {

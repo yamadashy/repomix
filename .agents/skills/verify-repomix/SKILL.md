@@ -96,7 +96,7 @@ failed content check:
 | config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 | ignore-wildcard | `--ignore '**/.*'` | `.env.example` dropped (xml also checks built-in `npm-debug.log.1`, `repomix-output.1.xml` dropped) |
-| ignore-negation | `--ignore '!src/app.ts'` | `src/app.ts` still packed |
+| ignore-negation | `--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'` | `gen-notes.txt` packed, `src/app.ts` and `gen-out/a.txt` not |
 | nested-gitignore | `--ignore '**/.gitignore'` | `pkg/.gitignore` rules still drop `pkg/noisy.draft` |
 | stdin-literal | `--stdin` with `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]` | exactly those files, no glob expansion, no crash |
 | markdown-diffs | `--style markdown --include-diffs` | diff fence longer than the 4-backtick lines that exist only in the `docs/code.md` diff |

@@ -141,7 +141,7 @@ claude mcp add repomix -- npx -y repomix --mcp
 | `directory` | 是 | — | 要打包的目錄的絕對路徑 |
 | `compress` | 否 | `false` | 啟用 Tree-sitter 壓縮以提取基本程式碼簽名和結構，同時刪除實現細節。在保持語義含義的同時減少約 70% 的令牌使用量。由於 `grep_repomix_output` 允許增量內容檢索，通常不需要。 |
 | `includePatterns` | 否 | — | 使用 fast-glob 模式指定要包含的檔案。多個模式用逗號分隔（例如 `"**/*.{js,ts}"`、`"src/**,docs/**"`） |
-| `ignorePatterns` | 否 | — | 使用 fast-glob 模式指定要排除的其他檔案。多個模式用逗號分隔（例如 `"test/**,*.spec.js"`）。補充 `.gitignore` 和內建排除。 |
+| `ignorePatterns` | 否 | — | 使用 `.gitignore` 模式指定要排除的其他檔案。多個模式用逗號分隔（例如 `"test/**,*.spec.js"`）。補充 `.gitignore` 和內建排除。以 `!` 開頭的模式不起作用。 |
 | `outputPatterns` | 否 | — | 依檔案設定內容包含層級，對應設定檔中的 [`output.patterns`](./configuration.md) 選項。是由 `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }` 組成的陣列。第一個相符的模式優先；`directoryStructureOnly` 優先於 `compress`，未設定任一旗標的相符項目將強制顯示完整內容（可用於在全域啟用 `compress` 時豁免特定檔案）。會覆寫目標儲存庫 `repomix.config.json` 中設定的 `output.patterns`。 |
 | `topFilesLength` | 否 | `10` | 在指標摘要中顯示的最大檔案數（按大小排序） |
 | `style` | 否 | `xml` | 輸出格式樣式：`xml`、`markdown`、`json` 或 `plain` |
@@ -174,7 +174,7 @@ claude mcp add repomix -- npx -y repomix --mcp
 | `remote` | 是 | — | GitHub 儲存庫 URL 或 `user/repo` 格式（例如 `"yamadashy/repomix"`、`"https://github.com/user/repo"` 或 `"https://github.com/user/repo/tree/branch"`） |
 | `compress` | 否 | `false` | 啟用 Tree-sitter 壓縮以提取基本程式碼簽名和結構，同時刪除實現細節。在保持語義含義的同時減少約 70% 的令牌使用量。由於 `grep_repomix_output` 允許增量內容檢索，通常不需要。 |
 | `includePatterns` | 否 | — | 使用 fast-glob 模式指定要包含的檔案。多個模式用逗號分隔（例如 `"**/*.{js,ts}"`、`"src/**,docs/**"`） |
-| `ignorePatterns` | 否 | — | 使用 fast-glob 模式指定要排除的其他檔案。多個模式用逗號分隔（例如 `"test/**,*.spec.js"`）。補充 `.gitignore` 和內建排除。 |
+| `ignorePatterns` | 否 | — | 使用 `.gitignore` 模式指定要排除的其他檔案。多個模式用逗號分隔（例如 `"test/**,*.spec.js"`）。補充 `.gitignore` 和內建排除。以 `!` 開頭的模式不起作用。 |
 | `outputPatterns` | 否 | — | 依檔案設定內容包含層級，對應設定檔中的 [`output.patterns`](./configuration.md) 選項。是由 `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }` 組成的陣列。第一個相符的模式優先；`directoryStructureOnly` 優先於 `compress`，未設定任一旗標的相符項目將強制顯示完整內容（可用於在全域啟用 `compress` 時豁免特定檔案）。 |
 | `topFilesLength` | 否 | `10` | 在指標摘要中顯示的最大檔案數（按大小排序） |
 | `style` | 否 | `xml` | 輸出格式樣式：`xml`、`markdown`、`json` 或 `plain` |

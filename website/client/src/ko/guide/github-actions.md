@@ -78,7 +78,7 @@ GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 �
 |---------------------|----------------------------------------|------------------|
 | `directories`       | 패킹할 디렉터리(공백 구분)             | `.`              |
 | `include`           | 포함할 glob 패턴(쉼표 구분)            | `""`           |
-| `ignore`            | 제외할 glob 패턴(쉼표 구분)            | `""`           |
+| `ignore`            | 제외할 `.gitignore` 패턴(쉼표 구분)            | `""`           |
 | `output`            | 출력 파일 경로                          | `repomix-output.xml`    |
 | `style`             | 출력 스타일 (xml, markdown, json, plain)      | `xml`            |
 | `compress`          | 스마트 압축 활성화                      | `true`           |

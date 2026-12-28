@@ -78,7 +78,7 @@ Paketlenmiş dosyayı sonraki iş akışı adımlarında kullanabilmek veya indi
 |-------------------|-------------------------------------------------------|----------------------|
 | `directories`     | Paketlenecek dizinlerin boşlukla ayrılmış listesi     | `.`                  |
 | `include`         | Dahil edilecek glob kalıplarının virgülle ayrılmış listesi | `""`            |
-| `ignore`          | Hariç tutulacak glob kalıplarının virgülle ayrılmış listesi | `""`           |
+| `ignore`          | Hariç tutulacak `.gitignore` kalıplarının virgülle ayrılmış listesi | `""`           |
 | `output`          | Çıktı dosyasının yolu                                 | `repomix-output.xml` |
 | `compress`        | Akıllı sıkıştırmayı etkinleştir                       | `true`               |
 | `style`           | Çıktı stili (xml, markdown, json, plain)              | `xml`                |
