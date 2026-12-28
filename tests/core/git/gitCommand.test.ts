@@ -29,6 +29,9 @@ const expectGitProbeOpts = expect.objectContaining({
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }),
 });
 
+// Large diffs and logs must not hit execFile's default 1 MiB stdout limit.
+const expectGitLocalOpts = { maxBuffer: 64 * 1024 * 1024 };
+
 describe('gitCommand', () => {
   beforeEach(() => {
     silenceLogger();
@@ -52,23 +55,27 @@ file2.ts
       // executable keys the target directory's own .git/config could set (see
       // gitCommand.ts). core.quotePath=false keeps UTF-8 filenames readable and
       // matchable against the paths used everywhere else in the output.
-      expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
-        '-C',
-        '/test/dir',
-        '-c',
-        'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
-        'log',
-        '--no-show-signature',
-        '--no-ext-diff',
-        '--no-textconv',
-        '--pretty=format:',
-        '--name-only',
-        '--relative',
-        '-n',
-        '5',
-      ]);
+      expect(mockFileExecAsync).toHaveBeenCalledWith(
+        'git',
+        [
+          '-C',
+          '/test/dir',
+          '-c',
+          'core.fsmonitor=',
+          '-c',
+          'core.quotePath=false',
+          'log',
+          '--no-show-signature',
+          '--no-ext-diff',
+          '--no-textconv',
+          '--pretty=format:',
+          '--name-only',
+          '--relative',
+          '-n',
+          '5',
+        ],
+        expectGitLocalOpts,
+      );
     });
 
     test('should return empty array when git command fails', async () => {
@@ -92,18 +99,22 @@ file2.ts
       // core.fsmonitor=, --no-ext-diff and --no-textconv neutralize executable
       // keys the target directory's own .git/config could set (see gitCommand.ts).
       // The hardening flags come after the caller's options so they always win.
-      expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
-        '-C',
-        '/test/dir',
-        '-c',
-        'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
-        'diff',
-        '--no-color',
-        '--no-ext-diff',
-        '--no-textconv',
-      ]);
+      expect(mockFileExecAsync).toHaveBeenCalledWith(
+        'git',
+        [
+          '-C',
+          '/test/dir',
+          '-c',
+          'core.fsmonitor=',
+          '-c',
+          'core.quotePath=false',
+          'diff',
+          '--no-color',
+          '--no-ext-diff',
+          '--no-textconv',
+        ],
+        expectGitLocalOpts,
+      );
     });
 
     test('should throw error when git diff fails', async () => {
@@ -409,23 +420,27 @@ test/feature.test.ts`;
       const result = await execGitLog('/test/dir', 10, '%x00', { execFileAsync: mockFileExecAsync });
 
       expect(result).toBe(mockOutput);
-      expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
-        '-C',
-        '/test/dir',
-        '-c',
-        'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
-        'log',
-        '--no-show-signature',
-        '--no-ext-diff',
-        '--no-textconv',
-        '--pretty=format:%x00%ad|%s',
-        '--date=iso',
-        '--name-only',
-        '-n',
-        '10',
-      ]);
+      expect(mockFileExecAsync).toHaveBeenCalledWith(
+        'git',
+        [
+          '-C',
+          '/test/dir',
+          '-c',
+          'core.fsmonitor=',
+          '-c',
+          'core.quotePath=false',
+          'log',
+          '--no-show-signature',
+          '--no-ext-diff',
+          '--no-textconv',
+          '--pretty=format:%x00%ad|%s',
+          '--date=iso',
+          '--name-only',
+          '-n',
+          '10',
+        ],
+        expectGitLocalOpts,
+      );
     });
 
     test('should use custom record separator when provided', async () => {
@@ -437,23 +452,27 @@ file1.txt`;
       const result = await execGitLog('/test/dir', 5, customSeparator, { execFileAsync: mockFileExecAsync });
 
       expect(result).toBe(mockOutput);
-      expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
-        '-C',
-        '/test/dir',
-        '-c',
-        'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
-        'log',
-        '--no-show-signature',
-        '--no-ext-diff',
-        '--no-textconv',
-        `--pretty=format:${customSeparator}%ad|%s`,
-        '--date=iso',
-        '--name-only',
-        '-n',
-        '5',
-      ]);
+      expect(mockFileExecAsync).toHaveBeenCalledWith(
+        'git',
+        [
+          '-C',
+          '/test/dir',
+          '-c',
+          'core.fsmonitor=',
+          '-c',
+          'core.quotePath=false',
+          'log',
+          '--no-show-signature',
+          '--no-ext-diff',
+          '--no-textconv',
+          `--pretty=format:${customSeparator}%ad|%s`,
+          '--date=iso',
+          '--name-only',
+          '-n',
+          '5',
+        ],
+        expectGitLocalOpts,
+      );
     });
 
     test('should throw error when git log fails', async () => {
@@ -474,23 +493,27 @@ file.txt`;
       const result = await execGitLog('/test/dir', 50, separator, { execFileAsync: mockFileExecAsync });
 
       expect(result).toBe(mockOutput);
-      expect(mockFileExecAsync).toHaveBeenCalledWith('git', [
-        '-C',
-        '/test/dir',
-        '-c',
-        'core.fsmonitor=',
-        '-c',
-        'core.quotePath=false',
-        'log',
-        '--no-show-signature',
-        '--no-ext-diff',
-        '--no-textconv',
-        `--pretty=format:${separator}%ad|%s`,
-        '--date=iso',
-        '--name-only',
-        '-n',
-        '50',
-      ]);
+      expect(mockFileExecAsync).toHaveBeenCalledWith(
+        'git',
+        [
+          '-C',
+          '/test/dir',
+          '-c',
+          'core.fsmonitor=',
+          '-c',
+          'core.quotePath=false',
+          'log',
+          '--no-show-signature',
+          '--no-ext-diff',
+          '--no-textconv',
+          `--pretty=format:${separator}%ad|%s`,
+          '--date=iso',
+          '--name-only',
+          '-n',
+          '50',
+        ],
+        expectGitLocalOpts,
+      );
     });
   });
 

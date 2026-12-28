@@ -35,9 +35,15 @@ const GIT_RAW_PATH_ARGS = ['-c', 'core.quotePath=false'];
 const GIT_LOG_HARDENING_ARGS = ['--no-show-signature', '--no-ext-diff', '--no-textconv'];
 const GIT_DIFF_HARDENING_ARGS = ['--no-ext-diff', '--no-textconv'];
 
+// Cap on a git command's stdout. execFile's default is 1 MiB, which a large diff
+// or a long history passes easily; the command then fails, and a diff or the
+// change counts behind output.git.sortByChanges would be dropped silently.
+const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+const gitLocalOpts = { maxBuffer: GIT_MAX_BUFFER };
+
 const GIT_REMOTE_TIMEOUT = 30000;
 const gitRemoteEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
-const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv };
+const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv, maxBuffer: GIT_MAX_BUFFER };
 
 // Opts for the automatic existence probe. It can be triggered by a mistyped local path,
 // so it must fail fast on slow/offline networks and must never block on credential
@@ -53,21 +59,25 @@ export const execGitLogFilenames = async (
   },
 ): Promise<string[]> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'log',
-      ...GIT_LOG_HARDENING_ARGS,
-      '--pretty=format:',
-      '--name-only',
-      // Paths relative to `directory`, limited to files under it, so a
-      // subdirectory target gets keys that match its own file paths.
-      '--relative',
-      '-n',
-      maxCommits.toString(),
-    ]);
+    const result = await deps.execFileAsync(
+      'git',
+      [
+        '-C',
+        directory,
+        ...GIT_UNTRUSTED_CONFIG_ARGS,
+        ...GIT_RAW_PATH_ARGS,
+        'log',
+        ...GIT_LOG_HARDENING_ARGS,
+        '--pretty=format:',
+        '--name-only',
+        // Paths relative to `directory`, limited to files under it, so a
+        // subdirectory target gets keys that match its own file paths.
+        '--relative',
+        '-n',
+        maxCommits.toString(),
+      ],
+      gitLocalOpts,
+    );
 
     return result.stdout.split('\n').filter(Boolean);
   } catch (error) {
@@ -84,19 +94,23 @@ export const execGitDiff = async (
   },
 ): Promise<string> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'diff',
-      '--no-color', // Avoid ANSI color codes
-      ...options,
-      // Hardening flags come last so a caller's option can never re-enable an
-      // external diff or textconv driver (for conflicting flags git honors the
-      // final one).
-      ...GIT_DIFF_HARDENING_ARGS,
-    ]);
+    const result = await deps.execFileAsync(
+      'git',
+      [
+        '-C',
+        directory,
+        ...GIT_UNTRUSTED_CONFIG_ARGS,
+        ...GIT_RAW_PATH_ARGS,
+        'diff',
+        '--no-color', // Avoid ANSI color codes
+        ...options,
+        // Hardening flags come last so a caller's option can never re-enable an
+        // external diff or textconv driver (for conflicting flags git honors the
+        // final one).
+        ...GIT_DIFF_HARDENING_ARGS,
+      ],
+      gitLocalOpts,
+    );
 
     return result.stdout || '';
   } catch (error) {
@@ -252,19 +266,23 @@ export const execGitLog = async (
   },
 ): Promise<string> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'log',
-      ...GIT_LOG_HARDENING_ARGS,
-      `--pretty=format:${gitSeparator}%ad|%s`,
-      '--date=iso',
-      '--name-only',
-      '-n',
-      maxCommits.toString(),
-    ]);
+    const result = await deps.execFileAsync(
+      'git',
+      [
+        '-C',
+        directory,
+        ...GIT_UNTRUSTED_CONFIG_ARGS,
+        ...GIT_RAW_PATH_ARGS,
+        'log',
+        ...GIT_LOG_HARDENING_ARGS,
+        `--pretty=format:${gitSeparator}%ad|%s`,
+        '--date=iso',
+        '--name-only',
+        '-n',
+        maxCommits.toString(),
+      ],
+      gitLocalOpts,
+    );
 
     return result.stdout || '';
   } catch (error) {
