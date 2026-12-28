@@ -126,6 +126,11 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'c_sharp',
     extensions: ['cs'],
     query: queryCSharp,
+    annotations: {
+      declaration: /_declaration$/,
+      wrapper: 'preproc_if_in_attribute_list',
+      annotation: /^attribute_list$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
