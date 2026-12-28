@@ -5,6 +5,7 @@ export const queryModuleStatements = `
 (export_statement (namespace_export)) @definition.import
 (export_statement (export_clause)) @definition.import
 (export_statement "default" value: (identifier)) @definition.import
+(export_statement "default" value: [(arrow_function) (function_expression) (generator_function)]) @definition.function
 `;
 
 export const queryJavascript = `
@@ -52,12 +53,12 @@ ${queryModuleStatements}
 (lexical_declaration
   (variable_declarator
     name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
+    value: [(arrow_function) (function_expression) (generator_function)]) @definition.function)
 
 (variable_declaration
   (variable_declarator
     name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
+    value: [(arrow_function) (function_expression) (generator_function)]) @definition.function)
 
 (program
   (expression_statement

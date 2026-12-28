@@ -47,14 +47,14 @@ ${queryModuleStatements}
 (lexical_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: [(arrow_function) (function_expression) (generator_function)]
     )
   ) @definition.function
 
 (variable_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: [(arrow_function) (function_expression) (generator_function)]
     )
 ) @definition.function
 
