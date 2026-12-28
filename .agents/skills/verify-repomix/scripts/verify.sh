@@ -55,7 +55,7 @@ import { greet } from './greet';
  */
 export class Counter {
   private count = 0;
-
+  reset = () => { this.count = 0; };
 
   increment(): number {
     // inner comment
@@ -64,6 +64,7 @@ export class Counter {
   }
 }
 
+export const LIMIT = 10;
 export const main = () => greet('repomix'); // trailing comment
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
@@ -363,6 +364,10 @@ cmd_cli() {
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
+  expect compress        has   'private count = 0'
+  expect compress        has   'reset = () =>'
+  expect compress        lacks 'this.count = 0'
+  expect compress        has   'export const LIMIT = 10'
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
   expect compress        lacks "require('hidden')"

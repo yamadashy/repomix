@@ -19,7 +19,7 @@ comments and blank lines, or truncate long base64 blobs.
 
 Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `src/util.py` has a docstring.
 
-- **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `increment(): number` and loses its body.
+- **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `private count = 0`, `reset = () =>` and `increment(): number` without the function bodies. Check for `export const LIMIT = 10` too.
 - **Compress boundaries (#2155).** Same case: `has ) -> i32 {` (multi-line `pub fn add(` in `src/lib.rs`) and `has .b > e {` (second row of the selector list in `src/style.css`), plus `lacks x + y` and `lacks background:` so the checks fail if those files bypass compression.
 - **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
 - **Dart.** In `compress`, keep the enum value and top-level constant in `src/declarations.dart` and drop the multiline arguments and list items.
