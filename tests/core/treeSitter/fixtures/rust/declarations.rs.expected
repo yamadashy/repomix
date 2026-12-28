@@ -1,12 +1,13 @@
 enum Message<T> {
 End,
 Pair(
-        T,
-        T,
-    ),
+T,
+T,
+),
 Record {
-        id: u32,
-    },
+⋮----
+id: u32,
+},
 ⋮----
 mod api {
 pub const LIMIT: usize = 3;

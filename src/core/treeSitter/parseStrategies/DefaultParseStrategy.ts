@@ -10,6 +10,14 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     _context: ParseContext,
   ): CaptureResult {
     const { node, name } = capture;
+    // Rust allows local items, including entire modules, inside function bodies.
+    if (name === 'name.nonlocal') {
+      for (let parent = node.parent; parent; parent = parent.parent) {
+        if (parent.type === 'block') {
+          return null;
+        }
+      }
+    }
     const isNameCapture = name.includes('name');
     const isCommentCapture = name.includes('comment');
     const nodeEndRow = getNodeEndRow(node);

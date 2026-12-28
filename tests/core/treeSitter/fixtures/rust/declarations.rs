@@ -6,6 +6,7 @@ enum Message<T> {
         T,
     ),
     Record {
+        #[allow(dead_code)]
         id: u32,
     },
 }
