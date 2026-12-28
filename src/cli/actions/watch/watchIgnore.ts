@@ -8,6 +8,7 @@ import {
   getIgnorePatterns,
   isIgnoreControlFile,
 } from '../../../core/file/fileSearch.js';
+import { loadGitInfoExclude } from '../../../core/file/gitInfoExclude.js';
 import { isPathWithin } from '../../../shared/pathUtils.js';
 
 /**
@@ -29,7 +30,7 @@ export const buildWatchIgnoreFilter = async (
 ): Promise<(watchedPath: string) => boolean> => {
   const rootFilters = await Promise.all(
     targetPaths.map(async (root) => {
-      // Default + custom + output + .git/info/exclude patterns (relative to this root).
+      // Default + custom + output patterns (relative to this root).
       // Normalize the same way the packer does (fileSearch.prepareIgnoreContext) so watch
       // and pack ignore identical patterns (e.g. trailing-slash and `**/folder` forms).
       const patterns = (await getIgnorePatterns(root, config)).flatMap(expandIgnorePattern);
@@ -40,10 +41,12 @@ export const buildWatchIgnoreFilter = async (
         .filter((pattern) => pattern.endsWith('/**'))
         .map((pattern) => new Minimatch(pattern.slice(0, -3), { dot: true }));
 
-      // .gitignore and .ignore/.repomixignore are read by globby; reuse the same matchers
-      // so gitignored directories (build caches, etc.) are skipped too.
+      // .gitignore (with .git/info/exclude) and .ignore/.repomixignore are read by globby; reuse the
+      // same matchers so gitignored directories (build caches, etc.) are skipped too.
       const ignoreFilePatterns = await getIgnoreFilePatterns(config);
-      const gitIgnored = config.ignore.useGitignore ? await isGitIgnored({ cwd: root }) : null;
+      const gitIgnored = config.ignore.useGitignore
+        ? await isGitIgnored({ cwd: root, fs: (await loadGitInfoExclude(root))?.fs })
+        : null;
       const ignoreFileIgnored =
         ignoreFilePatterns.length > 0 ? await isIgnoredByIgnoreFiles(ignoreFilePatterns, { cwd: root }) : null;
 
@@ -84,13 +87,10 @@ export const buildWatchIgnoreFilter = async (
           return true;
         }
       }
-      // Query with a trailing slash too: a `dir/` ignore rule matches the directory
-      // only when treated as a directory, and that is what prunes chokidar's descent
-      // (without it, chokidar walks into the dir and opens fds before ignoring files -> EMFILE).
-      if (gitIgnored && (gitIgnored(normalized) || gitIgnored(`${normalized}/`))) {
-        return true;
-      }
-      if (ignoreFileIgnored && (ignoreFileIgnored(normalized) || ignoreFileIgnored(`${normalized}/`))) {
+      // Query as a directory: a `dir/` rule only matches one, and that is what prunes chokidar's
+      // descent (without it, chokidar walks into the dir and opens fds before ignoring files ->
+      // EMFILE). It also keeps a directory that `!/dir/` re-includes after `/*`.
+      if (gitIgnored?.(`${normalized}/`) || ignoreFileIgnored?.(`${normalized}/`)) {
         return true;
       }
       // Do not early-return false here: with nested or overlapping watched roots the

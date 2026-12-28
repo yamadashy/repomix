@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildWatchIgnoreFilter } from '../../../src/cli/actions/watch/watchIgnore.js';
-import { searchFiles } from '../../../src/core/file/fileSearch.js';
+import { listFiles, searchFiles } from '../../../src/core/file/fileSearch.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, writeFixture } from '../../testing/testUtils.js';
 
@@ -28,7 +28,17 @@ const runGit = (cwd: string, ...args: string[]): string =>
   execFileSync(
     'git',
     // An empty core.excludesFile keeps the developer's own global rules out of the comparison
-    ['-c', 'core.excludesFile=', '-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args],
+    [
+      '-c',
+      'core.excludesFile=',
+      '-c',
+      'user.name=test',
+      '-c',
+      'user.email=test@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      ...args,
+    ],
     { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   );
 
@@ -130,8 +140,80 @@ describe('.git/info/exclude', () => {
   it('does not report a .gitignore that is not there', async () => {
     await writeFixture(tmpDir, { '.git/info/exclude': 'plain\n' });
 
-    expect(await listWithRepomix(tmpDir, createConfig({ include: ['.gitignore', 'root.ts'] }))).toEqual(['root.ts']);
+    const include = ['.gitignore', path.posix.join(tmpDir.replaceAll('\\', '/'), '.gitignore'), 'root.ts'];
+    expect(await listWithRepomix(tmpDir, createConfig({ include }))).toEqual(['root.ts']);
+    const fromSubdirectory = createConfig({ include: ['../.gitignore', 'main.ts'] });
+    expect(await listWithRepomix(path.join(tmpDir, 'src'), fromSubdirectory)).toEqual(['main.ts']);
+    expect(await listFiles(tmpDir, createConfig())).not.toContain('.gitignore');
     await expect(fs.stat(path.join(tmpDir, '.gitignore'))).rejects.toThrow();
+  });
+
+  it.skipIf(process.platform === 'win32')('does not report it from a symbolic link to a subdirectory', async () => {
+    await writeFixture(tmpDir, { '.git/info/exclude': 'plain\n' });
+    await fs.symlink('src/lib', path.join(tmpDir, 'link'));
+
+    const config = createConfig({ include: ['../.gitignore', 'util.ts'] });
+    expect(await listWithRepomix(path.join(tmpDir, 'link'), config)).toEqual(['util.ts']);
+  });
+
+  it('keeps the files of a directory named .gitignore', async () => {
+    await writeFixture(tmpDir, { '.git/info/exclude': 'plain\n', '.gitignore/keep.ts': 'x\n' });
+
+    expect(await listWithRepomix()).toContain('.gitignore/keep.ts');
+  });
+
+  it('ignores a directory in place of the exclude file', async () => {
+    await fs.rm(path.join(tmpDir, '.git/info/exclude'), { force: true });
+    await fs.mkdir(path.join(tmpDir, '.git/info/exclude'), { recursive: true });
+
+    expect(await listWithRepomix()).toEqual([...FILES].sort());
+  });
+
+  it.skipIf(process.platform === 'win32').each([
+    ['info/exclude', '.git/info/exclude'],
+    ['commondir', 'git-dir/commondir'],
+  ])('does not wait for a named pipe in place of %s', async (_, pipe) => {
+    if (pipe.startsWith('git-dir')) {
+      await fs.rm(path.join(tmpDir, '.git'), { recursive: true });
+      await writeFixture(tmpDir, { '.git': 'gitdir: git-dir\n', 'git-dir/HEAD': 'x\n' });
+    }
+    await fs.rm(path.join(tmpDir, pipe), { force: true });
+    await fs.mkdir(path.dirname(path.join(tmpDir, pipe)), { recursive: true });
+    execFileSync('mkfifo', [path.join(tmpDir, pipe)]);
+
+    expect(await listWithRepomix()).toContain('root.ts');
+  });
+
+  describe('when confined to the root directory', () => {
+    const listConfined = async (): Promise<string[]> =>
+      (await searchFiles(tmpDir, createConfig(), undefined, true)).filePaths;
+
+    it('applies an exclude file inside it', async () => {
+      await writeFixture(tmpDir, { '.git/info/exclude': 'plain\n' });
+
+      expect(await listConfined()).not.toContain('plain/p.txt');
+    });
+
+    it('does not follow a .git file to rules outside it', async () => {
+      const outside = await createTempDir('repomix-git-outside-', { realpath: true });
+      await writeFixture(outside, { 'info/exclude': 'plain\n' });
+      await fs.rm(path.join(tmpDir, '.git'), { recursive: true });
+      await writeFixture(tmpDir, { '.git': `gitdir: ${outside}\n` });
+
+      expect(await listWithRepomix()).not.toContain('plain/p.txt');
+      expect(await listConfined()).toContain('plain/p.txt');
+    });
+
+    it.skipIf(process.platform === 'win32')('does not follow a symbolic link to rules outside it', async () => {
+      const outside = await createTempDir('repomix-git-outside-', { realpath: true });
+      await writeFixture(outside, { rules: 'plain\n' });
+      await fs.rm(path.join(tmpDir, '.git/info/exclude'), { force: true });
+      await fs.mkdir(path.join(tmpDir, '.git/info'), { recursive: true });
+      await fs.symlink(path.join(outside, 'rules'), path.join(tmpDir, '.git/info/exclude'));
+
+      expect(await listWithRepomix()).not.toContain('plain/p.txt');
+      expect(await listConfined()).toContain('plain/p.txt');
+    });
   });
 
   it('gives watch mode the same rules', async () => {

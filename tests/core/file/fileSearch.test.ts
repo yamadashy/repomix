@@ -10,11 +10,9 @@ import {
   expandIgnorePattern,
   getIgnoreFilePatterns,
   getIgnorePatterns,
-  gitExcludePatternToGlob,
   listDirectories,
   listFiles,
   normalizeGlobPattern,
-  parseIgnoreContent,
   searchFiles,
 } from '../../../src/core/file/fileSearch.js';
 import { PermissionError } from '../../../src/core/file/permissionCheck.js';
@@ -211,9 +209,9 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
-      // Default list first, then the default output file; .git/info/exclude is unreadable here
+      // Default list first, then the default output file
       expect(patterns).toEqual([...defaultIgnoreList, 'repomix-output.xml']);
       expect(patterns).toContain('**/node_modules/**');
     });
@@ -227,7 +225,7 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
       expect(patterns).toEqual(['repomix-output.xml', '*.custom', 'temp/']);
     });
@@ -241,76 +239,11 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
       expect(patterns).toContain('**/node_modules/**');
       expect(patterns).toContain('*.custom');
       expect(patterns).toContain('temp/');
-    });
-
-    test('should include patterns from .git/info/exclude when useGitignore is true', async () => {
-      const mockConfig = createMockConfig({
-        ignore: {
-          useGitignore: true,
-          useDefaultPatterns: false,
-          customPatterns: [],
-        },
-      });
-
-      const mockExcludeContent = `
-# Test exclude file
-*.ignored
-temp-files/
-`;
-
-      deps.readFile.mockImplementation(async (filePath) => {
-        // Use path.join to create platform-specific path for testing
-        const excludePath = path.join('.git', 'info', 'exclude');
-        if (filePath.toString().endsWith(excludePath)) {
-          return mockExcludeContent;
-        }
-        return '';
-      });
-
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
-
-      // Only test for the exclude file patterns. Git matches them at any depth, so they
-      // reach globby with the depth prefix that makes that happen.
-      expect(patterns).toContain('**/*.ignored');
-      expect(patterns).toContain('**/temp-files/');
-    });
-
-    test('should keep anchored exclude patterns anchored and skip negated ones', async () => {
-      const mockConfig = createMockConfig({
-        ignore: {
-          useGitignore: true,
-          useDefaultPatterns: false,
-          customPatterns: [],
-        },
-      });
-
-      const mockExcludeContent = `
-/nested/secret.txt
-nested/other.txt
-!nested/keep.txt
-`;
-
-      deps.readFile.mockImplementation(async (filePath) => {
-        const excludePath = path.join('.git', 'info', 'exclude');
-        if (filePath.toString().endsWith(excludePath)) {
-          return mockExcludeContent;
-        }
-        return '';
-      });
-
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
-
-      // Patterns carrying a slash are anchored to the repository root, so they gain no
-      // `**/` prefix. Negations would exclude instead of re-include, so they are dropped.
-      expect(patterns).toContain('nested/secret.txt');
-      expect(patterns).toContain('nested/other.txt');
-      expect(patterns.some((pattern) => pattern.includes('keep.txt'))).toBe(false);
-      expect(patterns).not.toContain('**/nested/secret.txt');
     });
 
     test('should ignore split output parts of a name with glob syntax literally', async () => {
@@ -358,7 +291,7 @@ nested/other.txt
         },
       });
 
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
+      const patterns = await getIgnorePatterns('/mock/root', mockConfig);
       const splitPartPattern = patterns.find((pattern) => minimatch('docs/mycustom.1.xml', pattern));
 
       expect(patterns).toEqual(['docs/mycustom.xml', 'docs/mycustom.[1-9]*([0-9]).xml']);
@@ -435,48 +368,10 @@ nested/other.txt
       // value would never match the output file and it would leak into itself.
       vi.spyOn(path, 'relative').mockReturnValueOnce('docs\\repomix-output.xml');
 
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
+      const patterns = await getIgnorePatterns('/mock/root', mockConfig);
 
       expect(patterns).toContain('docs/repomix-output.xml');
       expect(patterns).not.toContain('docs\\repomix-output.xml');
-    });
-  });
-
-  describe('parseIgnoreContent', () => {
-    test('should correctly parse ignore content', () => {
-      const content = `
-# Comment
-node_modules
-*.log
-
-.DS_Store
-      `;
-
-      const patterns = parseIgnoreContent(content);
-
-      expect(patterns).toEqual(['node_modules', '*.log', '.DS_Store']);
-    });
-
-    test('should handle mixed line endings', () => {
-      const content = 'node_modules\n*.log\r\n.DS_Store\r';
-
-      const patterns = parseIgnoreContent(content);
-
-      expect(patterns).toEqual(['node_modules', '*.log', '.DS_Store']);
-    });
-  });
-
-  describe('gitExcludePatternToGlob', () => {
-    test('should match git by making slash-free patterns apply at any depth', () => {
-      expect(gitExcludePatternToGlob('secret.txt')).toBe('**/secret.txt');
-      expect(gitExcludePatternToGlob('*.log')).toBe('**/*.log');
-      expect(gitExcludePatternToGlob('build/')).toBe('**/build/');
-    });
-
-    test('should keep patterns that git anchors to the exclude file directory', () => {
-      expect(gitExcludePatternToGlob('nested/secret.txt')).toBe('nested/secret.txt');
-      expect(gitExcludePatternToGlob('/secret.txt')).toBe('secret.txt');
-      expect(gitExcludePatternToGlob('/nested/secret.txt')).toBe('nested/secret.txt');
     });
   });
 
