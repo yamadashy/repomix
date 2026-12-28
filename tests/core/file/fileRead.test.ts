@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { readRawFile } from '../../../src/core/file/fileRead.js';
+import { readFileAsync, readFileBlocking, readRawFile } from '../../../src/core/file/fileRead.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
@@ -235,5 +235,27 @@ def hello():
 
     expect(result).toEqual({ content: null, skippedReason: 'encoding-error' });
     expect(warn).toHaveBeenCalledWith(`Failed to read file: ${filePath}`, expect.any(Error));
+  });
+
+  test('should give the same result and warning with blocking reads', async () => {
+    const { warn } = silenceLogger();
+    const samples = {
+      'text.txt': Buffer.from('caf\u00e9'),
+      'empty.txt': Buffer.alloc(0),
+      'null-byte.txt': Buffer.from([0x41, 0x00, 0x42]),
+      'large.txt': Buffer.alloc(2048, 'a'),
+    };
+    for (const [name, content] of Object.entries(samples)) {
+      await fs.writeFile(path.join(testDir, name), content);
+    }
+
+    for (const name of [...Object.keys(samples), 'missing.txt']) {
+      const filePath = path.join(testDir, name);
+      expect(await readRawFile(filePath, 1024, readFileBlocking)).toEqual(
+        await readRawFile(filePath, 1024, readFileAsync),
+      );
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0]).toEqual(warn.mock.calls[1]);
   });
 });

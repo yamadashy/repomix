@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import isBinaryPath from 'is-binary-path';
 import { isBinaryFile } from 'isbinaryfile';
@@ -61,13 +62,35 @@ const hasTextBom = (buffer: Buffer): boolean => {
   return false;
 };
 
+export type ReadFile = (filePath: string) => Buffer | Promise<Buffer>;
+
+export const readFileAsync: ReadFile = (filePath) => fs.readFile(filePath);
+
+/**
+ * Read a file on the calling thread. For a file in the OS cache this is over 10 times cheaper than
+ * `readFileAsync`, whose open, stat, read and close each cross the libuv thread pool.
+ * A failed read is repeated asynchronously, so both functions report the same errors.
+ */
+export const readFileBlocking: ReadFile = (filePath) => {
+  try {
+    return readFileSync(filePath);
+  } catch {
+    return readFileAsync(filePath);
+  }
+};
+
 /**
  * Read a file and return its text content
  * @param filePath Path to the file
  * @param maxFileSize Maximum file size in bytes
+ * @param readFile How to read the bytes from disk
  * @returns File content as string and skip reason if file was skipped
  */
-export const readRawFile = async (filePath: string, maxFileSize: number): Promise<FileReadResult> => {
+export const readRawFile = async (
+  filePath: string,
+  maxFileSize: number,
+  readFile: ReadFile = readFileAsync,
+): Promise<FileReadResult> => {
   try {
     // Check binary extension first (no I/O needed) to skip read for binary files
     if (isBinaryPath(filePath)) {
@@ -80,7 +103,7 @@ export const readRawFile = async (filePath: string, maxFileSize: number): Promis
     // Read the file directly and check size afterward, avoiding a separate stat() syscall.
     // This halves the number of I/O operations per file.
     // Files exceeding maxFileSize are rare, so the occasional oversized read is acceptable.
-    const buffer = await fs.readFile(filePath);
+    const buffer = await readFile(filePath);
 
     if (buffer.length > maxFileSize) {
       const sizeKB = (buffer.length / 1024).toFixed(1);
