@@ -105,7 +105,8 @@ first command skips spinner lines and output paths. The second compares the fiel
 records, where only `bin` and `outputId` should differ.
 
 ```sh
-diff -r -x '*.out' -x COMPLETE -I '25l' -I 'Output:' "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head"
+diff -r -x '*.out' -x COMPLETE -I '25l' -I 'Output: [^ ]*$' \
+  "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head"
 diff "$VERIFY_RUN/evidence/mcp-base.json" "$VERIFY_RUN/evidence/mcp-head.json"
 ```
 
