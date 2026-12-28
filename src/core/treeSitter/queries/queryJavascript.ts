@@ -58,6 +58,12 @@ ${queryModuleStatements}
     name: (identifier) @name.definition.function
     value: [(arrow_function) (function_declaration)]) @definition.function)
 
+(program
+  (expression_statement
+    (assignment_expression
+      left: (member_expression)
+      right: (function_expression)) @definition.assignment))
+
 (assignment_expression
   left: [
     (identifier) @name.definition.function

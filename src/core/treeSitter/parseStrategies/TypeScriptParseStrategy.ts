@@ -12,6 +12,7 @@ enum CaptureType {
   Import = 'definition.import',
   Function = 'definition.function',
   Method = 'definition.method',
+  Assignment = 'definition.assignment',
   Property = 'definition.property',
 }
 
@@ -33,6 +34,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (!this.validateLineExists(lines, startRow)) {
       return null;
+    }
+
+    if (name === CaptureType.Assignment) {
+      // Start at the assignment, never at the beginning of a bundled line.
+      const body = this.findFunctionBody(node);
+      return body ? context.fileContent.slice(node.startIndex, body.startIndex).trim() : null;
     }
 
     if (name === CaptureType.Property) {
