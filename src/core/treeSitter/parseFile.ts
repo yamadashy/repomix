@@ -57,7 +57,7 @@ export const parseFile = async (
   try {
     const languageParser = await getLanguageParserSingleton(deps.createLanguageParser);
 
-    const lang: SupportedLang | undefined = languageParser.guessTheLang(filePath);
+    const lang: SupportedLang | undefined = languageParser.guessTheLang(filePath, fileContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
