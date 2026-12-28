@@ -175,6 +175,37 @@ ${fields('hidden')}  } local;
   });
 });
 
+test('does not treat return as a field type after a malformed method header', async () => {
+  const source = `class Test {
+_FORCE_INLINE_ Variant::Type type(int i) const {
+  ERR_FAIL_COND_V(i < -1, Variant::NIL);
+  return types[i];
+}
+};`;
+  expect(await compress(source, 'cpp')).not.toContain('return types[i];');
+});
+
+test('keeps a callback member without its inline lambda body', async () => {
+  const source = `struct Hooks {
+  std::function<void(int)> callback = [](int value) { consume(value); };
+};`;
+  const result = await compress(source, 'cpp');
+  expect(result).toContain('std::function<void(int)> callback');
+  expect(result).not.toContain('consume(value)');
+});
+
+test('keeps fields in a parsed namespace inside an incomplete conditional', async () => {
+  const source = `#if FEATURE
+namespace outer {
+#endif
+namespace inner {
+struct Member {
+  int value;
+};
+}`;
+  expect(await compress(source, 'cpp')).toContain('int value;');
+});
+
 test('skips C statements parsed as file-scope declarations after error recovery', async () => {
   const source = `#ifndef FLAG
 static int

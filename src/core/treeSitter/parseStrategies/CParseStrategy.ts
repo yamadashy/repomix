@@ -7,6 +7,9 @@ import { DefaultParseStrategy } from './DefaultParseStrategy.js';
 const isDeclarationScope = (node: Node): boolean => {
   for (let parent = node.parent; parent; parent = parent.parent) {
     switch (parent.type) {
+      // A namespace is already outside function scope, even when an outer
+      // include guard is malformed.
+      case 'namespace_definition':
       case 'translation_unit':
         return true;
       case 'preproc_if':
@@ -16,9 +19,16 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'field_declaration_list':
       case 'struct_specifier':
       case 'union_specifier':
+      case 'class_specifier':
       case 'type_definition':
       case 'declaration':
       case 'field_declaration':
+      case 'template_declaration':
+      case 'declaration_list':
+      case 'linkage_specification':
+      case 'function_declarator':
+      case 'pointer_type_declarator':
+      case 'qualified_identifier':
         break;
       default:
         return false;
@@ -35,6 +45,7 @@ export class CParseStrategy extends DefaultParseStrategy {
     context: ParseContext,
   ): CaptureResult {
     const { node, name } = capture;
+    if (name === 'name.definition.export' && !isDeclarationScope(node)) return null;
     if (
       name !== 'name.definition.field' &&
       name !== 'name.definition.variable' &&
@@ -74,6 +85,13 @@ export class CParseStrategy extends DefaultParseStrategy {
       startRow = declaration.startPosition.row;
     }
 
+    // A callback field can have a whole lambda body on the same line.
+    const value = declaration.childForFieldName('default_value');
+    if (value?.type === 'lambda_expression' && value.startPosition.row === node.endPosition.row) {
+      const prefix = lines.slice(startRow, node.endPosition.row);
+      prefix.push(lines[node.endPosition.row].slice(0, node.endPosition.column));
+      return { startRow, content: prefix.join('\n') };
+    }
     return startRow === node.startPosition.row
       ? result
       : { startRow, content: lines.slice(startRow, node.endPosition.row + 1).join('\n') };

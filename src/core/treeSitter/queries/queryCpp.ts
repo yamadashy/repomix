@@ -8,6 +8,16 @@ const declarations = `[
 export const queryCpp = `
 (comment) @comment
 
+(field_declaration declarator: (_) @name.definition.field)
+(field_declaration type: [
+  (struct_specifier !name "struct" @name.definition.aggregate)
+  (union_specifier !name "union" @name.definition.aggregate)
+])
+
+; Export macros can leave a pointer result with a type_identifier as the function name.
+(function_declarator declarator: (type_identifier) @name.definition.export)
+(requires_clause) @name.definition.constraint
+
 (struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
 
 (union_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
