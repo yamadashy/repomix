@@ -10,15 +10,12 @@ import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 // Shared C headers can contain C++ wrappers. Prefer C unless a declaration
 // outside comments and literals clearly identifies a C++ header.
 const isCppHeader = (source: string): boolean => {
-  // Consume unterminated block comments through EOF to avoid rescanning each opener.
+  // Consume unterminated comments and literals to avoid rescanning each potential opener.
   const code = source
     .replace(/\\\r?\n/g, '')
-    .replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, ' ');
+    .replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g, ' ');
   // A version comparison alone is common in C++ headers.
-  if (
-    /^[ \t]*#\s*if(?:def\s+|\s+defined\s*\(?\s*)__cplusplus\b/m.test(code) ||
-    /^[ \t]*#\s*if\s+__cplusplus[ \t]*$/m.test(code)
-  ) {
+  if (/^[ \t]*#\s*if(?:n?def\s+|\b[(! \t]*(?:defined\b[ (\t]*)?)__cplusplus[ )\t]*(?:$|&&\s*!?defined\b)/m.test(code)) {
     return false;
   }
 
@@ -27,7 +24,7 @@ const isCppHeader = (source: string): boolean => {
     /^[ \t]*class\s+(?:\w+\s+)?\w+\s*\{/m.test(code) ||
     // Require a body after the base list. Stop at another single colon, but allow qualified bases.
     /^[ \t]*(?:class|struct)\s+(?:\w+\s+)?\w+(?:\s+final)?\s*:(?!:)(?:[^:;{}]|::)*\{/m.test(code) ||
-    /^[ \t]*template\s*<(?:\s*(?:class|typename)\b|[^;{}<>]*>)/m.test(code) ||
+    /^[ \t]*template\s*<(?:\s*(?:class|typename|template)\b|[^;{}<>]*>)/m.test(code) ||
     /^[ \t]*using\s+\w+\s*=/m.test(code)
   );
 };

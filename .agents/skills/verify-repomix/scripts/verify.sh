@@ -415,9 +415,11 @@ cmd_cli() {
   expect compress        lacks '1000 ether;'
   expect compress        has   'constructor('
   expect compress        has   'template <Number T>'
-  expect compress        has   'namespace metrics {'
-  expect compress        has   'int metrics::Counter::value() const'
-  expect compress        lacks 'return counter_value;'
+  if [ "$label" = head ]; then
+    expect compress        has   'namespace metrics {'
+    expect compress        has   'int metrics::Counter::value() const'
+    expect compress        lacks 'return counter_value;'
+  fi
   expect compress        lacks 'balance = initial'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'

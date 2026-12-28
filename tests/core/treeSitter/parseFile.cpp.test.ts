@@ -40,13 +40,27 @@ class Box {
     'class EXPORT Widget final : public ns::Base<T>, private Other\n{};',
     'struct Widget\n    : ns::Base<T> {};',
     'struct Widget final : Base {};',
+    'template <template <typename> class C> struct Widget { C<int> value; };',
     'template <typename T = ns::Base<int>> struct Widget {};',
     '#if __cplusplus >= 201703L\nclass Widget {};\n#endif',
+    '#if (defined(__cplusplus) && __cplusplus >= 201402L)\nclass Widget {};\n#endif',
     '#if __cplusplus < 202002L\nclass Widget {};\n#endif',
   ])('uses C++ for %s', async (source) => {
     const result = await compress(source, 'h');
     expect(result).toEqual(await compress(source, 'hpp'));
     expect(result).toContain('Widget');
+  });
+
+  test.each(['', '#include <utility>\n'])('keeps a template after a namespace macro with prefix %j', async (prefix) => {
+    const source = `${prefix}BEGIN_NAMESPACE
+template <class T>
+T identity(T x) {
+  return x;
+}`;
+    const result = await compress(source, 'h');
+    expect(result).toContain('template <class T>');
+    expect(result).toContain('T identity(T x) {');
+    expect(result).not.toContain('return x;');
   });
 
   test('recognizes an exported struct even when the C++ query misses the macro', () => {
@@ -57,6 +71,9 @@ class Box {
   const plain = 'enum State {\n  Ready,\n  Done\n};';
   test.each([
     plain,
+    `#ifndef __cplusplus\n${plain}\n#else\nclass Wrapper {};\n#endif`,
+    `#if !defined(__cplusplus)\n${plain}\n#else\nclass Wrapper {};\n#endif`,
+    `#if (defined(__cplusplus))\nclass Wrapper {};\n#endif\n${plain}`,
     `typedef unsigned class;\nstruct x {\nclass a : 3;\nclass b : WIDTH;\n};\n${plain}`,
     `#if __cplusplus\nclass Wrapper {};\n#endif\n${plain}`,
     `struct x { int a : 3; };\n${plain}`,
@@ -87,6 +104,12 @@ class Wrapper {};
 ${plain}`,
   ])('keeps the C grammar for %s', async (source) => {
     expect(await compress(source, 'h')).toEqual(await compress(source, 'c'));
+  });
+
+  test.each(['"', "'"])('bounds an unterminated %s literal at the end of the line', (quote) => {
+    const escapes = `\\${quote}`.repeat(20_000);
+    const source = `${quote}${escapes}/*\nclass Widget {};`;
+    expect(new LanguageParser().guessTheLang('widget.h', source)).toBe('cpp');
   });
 
   test('ignores C++ keywords in identifiers, comments and strings', async () => {
