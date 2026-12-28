@@ -1,13 +1,15 @@
+import os from 'node:os';
 import { describe, expect, it, vi } from 'vitest';
 import type { FileManipulator } from '../../../src/core/file/fileManipulate.js';
 import {
   applyLightweightTransforms,
   getFileProcessMaxWorkerThreads,
+  getFileProcessWorkerThreadFloor,
   processFiles,
 } from '../../../src/core/file/fileProcess.js';
 import type { ProcessedFile, RawFile } from '../../../src/core/file/fileTypes.js';
 import fileProcessWorker, { type FileProcessTask } from '../../../src/core/file/workers/fileProcessWorker.js';
-import type { WorkerOptions } from '../../../src/shared/processConcurrency.js';
+import { getWorkerThreadCount, type WorkerOptions } from '../../../src/shared/processConcurrency.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { inlineInitTaskRunner } from '../../testing/taskRunnerDoubles.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -87,6 +89,50 @@ describe('fileProcess', () => {
     });
   });
 
+  describe('getFileProcessWorkerThreadFloor', () => {
+    it.each([
+      [1, 1],
+      [25, 1],
+      [26, 2],
+      [100, 4],
+      [125, 5],
+      [126, 6],
+      [10_000, 6],
+    ])('asks for one worker per 25 compressed files, up to 6 (%i files)', (files, expected) => {
+      expect(getFileProcessWorkerThreadFloor(files, false, 18)).toBe(expected);
+    });
+
+    it('is off without compression and on Bun', () => {
+      expect(getFileProcessWorkerThreadFloor(0, false, 18)).toBeUndefined();
+      expect(getFileProcessWorkerThreadFloor(200, true, 18)).toBeUndefined();
+    });
+  });
+
+  describe('compress worker count on Node.js', () => {
+    it.each([
+      // cores, files, workers before the floor was added, workers now
+      [1, 90, 1, 1],
+      [2, 90, 1, 1],
+      [2, 270, 2, 2],
+      [4, 45, 1, 2],
+      [4, 90, 1, 3],
+      [4, 270, 3, 3],
+      [4, 1000, 4, 4],
+      [18, 20, 1, 1],
+      [18, 148, 2, 6],
+      [18, 600, 6, 6],
+      [18, 601, 7, 7],
+      [18, 5000, 18, 18],
+    ])('on %i cores with %i files goes from %i to %i', (cores, files, before, now) => {
+      vi.spyOn(os, 'availableParallelism').mockReturnValue(cores);
+
+      const max = getFileProcessMaxWorkerThreads(true, files, false, cores);
+      const floor = getFileProcessWorkerThreadFloor(files, false, cores);
+      expect(getWorkerThreadCount(files, max).maxThreads).toBe(before);
+      expect(getWorkerThreadCount(files, max, floor).maxThreads).toBe(now);
+    });
+  });
+
   describe('processFiles', () => {
     it.each([false, true])('sizes the pool by file count with needsCompression=%s', async (needsCompression) => {
       const config = createMockConfig({ output: { removeComments: true } });
@@ -102,6 +148,42 @@ describe('fileProcess', () => {
       expect(seenOptions).toHaveLength(1);
       expect(seenOptions[0].numOfTasks).toBe(files.length);
       expect(seenOptions[0].maxWorkerThreads).toBe(getFileProcessMaxWorkerThreads(needsCompression, files.length));
+    });
+
+    it.each([
+      ['no file', 0],
+      ['some files', 30],
+      ['every file', 101],
+    ])('bases the worker floor on the compressed files only (%s)', async (_, compressed) => {
+      vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
+      const config = createMockConfig({ output: { removeComments: true } });
+      const files: RawFile[] = Array.from({ length: 101 }, (_, i) => ({
+        path: `${i}.txt`,
+        content: 'abc',
+        level: i < compressed ? 'compress' : 'full',
+      }));
+      const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
+
+      await processFiles(files, config, () => {}, {
+        initTaskRunner: recordingInitTaskRunner,
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(compressed));
+    });
+
+    it('sets the worker floor for compress without removeComments', async () => {
+      vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
+      const config = createMockConfig({ output: { compress: true, removeComments: false } });
+      const files: RawFile[] = Array.from({ length: 101 }, (_, i) => ({ path: `${i}.txt`, content: 'abc' }));
+      const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
+
+      await processFiles(files, config, () => {}, {
+        initTaskRunner: recordingInitTaskRunner,
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(files.length));
     });
 
     it('groups up to a million characters in order and sends oversized files alone', async () => {
