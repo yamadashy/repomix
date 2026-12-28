@@ -1,0 +1,81 @@
+import type { Node } from 'web-tree-sitter';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
+import { DefaultParseStrategy } from './DefaultParseStrategy.js';
+
+// A field can belong to a local struct, and #if branches can nest at any depth.
+// Only cross known declaration scopes, never a function body or an ERROR node.
+const isDeclarationScope = (node: Node): boolean => {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    switch (parent.type) {
+      case 'translation_unit':
+        return true;
+      case 'preproc_if':
+      case 'preproc_ifdef':
+      case 'preproc_else':
+      case 'preproc_elif':
+      case 'field_declaration_list':
+      case 'struct_specifier':
+      case 'union_specifier':
+      case 'type_definition':
+      case 'declaration':
+      case 'field_declaration':
+        break;
+      default:
+        return false;
+    }
+  }
+  return false;
+};
+
+export class CParseStrategy extends DefaultParseStrategy {
+  override parseCapture(
+    capture: { node: Node; name: string },
+    lines: string[],
+    processedChunks: Set<string>,
+    context: ParseContext,
+  ): CaptureResult {
+    const { node, name } = capture;
+    if (
+      name !== 'name.definition.field' &&
+      name !== 'name.definition.variable' &&
+      name !== 'name.definition.aggregate'
+    ) {
+      return super.parseCapture(capture, lines, processedChunks, context);
+    }
+
+    const parent = node.parent;
+    const declaration =
+      parent?.type === 'init_declarator' || name === 'name.definition.aggregate' ? parent?.parent : parent;
+    if (!declaration || !isDeclarationScope(declaration) || node.hasError) return null;
+
+    // After a malformed method header, Tree-sitter can read "return items[i];"
+    // as a perfectly valid array field with "return" as its type.
+    const type = declaration.childForFieldName('type');
+    if (type?.type === 'type_identifier' && /^(return|throw|goto|else)$/.test(type.text)) return null;
+    if (declaration.hasError && parent?.type !== 'init_declarator') return null;
+
+    // A broken function or continued macro can leave indented locals directly
+    // in a damaged file or #if scope. Keep indented globals in clean scopes.
+    if (name === 'name.definition.variable' && declaration.startPosition.column > 0 && declaration.parent?.hasError) {
+      return null;
+    }
+
+    const result = super.parseCapture(capture, lines, processedChunks, context);
+    if (!result) return null;
+
+    // Keep a split type, but never repeat a nested struct or an earlier initializer.
+    let startRow = node.startPosition.row;
+    if (
+      startRow !== declaration.startPosition.row &&
+      declaration.childForFieldName('declarator')?.id === (parent?.type === 'init_declarator' ? parent : node).id &&
+      !type?.childForFieldName('body') &&
+      !declaration.children.some((child) => child?.type === 'comment')
+    ) {
+      startRow = declaration.startPosition.row;
+    }
+
+    return startRow === node.startPosition.row
+      ? result
+      : { startRow, content: lines.slice(startRow, node.endPosition.row + 1).join('\n') };
+  }
+}

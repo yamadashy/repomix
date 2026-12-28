@@ -190,7 +190,7 @@ second = (y: number) => {
       expect(await compress('static int\nfoo(int a,\n    int b)\n{\n  return a;\n}\n', 'a.c')).toBe(
         'static int\nfoo(int a,\n    int b)',
       );
-      expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);');
+      expect(await compress('int\nbar(void);\n\nint x;\n', 'a.h')).toBe('int\nbar(void);\n⋮----\nint x;');
       // A comment between the type and the name is emitted first, so the header
       // starts after it rather than repeating it
       expect(await compress('int\n// hi\nf(void);\n', 'a.h')).toBe('// hi\nf(void);');

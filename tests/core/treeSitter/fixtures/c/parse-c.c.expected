@@ -11,11 +11,16 @@
  * Structure representing a person
  */
 struct Person {
+char* name;
+int age;
 ⋮----
 /**
  * Union for different number types
  */
 union Number {
+int i;
+float f;
+double d;
 ⋮----
 /**
  * Enum for status codes

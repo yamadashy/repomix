@@ -174,3 +174,26 @@ ${fields('hidden')}  } local;
     );
   });
 });
+
+test('skips C statements parsed as file-scope declarations after error recovery', async () => {
+  const source = `#ifndef FLAG
+static int
+internal_function __attribute ((pure))
+lookup_element_at_index (const Item *items, int idx)
+{
+#ifdef FEATURE
+  const unsigned char *p, *extra;
+  const int32_t *table, *indirect;
+  int32_t tmp;
+#  include <limits.h>
+  uint_fast32_t nrules = load_rules();
+  if (nrules != 0) return 1;
+  else
+#endif
+    return 1;
+}
+#endif`;
+  expect(await compress(source, 'c')).not.toMatch(/tmp|nrules|indirect/);
+  expect(await compress('else\n  result = scan(data);', 'c')).not.toContain('result');
+  expect(await compress('#if FEATURE\n  int visible;\n#endif', 'c')).toContain('int visible;');
+});

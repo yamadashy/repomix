@@ -3,7 +3,8 @@ typedef unsigned long size_t;
 ⋮----
 /* Struct typedef */
 typedef struct {
-⋮----
+double x;
+double y;
 } Point;
 ⋮----
 /* Enum typedef */

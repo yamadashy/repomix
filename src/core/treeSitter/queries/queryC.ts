@@ -1,6 +1,22 @@
 export const queryC = `
 (comment) @comment
 
+(field_declaration declarator: (_) @name.definition.field)
+(field_declaration type: [
+  (struct_specifier !name "struct" @name.definition.aggregate)
+  (union_specifier !name "union" @name.definition.aggregate)
+])
+
+; Capture the declarator inside an initializer so a multi-line value stays out.
+(declaration declarator: [
+  (identifier)
+  (pointer_declarator)
+  (array_declarator)
+  (parenthesized_declarator)
+  (function_declarator declarator: (parenthesized_declarator))
+] @name.definition.variable)
+(init_declarator declarator: (_) @name.definition.variable)
+
 (struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
 
 (union_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
