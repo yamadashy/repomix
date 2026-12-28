@@ -184,6 +184,10 @@ export const createIgnoreFile = async (
       prompts.log.info(`${pc.green('.repomixignore')} file creation skipped. Existing file will not be modified.`);
       return false;
     }
+    if (prompts.isCancel(overwrite)) {
+      onCancelOperation(prompts);
+      return false;
+    }
   }
 
   const defaultIgnoreContent = `# Add patterns to ignore here, one per line
