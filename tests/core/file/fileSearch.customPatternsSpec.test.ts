@@ -351,7 +351,8 @@ describe('custom ignore patterns', () => {
 
   it('does not slow down on a long run of parentheses', async () => {
     const start = performance.now();
-    await getIgnorePatterns(tmpDir, createConfig(['('.repeat(200_000), '[('.repeat(100_000), '['.repeat(200_000)]));
+    const runs = ['('.repeat(200_000), '[('.repeat(100_000), '['.repeat(200_000), `(/${'|'.repeat(200_000)}`];
+    await getIgnorePatterns(tmpDir, createConfig(runs));
 
     // Quadratic matching takes about a minute here
     expect(performance.now() - start).toBeLessThan(5_000);

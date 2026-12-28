@@ -226,15 +226,15 @@ const EXTGLOB = /[!@+*?]\(/;
 const convertPlainGroups = (pattern: string): string =>
   pattern.replace(
     // Escapes, classes and extglob openers come first, so that their parentheses are skipped
-    /\\.|\[[^\]]*\]?|[!@+*?]\(|\(([^()|]*)\)|\((?=[^()]*\/)([^(),]*\|[^(),]*)\)|\((?=[^()]*\|)/g,
-    (match: string, name?: string, alternatives?: string) => {
-      if (name !== undefined) {
-        return `[(]${name}[)]`;
+    /\\.|\[[^\]]*\]?|[!@+*?]\(|\(([^()]*)\)|\((?=[^()|]*\|)/g,
+    (match: string, content?: string) => {
+      if (content === undefined) {
+        return match === '(' ? '@(' : match;
       }
-      if (alternatives !== undefined) {
-        return `{${alternatives.replaceAll('|', ',')}}`;
+      if (!content.includes('|')) {
+        return `[(]${content}[)]`;
       }
-      return match === '(' ? '@(' : match;
+      return content.includes('/') && !content.includes(',') ? `{${content.replaceAll('|', ',')}}` : `@(${content})`;
     },
   );
 
