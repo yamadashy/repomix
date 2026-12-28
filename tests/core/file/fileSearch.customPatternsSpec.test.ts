@@ -349,6 +349,14 @@ describe('custom ignore patterns', () => {
     expect(await removedBy('*.(note|ts)')).toEqual(await removedBy('*.{note,ts}'));
   });
 
+  it('does not slow down on a long run of parentheses', async () => {
+    const start = performance.now();
+    await getIgnorePatterns(tmpDir, createConfig(['('.repeat(200_000), '[('.repeat(100_000), '['.repeat(200_000)]));
+
+    // Quadratic matching takes about a minute here
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
   it('leaves extglobs as they are', async () => {
     expect(await removedBy('src/!(main).ts')).toEqual([]);
     expect(await removedBy('!(root).note', 'src/@(main|x).ts')).toEqual(['src/main.ts']);
