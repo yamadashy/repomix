@@ -176,15 +176,18 @@ ${fields('hidden')}  } local;
   });
 });
 
-test('does not treat return as a field type after a malformed method header', async () => {
-  const source = `class Test {
+test.each(['return types[i];', 'delete ptr_;', 'delete this;', 'co_yield x;'])(
+  'rejects %s after a malformed method header',
+  async (statement) => {
+    const source = `class Test {
 _FORCE_INLINE_ Variant::Type type(int i) const {
   ERR_FAIL_COND_V(i < -1, Variant::NIL);
-  return types[i];
+  ${statement}
 }
 };`;
-  expect(await compress(source, 'cpp')).not.toContain('return types[i];');
-});
+    expect(await compress(source, 'cpp')).not.toContain(statement);
+  },
+);
 
 test('keeps a callback member without its inline lambda body', async () => {
   const source = `struct Hooks {
@@ -248,4 +251,44 @@ T identity(T x) {
   expect(result).toContain('template <class T>');
   expect(result?.match(/auto callback/g)).toHaveLength(1);
   expect(result).not.toMatch(/local|return x|return count/);
+});
+
+test('keeps trailing constraints on prototypes but skips lambda constraints in a function', async () => {
+  const result = await compress(
+    `template <class T>
+void api(T value)
+requires Ready<T>;
+void run() {
+  auto fn = []<class T>(T x)
+    requires (sizeof(T) > 0)
+    { return x; };
+}`,
+    'cpp',
+  );
+  expect(result).toContain('requires Ready<T>');
+  expect(result).not.toContain('sizeof');
+});
+
+test.each(['{[] { consume(); }}', '= ([] { consume(); })', '= wrap([] { consume(); })'])(
+  'omits a wrapped callback body in %s',
+  async (initializer) => {
+    const result = await compress(
+      `struct Hooks {
+  std::function<void()> callback ${initializer};
+};`,
+      'cpp',
+    );
+    expect(result).toContain('callback');
+    expect(result).not.toContain('consume');
+  },
+);
+
+test('preserves a prototype after a callback on the same line', async () => {
+  const result = await compress('auto callback = [] { consume(); }; void api();', 'cpp');
+  expect(result).toContain('void api();');
+  expect(result).not.toContain('consume');
+});
+
+test('conservatively skips indented variables when the enclosing scope has errors', async () => {
+  expect(await compress('int broken = ;\n  const int k = 5;', 'c')).not.toContain('int k');
 });
