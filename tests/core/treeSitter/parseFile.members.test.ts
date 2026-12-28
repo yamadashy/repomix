@@ -191,3 +191,19 @@ test('keeps declarations that extend beyond a multiline comment', async () => {
   const source = '/* a\n b */ export const x = 1,\n y = 2;';
   expect(await parseFile(source, 'a.ts', createMockConfig())).toContain('y = 2;');
 });
+
+test.each(['js', 'jsx', 'mjs', 'cjs'])('keeps the constructor signature of a class in .%s', async (ext) => {
+  const source = `export class Client extends Base {
+  constructor(url, { retries = 3 } = {}) {
+    super();
+    this.url = url;
+  }
+
+  send() {
+    return this.url;
+  }
+}`;
+  expect(await parseFile(source, `client.${ext}`, createMockConfig())).toBe(
+    'export class Client extends Base\n⋮----\nconstructor(url, { retries = 3 } = {})\n⋮----\nsend()',
+  );
+});
