@@ -160,11 +160,20 @@ test('does not turn a recovered Flow local declaration into a standalone const f
  }
 }`;
   const output = await parseFile(source, 'c.js', createMockConfig());
-  expect(output).toContain('ready = true');
-  expect(output?.split('\n')).not.toContain('const');
+  expect(output).toBe('export default class C extends Component<Props, State> {\n⋮----\nready = true\ndone = false');
 });
 
 test.each([' ', '\n '])('keeps a comment inside a complete constant only once after %j', async (gap) => {
   const declaration = `export const a = 1,${gap}// note\n b = 2;`;
   expect(await parseFile(`${declaration}\n// outside`, 'c.ts', createMockConfig())).toBe(`${declaration}\n// outside`);
+});
+
+test.each(['js', 'ts'])('prints a complete grouped constant and its nested method once in .%s', async (ext) => {
+  const source = 'export const a = { f() {/*c*/} }, b = 1;';
+  expect(await parseFile(source, `view.${ext}`, createMockConfig())).toBe(source);
+});
+
+test.each(['js', 'ts'])('does not repeat a field printed on the last row of a comment in .%s', async (ext) => {
+  const source = 'class C {\n  x = 1;\n  /* a\n  b */ y = 2;\n}';
+  expect(await parseFile(source, `view.${ext}`, createMockConfig())).toBe('class C\n⋮----\nx = 1\n/* a\n  b */ y = 2;');
 });
