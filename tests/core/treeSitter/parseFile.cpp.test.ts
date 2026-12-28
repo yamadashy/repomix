@@ -235,6 +235,7 @@ test('does not duplicate enum values or variables when retrying a C++ header as 
   Active = 1
 };
 extern int count;
+auto callback = [] { return count; };
 BEGIN_NAMESPACE
 template <class T>
 T identity(T x) {
@@ -245,5 +246,6 @@ T identity(T x) {
   expect(result?.match(/Active = 1/g)).toHaveLength(1);
   expect(result?.match(/extern int count;/g)).toHaveLength(1);
   expect(result).toContain('template <class T>');
-  expect(result).not.toMatch(/local|return x/);
+  expect(result?.match(/auto callback/g)).toHaveLength(1);
+  expect(result).not.toMatch(/local|return x|return count/);
 });

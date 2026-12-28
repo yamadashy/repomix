@@ -67,7 +67,9 @@ export class CParseStrategy extends DefaultParseStrategy {
     // as a perfectly valid array field with "return" as its type.
     const type = declaration.childForFieldName('type');
     if (type?.type === 'type_identifier' && /^(return|throw|goto|else)$/.test(type.text)) return null;
-    if (declaration.hasError && parent?.type !== 'init_declarator') return null;
+    // An error in an initializer need not hide a table, but a broken type can
+    // swallow part of a class and turn a constructor initializer into a global.
+    if (declaration.hasError && (parent?.type !== 'init_declarator' || type?.hasError)) return null;
 
     // A broken function or continued macro can leave indented locals directly
     // in a damaged file or #if scope. Keep indented globals in clean scopes.
@@ -89,8 +91,11 @@ export class CParseStrategy extends DefaultParseStrategy {
       startRow = declaration.startPosition.row;
     }
 
-    // A callback field can have a whole lambda body on the same line.
-    const value = declaration.childForFieldName('default_value');
+    // A callback can have a whole lambda body on the same line.
+    const value =
+      parent?.type === 'init_declarator'
+        ? parent.childForFieldName('value')
+        : declaration.childForFieldName('default_value');
     if (value?.type === 'lambda_expression' && value.startPosition.row === node.endPosition.row) {
       const prefix = lines.slice(startRow, node.endPosition.row);
       prefix.push(lines[node.endPosition.row].slice(0, node.endPosition.column));

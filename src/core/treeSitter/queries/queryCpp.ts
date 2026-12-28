@@ -1,3 +1,5 @@
+import { queryCVariables } from './queryC.js';
+
 // These declarations also occur inside function bodies. Match them only
 // at file, namespace or class scope, including a surrounding #if or #ifdef.
 const declarations = `[
@@ -13,6 +15,9 @@ export const queryCpp = `
   (struct_specifier !name "struct" @name.definition.aggregate)
   (union_specifier !name "union" @name.definition.aggregate)
 ])
+
+${queryCVariables}
+(declaration declarator: [(reference_declarator) (qualified_identifier)] @name.definition.variable)
 
 ; Export macros can leave a pointer result with a type_identifier as the function name.
 (function_declarator declarator: (type_identifier) @name.definition.export)
