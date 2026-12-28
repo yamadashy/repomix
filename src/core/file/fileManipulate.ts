@@ -191,7 +191,8 @@ register(
 const perl = new StripCommentsManipulator('perl');
 const perlShebang = /^#!.*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
-const perlStatement = /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*[($@%]|[$@][a-zA-Z_])/m;
+const perlStatement =
+  /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*(?:[$@%]|\([ \t]*[$@%])|[$@][a-zA-Z_])/m;
 // A clause with :-, a fact such as `parent(tom, bob).` or a block comment.
 const prolog = /^(?:[^#\r\n\u2028\u2029]*:-|[a-z]\w*\(.*\)\.[ \t]*$|[ \t]*\/\*)/m;
 register(['.pm'], perl);
