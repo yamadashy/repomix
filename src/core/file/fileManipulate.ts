@@ -178,7 +178,7 @@ register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.
 const matlab = new StripCommentsManipulator('matlab');
 const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
 const matlabComment = /^[ \t]*%/m;
-const cComment = /^[ \t]*\/[*/]/m;
+const cComment = /(?:^|[;{}])[ \t]*\/[*/]/m;
 register(
   ['.m'],
   byContent((content) => {
@@ -190,7 +190,7 @@ register(
 
 const perl = new StripCommentsManipulator('perl');
 const prologClause = /^[^#\r\n\u2028\u2029]*:-/m;
-const perlShebang = /^#![^\r\n]*\bperl\b/;
+const perlShebang = /^#![^\r\n]*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
 const perlStatement = /^[ \t]*(?:(?:use|package|sub|my|our|local|require)[ \t]+|[$@][a-zA-Z_])/m;
 register(['.pm'], perl);
@@ -203,6 +203,12 @@ register(
   }),
 );
 
+// The first instruction of a Dockerfile is always ARG or FROM. Python can start with `from x import y`.
+const isDockerfile = (content: string): boolean => {
+  const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
+  return /^(?:ARG|FROM)[ \t]+(?!\S+[ \t]+import\b)/i.test(firstLine);
+};
+
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
 export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
 
@@ -214,7 +220,7 @@ export const getFileManipulator = (filePath: string): FileManipulator | null => 
     const dockerfile = byName.get('dockerfile') ?? null;
     const fallback = byExtension.get(ext);
     // Syntax highlighters often ship a JavaScript module named dockerfile.js.
-    return fallback ? byContent((content) => (/^[ \t]*FROM /m.test(content) ? dockerfile : fallback)) : dockerfile;
+    return fallback ? byContent((content) => (isDockerfile(content) ? dockerfile : fallback)) : dockerfile;
   }
   return byName.get(name) ?? byExtension.get(ext) ?? null;
 };

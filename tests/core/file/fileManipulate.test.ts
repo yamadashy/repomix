@@ -1776,6 +1776,7 @@ const url = 'http://example.com';
     test.each([
       ['math.m', '/*\n% documentation\n*/\nint f() { return 10 % 3; }'],
       ['math.m', '  // documentation\n% text\nint x = 10 % 3;'],
+      ['math.m', 'int a = 1; /*\n% text\n*/\nint f(void) { return 10 % 3; }'],
       ['facts.pl', 'hash(#).'],
       ['facts.pl', '%facts about hashes\nhash(#).'],
       ['grammar.pl', 'p(X) --> [X], { X #> 0 }.'],
@@ -1791,6 +1792,7 @@ const url = 'http://example.com';
       ['facts.PL', '# keep\nrule(X) :- fact(X).  ', '# keep\nrule(X) :- fact(X).  '],
       ['script.PL', 'my $s = "#"; # :- drop', 'my $s = "#";'],
       ['tool.pl', '#!/usr/bin/env perl\nprint 1; # drop', '#!/usr/bin/env perl\nprint 1;'],
+      ['tool.pl', '#!/usr/bin/perl5.36\nprint 1; # drop', '#!/usr/bin/perl5.36\nprint 1;'],
       ['module.pl', '  use strict; # drop', '  use strict;'],
       ['vars.pl', '$x = 1; # drop', '$x = 1;'],
       ['Dockerfile.py', '# drop\n  FROM alpine\nRUN echo # keep', '\n  FROM alpine\nRUN echo # keep'],
@@ -1798,6 +1800,13 @@ const url = 'http://example.com';
       ['DOCKERFILE.R', 'FROM scratch\nENV X=a # keep', 'FROM scratch\nENV X=a # keep'],
       ['dockerfile.js', 'const name = "FROM alpine"; // drop', 'const name = "FROM alpine";'],
       ['Dockerfile.py', 'from os import path # drop', 'from os import path'],
+      ['Dockerfile.py', 'from alpine\nENV X=a # keep', 'from alpine\nENV X=a # keep'],
+      ['Dockerfile.go', '# drop\n\nARG V=1\nFROM\tgolang:$V # keep', '\n\nARG V=1\nFROM\tgolang:$V # keep'],
+      [
+        'dockerfile.js',
+        'module.exports = `\nFROM node\n# keep\n`; // drop',
+        'module.exports = `\nFROM node\n# keep\n`;',
+      ],
     ])('checks the content of %s', (name, content, expected) => {
       expect(getFileManipulator(name)?.removeComments(content)).toBe(expected);
     });
