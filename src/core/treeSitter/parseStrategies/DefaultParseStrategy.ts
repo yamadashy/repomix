@@ -23,6 +23,14 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     const nodeEndRow = getNodeEndRow(node);
     const header = isNameCapture ? this.getHeaderRows(node) : null;
     let startRow = Math.min(node.startPosition.row, header?.startRow ?? Number.POSITIVE_INFINITY);
+    // Some queries capture an entire declaration (e.g. a positional record).
+    // Leave its leading annotations and comments for their own chunks.
+    if (name === 'name.annotated') {
+      const first = node.children.find(
+        (child) => child && !child.isExtra && child.type !== 'attribute_list' && child.type !== 'modifiers',
+      );
+      if (first) startRow = first.startPosition.row;
+    }
     const endRow = isCommentCapture
       ? this.getCommentEndRow(lines, startRow, nodeEndRow)
       : Math.max(nodeEndRow, header?.endRow ?? -1);

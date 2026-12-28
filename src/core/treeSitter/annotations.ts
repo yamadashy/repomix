@@ -1,0 +1,84 @@
+import type { Node } from 'web-tree-sitter';
+
+export interface AnnotationRule {
+  declaration: RegExp;
+  annotation: RegExp;
+  wrapper?: string;
+  siblings?: RegExp;
+}
+
+// Index each sibling list once. Walking previousSibling for every item in a wide
+// module can rescan the same parent thousands of times.
+export const createAnnotationCollector = (rule: AnnotationRule, lines: string[]) => {
+  const indexed = new Set<number>();
+  const preceding = new Map<number, Node[]>();
+  const seen = new Set<number>();
+
+  const index = (parent: Node) => {
+    if (indexed.has(parent.id)) return;
+    indexed.add(parent.id);
+    let pending: Node[] = [];
+    for (const child of parent.children) {
+      if (!child || child.isExtra) continue;
+      if (rule.annotation.test(child.type)) {
+        pending.push(child);
+      } else if (pending.length) {
+        // Dart puts the type and modifiers before a top-level variable list.
+        if (parent.type === 'program' && !rule.declaration.test(child.type) && child.type !== ';') continue;
+        preceding.set(child.id, pending);
+        pending = [];
+      }
+    }
+  };
+
+  return (
+    capture: { node: Node; name: string },
+    startRow: number,
+    chunks: { content: string; startRow: number; endRow: number }[],
+  ) => {
+    let node: Node | null = capture.node;
+    // A trailing comment can be the only capture printing a Java local.
+    if (capture.name === 'comment') {
+      if (node.type !== 'line_comment' || node.parent?.type !== 'block') return;
+      const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
+      if (!prefix.endsWith(';')) return;
+      node = node.parent.firstNamedChildForIndex(node.startIndex - node.startPosition.column + prefix.length - 1);
+      if (node?.type !== 'local_variable_declaration') return;
+    }
+    while (node && !rule.declaration.test(node.type)) {
+      if (/^(program|class_body|block|declaration_list|statement_block)$/.test(node.type)) return;
+      node = node.parent;
+    }
+    // C# nests variable_declaration inside the attributed field.
+    if (node?.type === 'variable_declaration') node = node.parent;
+    // A named field can print a local Rust variant on the same row.
+    if (node?.type === 'field_declaration' && node.parent?.type === 'field_declaration_list') {
+      const variant = node.parent.parent;
+      if (variant?.type === 'enum_variant' && variant.startPosition.row === startRow) node = variant;
+    }
+    // Dart puts metadata outside the signature, including on local functions.
+    if (node?.parent?.type === 'lambda_expression' && node.parent.parent?.type === 'local_function_declaration') {
+      node = node.parent.parent;
+    }
+    if (node?.parent?.type === 'method_signature' || node?.parent?.type === 'declaration') node = node.parent;
+    if (!node || seen.has(node.id)) return;
+    seen.add(node.id);
+    const parent = node.parent;
+    if (parent && rule.siblings?.test(parent.type)) index(parent);
+    const annotations = preceding.get(node.id) ?? [];
+    const collect = (owner: Node) => {
+      for (const child of owner.children) {
+        if (!child || child.isExtra) continue;
+        if (rule.annotation.test(child.type)) annotations.push(child);
+        else if (child.type === rule.wrapper) collect(child);
+        else if (owner.type !== rule.wrapper) break;
+      }
+    };
+    collect(node);
+    if (parent?.type === 'export_statement') collect(parent);
+    for (const annotation of annotations) {
+      const row = annotation.startPosition.row;
+      if (row < startRow) chunks.push({ content: lines[row].trim(), startRow: row, endRow: row });
+    }
+  };
+};

@@ -1,6 +1,6 @@
 import type { Node } from 'web-tree-sitter';
 
-export type ModuleCapture = { node: Node; name: string; statements?: string[] };
+export type ModuleCapture = { node: Node; name: string; statements?: string[]; statementRow?: number };
 
 // parseFile keeps one chunk per starting row. Group imports sharing a row without
 // including unrelated statements on that line (e.g. the rest of a minified file).

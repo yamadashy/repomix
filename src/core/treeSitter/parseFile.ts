@@ -21,6 +21,8 @@
 import type { Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
+import { createAnnotationCollector } from './annotations.js';
+import { getLanguageConfigByName } from './languageConfig.js';
 import { LanguageParser } from './languageParser.js';
 import { getNodeEndRow, type ParseContext } from './parseStrategies/BaseParseStrategy.js';
 
@@ -102,11 +104,14 @@ const parseWithRecovery = async (
     // Sort captures by their start position
     captures.sort((a, b) => a.node.startPosition.row - b.node.startPosition.row);
 
+    const rule = getLanguageConfigByName(lang)?.annotations;
+    const collectAnnotations = rule && createAnnotationCollector(rule, lines);
     for (const capture of captures) {
       const captureResult = parseStrategy.parseCapture(capture, lines, processedChunks, context);
       if (captureResult !== null) {
         const content = (typeof captureResult === 'string' ? captureResult : captureResult.content).trim();
         const startRow = typeof captureResult === 'string' ? capture.node.startPosition.row : captureResult.startRow;
+        collectAnnotations?.(capture, startRow, capturedChunks);
         capturedChunks.push({
           content,
           startRow,

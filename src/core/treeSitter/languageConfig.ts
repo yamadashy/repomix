@@ -1,3 +1,4 @@
+import type { AnnotationRule } from './annotations.js';
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 import { CParseStrategy } from './parseStrategies/CParseStrategy.js';
 import { CssParseStrategy } from './parseStrategies/CssParseStrategy.js';
@@ -64,6 +65,7 @@ export interface LanguageConfig {
   extensions: string[];
   /** Tree-sitter query string */
   query: string;
+  annotations?: AnnotationRule;
   /** Factory function to create parse strategy instance (lazy initialization) */
   createStrategy: () => ParseStrategy;
 }
