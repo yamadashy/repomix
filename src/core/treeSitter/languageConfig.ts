@@ -115,6 +115,11 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'java',
     extensions: ['java'],
     query: queryJava,
+    annotations: {
+      declaration: /(_declaration|enum_constant)$/,
+      annotation: /^(marker_)?annotation$/,
+      wrapper: 'modifiers',
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
