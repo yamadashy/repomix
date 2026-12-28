@@ -240,7 +240,7 @@ def hello():
   test('should give the same result and warning with blocking reads', async () => {
     const { warn } = silenceLogger();
     const samples = {
-      'text.txt': Buffer.from('caf\u00e9'),
+      'text.txt': Buffer.from('日本語'),
       'empty.txt': Buffer.alloc(0),
       'null-byte.txt': Buffer.from([0x41, 0x00, 0x42]),
       'large.txt': Buffer.alloc(2048, 'a'),
