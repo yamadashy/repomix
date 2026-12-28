@@ -21,7 +21,6 @@
 import type { Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
-import type { SupportedLang } from './languageConfig.js';
 import { LanguageParser } from './languageParser.js';
 import { getNodeEndRow, type ParseContext } from './parseStrategies/BaseParseStrategy.js';
 
@@ -48,6 +47,14 @@ export const parseFile = async (
   deps = {
     createLanguageParser: (): LanguageParser => new LanguageParser(),
   },
+): Promise<string | undefined> => parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser);
+
+const parseWithRecovery = async (
+  fileContent: string,
+  filePath: string,
+  config: RepomixConfigMerged,
+  createLanguageParser: () => LanguageParser,
+  cppChunks?: CapturedChunk[],
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
   const lines = fileContent.split('\n');
@@ -55,9 +62,9 @@ export const parseFile = async (
   let tree: Tree | null | undefined;
   const embeddedTrees: Tree[] = [];
   try {
-    const languageParser = await getLanguageParserSingleton(deps.createLanguageParser);
+    const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang: SupportedLang | undefined = languageParser.guessTheLang(filePath);
+    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
@@ -110,13 +117,33 @@ export const parseFile = async (
       }
     }
 
-    const filteredChunks = filterDuplicatedChunks(capturedChunks);
+    // The grammars can capture overlapping rows with different starting points.
+    // Compare individual source rows only when combining the two passes.
+    const chunks = cppChunks?.length
+      ? cppChunks
+          .concat(capturedChunks)
+          .flatMap(({ content, startRow }) =>
+            content.split('\n').map((line, i) => ({ content: line, startRow: startRow + i, endRow: startRow + i })),
+          )
+      : capturedChunks;
+    const filteredChunks = filterDuplicatedChunks(chunks);
     const mergedChunks = mergeAdjacentChunks(filteredChunks);
 
-    return mergedChunks
+    const result = mergedChunks
       .map((chunk) => chunk.content)
       .join(`\n${CHUNK_SEPARATOR}\n`)
       .trim();
+
+    // Namespace macros can hide templates from the C++ parser while leaving includes and comments.
+    if (lang === 'cpp' && /\.h$/i.test(filePath)) {
+      const template = /^[ \t]*template\s*</m;
+      const lostTemplates = tree.rootNode.hasError && template.test(fileContent) && !template.test(result);
+      if (!result || lostTemplates) {
+        const fallback = await parseWithRecovery(fileContent, filePath, config, createLanguageParser, capturedChunks);
+        if (fallback && (!result || template.test(fallback))) return fallback;
+      }
+    }
+    return result;
   } catch (error: unknown) {
     // Any failure here (language preparation, parsing, or a WASM runtime abort)
     // degrades to uncompressed content instead of aborting the whole pack.

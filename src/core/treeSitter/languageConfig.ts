@@ -146,7 +146,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
   },
   {
     name: 'cpp',
-    extensions: ['cpp', 'hpp'],
+    extensions: ['cpp', 'hpp', 'cc', 'cxx', 'hh', 'hxx', 'ipp', 'c++', 'h++'],
     query: queryCpp,
     createStrategy: () => new DefaultParseStrategy(),
   },

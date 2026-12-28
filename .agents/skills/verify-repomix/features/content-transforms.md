@@ -24,6 +24,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
 - **Declarations.** In `compress`, check the Java enum, C# record, Swift import and extension, Solidity struct field, state variable and constructor and C++ template in the declaration fixtures. The constructor body and the continuation of the state initializer must be absent.
 - **Rust and PHP declarations.** In `compress`, keep the generic Rust impl header, unsafe extern static and backed PHP enum case. Drop the Rust discriminant block body and the continuation lines of both tables.
+- **C++ headers and sources.** In `compress`, keep `namespace metrics {` in `counter.h` and the method signature in `counter.cc`, and drop `return counter_value;`.
 - **Imports.** In `compress`, check the barrel in `src/index.ts`, the relative import in `src/__init__.py`, the grouped Rust `pub use` and the standalone JavaScript `require`. Drop the call wrapping a nested `require`.
 - **Repeated methods.** In `compress`, `src/util.py` keeps `def display(self)` once for each of `User` and `Team` and drops both method bodies.
 - **Vue.** In `compress`, `src/Panel.vue` keeps `defineProps`, `defineEmits`, `function closePanel(): void` and the `<slot>` tag, and drops the function body and the `<section>` markup.
