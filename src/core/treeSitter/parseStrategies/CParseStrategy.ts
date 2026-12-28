@@ -118,12 +118,12 @@ const trimCallbackInitializers = (root: Node, row: number, line: string): string
     { row, column: 0 },
     { row: row + 1, column: 0 },
   );
-  let result = line;
-  for (const owner of initializers.reverse()) {
+  const edits: { start: number; end: number }[] = [];
+  for (const owner of initializers) {
     const field = owner.type === 'field_declaration';
     if (!isDeclarationScope(owner)) continue;
     const declarators = owner.childrenForFieldName('declarator').reverse();
-    for (const value of owner.childrenForFieldName(field ? 'default_value' : 'value').reverse()) {
+    for (const value of owner.childrenForFieldName(field ? 'default_value' : 'value')) {
       if (value.startPosition.row !== row) continue;
       const declarator = declarators.find((item) => item.endIndex <= value.startIndex);
       if (!declarator || declarator.endPosition.row !== row) continue;
@@ -138,9 +138,17 @@ const trimCallbackInitializers = (root: Node, row: number, line: string): string
           )
       )
         continue;
-      const suffix = value.endPosition.row === row ? result.slice(value.endPosition.column) : '';
-      result = result.slice(0, declarator.endPosition.column) + (suffix.trim() === ';' ? '' : suffix);
+      edits.push({
+        start: declarator.endPosition.column,
+        end: value.endPosition.row === row ? value.endPosition.column : line.length,
+      });
     }
+  }
+  // A nested field can appear before its enclosing field's initializer.
+  let result = line;
+  for (const { start, end } of edits.sort((a, b) => b.start - a.start)) {
+    const suffix = result.slice(end);
+    result = result.slice(0, start) + (suffix.trim() === ';' ? '' : suffix);
   }
   return result;
 };
