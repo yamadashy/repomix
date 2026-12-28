@@ -66,7 +66,10 @@ T identity(T x) {
   test('keeps C++ classes alongside recovered templates in source order', async () => {
     const source = `#define BEGIN_NAMESPACE namespace api {
 #define END_NAMESPACE }
-class Widget {};
+class Widget
+/* base documentation */
+: public Base
+{};
 BEGIN_NAMESPACE
 template <class T>
 T identity(T x) {
@@ -74,7 +77,10 @@ T identity(T x) {
 }
 END_NAMESPACE`;
     const result = await compress(source, 'h');
-    expect(result).toMatch(/class Widget \{\};[\s\S]*template <class T>\nT identity/);
+    expect(result).toMatch(
+      /class Widget\n\/\* base documentation \*\/\n: public Base[\s\S]*template <class T>\nT identity/,
+    );
+    expect(result?.match(/base documentation/g)).toHaveLength(1);
     expect(result).not.toContain('return x;');
   });
 

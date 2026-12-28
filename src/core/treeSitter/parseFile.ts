@@ -117,8 +117,16 @@ const parseWithRecovery = async (
       }
     }
 
-    // Keep existing C++ declarations when the C retry recovers a macro-wrapped template.
-    const filteredChunks = filterDuplicatedChunks(cppChunks ? cppChunks.concat(capturedChunks) : capturedChunks);
+    // The grammars can capture overlapping rows with different starting points.
+    // Compare individual source rows only when combining the two passes.
+    const chunks = cppChunks?.length
+      ? cppChunks
+          .concat(capturedChunks)
+          .flatMap(({ content, startRow }) =>
+            content.split('\n').map((line, i) => ({ content: line, startRow: startRow + i, endRow: startRow + i })),
+          )
+      : capturedChunks;
+    const filteredChunks = filterDuplicatedChunks(chunks);
     const mergedChunks = mergeAdjacentChunks(filteredChunks);
 
     const result = mergedChunks
