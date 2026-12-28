@@ -153,3 +153,24 @@ ${plain}`;
     );
   });
 });
+
+describe('C and C++ member scope', () => {
+  test.each(['c', 'cpp'])('keeps only the outer fields in .%s', async (ext) => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 0, max: 5 }), fc.boolean(), async (depth, broken) => {
+        const fields = (name: string) => `${'#ifdef FLAG\n'.repeat(depth)}int ${name};\n${'#endif\n'.repeat(depth)}`;
+        const source = `struct Outer {
+${fields('visible')}};
+void reset(void) {
+  ${broken ? 'x = ;' : ''}
+  struct {
+${fields('hidden')}  } local;
+  static int count;
+}`;
+        const output = await compress(source, ext);
+        expect(output).toContain('int visible;');
+        expect(output).not.toMatch(/hidden|local|count|x =/);
+      }),
+    );
+  });
+});

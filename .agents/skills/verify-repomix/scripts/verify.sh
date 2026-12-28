@@ -154,6 +154,7 @@ EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
+  cp "$fixtures/c/members.c" "$fixtures/cpp/members.cpp" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
     "$fixtures/swift/declarations.swift" "$fixtures/solidity/declarations.sol" "$s/src/"
@@ -426,6 +427,14 @@ cmd_cli() {
   expect compress        lacks '1000 ether;'
   expect compress        has   'constructor('
   expect compress        has   'template <Number T>'
+  expect compress        has   'unsigned flags : 3;'
+  expect compress        has   'extern int packet_count;'
+  expect compress        has   'static const int packet_sizes[] = {'
+  expect compress        lacks '1024, 2048'
+  expect compress        has   'T result_;'
+  expect compress        has   'requires Printable<T>'
+  expect compress        has   'Iterator* NewEmptyIterator();'
+  expect compress        lacks 'result_ = {};'
   if [ "$label" = head ]; then
     expect compress        has   'namespace metrics {'
     expect compress        has   'int metrics::Counter::value() const'
