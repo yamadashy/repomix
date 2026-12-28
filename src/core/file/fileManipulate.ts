@@ -156,7 +156,8 @@ class HashCommentManipulator extends BaseManipulator {
       output.push(processed.text);
 
       if (this.language === 'shell' && !inSingle && !inDouble) {
-        const match = line.match(HEREDOC_START);
+        // A `#` comment opens no heredoc, so look for the opener on the stripped line.
+        const match = processed.text.match(HEREDOC_START);
         if (match) {
           heredocStripLeadingTabs = match[1] === '-';
           heredocCrlf = line.endsWith('\r');
