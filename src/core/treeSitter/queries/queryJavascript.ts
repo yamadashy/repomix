@@ -25,7 +25,7 @@ ${queryModuleStatements}
 
 (comment) @comment
 
-(field_definition value: [(arrow_function) (function_expression) (generator_function)]) @definition.property
+(field_definition) @definition.property
 
 (
   (method_definition

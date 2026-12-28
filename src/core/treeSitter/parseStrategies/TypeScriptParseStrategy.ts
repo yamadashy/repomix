@@ -39,7 +39,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (name === CaptureType.Constant) {
       const declaration = node.childForFieldName('declaration');
-      const bindings = declaration?.namedChildren.filter((child): child is Node => child?.type === 'variable_declarator');
+      const bindings = declaration?.namedChildren.filter(
+        (child): child is Node => child?.type === 'variable_declarator',
+      );
       if (!bindings?.length) {
         return null;
       }
@@ -64,11 +66,24 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     if (name === CaptureType.Property) {
-      // A field can start with several decorators. Slice from the first modifier
-      // or name, and stop at the body even for curried arrows.
-      const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
-      const body = this.findFunctionBody(node);
-      return start && body ? context.fileContent.slice(start.startIndex, body.startIndex).trim() : null;
+      const body = node.parent;
+      // parseFile keeps only one chunk per row. Keep a compact class and its
+      // fields together, without collecting other statements on a bundled line.
+      if (body?.startPosition.row === startRow && body.parent?.startPosition.row === startRow) {
+        const owner = body.parent;
+        if (
+          node.previousSibling?.type !== '{' ||
+          (body.endPosition.row === startRow && lines[startRow].slice(body.endPosition.column).trim())
+        ) {
+          return null;
+        }
+        const header = lines[startRow].slice(this.getStatementStartColumn(owner, startRow), body.startPosition.column);
+        const fields = body.namedChildren.filter(
+          (child): child is Node => child?.type === node.type && child.startPosition.row === startRow,
+        );
+        return [header.trim(), ...fields.map((field) => this.fieldText(field, context.fileContent))].join('\n');
+      }
+      return this.fieldText(node, context.fileContent);
     }
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
@@ -129,6 +144,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     return null;
+  }
+
+  private fieldText(node: Node, source: string): string {
+    // Decorators can span multiple lines before the first modifier or name.
+    const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
+    return start ? source.slice(start.startIndex, this.bindingEnd(node)).trim() : '';
   }
 
   private bindingEnd(node: Node): number {

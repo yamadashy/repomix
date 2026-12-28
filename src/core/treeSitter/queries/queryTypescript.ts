@@ -6,7 +6,7 @@ ${queryModuleStatements}
 
 (comment) @comment
 
-(public_field_definition value: [(arrow_function) (function_expression) (generator_function)]) @definition.property
+(public_field_definition) @definition.property
 
 (function_signature
   name: (identifier) @name.definition.function) @definition.function
