@@ -180,10 +180,14 @@ register(
 );
 
 const r = new StripCommentsManipulator('r');
-const rezDirective = /^[ \t]*#[ \t]*(?:include|define)\b/m;
+const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n]+"|<[^>\r\n]+>)/m;
+const rezResource = /^[ \t]*(?:resource|data|type|read)[ \t]+'.{4}'/m;
+const rebolHeader = /^[ \t]*REBOL[ \t]*\[/im;
 register(
   ['.r'],
-  byContent((content) => (rezDirective.test(content) || /^\s*REBOL\b/i.test(content) ? null : r)),
+  byContent((content) =>
+    rezInclude.test(content) || rezResource.test(content) || rebolHeader.test(content) ? null : r,
+  ),
 );
 
 const c = new StripCommentsManipulator('c');
@@ -191,6 +195,7 @@ register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.
 const matlab = new StripCommentsManipulator('matlab');
 const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
 const mercuryDirective = /^[ \t]*:-[ \t]/m;
+const matlabDeclaration = /^[ \t]*(?:function|classdef)\b/m;
 const matlabComment = /^[ \t]*%(?:[ \t%{!]|$)/m;
 const cComment = /(?:^|[;{}])[ \t]*\/[*/]/m;
 register(
@@ -198,9 +203,12 @@ register(
   byContent((content) => {
     if (mercuryDirective.test(content)) return null;
     if (objectiveC.test(content)) return c;
-    if (content.includes('(*')) return null; // Wolfram comment opener.
+    if (/^[ \t]*\(\*/m.test(content)) return null; // Wolfram comment opener.
     // A percent line in a C block comment is not enough to identify MATLAB.
-    return matlabComment.test(content) && !cComment.test(content) ? matlab : null;
+    if (cComment.test(content)) return null;
+    // MATLAB help lines like %SQUARE resemble MUMPS labels outside a function or class.
+    const comment = matlabDeclaration.test(content) ? /^[ \t]*%/m : matlabComment;
+    return comment.test(content) ? matlab : null;
   }),
 );
 

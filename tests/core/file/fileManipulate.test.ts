@@ -1783,14 +1783,20 @@ const url = 'http://example.com';
       expect(getFileManipulator('update.ru')?.removeComments(query) ?? query).toBe(query);
     });
 
+    test.each(['resource', 'data', 'type', 'read'])('preserves Rez %s declarations', (keyword) => {
+      const content = `#define ID 42\n${keyword} 'STR ' (ID) { "text" };`;
+      expect(getFileManipulator('resource.r')?.removeComments(content)).toBe(content);
+    });
+
     test.each([
       ['map.mm', '\n  <map><node LINK="https://example.org"><!-- // keep --></node></map>'],
       ['mercury.m', ':- module demo.\n% keep'],
       ['module.m', ':- module demo.\n% text\n:- pragma foreign_decl("C", "\n#include <stdio.h>\n// keep\n").'],
       ['wolfram.m', '(* note *)\n% + 1'],
       ['routine.m', '%INIT SET X=1'],
-      ['resource.r', '#include "Types.r"\nresource \'STR \' (128) { "text" };'],
-      ['macros.r', '  #define ID 42'],
+      ['include.r', '#include "Types.r"'],
+      ['system.r', '#include <Types.r>'],
+      ['script.r', '#!/usr/bin/env rebol\nREBOL [Title: "Demo"]\nprint #issue'],
       ['module.r', 'REBOL []\nprint #issue'],
       ['rules.pl', 'local @ bound(X, N) <=> X #=< N.'],
       ['rules.pl', 'local( @ bound(X, N)) <=> X #=< N.'],
@@ -1813,6 +1819,13 @@ const url = 'http://example.com';
     test.each([
       ['view.mm', '#import "View.h" // drop', '#import "View.h"'],
       ['view.m', '#include <stdio.h>\nint (*f)(); // drop', '#include <stdio.h>\nint (*f)();'],
+      ['model.r', '# define the model\nx <- 1 # drop', '\nx <- 1'],
+      ['rows.r', '# include all rows\nx <- 1 # drop', '\nx <- 1'],
+      ['macro.r', '#define ID 42\nx <- 1 # drop', '\nx <- 1'],
+      ['rebol.r', 'rebol <- 1 # drop', 'rebol <- 1'],
+      ['square.m', 'function y = square(x)\n%SQUARE Square the input.\ny = x^2;', 'function y = square(x)\n\ny = x^2;'],
+      ['Point.m', 'classdef Point\n%POINT A point.\nend', 'classdef Point\n\nend'],
+      ['filter.m', "% select\nf = {'*.csv','CSV files (*.csv)'};", "\nf = {'*.csv','CSV files (*.csv)'};"],
       ['chart.r', 'x <- 1 # drop', 'x <- 1'],
       ['Dockerfile.py', 'ARG \\\n  VERSION=1\nRUN echo # keep', 'ARG \\\n  VERSION=1\nRUN echo # keep'],
       ['plot.M', '  % MATLAB\nx = 1; % drop', '\nx = 1;'],
