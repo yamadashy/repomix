@@ -179,14 +179,22 @@ register(
   byContent((content) => (/^\s*</.test(content) ? null : cpp)),
 );
 
+// Rez headers and preprocessed Dockerfile templates use # for directives as well as comments.
+const preprocessorConditional = /^[ \t]*#[ \t]*(?:ifn?def|endif)\b/m;
+
 const r = new StripCommentsManipulator('r');
-const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n]+"|<[^>\r\n]+>)/m;
+const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n\u2028\u2029]+"|<[^>\r\n\u2028\u2029]+>)/m;
 const rezResource = /^[ \t]*(?:resource|data|type|read)[ \t]+'.{4}'/m;
 const rebolHeader = /^[ \t]*REBOL\s*\[/im;
 register(
   ['.r'],
   byContent((content) =>
-    rezInclude.test(content) || rezResource.test(content) || rebolHeader.test(content) ? null : r,
+    preprocessorConditional.test(content) ||
+    rezInclude.test(content) ||
+    rezResource.test(content) ||
+    rebolHeader.test(content)
+      ? null
+      : r,
   ),
 );
 
@@ -237,6 +245,9 @@ const isDockerfile = (content: string): boolean => {
   return /^(?:ARG[ \t]+(?:\w|\\$)|FROM(?![ \t]+\S+[ \t]+import\b)[ \t])/i.test(firstLine);
 };
 
+const dockerfile = byName.get('dockerfile') ?? null;
+const dockerfileVariant = byContent((content) => (preprocessorConditional.test(content) ? null : dockerfile));
+
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
 export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
 
@@ -245,10 +256,9 @@ export const getFileManipulator = (filePath: string): FileManipulator | null => 
   const ext = path.extname(name);
   // Dockerfile.dev and Dockerfile.build.local are common, but Dockerfile.md is documentation.
   if (/^dockerfile\..+/.test(name) && !['.md', '.mdx', '.rst', '.txt'].includes(ext)) {
-    const dockerfile = byName.get('dockerfile') ?? null;
     const fallback = byExtension.get(ext);
     // Syntax highlighters often ship a JavaScript module named dockerfile.js.
-    return fallback ? byContent((content) => (isDockerfile(content) ? dockerfile : fallback)) : dockerfile;
+    return fallback ? byContent((content) => (isDockerfile(content) ? dockerfile : fallback)) : dockerfileVariant;
   }
   return byName.get(name) ?? byExtension.get(ext) ?? null;
 };

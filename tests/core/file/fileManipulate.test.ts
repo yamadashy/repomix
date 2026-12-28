@@ -1720,7 +1720,6 @@ const url = 'http://example.com';
       ['app/CONFIG.RU', '.rb'],
       ['build/DOCKERFILE', '.dockerfile'],
       ['containerfile', '.dockerfile'],
-      ['ci/Dockerfile.build.local', '.dockerfile'],
       ['MAKEFILE', '.mk'],
       ['GNUmakefile', '.mk'],
       ['Makefile.am', '.mk'],
@@ -1783,6 +1782,18 @@ const url = 'http://example.com';
       expect(getFileManipulator('update.ru')?.removeComments(query) ?? query).toBe(query);
     });
 
+    test.each(['\u2028', '\u2029'])('limits Rez includes to one line across %j', (separator) => {
+      const r = getFileManipulator('plot.r');
+      for (const [open, close] of [
+        ['<', '>'],
+        ['"', '"'],
+      ]) {
+        const source = `#include ${open}${separator}file${close}\nx <- 1 # drop`;
+        expect(r?.removeComments(source)).toMatch(/x <- 1$/);
+      }
+      expect(r?.removeComments(`#include <${separator}`.repeat(20_000))).toBe('');
+    });
+
     test.each(['resource', 'data', 'type', 'read'])('preserves Rez %s declarations', (keyword) => {
       const content = `#define ID 42\n${keyword} 'STR ' (ID) { "text" };`;
       expect(getFileManipulator('resource.r')?.removeComments(content)).toBe(content);
@@ -1795,6 +1806,12 @@ const url = 'http://example.com';
       ['wolfram.m', '(* note *)\n% + 1'],
       ['inline.m', 'f[x_] := x^2 (* square *)\n% + 1'],
       ['routine.m', '%INIT SET X=1'],
+      ['header.r', "#ifndef __VIEW_R__\n#define __VIEW_R__\n#define TYPE 'auvw'\n#endif /* __VIEW_R__ */"],
+      [
+        'Dockerfile.in',
+        '#ifdef NVIDIA\nFROM opengl-nvidia\n#elif MESA\nFROM opengl-mesa\n#else\n#error Unsupported\n#endif',
+      ],
+      ['Dockerfile.build.local', '#if DEBUG\nRUN setup\n#endif'],
       ['include.r', '#include "Types.r"'],
       ['system.r', '#include <Types.r>'],
       ['script.r', '#!/usr/bin/env rebol\nREBOL [Title: "Demo"]\nprint #issue'],
@@ -1821,6 +1838,8 @@ const url = 'http://example.com';
     test.each([
       ['view.mm', '#import "View.h" // drop', '#import "View.h"'],
       ['view.m', '#include <stdio.h>\nint (*f)(); // drop', '#include <stdio.h>\nint (*f)();'],
+      ['prose.r', '# if enabled\n#define the model\nx <- 1 # drop', '\n\nx <- 1'],
+      ['ci/Dockerfile.build.local', '# if needed\nFROM alpine\nRUN echo # keep', '\nFROM alpine\nRUN echo # keep'],
       ['model.r', '# define the model\nx <- 1 # drop', '\nx <- 1'],
       ['rows.r', '# include all rows\nx <- 1 # drop', '\nx <- 1'],
       ['macro.r', '#define ID 42\nx <- 1 # drop', '\nx <- 1'],
