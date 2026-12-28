@@ -63,7 +63,7 @@ ${queryModuleStatements}
   (expression_statement
     (assignment_expression
       left: (member_expression)
-      right: (function_expression)) @definition.assignment))
+      right: [(function_expression) (generator_function)]) @definition.assignment))
 
 (assignment_expression
   left: [

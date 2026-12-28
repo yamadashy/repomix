@@ -17,8 +17,94 @@ enum CaptureType {
   Property = 'definition.property',
 }
 
+const lineLimit = 120;
+const isDeclaration = ({ name }: ModuleCapture) =>
+  name === CaptureType.Constant || name === CaptureType.Property || name === CaptureType.Assignment;
+
 export class TypeScriptParseStrategy extends BaseParseStrategy {
-  expandCaptures = groupModuleStatements;
+  async expandCaptures(captures: ModuleCapture[], context: ParseContext): Promise<ModuleCapture[]> {
+    const grouped = await groupModuleStatements(captures);
+    const rows = new Map<number, ModuleCapture[]>();
+    const handled = new Set<number>();
+    for (const capture of grouped) {
+      const { name, node } = capture;
+      if (name === CaptureType.Constant) {
+        const declaration = node.childForFieldName('declaration');
+        const bindings = declaration?.namedChildren.filter(
+          (child): child is Node => child?.type === 'variable_declarator',
+        );
+        if (
+          !bindings?.length ||
+          bindings.every((binding) => binding.childForFieldName('value')?.type === 'arrow_function')
+        ) {
+          continue;
+        }
+        // Mixed declarations already emit the arrow and its name as part of the constant.
+        if (bindings.length > 1 && declaration) {
+          if (context.lines[node.startPosition.row].length > lineLimit) continue;
+          handled.add(declaration.id);
+          for (const binding of bindings) {
+            handled.add(binding.id);
+            const identifier = binding.childForFieldName('name');
+            if (identifier) handled.add(identifier.id);
+          }
+        }
+        capture.statements = this.constantText(node, bindings, context.fileContent);
+      }
+      if (handled.size && handled.has(node.id)) continue;
+      const row = node.startPosition.row;
+      const group = rows.get(row);
+      if (group) group.push(capture);
+      else rows.set(row, [capture]);
+    }
+    const result: ModuleCapture[] = [];
+    for (const [row, group] of rows) {
+      if (group.length === 1 || !group.some(isDeclaration)) {
+        result.push(...group);
+        continue;
+      }
+      // Preserve main's longest chunk. Only combine extra declarations on short rows.
+      const previous = group.filter((capture) => !isDeclaration(capture));
+      result.push(...previous);
+      if (context.lines[row].length > lineLimit) continue;
+      // Flow recovery can split a local statement into adjacent JS fields without a semicolon.
+      if (group.some(({ node }) => node.type === 'field_definition' && node.nextSibling?.type === 'field_definition')) {
+        result.push(...group.filter(isDeclaration));
+        continue;
+      }
+      const seen = new Set<string>();
+      const parts: { text: string; declaration: boolean }[] = [];
+      for (const capture of group) {
+        const chunk = this.parseCapture(capture, context.lines, seen, context);
+        if (!chunk) continue;
+        if (typeof chunk !== 'string' && chunk.startRow !== row) {
+          result.push(capture);
+          continue;
+        }
+        const text = typeof chunk === 'string' ? chunk : chunk.content;
+        const declaration = isDeclaration(capture);
+        // Existing methods and comments can include the preceding source on this row.
+        // Never compare two independent fields or assignments by substring.
+        if (!declaration) {
+          if (parts.some((part) => !part.declaration && part.text.includes(text))) continue;
+          while (parts.length && text.includes(parts[parts.length - 1].text)) parts.pop();
+        } else if (parts.some((part) => !part.declaration && part.text.includes(text))) {
+          continue;
+        }
+        parts.push({ text, declaration });
+      }
+      if (parts.some((part) => part.declaration)) {
+        result.push({ ...group[0], statements: parts.map((part) => part.text) });
+      }
+    }
+    return result;
+  }
+
+  private constantText(node: Node, bindings: Node[], source: string): string[] {
+    const ends = bindings.map((binding) => this.bindingEnd(binding, source));
+    if (bindings.every((binding, index) => ends[index] === binding.endIndex)) return [node.text];
+    return bindings.map((binding, index) => `export const ${source.slice(binding.startIndex, ends[index]).trimEnd()}`);
+  }
 
   parseCapture(
     capture: ModuleCapture,
@@ -37,28 +123,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       return null;
     }
 
-    if (name === CaptureType.Constant) {
-      const declaration = node.childForFieldName('declaration');
-      const bindings = declaration?.namedChildren.filter(
-        (child): child is Node => child?.type === 'variable_declarator',
-      );
-      if (!bindings?.length) {
-        return null;
-      }
-      // Let existing arrow captures handle declarations that only contain arrows.
-      if (bindings.every((binding) => binding.childForFieldName('value')?.type === 'arrow_function')) {
-        return null;
-      }
-      const ends = bindings.map((binding) => this.bindingEnd(binding, context.fileContent));
-      if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
-        return node.text;
-      }
-      // Split grouped declarations when an omitted value would leave a dangling comma.
-      return bindings
-        .map((binding, index) => `export const ${context.fileContent.slice(binding.startIndex, ends[index]).trimEnd()}`)
-        .join('\n');
-    }
-
     if (name === CaptureType.Assignment) {
       // Start at the assignment, never at the beginning of a bundled line.
       const body = this.findFunctionBody(node);
@@ -67,24 +131,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (name === CaptureType.Property) {
       const body = node.parent;
-      // parseFile keeps only one chunk per row. Keep a compact class and its
-      // fields together, without collecting other statements on a bundled line.
-      if (body?.startPosition.row === startRow && body.parent?.startPosition.row === startRow) {
-        const owner = body.parent;
-        if (
-          node.previousSibling?.type !== '{' ||
-          (body.endPosition.row === startRow && lines[startRow].slice(body.endPosition.column).trim())
-        ) {
-          return null;
-        }
-        const header = lines[startRow].slice(this.getStatementStartColumn(owner, startRow), body.startPosition.column);
-        const fields = body.namedChildren.filter(
-          (child): child is Node => child?.type === node.type && child.startPosition.row === startRow,
-        );
-        return [header.trim(), ...fields.map((field) => this.fieldCapture(field, context.fileContent)?.content)].join(
-          '\n',
-        );
-      }
+      if (
+        body?.startPosition.row === startRow &&
+        body.endPosition.row === startRow &&
+        /[^;\s]/.test(lines[startRow].slice(body.endPosition.column))
+      )
+        return null;
       return this.fieldCapture(node, context.fileContent);
     }
 
@@ -170,15 +222,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       return this.findFunctionBody(node)?.startIndex ?? value.startIndex;
     }
     // Preserve a factory call or tagged template opener without reading the entire initializer.
-    const equals = value.previousSibling;
+    let equals = value.previousSibling;
+    while (equals?.isExtra) equals = equals.previousSibling;
     if (equals && equals.endPosition.row < value.startPosition.row) {
       return equals.endIndex;
     }
-    const limit = 120;
     const firstLine = source
-      .slice(value.startIndex, Math.min(value.endIndex, value.startIndex + limit + 1))
+      .slice(value.startIndex, Math.min(value.endIndex, value.startIndex + lineLimit + 1))
       .split(/[\r\n]/, 1)[0];
-    return firstLine.length > limit ? value.startIndex : value.startIndex + firstLine.length;
+    return firstLine.length > lineLimit ? value.startIndex : value.startIndex + firstLine.length;
   }
 
   private parseFunctionDefinition(
@@ -314,7 +366,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       return line.replace(/\{[\s\S]*$/, '').trim();
     });
-    const definition = cleanedLines.join('\n').trim();
+    // The TS grammar can parse a standalone export as an expression statement.
+    const splitExport = classNode && lines[startRow - 1]?.trim() === 'export';
+    const definition = (splitExport ? 'export ' : '') + cleanedLines.join('\n').trim();
 
     if (!this.checkAndAddToProcessed(definition, processedChunks, startRow)) {
       return this.createNullResult();

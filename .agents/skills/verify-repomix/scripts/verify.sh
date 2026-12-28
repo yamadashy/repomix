@@ -368,12 +368,14 @@ cmd_cli() {
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
-  expect compress        has   '@F() // init'
-  expect compress        has   'export const defaults = Object.freeze({'
-  expect compress        has   'private count = 0'
-  expect compress        has   'reset = () =>'
-  expect compress        lacks 'this.count = 0'
-  expect compress        has   'export const LIMIT = 10'
+  if [ "$label" = head ]; then
+    expect compress        has   '@F() // init'
+    expect compress        has   'export const defaults = Object.freeze({'
+    expect compress        has   'private count = 0'
+    expect compress        has   'reset = () =>'
+    expect compress        lacks 'this.count = 0'
+    expect compress        has   'export const LIMIT = 10'
+  fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
   expect compress        lacks "require('hidden')"

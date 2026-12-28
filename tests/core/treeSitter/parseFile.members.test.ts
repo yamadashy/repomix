@@ -131,3 +131,7 @@ exports.foo = function* (a) { yield a; };`;
 test.each(['', '@Dec()\n'])('keeps export on its own line after %s', async (prefix) => {
   expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe('export class A');
 });
+
+test('keeps distinct fields even when one name is a suffix of the other', async () => {
+  expect(await parseFile('class C { foo = 1; oo = 1; }', 'c.js', createMockConfig())).toBe('class C\nfoo = 1\noo = 1');
+});
