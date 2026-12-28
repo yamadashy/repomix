@@ -269,6 +269,10 @@ describe('fileProcessorRun', () => {
         rejectedEarly = true;
       });
 
+      // Creating the temp dir can take longer than the wait below on a slow disk. Until "b"
+      // has started, releaseB does nothing and the test would hang.
+      await vi.waitFor(() => expect(runProcessorCommandMock).toHaveBeenCalledTimes(2));
+
       // Let the microtask/timer queue flush so "a" has rejected; the overall promise
       // must still be pending because "b" has not settled yet.
       await new Promise((resolve) => setTimeout(resolve, 10));
