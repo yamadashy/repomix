@@ -96,6 +96,8 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
       const previous = lines[row - 1]?.trim();
       const splitExport =
         annotation.type === 'decorator' &&
+        (node.type === 'class_declaration' || node.type === 'abstract_class_declaration') &&
+        (parent?.type === 'program' || parent?.type === 'export_statement') &&
         row === node.startPosition.row &&
         (previous === 'export' || (parent?.type === 'export_statement' && previous === 'export default'));
       const content = (splitExport ? `${previous} ` : '') + lines[row].trim();
