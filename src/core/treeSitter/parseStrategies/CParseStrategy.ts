@@ -66,7 +66,12 @@ export class CParseStrategy extends DefaultParseStrategy {
     // After a malformed method header, Tree-sitter can read "return items[i];"
     // as a perfectly valid array field with "return" as its type.
     const type = declaration.childForFieldName('type');
-    if (type?.type === 'type_identifier' && /^(return|throw|goto|else)$/.test(type.text)) return null;
+    if (
+      type?.type === 'type_identifier' &&
+      /^(return|throw|goto|else|delete|co_yield|co_return|co_await)$/.test(type.text) &&
+      context.tree.language.idForNodeType(type.text, false) !== null
+    )
+      return null;
     // An error in an initializer need not hide a table, but a broken type can
     // swallow part of a class and turn a constructor initializer into a global.
     if (declaration.hasError && (parent?.type !== 'init_declarator' || type?.hasError)) return null;
@@ -96,9 +101,25 @@ export class CParseStrategy extends DefaultParseStrategy {
       parent?.type === 'init_declarator'
         ? parent.childForFieldName('value')
         : declaration.childForFieldName('default_value');
-    if (value?.type === 'lambda_expression' && value.startPosition.row === node.endPosition.row) {
-      const prefix = lines.slice(startRow, node.endPosition.row);
-      prefix.push(lines[node.endPosition.row].slice(0, node.endPosition.column));
+    const end = node.endPosition;
+    if (
+      value &&
+      value.startPosition.row === end.row &&
+      lines[end.row].includes('[') &&
+      (value.type === 'lambda_expression' ||
+        value
+          .descendantsOfType('lambda_expression', end, { row: end.row + 1, column: 0 })
+          .some((lambda) =>
+            lambda
+              .childForFieldName('body')
+              ?.namedChildren.some((child) => child && !child.isExtra && child.startPosition.row === end.row),
+          ))
+    ) {
+      const prefix = lines.slice(startRow, end.row);
+      // The default strategy deduplicates whole rows. Keep any following
+      // declaration here because its own capture will be skipped.
+      const suffix = value.endPosition.row === end.row ? lines[end.row].slice(value.endPosition.column) : '';
+      prefix.push(lines[end.row].slice(0, end.column) + (suffix.trim() === ';' ? '' : suffix));
       return { startRow, content: prefix.join('\n') };
     }
     return startRow === node.startPosition.row

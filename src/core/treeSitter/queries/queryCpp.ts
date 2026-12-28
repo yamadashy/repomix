@@ -21,7 +21,9 @@ ${queryCVariables}
 
 ; Export macros can leave a pointer result with a type_identifier as the function name.
 (function_declarator declarator: (type_identifier) @name.definition.export)
-(requires_clause) @name.definition.constraint
+; Lambda constraints live on abstract declarators, including inside function bodies.
+(template_declaration (requires_clause) @name.definition.constraint)
+(function_declarator (requires_clause) @name.definition.constraint)
 
 (struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
 
