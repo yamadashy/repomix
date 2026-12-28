@@ -164,6 +164,7 @@ EOF
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
   cp "$fixtures/java/annotations.java" "$s/src/"
   cp "$fixtures/c_sharp/annotations.cs" "$s/src/"
+  cp "$fixtures/dart/annotations.dart" "$s/src/"
   cp "$fixtures/rust/annotations.rs" "$s/src/"
   cp "$fixtures/php/annotations.php" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
@@ -416,6 +417,7 @@ cmd_cli() {
   if [ "$label" = head ]; then
     expect compress        has   '@Entity'
     expect compress        has   '[Api] [Route("cats")]'
+    expect compress        has   '@visibleForTesting'
     expect compress        has   '#[derive(Debug)]'
     expect compress        has   '#[Route("/cats")]'
     expect compress        has   '@F() // init'

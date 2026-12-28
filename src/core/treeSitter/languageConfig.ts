@@ -196,6 +196,12 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'dart',
     extensions: ['dart'],
     query: queryDart,
+    annotations: {
+      declaration:
+        /^(class_definition|mixin_declaration|extension(_type)?_declaration|enum_declaration|enum_constant|type_alias|declaration|.*_signature|initialized_identifier_list|static_final_declaration_list)$/,
+      annotation: /^annotation$/,
+      siblings: /^(program|class_body|enum_body|extension_body)$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
