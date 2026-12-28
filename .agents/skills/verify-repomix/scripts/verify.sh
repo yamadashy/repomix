@@ -138,6 +138,19 @@ EOF
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
   # Keep the enclosing declarations as well as their methods.
+  cat > "$s/src/counter.h" <<'EOF'
+namespace metrics {
+class Counter {
+ public:
+  int value() const;
+};
+}
+EOF
+  cat > "$s/src/counter.cc" <<'EOF'
+int metrics::Counter::value() const {
+  return counter_value;
+}
+EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
@@ -402,6 +415,9 @@ cmd_cli() {
   expect compress        lacks '1000 ether;'
   expect compress        has   'constructor('
   expect compress        has   'template <Number T>'
+  expect compress        has   'namespace metrics {'
+  expect compress        has   'int metrics::Counter::value() const'
+  expect compress        lacks 'return counter_value;'
   expect compress        lacks 'balance = initial'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
