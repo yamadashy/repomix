@@ -456,10 +456,12 @@ cmd_cli() {
   expect remove-comments has   'count=$#'
   # shellcheck disable=SC2016 # literal command substitution in the sample
   expect remove-comments has   'V="$(sed "s/ #.*//" "$f")"'
-  expect remove-comments has   '#!/bin/sh'
   expect remove-comments lacks 'shell comment'
-  expect remove-comments has   'ENV LABEL="a # literal"'
-  expect remove-comments lacks 'Dockerfile comment'
+  if [ "$label" = head ]; then
+    expect remove-comments has   '#!/bin/sh'
+    expect remove-comments has   'ENV LABEL="a # literal"'
+    expect remove-comments lacks 'Dockerfile comment'
+  fi
   expect remove-comments has   '  # embedded script'
   expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
   expect remove-comments lacks 'YAML comment'
