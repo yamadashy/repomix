@@ -437,11 +437,10 @@ describe('custom ignore patterns', () => {
         'lib/README.md',
         'lib/util.ts',
       ]);
-      const outside = await list([], { include: [`${tmpDir}/nested/**`] }, path.join(tmpDir, 'src'));
+      const nested = `${tmpDir.replaceAll('\\', '/')}/nested`;
+      const outside = await list([], { include: [`${nested}/**`] }, path.join(tmpDir, 'src'));
       expect(outside.map((file) => path.basename(file))).toEqual(['README.md', 'deep.note']);
-      expect(await list([`${tmpDir}/nested`], { include: [`${tmpDir}/nested/**`] }, path.join(tmpDir, 'src'))).toEqual(
-        [],
-      );
+      expect(await list([nested], { include: [`${nested}/**`] }, path.join(tmpDir, 'src'))).toEqual([]);
     });
   });
 
