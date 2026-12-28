@@ -9,7 +9,9 @@ double y;
 ⋮----
 /* Enum typedef */
 typedef enum {
-⋮----
+RED,
+GREEN,
+BLUE
 } Color;
 ⋮----
 /* Function pointer typedef */

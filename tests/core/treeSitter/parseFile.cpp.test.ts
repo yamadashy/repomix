@@ -88,7 +88,6 @@ END_NAMESPACE`;
     expect(new LanguageParser().guessTheLang('widget.h', 'struct EXPORT Widget : Base {};')).toBe('cpp');
   });
 
-  // C++ also emits enum members, so the two grammars give different output here.
   const plain = 'enum State {\n  Ready,\n  Done\n};';
   test.each([
     plain,
@@ -125,6 +124,7 @@ class Wrapper {};
 #endif
 ${plain}`,
   ])('keeps the C grammar for %s', async (source) => {
+    expect(new LanguageParser().guessTheLang('sample.h', source)).toBe('c');
     expect(await compress(source, 'h')).toEqual(await compress(source, 'c'));
   });
 
@@ -147,6 +147,7 @@ ${text}
 */
 const char *label = "${text}";
 ${plain}`;
+          expect(new LanguageParser().guessTheLang('sample.h', source)).toBe('c');
           expect(await compress(source, 'h')).toEqual(await compress(source, 'c'));
         },
       ),
@@ -227,4 +228,22 @@ lookup_element_at_index (const Item *items, int idx)
   expect(await compress(source, 'c')).not.toMatch(/tmp|nrules|indirect/);
   expect(await compress('else\n  result = scan(data);', 'c')).not.toContain('result');
   expect(await compress('#if FEATURE\n  int visible;\n#endif', 'c')).toContain('int visible;');
+});
+
+test('does not duplicate enum values or variables when retrying a C++ header as C', async () => {
+  const source = `enum State {
+  Active = 1
+};
+extern int count;
+BEGIN_NAMESPACE
+template <class T>
+T identity(T x) {
+  static int local;
+  return x;
+}`;
+  const result = await compress(source, 'h');
+  expect(result?.match(/Active = 1/g)).toHaveLength(1);
+  expect(result?.match(/extern int count;/g)).toHaveLength(1);
+  expect(result).toContain('template <class T>');
+  expect(result).not.toMatch(/local|return x/);
 });

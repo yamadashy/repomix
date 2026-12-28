@@ -16,6 +16,8 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'preproc_ifdef':
       case 'preproc_else':
       case 'preproc_elif':
+      case 'enum_specifier':
+      case 'enumerator_list':
       case 'field_declaration_list':
       case 'struct_specifier':
       case 'union_specifier':
@@ -45,7 +47,9 @@ export class CParseStrategy extends DefaultParseStrategy {
     context: ParseContext,
   ): CaptureResult {
     const { node, name } = capture;
-    if (name === 'name.definition.export' && !isDeclarationScope(node)) return null;
+    if ((name === 'name.definition.export' || name === 'name.definition.enumerator') && !isDeclarationScope(node)) {
+      return null;
+    }
     if (
       name !== 'name.definition.field' &&
       name !== 'name.definition.variable' &&
