@@ -182,7 +182,7 @@ register(
 const r = new StripCommentsManipulator('r');
 const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n]+"|<[^>\r\n]+>)/m;
 const rezResource = /^[ \t]*(?:resource|data|type|read)[ \t]+'.{4}'/m;
-const rebolHeader = /^[ \t]*REBOL[ \t]*\[/im;
+const rebolHeader = /^[ \t]*REBOL\s*\[/im;
 register(
   ['.r'],
   byContent((content) =>
@@ -203,7 +203,8 @@ register(
   byContent((content) => {
     if (mercuryDirective.test(content)) return null;
     if (objectiveC.test(content)) return c;
-    if (/^[ \t]*\(\*/m.test(content)) return null; // Wolfram comment opener.
+    // A Wolfram comment. MATLAB has `(*.csv)` in file filters.
+    if (/^[^%\r\n\u2028\u2029]*\(\*(?![.)])/m.test(content)) return null;
     // A percent line in a C block comment is not enough to identify MATLAB.
     if (cComment.test(content)) return null;
     // MATLAB help lines like %SQUARE resemble MUMPS labels outside a function or class.
