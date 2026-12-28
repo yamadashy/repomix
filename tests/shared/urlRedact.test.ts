@@ -133,26 +133,30 @@ describe('urlRedact', () => {
       // These shapes were quadratic in earlier revisions: the userinfo match
       // backtracks once per '@', and an MCP client controls `remote` with no
       // length limit, so super-linear growth here stalls the event loop.
-      // Take the fastest of several runs: a scheduling pause or a GC can only
-      // ever make a sample slower, so the minimum is the stable estimator and
-      // keeps this from flaking on a loaded CI machine.
-      const measure = (n: number): number => {
-        const input = build(n);
-        let fastest = Number.POSITIVE_INFINITY;
-        for (let i = 0; i < 5; i++) {
-          const start = process.hrtime.bigint();
+      const measure = (input: string, runs: number): number => {
+        const start = process.hrtime.bigint();
+        for (let i = 0; i < runs; i++) {
           redactUrl(input);
-          fastest = Math.min(fastest, Number(process.hrtime.bigint() - start) / 1e6);
         }
-        return fastest;
+        return Number(process.hrtime.bigint() - start);
       };
 
-      const small = measure(20_000);
-      const large = measure(80_000);
+      // Time the same total number of characters so a short scheduling gap
+      // doesn't favor the smaller input. Interleave batches to share load changes.
+      const sizeRatio = 32;
+      const small = build(1_000);
+      const large = build(1_000 * sizeRatio);
+      let fastestSmall = Number.POSITIVE_INFINITY;
+      let fastestLarge = Number.POSITIVE_INFINITY;
+      // A scheduling pause or GC can only slow a sample down, so keep the fastest of each size.
+      for (let i = 0; i < 5; i++) {
+        fastestSmall = Math.min(fastestSmall, measure(small, sizeRatio));
+        fastestLarge = Math.min(fastestLarge, measure(large, 1));
+      }
 
-      // 4x the input. Linear predicts ~4x; quadratic predicts ~16x, so a ceiling
-      // of 8x separates them with room to spare.
-      expect(large).toBeLessThan(Math.max(small, 0.5) * 8);
+      // Linear work takes about the same time per batch, quadratic work takes
+      // 32x longer for the large input. Use the geometric mean as the cutoff.
+      expect(fastestLarge).toBeLessThan(fastestSmall * Math.sqrt(sizeRatio));
     });
 
     test('should redact every URL when text embeds more than one', () => {
