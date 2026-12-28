@@ -4,8 +4,8 @@ import { logger } from '../../../src/shared/logger.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, writeFixture } from '../../testing/testUtils.js';
 
-// fast-glob does not support `!` re-inclusion in its ignore list and would exclude the
-// negated file instead. Negated custom patterns are skipped with a warning until #400 is done.
+// A `!` pattern only brings back what an earlier custom pattern excludes. Without one it does nothing
+// and warns. The rules for `!` patterns that do work are in fileSearch.customPatternsSpec.test.ts.
 // The warning is deduplicated per process, so each test uses its own distinct pattern.
 
 describe('negated custom ignore patterns', () => {
@@ -38,12 +38,12 @@ describe('negated custom ignore patterns', () => {
     expect(first).not.toContain('!once-only.ts');
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('"!once-only.ts"');
-    expect(warn.mock.calls[0][0]).toContain('issues/400');
+    expect(warn.mock.calls[0][0]).toContain('.repomixignore');
   });
 
   it('passes escaped literal "!" patterns and normal patterns through', async () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    const config = createMockConfig({ ignore: { customPatterns: ['\\!foo', '*.log', '!escaped-check.ts'] } });
+    const config = createMockConfig({ ignore: { customPatterns: ['!escaped-check.ts', '\\!foo', '*.log'] } });
 
     const patterns = await getIgnorePatterns(tmpDir, config);
 

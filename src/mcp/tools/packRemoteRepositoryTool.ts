@@ -10,9 +10,11 @@ import {
   convertErrorToJson,
   createToolWorkspace,
   formatPackToolResponse,
+  ignorePatternsSchema,
   outputPatternsSchema,
   removeToolWorkspace,
   runCliPreservingLogLevel,
+  withoutNegations,
 } from './mcpToolRuntime.js';
 
 const packRemoteRepositoryInputSchema = z.object({
@@ -33,12 +35,7 @@ const packRemoteRepositoryInputSchema = z.object({
     .describe(
       'Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed. Useful for focusing on specific parts of the codebase.',
     ),
-  ignorePatterns: z
-    .string()
-    .optional()
-    .describe(
-      'Specify additional files to exclude using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore and built-in exclusions.',
-    ),
+  ignorePatterns: ignorePatternsSchema,
   outputPatterns: outputPatternsSchema,
   topFilesLength: z
     .number()
@@ -106,7 +103,7 @@ export const registerPackRemoteRepositoryTool = (
           remote,
           compress,
           include: includePatterns,
-          ignore: ignorePatterns,
+          ignore: withoutNegations(ignorePatterns),
           outputPatterns,
           output: outputFilePath,
           style,

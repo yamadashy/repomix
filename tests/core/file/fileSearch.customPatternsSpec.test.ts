@@ -2,13 +2,13 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildWatchIgnoreFilter } from '../../../src/cli/actions/watch/watchIgnore.js';
-import { listDirectories, listFiles, searchFiles } from '../../../src/core/file/fileSearch.js';
+import { getIgnorePatterns, listDirectories, listFiles, searchFiles } from '../../../src/core/file/fileSearch.js';
 import { logger } from '../../../src/shared/logger.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, writeFixture } from '../../testing/testUtils.js';
 
 // Custom patterns match what Git's own patterns (`-x`) match, so Git's answer is the expected one.
-// Negated patterns are not supported, see fileSearch.negatedIgnore.test.ts.
+// `!` patterns bring back what earlier custom patterns exclude, but nothing that ignore files exclude.
 
 const FILES = [
   'README.md',
@@ -93,6 +93,24 @@ describe('custom ignore patterns', () => {
     [['.*']],
     [['*']],
     [['/*']],
+    [['app/(auth)/**']],
+    [['app/\\(auth\\)/**']],
+    [['(auth)']],
+    [['/*/**']],
+    [['src/**/']],
+    [['**/']],
+    [['/**', '!/src', '!/src/main.ts']],
+    [['/*', '!/src/']],
+    [['*.md', '!README.md']],
+    [['*.md', '!/README.md']],
+    [['!README.md', '*.md']],
+    [['*.md', '!README.md', '/README.md']],
+    [['src/', '!src/main.ts']],
+    [['src/**', '!src/main.ts']],
+    [['src/*', '!src/lib/', 'util.ts']],
+    [['gen-*', '!gen-*/']],
+    [['*', '!*/', '!*.ts']],
+    [['.*/**', '!.github']],
     [['#notes#']],
     [['external/', 'missing/']],
   ])('matches Git for %j', async (patterns) => {
@@ -117,6 +135,7 @@ describe('custom ignore patterns', () => {
   it('expands braces', async () => {
     expect(await removedBy('**/*.{ts,note}')).toEqual(await removedBy('*.ts', '*.note'));
     expect(await removedBy('foo-{a,b}')).toEqual(['foo-a/1.txt', 'foo-b/2.txt']);
+    expect(await removedBy('*.md', '!{nested,src/lib}/README.md')).toEqual(['README.md']);
   });
 
   it('is case-sensitive', async () => {
@@ -134,6 +153,215 @@ describe('custom ignore patterns', () => {
     });
   });
 
+  describe('`!` patterns', () => {
+    it.each([
+      [['.env.*', '!.env.example'], ['.env.local']],
+      [['.env*', '!.env.example'], ['.env.local']],
+      [['.env*', '!*.env.example'], ['.env.local']],
+      [
+        ['.env*', '!/.env.example'],
+        ['.env.local', 'server/.env.example'],
+      ],
+      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.local']],
+      [['**/.env.*', '!.env.example'], ['.env.local']],
+      [
+        ['.env.*', '!.env.example', 'server/'],
+        ['.env.local', 'server/.env.example'],
+      ],
+    ])('leaves out only the right .env files for %j', async (patterns, expected) => {
+      const envFiles = ['.env.example', '.env.local', 'server/.env.example'];
+      await writeFixture(tmpDir, Object.fromEntries(envFiles.map((file) => [file, 'x\n'])));
+
+      const filePaths = await list(patterns);
+
+      expect(envFiles.filter((file) => !filePaths.includes(file))).toEqual(expected);
+      expect(filePaths).toEqual(listWithGit(tmpDir, patterns));
+    });
+
+    it.each(['.gitignore', '.git/info/exclude', '.ignore', '.repomixignore', 'sub/.gitignore'])(
+      'does not bring back a file that %s excludes',
+      async (name) => {
+        await writeFixture(tmpDir, { [name]: 'secret.txt\n' });
+
+        expect(await list(['*.txt', '!secret.txt'])).not.toContain('sub/secret.txt');
+      },
+    );
+
+    it('does not bring back files of the built-in list', async () => {
+      await writeFixture(tmpDir, { 'node_modules/a.js': 'x\n', 'package-lock.json': '{}\n' });
+
+      const filePaths = await list(['*.js', '*.json', '!node_modules/', '!a.js', '!package-lock.json']);
+
+      expect(filePaths).not.toContain('node_modules/a.js');
+      expect(filePaths).not.toContain('package-lock.json');
+    });
+
+    it('keeps the rules of an ignore file that a pattern excludes', async () => {
+      await writeFixture(tmpDir, { '.gitignore': 'secret.txt\n' });
+
+      const filePaths = await list(['.*', '!.github']);
+
+      expect(filePaths).toContain('.github/ci.yml');
+      expect(filePaths).not.toContain('.gitignore');
+      expect(filePaths).not.toContain('secret.txt');
+    });
+
+    it('applies to --include, --stdin, subdirectories, files outside the root and absolute paths', async () => {
+      const patterns = ['*.md', '*.note', '!README.md'];
+      const { filePaths } = await searchFiles(
+        tmpDir,
+        createConfig(patterns),
+        ['README.md', 'root.note'].map((file) => path.join(tmpDir, file)),
+      );
+
+      expect(filePaths).toEqual(['README.md']);
+      expect(await list(patterns, { include: ['nested/**'] })).toEqual(['nested/README.md']);
+      expect(await list(patterns, {}, path.join(tmpDir, 'nested'))).toEqual(['README.md']);
+      expect(await list(patterns, { include: ['../nested/**'] }, path.join(tmpDir, 'src'))).toEqual([
+        '../nested/README.md',
+      ]);
+      expect(await list([`${tmpDir.replaceAll('\\', '/')}/nested/**`, '!zzz'])).not.toContain('nested/README.md');
+    });
+
+    it('applies to the directory lists', async () => {
+      await writeFixture(tmpDir, { 'src/keep/.hidden': 'x\n', 'src/drop/.hidden': 'x\n', 'lib/drop/.hidden': 'x\n' });
+      const config = createConfig(['src/*', '/lib/', '!src/keep/', '!src/lib/'], {
+        output: { includeEmptyDirectories: true },
+      });
+
+      const directories = await listDirectories(tmpDir, config);
+      expect(directories.filter((directory) => /^(src|lib)/.test(directory)).sort()).toEqual([
+        'src',
+        'src/keep',
+        'src/lib',
+      ]);
+      expect((await searchFiles(tmpDir, config)).emptyDirPaths).toEqual(['src/keep']);
+      expect(await listFiles(tmpDir, config)).toEqual((await searchFiles(tmpDir, config)).filePaths);
+    });
+  });
+
+  // Issue 2233
+  it('reads parentheses in a pattern as part of the name', async () => {
+    const files = [
+      'app/(marketing)/page.tsx',
+      'app/marketing/real.tsx',
+      'report (1).txt',
+      'report 1.txt',
+      'a(copy).txt',
+    ];
+    await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+    const removed = async (...patterns: string[]) => {
+      const filePaths = await list(patterns);
+      return files.filter((file) => !filePaths.includes(file));
+    };
+
+    for (const pattern of ['app/(marketing)/**', 'app/(marketing)/', '(marketing)', 'app/\\(marketing\\)/**']) {
+      expect(await removed(pattern), pattern).toEqual(['app/(marketing)/page.tsx']);
+      expect(await removed(pattern, '!missing'), pattern).toEqual(['app/(marketing)/page.tsx']);
+    }
+    expect(await removed('app/marketing/**')).toEqual(['app/marketing/real.tsx']);
+    expect(await removed('report (1).txt')).toEqual(['report (1).txt']);
+    // `*(` starts an extglob, so the parentheses need a backslash there
+    expect(await removed('*\\(copy\\).txt')).toEqual(['a(copy).txt']);
+  });
+
+  describe('with and without an unrelated `!` pattern', () => {
+    const names = [
+      '(a)',
+      '[id]',
+      '[ab]x',
+      '[i!]',
+      '[...slug]',
+      '[[...slug]]',
+      '[a-c]',
+      '[[:digit:]]',
+      'a',
+      'b',
+      'c',
+      'd',
+      'i',
+      '7',
+    ];
+    const files = names.flatMap((name) => [`${name}.js`, `app/${name}/page.ts`, `top-${name}/x.js`]);
+
+    // The number of files each pattern excludes, so that the comparison is not between two empty lists
+    it.each([
+      ['app/(a)/**', 1],
+      ['(a)', 1],
+      ['app/[id]/**', 3],
+      ['[id]', 3],
+      ['/app/[id]/', 3],
+      ['[id].js', 3],
+      ['top-[id]', 3],
+      ['app/[ab]x/**', 1],
+      ['app/[...slug]/**', 0],
+      ['app/[[...slug]]/**', 0],
+      ['app/[a-c]/**', 3],
+      ['app/[^a-c]/**', 3],
+      ['app/[[:digit:]]/**', 1],
+      ['app/\\[id\\]/**', 1],
+      ['app/\\[...slug\\]/**', 1],
+      ['*.(js|ts)', 42],
+      ['app/a/*.(js|ts)', 1],
+      ['(app/a|top-b)/*.(js|ts)', 2],
+      ['app/[i!]/**', 2],
+      ['!(a).js', 13],
+      ['/!(a).js', 13],
+      ['app/!(a)/**', 13],
+      ['app/@(a|b)/**', 2],
+      ['/app/@(a|b)/**', 2],
+      ['app/{a,b}/**', 2],
+      ['{a,b}', 2],
+      ['top-*', 14],
+      ['top-*/', 14],
+      ['/app/', 14],
+      ['./app', 14],
+    ])('excludes the same files for %s', async (pattern, count) => {
+      await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+      const all = await list([]);
+
+      const filePaths = await list([pattern]);
+
+      expect(await list([pattern, '!missing'])).toEqual(filePaths);
+      expect(files.filter((file) => !filePaths.includes(file))).toHaveLength(count);
+      expect(all).toEqual(expect.arrayContaining(files));
+    });
+
+    it('brings back both readings of `[id]`', async () => {
+      await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+
+      const filePaths = await list(['app/*/', '!app/[id]/']);
+
+      expect(files.filter((file) => file.startsWith('app/') && filePaths.includes(file))).toEqual([
+        'app/[id]/page.ts',
+        'app/d/page.ts',
+        'app/i/page.ts',
+      ]);
+    });
+  });
+
+  it('reads `!` and `#` after a leading slash as part of the name', async () => {
+    await writeFixture(tmpDir, { '!a.md': 'x\n', '#b.md': 'x\n', 'c.md': 'x\n' });
+
+    // A leading backslash would be an absolute path on Windows
+    const globs = await getIgnorePatterns(tmpDir, createConfig(['/!a.md', './#b.md']));
+    expect(globs.filter((glob) => path.win32.isAbsolute(glob))).toEqual([]);
+
+    for (const patterns of [['/!a.md'], ['/#b.md'], ['/!a.md', '/#b.md', '!missing']]) {
+      const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig(patterns));
+      const isWatched = (file: string) => !isIgnored(path.join(tmpDir, file));
+
+      expect(await list(patterns)).toEqual(listWithGit(tmpDir, patterns));
+      expect(['!a.md', '#b.md', 'c.md'].filter(isWatched)).toEqual(
+        ['!a.md', '#b.md', 'c.md'].filter((file) => !patterns.includes(`/${file}`)),
+      );
+    }
+  });
+
+  it('keeps alternatives in parentheses', async () => {
+    expect(await removedBy('*.(note|ts)')).toEqual(await removedBy('*.{note,ts}'));
+  });
+
   it('leaves extglobs as they are', async () => {
     expect(await removedBy('src/!(main).ts')).toEqual([]);
     expect(await removedBy('!(root).note', 'src/@(main|x).ts')).toEqual(['src/main.ts']);
@@ -147,7 +375,7 @@ describe('custom ignore patterns', () => {
     ]);
   });
 
-  it.each(['', ' ', '/', '#', '\\', '[', 'a[', '***zz', '!(', '{', '{a', '..', '\0'])(
+  it.each(['', ' ', '/', '#', '\\', '[', 'a[', '!', '()', '***zz', '!(', '{', '{a', '..', '\0'])(
     'does not fail for the pattern %j',
     async (pattern) => {
       vi.spyOn(logger, 'warn').mockImplementation(() => {});
@@ -198,7 +426,18 @@ describe('custom ignore patterns', () => {
   it('gives watch mode the same files', async () => {
     await writeFixture(tmpDir, { '.gitignore': 'secret.txt\nsrc/lib/\n', 'src/.gitignore': '!main.ts\n' });
 
-    for (const patterns of [['README.md'], ['main.ts', '/lib/'], ['gen-*'], ['/*'], ['./foo-a']]) {
+    for (const patterns of [
+      ['README.md'],
+      ['main.ts', '/lib/'],
+      ['gen-*'],
+      ['/*'],
+      ['./foo-a'],
+      ['/*', '!/src/'],
+      ['*.md', '!README.md'],
+      ['app/(auth)/'],
+      ['/!(README).note'],
+      ['/!(README).md'],
+    ]) {
       const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig(patterns));
       const isWatched = (file: string): boolean =>
         file.split('/').every((_, index, names) => !isIgnored(path.join(tmpDir, ...names.slice(0, index + 1))));

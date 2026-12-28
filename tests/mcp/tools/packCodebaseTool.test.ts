@@ -114,7 +114,7 @@ describe('PackCodebaseTool', () => {
       directory: testDir,
       compress: false,
       includePatterns: '**/*.js',
-      ignorePatterns: 'test/**',
+      ignorePatterns: 'test/**,!secret.txt',
       topFilesLength: 10,
     };
 

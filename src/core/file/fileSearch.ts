@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { type Options as GlobbyOptions, type GlobEntry, globby } from 'globby';
-import { minimatch } from 'minimatch';
+import { Minimatch, minimatch } from 'minimatch';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { defaultIgnoreList } from '../../config/defaultIgnore.js';
 import { mapWithConcurrency } from '../../shared/asyncMap.js';
@@ -28,7 +28,7 @@ const warnNegatedIgnorePatternOnce = (pattern: string): void => {
   }
   warnedNegatedPatterns.add(pattern);
   logger.warn(
-    `Negated ignore pattern "${pattern}" is not supported yet and was skipped. See https://github.com/yamadashy/repomix/issues/400`,
+    `Ignore pattern "${pattern}" has no effect because no custom pattern before it excludes a file. To bring back a file that an ignore file excludes, add the pattern to .repomixignore.`,
   );
 };
 
@@ -217,21 +217,90 @@ export const expandIgnorePattern = (pattern: string): string[] => {
   return [normalized];
 };
 
+const EXTGLOB = /[!@+*?]\(/;
+
+// Parentheses that do not belong to an extglob are part of a name, as in `app/(auth)`, unless they hold
+// alternatives. `(a|b)` becomes `@(a|b)`, because minimatch does not know the short form, and `(a/b|c)`
+// becomes `{a/b,c}`, because minimatch does not match a slash in a group.
+const convertPlainGroups = (pattern: string): string =>
+  pattern
+    .replace(/(?<![\\[!@+*?])\(([^()|]*)\)/g, '[(]$1[)]')
+    .replace(
+      /(?<![\\[!@+*?])\((?=[^()]*\/)([^(),]*\|[^(),]*)\)/g,
+      (_, names: string) => `{${names.replaceAll('|', ',')}}`,
+    )
+    .replace(/(?<![\\[!@+*?])\((?=[^()]*\|)/g, '@(');
+
+// Without a leading `/` or `./`. An `!` right after it is part of the name. It is escaped in a group,
+// because Windows reads a leading backslash as an absolute path.
+const toRootRelative = (pattern: string): string =>
+  convertPlainGroups(pattern.replace(/^\.?\/!(?!\()/, '@(\\!)').replace(/^\.?\//, ''));
+
 /**
- * Turns a custom ignore pattern into globs that match what the same line in a .gitignore of the root
- * would: without a leading or inner slash at every level, and with everything in a matching folder.
- * Extglobs, which Git does not have, are left as they are.
+ * The glob for what a custom ignore pattern names when it is read like a line in a .gitignore of the
+ * root: without a leading or inner slash it applies at every level. Git has no extglobs, so patterns
+ * with one stay relative to the root.
  */
-const toGitignoreGlobs = (pattern: string): string[] => {
-  const body = pattern.replace(/^\.?\//, '').replace(/\/$/, '');
-  if (body === '' || /[!@+*?]\(/.test(pattern)) {
+const toGitignoreGlob = (pattern: string): string => {
+  // `src/**/` names the folders in `src`, but `src/**` everything in it
+  const body = toRootRelative(pattern.replace(/(^|\/)\*\*\/$/, '$1**/*/')).replace(/\/$/, '');
+  return body === '' || EXTGLOB.test(pattern) || /^\.?\/|\/./.test(pattern) ? body : `**/${body}`;
+};
+
+// The globs for globby's `ignore` option, which also have to name everything in a matching folder
+const toIgnoreGlobs = (pattern: string): string[] => {
+  const glob = toGitignoreGlob(pattern);
+  if (glob === '') {
     return [pattern];
   }
-  const glob = /^\.?\/|\/./.test(pattern) ? body : `**/${body}`;
   const contents = glob.endsWith('/**') ? glob : `${glob}/**`;
-  const globs = pattern.endsWith('/') ? [contents] : [glob, contents];
-  // A leading slash can also start an absolute path, which fast-glob matches itself
-  return pattern.startsWith('/') ? [pattern, ...globs] : globs;
+  const named = pattern.endsWith('/') ? [contents] : [glob, contents];
+  const globs = EXTGLOB.test(pattern) ? [toRootRelative(pattern)] : named;
+  // A leading slash can also start an absolute path, which fast-glob matches itself. A wildcard right
+  // after it, as in `/*/**`, would then match every file.
+  return /^\/[^/*?[{(]+\//.test(pattern) ? [pattern, ...globs] : globs;
+};
+
+// Custom patterns up to the last `!` one depend on their order, which globby's `ignore` option does not have
+const countOrderedPatterns = (patterns: string[]): number => patterns.map(isNegatedIgnorePattern).lastIndexOf(true) + 1;
+
+/**
+ * Tells whether the custom patterns up to the last `!` one exclude a path. A trailing slash marks a
+ * directory. As in Git, the last match wins and nothing in an excluded directory comes back.
+ */
+export const createOrderedIgnoreFilter = (config: RepomixConfigMerged): ((filePath: string) => boolean) => {
+  // `**` does not match the `..` that an include can start with, so another name stands for it
+  const hideParents = (value: string): string => value.replace(/(^|\/)\.\.(?=\/|$)/g, '$1\0');
+  // fast-glob also reads a class of plain characters as a name, so `[id]` matches `i`, `d` and `[id]`
+  const matchClassNames = (glob: string): string =>
+    glob.replace(/(?<![\\[])\[(?!!)([^\\/\-*+?.^${}(|)[\]]+)\]/g, '@([$1]|\\[$1\\])');
+  const patterns = config.ignore.customPatterns;
+  const rules = patterns.slice(0, countOrderedPatterns(patterns)).map((pattern) => {
+    const isNegated = isNegatedIgnorePattern(pattern);
+    const glob = matchClassNames(hideParents(toGitignoreGlob(isNegated ? pattern.slice(1) : pattern)));
+    const matcher = new Minimatch(glob, { dot: true, nonegate: true, nocomment: true });
+    return { isNegated, matcher, isDirectoryOnly: pattern.endsWith('/') };
+  });
+  const verdicts = new Map<string, boolean>();
+  const isExcluded = (filePath: string): boolean => {
+    const name = filePath.replace(/\/$/, '');
+    const parent = name.slice(0, name.lastIndexOf('/') + 1);
+    const verdict =
+      verdicts.get(filePath) ??
+      ((parent !== '' && isExcluded(parent)) ||
+        rules.reduce((excluded, { isNegated, matcher, isDirectoryOnly }) => {
+          const applies = isNegated === excluded && (!isDirectoryOnly || name !== filePath) && matcher.match(name);
+          return applies ? !excluded : excluded;
+        }, false));
+    verdicts.set(filePath, verdict);
+    return verdict;
+  };
+  return (filePath) => rules.length > 0 && isExcluded(hideParents(toPosixPath(filePath)));
+};
+
+const filterOrderedDirectories = (directories: string[], config: RepomixConfigMerged): string[] => {
+  const isExcludedInOrder = createOrderedIgnoreFilter(config);
+  return directories.filter((directory) => !isExcludedInOrder(`${directory}/`));
 };
 
 // Canonical posix form of a deferred ignore pattern: forward slashes and no
@@ -253,11 +322,13 @@ const filterDeferredIgnoredFiles = (
   filePaths: string[],
   deferredIgnorePatterns: string[],
   gitInfoExclude: GitInfoExclude | undefined,
+  config: RepomixConfigMerged,
 ): string[] => {
-  if (deferredIgnorePatterns.length === 0 && !gitInfoExclude) {
-    return filePaths;
-  }
+  const isExcludedInOrder = createOrderedIgnoreFilter(config);
   return filePaths.filter((filePath) => {
+    if (isExcludedInOrder(filePath)) {
+      return false;
+    }
     if (gitInfoExclude && !gitInfoExclude.isOnDisk(filePath)) {
       return false;
     }
@@ -414,7 +485,7 @@ export const searchFiles = async (
           directories.push(entry.path);
         }
       }
-      filePaths = filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude);
+      filePaths = filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude, config);
 
       const globbyElapsedTime = Date.now() - globbyStartTime;
       logger.debug(
@@ -422,7 +493,7 @@ export const searchFiles = async (
       );
 
       const filterStartTime = Date.now();
-      emptyDirPaths = await findEmptyDirectories(rootDir, directories, deps);
+      emptyDirPaths = await findEmptyDirectories(rootDir, filterOrderedDirectories(directories, config), deps);
       const filterTime = Date.now() - filterStartTime;
       logger.debug(`[empty dirs] Filtered to ${emptyDirPaths.length} empty directories in ${filterTime}ms`);
     } else {
@@ -435,6 +506,7 @@ export const searchFiles = async (
           .catch(handleGlobbyError),
         deferredIgnorePatterns,
         gitInfoExclude,
+        config,
       );
 
       const globbyElapsedTime = Date.now() - globbyStartTime;
@@ -663,16 +735,21 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
   }
 
   // Add custom ignore patterns
-  if (config.ignore.customPatterns) {
-    logger.trace('Adding custom ignore patterns:', config.ignore.customPatterns);
-    for (const pattern of config.ignore.customPatterns) {
-      // fast-glob does not treat a leading `!` in its ignore list as re-inclusion and would
-      // exclude the matching files instead. Skip negations until proper support lands (#400).
-      if (isNegatedIgnorePattern(pattern)) {
+  const { customPatterns } = config.ignore;
+  logger.trace('Adding custom ignore patterns:', customPatterns);
+  const orderedCount = countOrderedPatterns(customPatterns);
+  let hasExclusion = false;
+  for (const [index, pattern] of customPatterns.entries()) {
+    if (isNegatedIgnorePattern(pattern)) {
+      if (!hasExclusion) {
         warnNegatedIgnorePatternOnce(pattern);
-        continue;
       }
-      for (const glob of toGitignoreGlobs(pattern)) {
+      continue;
+    }
+    hasExclusion = true;
+    for (const glob of toIgnoreGlobs(pattern)) {
+      // createOrderedIgnoreFilter applies the ordered patterns, except for absolute paths
+      if (index >= orderedCount || path.isAbsolute(glob)) {
         ignorePatterns.add(glob);
       }
     }
@@ -705,7 +782,7 @@ export const listDirectories = async (
     onlyDirectories: true,
   });
 
-  return sortPaths(directories);
+  return sortPaths(filterOrderedDirectories(directories, config));
 };
 
 /**
@@ -729,5 +806,5 @@ export const listFiles = async (
     onlyFiles: true,
   });
 
-  return sortPaths(filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude));
+  return sortPaths(filterDeferredIgnoredFiles(files, deferredIgnorePatterns, gitInfoExclude, config));
 };

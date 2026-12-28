@@ -255,7 +255,7 @@ describe('GenerateSkillTool', () => {
     await toolHandler({
       directory: projectDir,
       includePatterns: '**/*.ts',
-      ignorePatterns: 'test/**',
+      ignorePatterns: 'test/**,!secret.txt',
     });
 
     expect(runCli).toHaveBeenCalledWith(
