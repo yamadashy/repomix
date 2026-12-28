@@ -21,7 +21,6 @@
 import type { Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
-import type { SupportedLang } from './languageConfig.js';
 import { LanguageParser } from './languageParser.js';
 import { getNodeEndRow, type ParseContext } from './parseStrategies/BaseParseStrategy.js';
 
@@ -48,14 +47,14 @@ export const parseFile = async (
   deps = {
     createLanguageParser: (): LanguageParser => new LanguageParser(),
   },
-): Promise<string | undefined> => parseWithLanguage(fileContent, filePath, config, deps.createLanguageParser);
+): Promise<string | undefined> => parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser);
 
-const parseWithLanguage = async (
+const parseWithRecovery = async (
   fileContent: string,
   filePath: string,
   config: RepomixConfigMerged,
   createLanguageParser: () => LanguageParser,
-  language?: SupportedLang,
+  cppChunks?: CapturedChunk[],
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
   const lines = fileContent.split('\n');
@@ -65,7 +64,7 @@ const parseWithLanguage = async (
   try {
     const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang = language ?? languageParser.guessTheLang(filePath, fileContent);
+    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
@@ -118,7 +117,8 @@ const parseWithLanguage = async (
       }
     }
 
-    const filteredChunks = filterDuplicatedChunks(capturedChunks);
+    // Keep existing C++ declarations when the C retry recovers a macro-wrapped template.
+    const filteredChunks = filterDuplicatedChunks(cppChunks ? cppChunks.concat(capturedChunks) : capturedChunks);
     const mergedChunks = mergeAdjacentChunks(filteredChunks);
 
     const result = mergedChunks
@@ -131,7 +131,7 @@ const parseWithLanguage = async (
       const template = /^[ \t]*template\s*</m;
       const lostTemplates = tree.rootNode.hasError && template.test(fileContent) && !template.test(result);
       if (!result || lostTemplates) {
-        const fallback = await parseWithLanguage(fileContent, filePath, config, createLanguageParser, 'c');
+        const fallback = await parseWithRecovery(fileContent, filePath, config, createLanguageParser, capturedChunks);
         if (fallback && (!result || template.test(fallback))) return fallback;
       }
     }

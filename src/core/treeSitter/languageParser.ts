@@ -24,7 +24,7 @@ const isCppHeader = (source: string): boolean => {
     /^[ \t]*class\s+(?:\w+\s+)?\w+\s*\{/m.test(code) ||
     // Require a body after the base list. Stop at another single colon, but allow qualified bases.
     /^[ \t]*(?:class|struct)\s+(?:\w+\s+)?\w+(?:\s+final)?\s*:(?!:)(?:[^:;{}]|::)*\{/m.test(code) ||
-    /^[ \t]*template\s*<(?:\s*(?:class|typename|template)\b|[^;{}<>]*>)/m.test(code) ||
+    /^[ \t]*template\s*<(?:\s*(?:(?:class|typename)\b|template\s*<)|[^;{}<>]*>)/m.test(code) ||
     /^[ \t]*using\s+\w+\s*=/m.test(code)
   );
 };

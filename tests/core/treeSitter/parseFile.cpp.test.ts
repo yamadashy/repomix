@@ -63,6 +63,21 @@ T identity(T x) {
     expect(result).not.toContain('return x;');
   });
 
+  test('keeps C++ classes alongside recovered templates in source order', async () => {
+    const source = `#define BEGIN_NAMESPACE namespace api {
+#define END_NAMESPACE }
+class Widget {};
+BEGIN_NAMESPACE
+template <class T>
+T identity(T x) {
+  return x;
+}
+END_NAMESPACE`;
+    const result = await compress(source, 'h');
+    expect(result).toMatch(/class Widget \{\};[\s\S]*template <class T>\nT identity/);
+    expect(result).not.toContain('return x;');
+  });
+
   test('recognizes an exported struct even when the C++ query misses the macro', () => {
     expect(new LanguageParser().guessTheLang('widget.h', 'struct EXPORT Widget : Base {};')).toBe('cpp');
   });
@@ -71,6 +86,7 @@ T identity(T x) {
   const plain = 'enum State {\n  Ready,\n  Done\n};';
   test.each([
     plain,
+    `static inline int less(int template) {\nreturn\ntemplate < template;\n}\n${plain}`,
     `#ifndef __cplusplus\n${plain}\n#else\nclass Wrapper {};\n#endif`,
     `#if !defined(__cplusplus)\n${plain}\n#else\nclass Wrapper {};\n#endif`,
     `#if (defined(__cplusplus))\nclass Wrapper {};\n#endif\n${plain}`,
