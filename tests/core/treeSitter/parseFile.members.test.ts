@@ -177,3 +177,17 @@ test.each(['js', 'ts'])('does not repeat a field printed on the last row of a co
   const source = 'class C {\n  x = 1;\n  /* a\n  b */ y = 2;\n}';
   expect(await parseFile(source, `view.${ext}`, createMockConfig())).toBe('class C\n⋮----\nx = 1\n/* a\n  b */ y = 2;');
 });
+
+test.each([
+  ['js', 'export const x = 1;'],
+  ['ts', 'export const x = 1;'],
+  ['js', 'exports.foo = function (x) {};'],
+])('does not repeat a .%s declaration fully printed by a comment: %s', async (ext, declaration) => {
+  const source = `/* a\n b */ ${declaration}`;
+  expect(await parseFile(source, `a.${ext}`, createMockConfig())).toBe(source);
+});
+
+test('keeps declarations that extend beyond a multiline comment', async () => {
+  const source = '/* a\n b */ export const x = 1,\n y = 2;';
+  expect(await parseFile(source, 'a.ts', createMockConfig())).toContain('y = 2;');
+});
