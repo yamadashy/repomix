@@ -3,7 +3,7 @@ import type { Node } from 'web-tree-sitter';
 export interface AnnotationRule {
   declaration: RegExp;
   annotation: RegExp;
-  wrapper?: string;
+  wrapper?: RegExp;
   siblings?: RegExp;
 }
 
@@ -13,6 +13,13 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
   const indexed = new Set<number>();
   const preceding = new Map<number, Node[]>();
   const seen = new Set<number>();
+  const commentEndRows = new Set<number>();
+
+  // A comment prints its whole final row, including any annotation after it.
+  const rememberComment = (node: Node) => {
+    const { row, column } = node.endPosition;
+    if (row > node.startPosition.row && column > 0) commentEndRows.add(row);
+  };
 
   const index = (parent: Node) => {
     if (indexed.has(parent.id)) return;
@@ -39,6 +46,7 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     let node: Node | null = capture.node;
     // A trailing comment can be the only capture printing a Java local.
     if (capture.name === 'comment') {
+      rememberComment(node);
       if (node.type !== 'line_comment' || node.parent?.type !== 'block') return;
       const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
       if (!prefix.endsWith(';')) return;
@@ -68,17 +76,30 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     const annotations = preceding.get(node.id) ?? [];
     const collect = (owner: Node) => {
       for (const child of owner.children) {
-        if (!child || child.isExtra) continue;
+        if (!child) continue;
+        // The enclosing declaration can be captured before an intervening comment.
+        if (child.isExtra) {
+          if (child.type.endsWith('comment')) rememberComment(child);
+          continue;
+        }
         if (rule.annotation.test(child.type)) annotations.push(child);
-        else if (child.type === rule.wrapper) collect(child);
-        else if (owner.type !== rule.wrapper) break;
+        else if (rule.wrapper?.test(child.type)) collect(child);
+        else if (!rule.wrapper?.test(owner.type)) break;
       }
     };
     collect(node);
     if (parent?.type === 'export_statement') collect(parent);
     for (const annotation of annotations) {
       const row = annotation.startPosition.row;
-      if (row < startRow) chunks.push({ content: lines[row].trim(), startRow: row, endRow: row });
+      if (row >= startRow || commentEndRows.has(row)) continue;
+      // The grammar sometimes treats a standalone export as an expression.
+      const previous = lines[row - 1]?.trim();
+      const splitExport =
+        annotation.type === 'decorator' &&
+        row === node.startPosition.row &&
+        (previous === 'export' || (parent?.type === 'export_statement' && previous === 'export default'));
+      const content = (splitExport ? `${previous} ` : '') + lines[row].trim();
+      chunks.push({ content, startRow: row, endRow: row });
     }
   };
 };

@@ -127,7 +127,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     annotations: {
       declaration: /(_declaration|enum_constant)$/,
       annotation: /^(marker_)?annotation$/,
-      wrapper: 'modifiers',
+      wrapper: /^modifiers$/,
     },
     createStrategy: () => new DefaultParseStrategy(),
   },
@@ -137,7 +137,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     query: queryCSharp,
     annotations: {
       declaration: /_declaration$/,
-      wrapper: 'preproc_if_in_attribute_list',
+      wrapper: /^preproc_(if_in_attribute_list|elif|else)$/,
       annotation: /^attribute_list$/,
     },
     createStrategy: () => new DefaultParseStrategy(),
@@ -155,7 +155,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     annotations: {
       declaration: /(_declaration|function_definition|enum_case)$/,
       annotation: /^attribute_group$/,
-      wrapper: 'attribute_list',
+      wrapper: /^attribute_list$/,
     },
     createStrategy: () => new DefaultParseStrategy(),
   },

@@ -26,10 +26,17 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     // Some queries capture an entire declaration (e.g. a positional record).
     // Leave its leading annotations and comments for their own chunks.
     if (name === 'name.annotated') {
-      const first = node.children.find(
-        (child) => child && !child.isExtra && child.type !== 'attribute_list' && child.type !== 'modifiers',
-      );
-      if (first) startRow = first.startPosition.row;
+      for (const child of node.children) {
+        if (!child || child.isExtra || child.type === 'attribute_list') continue;
+        // Java groups keywords and annotations under the same modifiers node.
+        const first =
+          child.type === 'modifiers'
+            ? child.children.find((token) => token && !token.isExtra && !token.type.endsWith('annotation'))
+            : child;
+        if (!first) continue;
+        startRow = first.startPosition.row;
+        break;
+      }
     }
     const endRow = isCommentCapture
       ? this.getCommentEndRow(lines, startRow, nodeEndRow)
