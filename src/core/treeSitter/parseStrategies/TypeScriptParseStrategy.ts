@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, type ParseResult } from './BaseParseStrategy.js';
 import { groupModuleStatements, type ModuleCapture } from './moduleStatements.js';
 
@@ -25,7 +25,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
     if (capture.statements) {
       return capture.statements.join('\n');
     }
@@ -81,9 +81,11 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         const fields = body.namedChildren.filter(
           (child): child is Node => child?.type === node.type && child.startPosition.row === startRow,
         );
-        return [header.trim(), ...fields.map((field) => this.fieldText(field, context.fileContent))].join('\n');
+        return [header.trim(), ...fields.map((field) => this.fieldCapture(field, context.fileContent)?.content)].join(
+          '\n',
+        );
       }
-      return this.fieldText(node, context.fileContent);
+      return this.fieldCapture(node, context.fileContent);
     }
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
@@ -146,10 +148,17 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return null;
   }
 
-  private fieldText(node: Node, source: string): string {
+  private fieldCapture(node: Node, source: string): { content: string; startRow: number } | null {
     // Decorators can span multiple lines before the first modifier or name.
     const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
-    return start ? source.slice(start.startIndex, this.bindingEnd(node, source)).trim() : '';
+    if (!start) {
+      return null;
+    }
+    // Anchor the field to its printed row so it cannot replace a comment on a decorator.
+    return {
+      content: source.slice(start.startIndex, this.bindingEnd(node, source)).trim(),
+      startRow: start.startPosition.row,
+    };
   }
 
   private bindingEnd(node: Node, source: string): number {

@@ -4,6 +4,7 @@ private readonly name!: string
 static count = 0
 #secret = 1
 options: Options = {
+⋮----
 handle = async (
     { x }: Point,
   ) =>
