@@ -5,6 +5,8 @@ const routes = [
   '/details',
 ];
 final active = true;
+final enabled =
+    active;
 late String current;
 (int, int) point = (1, 2);
 var visits = 0, retries = 1;

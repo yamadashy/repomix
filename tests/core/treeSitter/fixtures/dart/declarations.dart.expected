@@ -4,6 +4,8 @@ part 'routes.g.dart';
 const routes = [
 ⋮----
 final active = true;
+final enabled =
+⋮----
 late String current;
 (int, int) point = (1, 2);
 var visits = 0, retries = 1;
