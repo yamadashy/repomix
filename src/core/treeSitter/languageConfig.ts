@@ -79,6 +79,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'javascript',
     extensions: ['js', 'jsx', 'cjs', 'mjs', 'mjsx'],
     query: queryJavascript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(), // JavaScript uses TypeScript strategy
   },
   {

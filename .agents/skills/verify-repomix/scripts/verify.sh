@@ -167,6 +167,7 @@ EOF
   cp "$fixtures/dart/annotations.dart" "$s/src/"
   cp "$fixtures/rust/annotations.rs" "$s/src/"
   cp "$fixtures/php/annotations.php" "$s/src/"
+  cp "$fixtures/javascript/annotations.js" "$s/src/"
   cp "$fixtures/typescript/annotations.ts" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
   cp "$fixtures/c/members.c" "$fixtures/cpp/members.cpp" "$s/src/"
@@ -421,6 +422,7 @@ cmd_cli() {
     expect compress        has   '@visibleForTesting'
     expect compress        has   '#[derive(Debug)]'
     expect compress        has   '#[Route("/cats")]'
+    expect compress        has   '@JsKey()'
     expect compress        has   '@Key()'
     expect compress        has   '@F() // init'
     expect compress        has   'export const defaults = Object.freeze({'
