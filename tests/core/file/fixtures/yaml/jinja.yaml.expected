@@ -1,0 +1,8 @@
+single: {{ 'say "hi # there' }}
+closer: {{ 'a }} # b' }}
+possessive: {{ .Release.Name }}'s
+script: |
+  echo start
+{# note #}
+  # script text
+name: example
