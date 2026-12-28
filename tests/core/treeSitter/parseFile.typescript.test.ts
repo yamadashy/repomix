@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { Edit, Language, Node, Point, Query, Range, Tree, TreeCursor } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../../src/config/configSchema.js';
+import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { TypeScriptParseStrategy } from '../../../src/core/treeSitter/parseStrategies/TypeScriptParseStrategy.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
 interface MockContext {
   fileContent: string;
@@ -205,22 +207,12 @@ describe('TypeScript File Parsing', () => {
     });
 
     describe('Property declarations', () => {
-      test('should correctly parse class properties', () => {
-        const lines = ['class Example {', '  private readonly name: string;', '  public age: number = 0;', '}'];
-        const capture = createMockCapture('definition.property', 1, 1);
-
-        const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
-
-        expect(result).toBeNull();
-      });
-
-      test('should correctly parse interface properties', () => {
-        const lines = ['interface Config {', '  readonly apiKey: string;', '  timeout?: number;', '}'];
-        const capture = createMockCapture('definition.property', 1, 1);
-
-        const result = strategy.parseCapture(capture, lines, processedChunks, mockContext);
-
-        expect(result).toBeNull();
+      test('keeps class fields and the enclosing interface definition', async () => {
+        const source =
+          'interface Config { readonly apiKey: string; }\nclass Example {\n  private readonly name: string;\n}';
+        expect(await parseFile(source, 'example.ts', createMockConfig())).toBe(
+          'interface Config { readonly apiKey: string; }\nclass Example\n⋮----\nprivate readonly name: string',
+        );
       });
     });
 

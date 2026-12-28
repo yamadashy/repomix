@@ -1,0 +1,11 @@
+function make()
+⋮----
+class Inner
+⋮----
+#value = 1
+run = a => b =>
+read = function ()
+⋮----
+exports.foo = function (a)
+A.prototype.bar = function bar()
+export const a = 1, b = 2;

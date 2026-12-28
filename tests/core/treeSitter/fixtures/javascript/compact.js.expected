@@ -4,5 +4,6 @@ var first = require('one'),
 third = require('three')
 import './init';
 ⋮----
+export const ignored = 42;
 require('a');
 require('b');
