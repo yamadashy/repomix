@@ -178,6 +178,7 @@ UserData: !Sub |
   # embedded script
   echo ready
 name: example # YAML comment
+message: {{ 'say }} "hi # there' }} # YAML comment
 EOF
   cat >"$s/src/message.lua" <<'EOF'
 local message = [[ -- keep ]] -- Lua comment
@@ -422,6 +423,7 @@ cmd_cli() {
   expect remove-comments has   'V="$(sed "s/ #.*//" "$f")"'
   expect remove-comments lacks 'shell comment'
   expect remove-comments has   '  # embedded script'
+  expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
   expect remove-comments lacks 'YAML comment'
   expect remove-comments has   'local message = [[ -- keep ]]'
   expect remove-comments lacks 'Lua comment'
