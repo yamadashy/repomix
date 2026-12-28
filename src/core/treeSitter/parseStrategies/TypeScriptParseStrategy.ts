@@ -49,7 +49,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       if (bindings.every((binding) => binding.childForFieldName('value')?.type === 'arrow_function')) {
         return null;
       }
-      const ends = bindings.map((binding) => this.bindingEnd(binding));
+      const ends = bindings.map((binding) => this.bindingEnd(binding, context.fileContent));
       if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
         return node.text;
       }
@@ -149,10 +149,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
   private fieldText(node: Node, source: string): string {
     // Decorators can span multiple lines before the first modifier or name.
     const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
-    return start ? source.slice(start.startIndex, this.bindingEnd(node)).trim() : '';
+    return start ? source.slice(start.startIndex, this.bindingEnd(node, source)).trim() : '';
   }
 
-  private bindingEnd(node: Node): number {
+  private bindingEnd(node: Node, source: string): number {
     const value = node.childForFieldName('value');
     if (!value) {
       return node.endIndex;
@@ -160,9 +160,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     if (['arrow_function', 'function_expression', 'generator_function'].includes(value.type)) {
       return this.findFunctionBody(node)?.startIndex ?? value.startIndex;
     }
-    // Keep the type and equals sign, but omit large initializers as a unit.
-    const short = value.startPosition.row === value.endPosition.row && value.endIndex - value.startIndex <= 120;
-    return short ? node.endIndex : value.startIndex;
+    // Preserve a factory call or tagged template opener without reading the entire initializer.
+    const equals = value.previousSibling;
+    if (equals && equals.endPosition.row < value.startPosition.row) {
+      return equals.endIndex;
+    }
+    const limit = 120;
+    const firstLine = source
+      .slice(value.startIndex, Math.min(value.endIndex, value.startIndex + limit + 1))
+      .split(/[\r\n]/, 1)[0];
+    return firstLine.length > limit ? value.startIndex : value.startIndex + firstLine.length;
   }
 
   private parseFunctionDefinition(
