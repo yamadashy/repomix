@@ -151,4 +151,4 @@ is in the PR.
   all of the above. `sample` regenerates the sample repo in an existing run.
 - `scripts/mcp-call.mjs <bin/repomix.cjs> [--sandbox]`: dependency-free MCP stdio client used
   by `verify.sh mcp`. Run it from the directory to pack; prints JSON and exits 1 on a failed check.
-- Timing is out of scope here: use `npm run bench` (hyperfine) or `npm run bench:cores`.
+- Timing is out of scope here: use [tune-perf-repomix](../tune-perf-repomix/SKILL.md).
