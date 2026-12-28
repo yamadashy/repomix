@@ -65,3 +65,13 @@ unsafe extern "C" {
     static X: i32;
     fn f();
 }
+
+unsafe extern "C" {
+    static A: i32;
+    static B: i32;
+    static C: i32;
+}
+
+unsafe extern "C" {
+    fn only_function();
+}

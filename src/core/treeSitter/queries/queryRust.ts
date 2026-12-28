@@ -69,7 +69,7 @@ export const queryRust = `
 (source_file
   (ERROR "unsafe" @name (extern_modifier) @name)
   .
-  (expression_statement (block (static_item !value)* @name)))
+  (expression_statement (block (static_item !value)? @name)))
 
 ; Named fields are already captured above. Skip standalone field attributes.
 (enum_variant name: (identifier) @name.nonlocal)
