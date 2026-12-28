@@ -85,21 +85,32 @@ when no timing is running.
 - **Repositories:** use at least three that differ in size and main language, including a small one
   (a few hundred files) and a large one (20,000 files or more). A result from two repositories can
   reverse on the third. For a change to one language's path, also compare per file extension.
-- **Token cache:** measure warm and cold. Most repeat runs are warm. The script's warm cache holds
-  only the target repository, while a user's cache is shared by everything packed on that machine.
-  A change to loading or saving the cache also needs a measurement with a large one.
+- **Token cache:** measure warm and cold. Most repeat runs are warm. Cold means that the cache is
+  off, so no measured run saves it, and the warm cache holds only the target repository, while a
+  user's cache is shared by everything packed on that machine. Measure a change to loading or saving
+  the cache separately, with a large one.
 - **Machine:** low power mode and other load can turn a gain into a loss. The script warns about
   both, including load that starts midway. When it does, wait or say so in the report, and do not
   decide from those numbers.
 - **Cores:** for a change to workers, also measure with 2 and 4 cores. On Linux, put
-  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above.
+  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above. The memory figure includes
+  worker threads but not child processes.
 - **Run count:** start small. Add runs only while the two spreads overlap and the answer matters.
 
 ## Prove the output did not change
 
-Run the verify-repomix comparison (`cli base`, `cli head`, `compare`, and `mcp head`). Its sample is
-small, so also compare whole packs of the repositories you measured, in each output style the
-change can reach.
+Run the verify-repomix comparison (`cli base`, `cli head`, `compare`, `mcp base` and `mcp head`).
+Neither `compare` nor `ab.mjs` looks at stdout, stderr or the MCP results, so diff those too. The
+first command skips spinner lines and output paths. The second compares the fields that the MCP check
+records, where only `bin` and `outputId` should differ.
+
+```sh
+diff -r -x '*.out' -x COMPLETE -I '25l' -I 'Output:' "$VERIFY_RUN/evidence/base" "$VERIFY_RUN/evidence/head"
+diff "$VERIFY_RUN/evidence/mcp-base.json" "$VERIFY_RUN/evidence/mcp-head.json"
+```
+
+The sample is small, so also compare whole packs of the repositories you measured, in each output
+style the change can reach.
 
 When the change touches parsing, matching or text processing, compare old and new results file by
 file on real files, generated input and damaged input. Break the new code on purpose once to confirm
