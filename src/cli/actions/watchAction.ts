@@ -11,6 +11,7 @@ import type { RepomixProgressCallback } from '../../shared/types.js';
 import { redactOptionsForLog } from '../../shared/urlRedact.js';
 import { reportResults } from '../cliReport.js';
 import { Spinner } from '../cliSpinner.js';
+import { validateTokenBudget } from '../cliTokenBudget.js';
 import type { CliOptions } from '../types.js';
 import { buildMergedConfig } from './defaultAction.js';
 import { buildWatchIgnoreFilter } from './watch/watchIgnore.js';
@@ -59,6 +60,9 @@ const runPack = async (
     };
 
     const packResult = await deps.pack(targetPaths, config, handleProgress);
+    // Guards both the initial pack and every rebuild: an overflow on the initial
+    // pack fails the run, while a rebuild overflow is caught by the watch loop.
+    validateTokenBudget(packResult.totalTokens, config.output.tokenBudget);
     spinner.succeed('Packing completed successfully!');
     return packResult;
   } catch (error) {

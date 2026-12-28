@@ -567,6 +567,71 @@ describe('watchAction', () => {
     await watchPromise;
   });
 
+  it('enforces the token budget on the initial pack', async () => {
+    flowDeps.buildMergedConfig.mockResolvedValue(
+      createMockConfig({ cwd: process.cwd(), output: { filePath: 'repomix-output.xml', tokenBudget: 50 } }),
+    );
+    flowDeps.pack.mockResolvedValue(createMockPackResult({ totalTokens: 100 }));
+
+    const controller = new AbortController();
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    const watchPromise = runWatchAction(
+      ['.'],
+      process.cwd(),
+      { tokenBudget: 50 },
+      {
+        watch: createMockWatch(mockWatcher),
+        signal: controller.signal,
+        ...flowDeps,
+      },
+    );
+
+    // The watcher starts only when the initial pack is accepted; a rejected
+    // initial pack settles this race via the promise itself instead.
+    await Promise.race([mockWatcher.started, watchPromise.catch(() => {})]);
+    controller.abort();
+
+    await expect(watchPromise).rejects.toThrow(/Packed output exceeds the token budget/);
+    expect(flowDeps.reportResults).not.toHaveBeenCalled();
+  });
+
+  it('logs the token budget overflow when a rebuild exceeds it', async () => {
+    flowDeps.buildMergedConfig.mockResolvedValue(
+      createMockConfig({ cwd: process.cwd(), output: { filePath: 'repomix-output.xml', tokenBudget: 50 } }),
+    );
+    // Initial pack is within budget; the rebuild is not.
+    flowDeps.pack
+      .mockResolvedValueOnce(createMockPackResult({ totalTokens: 40 }))
+      .mockResolvedValueOnce(createMockPackResult({ totalTokens: 100 }));
+
+    const controller = new AbortController();
+    const mockWatch = createMockWatch(mockWatcher);
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    const watchPromise = runWatchAction(
+      ['.'],
+      process.cwd(),
+      { tokenBudget: 50 },
+      {
+        watch: mockWatch,
+        signal: controller.signal,
+        ...flowDeps,
+      },
+    );
+
+    await mockWatcher.started;
+    mockWatcher.emit('change', 'src/index.ts');
+    await clock.advance(350);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'Watch rebuild failed:',
+      expect.objectContaining({ message: expect.stringContaining('Packed output exceeds the token budget') }),
+    );
+    expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
+
+    controller.abort();
+    await watchPromise;
+  });
+
   it('registers and removes SIGINT/SIGTERM handlers when no abort signal is provided', async () => {
     // Production path: without an injected AbortSignal, runWatchAction installs
     // process SIGINT/SIGTERM listeners and removes them on cleanup. Stub the process
