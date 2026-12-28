@@ -25,3 +25,17 @@ void reset(void) {
   } local;
   packet_count = 0;
 }
+
+enum PacketMode {
+  PACKET_NONE,
+  PACKET_READ = 1 << 0,
+#ifdef WRITABLE
+  PACKET_WRITE =
+      1 << 1,
+#endif
+};
+void consume(void) {
+  enum {
+    LOCAL_ONLY = 3
+  };
+}

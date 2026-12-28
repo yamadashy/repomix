@@ -15,3 +15,18 @@ class Result {
     result_ = {};
   }
 };
+
+extern int pending;
+namespace packets {
+  static const int kMax = 5;
+  constexpr char kName[] = "a";
+  std::string label = "a";
+  const int sizes[] = {
+    4096, 8192
+  };
+  auto callback = [] { return pending; };
+  int next() {
+    static int local = 1;
+    return ++local;
+  }
+}

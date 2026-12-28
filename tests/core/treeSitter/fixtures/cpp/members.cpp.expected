@@ -10,3 +10,13 @@ int limits[2] = {
 ⋮----
 virtual ~Result();
 void reset() {
+⋮----
+extern int pending;
+namespace packets {
+static const int kMax = 5;
+constexpr char kName[] = "a";
+std::string label = "a";
+const int sizes[] = {
+⋮----
+auto callback
+int next() {
