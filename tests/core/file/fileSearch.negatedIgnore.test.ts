@@ -41,14 +41,14 @@ describe('negated custom ignore patterns', () => {
     expect(warn.mock.calls[0][0]).toContain('issues/400');
   });
 
-  it('passes escaped literal "!" patterns and normal patterns through unchanged', async () => {
+  it('passes escaped literal "!" patterns and normal patterns through', async () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
     const config = createMockConfig({ ignore: { customPatterns: ['\\!foo', '*.log', '!escaped-check.ts'] } });
 
     const patterns = await getIgnorePatterns(tmpDir, config);
 
-    expect(patterns).toContain('\\!foo');
-    expect(patterns).toContain('*.log');
+    expect(patterns).toContain('**/\\!foo');
+    expect(patterns).toContain('**/*.log');
     expect(warn).toHaveBeenCalledTimes(1);
   });
 

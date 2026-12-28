@@ -217,6 +217,23 @@ export const expandIgnorePattern = (pattern: string): string[] => {
   return [normalized];
 };
 
+/**
+ * Turns a custom ignore pattern into globs that match what the same line in a .gitignore of the root
+ * would: without a leading or inner slash at every level, and with everything in a matching folder.
+ * Extglobs, which Git does not have, are left as they are.
+ */
+const toGitignoreGlobs = (pattern: string): string[] => {
+  const body = pattern.replace(/^\.?\//, '').replace(/\/$/, '');
+  if (body === '' || /[!@+*?]\(/.test(pattern)) {
+    return [pattern];
+  }
+  const glob = /^\.?\/|\/./.test(pattern) ? body : `**/${body}`;
+  const contents = glob.endsWith('/**') ? glob : `${glob}/**`;
+  const globs = pattern.endsWith('/') ? [contents] : [glob, contents];
+  // A leading slash can also start an absolute path, which fast-glob matches itself
+  return pattern.startsWith('/') ? [pattern, ...globs] : globs;
+};
+
 // Canonical posix form of a deferred ignore pattern: forward slashes and no
 // trailing slash. Detection (isIgnoreControlFilePattern) and the patterns handed to
 // post-filtering (filterDeferredIgnoredFiles) must share this so a pattern that is
@@ -655,7 +672,9 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
         warnNegatedIgnorePatternOnce(pattern);
         continue;
       }
-      ignorePatterns.add(pattern);
+      for (const glob of toGitignoreGlobs(pattern)) {
+        ignorePatterns.add(glob);
+      }
     }
   }
 
