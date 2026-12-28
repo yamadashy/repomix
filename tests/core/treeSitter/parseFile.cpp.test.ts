@@ -292,3 +292,15 @@ test('preserves a prototype after a callback on the same line', async () => {
 test('conservatively skips indented variables when the enclosing scope has errors', async () => {
   expect(await compress('int broken = ;\n  const int k = 5;', 'c')).not.toContain('int k');
 });
+
+test('keeps an empty deleter in a braced initializer', async () => {
+  const field = 'ArenaPtr arena_{nullptr, +[](void*) {}};';
+  expect(await compress(`struct Pool {\n  ${field}\n};`, 'cpp')).toContain(field);
+});
+
+test('keeps a wrapped lambda header when its statements start on another row', async () => {
+  const header = 'auto callback = wrap([this](int x) {';
+  const result = await compress(`struct Hooks {\n  ${header}\n    consume(x);\n  });\n};`, 'cpp');
+  expect(result).toContain(header);
+  expect(result).not.toContain('consume(x)');
+});
