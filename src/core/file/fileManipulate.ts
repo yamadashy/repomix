@@ -206,7 +206,7 @@ register(
 // The first instruction of a Dockerfile is always ARG or FROM. Python can start with `from x import y`.
 const isDockerfile = (content: string): boolean => {
   const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
-  return /^(?:ARG|FROM)[ \t]+(?!\S+[ \t]+import\b)/i.test(firstLine);
+  return /^(?:ARG|FROM)(?![ \t]+\S+[ \t]+import\b)[ \t]/i.test(firstLine);
 };
 
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];

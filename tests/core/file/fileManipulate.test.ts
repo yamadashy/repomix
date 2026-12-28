@@ -1800,6 +1800,7 @@ const url = 'http://example.com';
       ['DOCKERFILE.R', 'FROM scratch\nENV X=a # keep', 'FROM scratch\nENV X=a # keep'],
       ['dockerfile.js', 'const name = "FROM alpine"; // drop', 'const name = "FROM alpine";'],
       ['Dockerfile.py', 'from os import path # drop', 'from os import path'],
+      ['Dockerfile.py', 'from  os import path # drop', 'from  os import path'],
       ['Dockerfile.py', 'from alpine\nENV X=a # keep', 'from alpine\nENV X=a # keep'],
       ['Dockerfile.go', '# drop\n\nARG V=1\nFROM\tgolang:$V # keep', '\n\nARG V=1\nFROM\tgolang:$V # keep'],
       [
