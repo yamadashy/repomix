@@ -49,6 +49,10 @@ export const queryDart = `
   (initialized_identifier_list
     (initialized_identifier . (identifier) @name.definition.field)))
 
+(declaration
+  (static_final_declaration_list
+    (static_final_declaration . (identifier) @name.definition.field)))
+
 ; Preserve existing class field captures, including initializer references.
 (class_body
   (declaration
