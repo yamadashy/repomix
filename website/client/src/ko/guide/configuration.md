@@ -348,7 +348,7 @@ build/
 
 ### 파일별 포함 수준
 
-`output.compress`는 모든 파일에 단일 수준을 적용하지만, `output.patterns`를 사용하면 설정 파일에서 **glob별로** 세부 수준을 제어할 수 있습니다. 각 항목은 glob으로 파일을 대상으로 지정하며(`include`/`ignore`와 동일한 방식으로 매칭됨), 일치하는 파일에 대해 전역 `output.compress` 설정을 덮어씁니다.
+`output.compress`는 모든 파일에 단일 수준을 적용하지만, `output.patterns`를 사용하면 설정 파일에서 **glob별로** 세부 수준을 제어할 수 있습니다. 각 항목은 glob으로 파일을 대상으로 지정하며([minimatch](https://github.com/isaacs/minimatch) 구문, 루트 기준 상대 경로: `README.md`는 루트에서만, `**/README.md`는 모든 수준에서 매칭됨), 일치하는 파일에 대해 전역 `output.compress` 설정을 덮어씁니다.
 
 ```json5
 {
@@ -379,7 +379,7 @@ build/
 
 ### 파일 프로세서
 
-`input.processors`는 파일이 패키징되기 **전에** 외부 명령을 실행하여 파일 내용을 변환합니다. 각 항목은 glob으로 파일을 대상으로 지정하며(`include`/`ignore`와 동일한 방식으로 매칭됨), 일치하는 파일의 내용을 명령의 표준 출력으로 대체합니다. 이는 토큰 수를 줄이거나 형식을 변환하는 데 유용합니다. 예를 들어 JSON을 [TOON](https://github.com/toon-format/toon)으로 변환하거나, SVG를 압축하거나, 노트북을 일반 스크립트로 변환하는 경우입니다.
+`input.processors`는 파일이 패키징되기 **전에** 외부 명령을 실행하여 파일 내용을 변환합니다. 각 항목은 glob으로 파일을 대상으로 지정하며([minimatch](https://github.com/isaacs/minimatch) 구문, 루트 기준 상대 경로: `README.md`는 루트에서만, `**/README.md`는 모든 수준에서 매칭됨), 일치하는 파일의 내용을 명령의 표준 출력으로 대체합니다. 이는 토큰 수를 줄이거나 형식을 변환하는 데 유용합니다. 예를 들어 JSON을 [TOON](https://github.com/toon-format/toon)으로 변환하거나, SVG를 압축하거나, 노트북을 일반 스크립트로 변환하는 경우입니다.
 
 ```json5
 {

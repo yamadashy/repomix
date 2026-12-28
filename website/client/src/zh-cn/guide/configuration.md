@@ -348,7 +348,7 @@ build/
 
 ### 按文件设置包含级别
 
-`output.compress` 为每个文件应用单一级别，而 `output.patterns` 允许你在配置文件中**按 glob** 控制详细级别。每个条目通过 glob 定位文件（匹配方式与 `include`/`ignore` 相同），并为匹配的文件覆盖全局的 `output.compress` 设置。
+`output.compress` 为每个文件应用单一级别，而 `output.patterns` 允许你在配置文件中**按 glob** 控制详细级别。每个条目通过 glob 定位文件（使用 [minimatch](https://github.com/isaacs/minimatch) 语法，相对于根目录：`README.md` 只匹配根目录，`**/README.md` 匹配所有层级），并为匹配的文件覆盖全局的 `output.compress` 设置。
 
 ```json5
 {
@@ -379,7 +379,7 @@ build/
 
 ### 文件处理器
 
-`input.processors` 会在文件被打包**之前**运行外部命令来转换其内容。每个条目通过 glob 定位文件（匹配方式与 `include`/`ignore` 相同），并用命令的标准输出替换匹配文件的内容。这对于减少 token 数量或转换格式的操作很有用，例如将 JSON 转换为 [TOON](https://github.com/toon-format/toon)、压缩 SVG，或将 notebook 转换为纯脚本。
+`input.processors` 会在文件被打包**之前**运行外部命令来转换其内容。每个条目通过 glob 定位文件（使用 [minimatch](https://github.com/isaacs/minimatch) 语法，相对于根目录：`README.md` 只匹配根目录，`**/README.md` 匹配所有层级），并用命令的标准输出替换匹配文件的内容。这对于减少 token 数量或转换格式的操作很有用，例如将 JSON 转换为 [TOON](https://github.com/toon-format/toon)、压缩 SVG，或将 notebook 转换为纯脚本。
 
 ```json5
 {

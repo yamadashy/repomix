@@ -348,7 +348,7 @@ Pour plus de détails et d'exemples, consultez le [Guide de compression du code]
 
 ### Niveaux d'inclusion par fichier
 
-Alors que `output.compress` applique un seul niveau à chaque fichier, `output.patterns` vous permet de contrôler le niveau de détail **par motif glob** depuis votre fichier de configuration. Chaque entrée cible des fichiers par motif glob (mis en correspondance de la même manière que `include`/`ignore`) et remplace le réglage global `output.compress` pour les fichiers correspondants.
+Alors que `output.compress` applique un seul niveau à chaque fichier, `output.patterns` vous permet de contrôler le niveau de détail **par motif glob** depuis votre fichier de configuration. Chaque entrée cible des fichiers par motif glob (syntaxe [minimatch](https://github.com/isaacs/minimatch), relative à la racine : `README.md` ne correspond qu'à la racine, `**/README.md` à tous les niveaux) et remplace le réglage global `output.compress` pour les fichiers correspondants.
 
 ```json5
 {
@@ -379,7 +379,7 @@ Cette option est disponible uniquement dans le fichier de configuration ; il n'e
 
 ### Processeurs de fichiers
 
-`input.processors` exécute une commande externe pour transformer le contenu d'un fichier **avant** qu'il ne soit empaqueté. Chaque entrée cible des fichiers par motif glob (mis en correspondance de la même manière que `include`/`ignore`) et remplace le contenu des fichiers correspondants par la sortie standard de la commande. Ceci est utile pour les transformations réduisant le nombre de tokens ou convertissant le format, par exemple la conversion de JSON en [TOON](https://github.com/toon-format/toon), la minification de SVG, ou la conversion de notebooks en scripts simples.
+`input.processors` exécute une commande externe pour transformer le contenu d'un fichier **avant** qu'il ne soit empaqueté. Chaque entrée cible des fichiers par motif glob (syntaxe [minimatch](https://github.com/isaacs/minimatch), relative à la racine : `README.md` ne correspond qu'à la racine, `**/README.md` à tous les niveaux) et remplace le contenu des fichiers correspondants par la sortie standard de la commande. Ceci est utile pour les transformations réduisant le nombre de tokens ou convertissant le format, par exemple la conversion de JSON en [TOON](https://github.com/toon-format/toon), la minification de SVG, ou la conversion de notebooks en scripts simples.
 
 ```json5
 {

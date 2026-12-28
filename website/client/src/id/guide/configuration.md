@@ -296,7 +296,7 @@ Untuk detail dan contoh lebih lanjut, lihat [Panduan Kompresi Kode](code-compres
 
 ### Level Penyertaan Per-file
 
-Sementara `output.compress` menerapkan satu level tunggal ke setiap file, `output.patterns` memungkinkan Anda mengontrol level detail **per glob** dari file konfigurasi Anda. Setiap entri menargetkan file berdasarkan glob (dicocokkan dengan cara yang sama seperti `include`/`ignore`) dan menimpa pengaturan `output.compress` global untuk file yang cocok.
+Sementara `output.compress` menerapkan satu level tunggal ke setiap file, `output.patterns` memungkinkan Anda mengontrol level detail **per glob** dari file konfigurasi Anda. Setiap entri menargetkan file berdasarkan glob (sintaks [minimatch](https://github.com/isaacs/minimatch), relatif terhadap root: `README.md` hanya cocok di root, `**/README.md` di semua tingkat) dan menimpa pengaturan `output.compress` global untuk file yang cocok.
 
 ```json5
 {
@@ -327,7 +327,7 @@ Opsi ini hanya tersedia di file konfigurasi; tidak ada opsi CLI yang setara.
 
 ### Prosesor File
 
-`input.processors` menjalankan perintah eksternal untuk mentransformasi konten file **sebelum** dikemas. Setiap entri menargetkan file berdasarkan glob (dicocokkan dengan cara yang sama seperti `include`/`ignore`) dan mengganti konten file yang cocok dengan output standar dari perintah tersebut. Ini berguna untuk transformasi yang mengurangi token atau mengonversi format, misalnya mengonversi JSON ke [TOON](https://github.com/toon-format/toon), meminifikasi SVG, atau mengonversi notebook menjadi skrip biasa.
+`input.processors` menjalankan perintah eksternal untuk mentransformasi konten file **sebelum** dikemas. Setiap entri menargetkan file berdasarkan glob (sintaks [minimatch](https://github.com/isaacs/minimatch), relatif terhadap root: `README.md` hanya cocok di root, `**/README.md` di semua tingkat) dan mengganti konten file yang cocok dengan output standar dari perintah tersebut. Ini berguna untuk transformasi yang mengurangi token atau mengonversi format, misalnya mengonversi JSON ke [TOON](https://github.com/toon-format/toon), meminifikasi SVG, atau mengonversi notebook menjadi skrip biasa.
 
 ```json5
 {

@@ -348,7 +348,7 @@ Weitere Details und Beispiele finden Sie im [Code-Komprimierungs-Leitfaden](code
 
 ### Inklusionsstufen pro Datei
 
-Während `output.compress` für jede Datei eine einzige Stufe anwendet, können Sie mit `output.patterns` die Detailstufe **pro Glob-Muster** über Ihre Konfigurationsdatei steuern. Jeder Eintrag adressiert Dateien per Glob-Muster (auf die gleiche Weise abgeglichen wie `include`/`ignore`) und überschreibt für passende Dateien die globale Einstellung `output.compress`.
+Während `output.compress` für jede Datei eine einzige Stufe anwendet, können Sie mit `output.patterns` die Detailstufe **pro Glob-Muster** über Ihre Konfigurationsdatei steuern. Jeder Eintrag adressiert Dateien per Glob-Muster ([minimatch](https://github.com/isaacs/minimatch)-Syntax, relativ zum Stammverzeichnis: `README.md` passt nur dort, `**/README.md` auf jeder Ebene) und überschreibt für passende Dateien die globale Einstellung `output.compress`.
 
 ```json5
 {
@@ -379,7 +379,7 @@ Diese Option ist nur in der Konfigurationsdatei verfügbar; es gibt keine entspr
 
 ### Dateiprozessoren
 
-`input.processors` führt einen externen Befehl aus, um den Inhalt einer Datei zu transformieren, **bevor** sie gepackt wird. Jeder Eintrag adressiert Dateien per Glob-Muster (auf die gleiche Weise abgeglichen wie `include`/`ignore`) und ersetzt den Inhalt der passenden Dateien durch die Standardausgabe des Befehls. Dies ist nützlich für Token-reduzierende oder formatkonvertierende Transformationen, zum Beispiel die Konvertierung von JSON zu [TOON](https://github.com/toon-format/toon), das Minifizieren von SVGs oder die Konvertierung von Notebooks in einfache Skripte.
+`input.processors` führt einen externen Befehl aus, um den Inhalt einer Datei zu transformieren, **bevor** sie gepackt wird. Jeder Eintrag adressiert Dateien per Glob-Muster ([minimatch](https://github.com/isaacs/minimatch)-Syntax, relativ zum Stammverzeichnis: `README.md` passt nur dort, `**/README.md` auf jeder Ebene) und ersetzt den Inhalt der passenden Dateien durch die Standardausgabe des Befehls. Dies ist nützlich für Token-reduzierende oder formatkonvertierende Transformationen, zum Beispiel die Konvertierung von JSON zu [TOON](https://github.com/toon-format/toon), das Minifizieren von SVGs oder die Konvertierung von Notebooks in einfache Skripte.
 
 ```json5
 {

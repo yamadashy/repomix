@@ -348,7 +348,7 @@ Daha fazla ayrıntı ve örnek için [Kod Sıkıştırma Kılavuzu](code-compres
 
 ### Dosya Bazında Dahil Etme Düzeyleri
 
-`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
+`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
 
 ```json5
 {
@@ -379,7 +379,7 @@ Bu seçenek yalnızca yapılandırma dosyasına özgüdür; eşdeğer bir CLI ba
 
 ### Dosya İşlemcileri
 
-`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
+`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
 
 ```json5
 {

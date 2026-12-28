@@ -348,7 +348,7 @@ Per dettagli ed esempi, consulta la [Guida alla Compressione del Codice](code-co
 
 ### Livelli di Inclusione per File
 
-Mentre `output.compress` applica un unico livello a ogni file, `output.patterns` ti permette di controllare il livello di dettaglio **per glob** dal tuo file di configurazione. Ogni voce seleziona i file tramite glob (con la stessa corrispondenza di `include`/`ignore`) e sovrascrive l'impostazione globale `output.compress` per i file corrispondenti.
+Mentre `output.compress` applica un unico livello a ogni file, `output.patterns` ti permette di controllare il livello di dettaglio **per glob** dal tuo file di configurazione. Ogni voce seleziona i file tramite glob (sintassi [minimatch](https://github.com/isaacs/minimatch), relativa alla radice: `README.md` corrisponde solo nella radice, `**/README.md` a ogni livello) e sovrascrive l'impostazione globale `output.compress` per i file corrispondenti.
 
 ```json5
 {
@@ -379,7 +379,7 @@ Questa opzione è disponibile solo nel file di configurazione; non esiste un'opz
 
 ### Processori di File
 
-`input.processors` esegue un comando esterno per trasformare il contenuto di un file **prima** che venga impacchettato. Ogni voce seleziona i file tramite glob (con la stessa corrispondenza di `include`/`ignore`) e sostituisce il contenuto dei file corrispondenti con l'output standard del comando. Questo è utile per trasformazioni che riducono i token o convertono il formato, ad esempio convertire JSON in [TOON](https://github.com/toon-format/toon), minificare SVG, o convertire notebook in script semplici.
+`input.processors` esegue un comando esterno per trasformare il contenuto di un file **prima** che venga impacchettato. Ogni voce seleziona i file tramite glob (sintassi [minimatch](https://github.com/isaacs/minimatch), relativa alla radice: `README.md` corrisponde solo nella radice, `**/README.md` a ogni livello) e sostituisce il contenuto dei file corrispondenti con l'output standard del comando. Questo è utile per trasformazioni che riducono i token o convertono il formato, ad esempio convertire JSON in [TOON](https://github.com/toon-format/toon), minificare SVG, o convertire notebook in script semplici.
 
 ```json5
 {

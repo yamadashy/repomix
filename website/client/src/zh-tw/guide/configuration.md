@@ -348,7 +348,7 @@ build/
 
 ### 每個檔案的包含層級
 
-`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並針對符合的檔案覆寫全域 `output.compress` 設定。
+`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並針對符合的檔案覆寫全域 `output.compress` 設定。
 
 ```json5
 {
@@ -379,7 +379,7 @@ build/
 
 ### 檔案處理器
 
-`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
+`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
 
 ```json5
 {

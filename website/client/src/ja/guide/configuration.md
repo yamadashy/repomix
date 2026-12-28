@@ -348,7 +348,7 @@ build/
 
 ### ファイルごとのインクルードレベル
 
-`output.compress`はすべてのファイルに単一のレベルを適用しますが、`output.patterns`を使用すると、設定ファイルから**globごと**に詳細レベルを制御できます。各エントリはglob（`include`/`ignore`と同じ方法でマッチします）でファイルを対象とし、マッチしたファイルに対するグローバルな`output.compress`設定を上書きします。
+`output.compress`はすべてのファイルに単一のレベルを適用しますが、`output.patterns`を使用すると、設定ファイルから**globごと**に詳細レベルを制御できます。各エントリはglob（[minimatch](https://github.com/isaacs/minimatch)の構文で、ルートからの相対パスです。`README.md`はルートだけに、`**/README.md`はすべての階層にマッチします）でファイルを対象とし、マッチしたファイルに対するグローバルな`output.compress`設定を上書きします。
 
 ```json5
 {
@@ -379,7 +379,7 @@ build/
 
 ### ファイルプロセッサー
 
-`input.processors`は、パッキングされる**前に**ファイルの内容を外部コマンドで変換します。各エントリはglob（`include`/`ignore`と同じ方法でマッチします）でファイルを対象とし、マッチしたファイルの内容をコマンドの標準出力で置き換えます。これは、JSONを[TOON](https://github.com/toon-format/toon)に変換したり、SVGを最小化したり、notebookをプレーンなスクリプトに変換したりするなど、トークン削減やフォーマット変換に役立ちます。
+`input.processors`は、パッキングされる**前に**ファイルの内容を外部コマンドで変換します。各エントリはglob（[minimatch](https://github.com/isaacs/minimatch)の構文で、ルートからの相対パスです。`README.md`はルートだけに、`**/README.md`はすべての階層にマッチします）でファイルを対象とし、マッチしたファイルの内容をコマンドの標準出力で置き換えます。これは、JSONを[TOON](https://github.com/toon-format/toon)に変換したり、SVGを最小化したり、notebookをプレーンなスクリプトに変換したりするなど、トークン削減やフォーマット変換に役立ちます。
 
 ```json5
 {

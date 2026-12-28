@@ -348,7 +348,7 @@ Para más detalles y ejemplos, consulte la [Guía de compresión de código](cod
 
 ### Niveles de inclusión por archivo
 
-Mientras que `output.compress` aplica un único nivel a cada archivo, `output.patterns` le permite controlar el nivel de detalle **por glob** desde su archivo de configuración. Cada entrada selecciona archivos mediante un glob (con la misma coincidencia que `include`/`ignore`) y anula la configuración global de `output.compress` para los archivos coincidentes.
+Mientras que `output.compress` aplica un único nivel a cada archivo, `output.patterns` le permite controlar el nivel de detalle **por glob** desde su archivo de configuración. Cada entrada selecciona archivos mediante un glob (sintaxis de [minimatch](https://github.com/isaacs/minimatch), relativa a la raíz: `README.md` solo coincide en la raíz y `**/README.md` en todos los niveles) y anula la configuración global de `output.compress` para los archivos coincidentes.
 
 ```json5
 {
@@ -379,7 +379,7 @@ Esta opción solo está disponible en el archivo de configuración; no existe un
 
 ### Procesadores de archivos
 
-`input.processors` ejecuta un comando externo para transformar el contenido de un archivo **antes** de que se empaquete. Cada entrada selecciona archivos mediante un glob (con la misma coincidencia que `include`/`ignore`) y reemplaza el contenido de los archivos coincidentes con la salida estándar del comando. Esto resulta útil para transformaciones que reducen tokens o convierten formatos, por ejemplo convertir JSON a [TOON](https://github.com/toon-format/toon), minificar SVGs o convertir notebooks a scripts planos.
+`input.processors` ejecuta un comando externo para transformar el contenido de un archivo **antes** de que se empaquete. Cada entrada selecciona archivos mediante un glob (sintaxis de [minimatch](https://github.com/isaacs/minimatch), relativa a la raíz: `README.md` solo coincide en la raíz y `**/README.md` en todos los niveles) y reemplaza el contenido de los archivos coincidentes con la salida estándar del comando. Esto resulta útil para transformaciones que reducen tokens o convierten formatos, por ejemplo convertir JSON a [TOON](https://github.com/toon-format/toon), minificar SVGs o convertir notebooks a scripts planos.
 
 ```json5
 {

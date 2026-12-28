@@ -846,7 +846,7 @@ interface Item {
 
 ### Per-file Inclusion Levels (`output.patterns`)
 
-While `--compress` applies one level to every file, `output.patterns` lets you control the detail level **per glob** from your config file. Each entry targets files by glob (matched the same way as `include`/`ignore`) and overrides the global `output.compress` setting for matching files:
+While `--compress` applies one level to every file, `output.patterns` lets you control the detail level **per glob** from your config file. Each entry targets files by glob ([minimatch](https://github.com/isaacs/minimatch) syntax, relative to the root, so `README.md` matches only in the root and `**/README.md` at every level) and overrides the global `output.compress` setting for matching files:
 
 ```json5
 {
@@ -1680,7 +1680,7 @@ might be retained.
 
 ### File Processors
 
-`input.processors` runs an external command to transform a file's content **before** it is packed. Each entry targets files by glob (matched like `include`/`ignore`) and replaces the matching files' content with the command's standard output — useful for token-reducing or format-converting transforms such as JSON→[TOON](https://github.com/toon-format/toon), SVG minification, or notebook→script conversion.
+`input.processors` runs an external command to transform a file's content **before** it is packed. Each entry targets files by glob ([minimatch](https://github.com/isaacs/minimatch) syntax, relative to the root, so `README.md` matches only in the root and `**/README.md` at every level) and replaces the matching files' content with the command's standard output — useful for token-reducing or format-converting transforms such as JSON→[TOON](https://github.com/toon-format/toon), SVG minification, or notebook→script conversion.
 
 ```json5
 {

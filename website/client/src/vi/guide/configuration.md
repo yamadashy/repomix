@@ -296,7 +296,7 @@ Lợi ích chính:
 
 ### Mức độ Bao gồm theo Từng File
 
-Trong khi `output.compress` áp dụng một mức duy nhất cho mọi file, `output.patterns` cho phép bạn kiểm soát mức độ chi tiết **theo từng glob** từ file cấu hình của mình. Mỗi mục nhắm đến các file bằng glob (khớp theo cùng cách như `include`/`ignore`) và ghi đè cài đặt `output.compress` toàn cục cho các file khớp.
+Trong khi `output.compress` áp dụng một mức duy nhất cho mọi file, `output.patterns` cho phép bạn kiểm soát mức độ chi tiết **theo từng glob** từ file cấu hình của mình. Mỗi mục nhắm đến các file bằng glob (cú pháp [minimatch](https://github.com/isaacs/minimatch), tương đối so với thư mục gốc: `README.md` chỉ khớp ở thư mục gốc, `**/README.md` khớp ở mọi cấp) và ghi đè cài đặt `output.compress` toàn cục cho các file khớp.
 
 ```json5
 {
@@ -327,7 +327,7 @@ Tùy chọn này chỉ có trong file cấu hình; không có tùy chọn CLI t�
 
 ### Bộ xử lý File
 
-`input.processors` chạy một lệnh bên ngoài để chuyển đổi nội dung file **trước khi** đóng gói. Mỗi mục nhắm đến các file bằng glob (khớp theo cùng cách như `include`/`ignore`) và thay thế nội dung của các file khớp bằng đầu ra chuẩn (standard output) của lệnh đó. Điều này hữu ích cho các phép biến đổi giảm token hoặc chuyển đổi định dạng, ví dụ chuyển đổi JSON sang [TOON](https://github.com/toon-format/toon), minify SVG, hoặc chuyển đổi notebook thành script thuần túy.
+`input.processors` chạy một lệnh bên ngoài để chuyển đổi nội dung file **trước khi** đóng gói. Mỗi mục nhắm đến các file bằng glob (cú pháp [minimatch](https://github.com/isaacs/minimatch), tương đối so với thư mục gốc: `README.md` chỉ khớp ở thư mục gốc, `**/README.md` khớp ở mọi cấp) và thay thế nội dung của các file khớp bằng đầu ra chuẩn (standard output) của lệnh đó. Điều này hữu ích cho các phép biến đổi giảm token hoặc chuyển đổi định dạng, ví dụ chuyển đổi JSON sang [TOON](https://github.com/toon-format/toon), minify SVG, hoặc chuyển đổi notebook thành script thuần túy.
 
 ```json5
 {
