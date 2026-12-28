@@ -92,6 +92,8 @@ interface Item {
 
 C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
 
+Repomix identifica el lenguaje por la extensión del archivo.
+
 En los archivos Vue, Repomix procesa por separado los bloques `script`, `style` y `template`. Los archivos en otros lenguajes se incluyen íntegramente.
 
 ## Configuración

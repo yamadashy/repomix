@@ -91,6 +91,8 @@ interface Item {
 
 C、C++、C#、CSS、Dart、Elixir、Go、Java、JavaScript、Kotlin、Lua、PHP、Python、Ruby、Rust、Solidity、Swift、TSX、TypeScript、Vue
 
+Repomix はファイルの拡張子から言語を判定します。
+
 Vue ファイルでは、`script`、`style`、`template` の各ブロックを個別に処理します。一覧にない言語のファイルは全文が出力されます。
 
 ## 設定

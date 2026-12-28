@@ -91,6 +91,8 @@ interface Item {
 
 C、C++、C#、CSS、Dart、Elixir、Go、Java、JavaScript、Kotlin、Lua、PHP、Python、Ruby、Rust、Solidity、Swift、TSX、TypeScript、Vue
 
+Repomix 根據檔案副檔名判斷語言。
+
 對於 Vue 檔案，Repomix 會分別處理 `script`、`style` 和 `template` 區塊。其他語言的檔案會完整輸出。
 
 ## 配置
