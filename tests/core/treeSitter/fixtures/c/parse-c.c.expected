@@ -11,16 +11,24 @@
  * Structure representing a person
  */
 struct Person {
+char* name;
+int age;
 ⋮----
 /**
  * Union for different number types
  */
 union Number {
+int i;
+float f;
+double d;
 ⋮----
 /**
  * Enum for status codes
  */
 enum Status {
+SUCCESS = 0,
+ERROR = 1,
+PENDING = 2
 ⋮----
 /* Type definition for a pointer to function returning int */
 typedef int (*IntFunctionPtr)(int, int);

@@ -1,4 +1,5 @@
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
+import { CParseStrategy } from './parseStrategies/CParseStrategy.js';
 import { CssParseStrategy } from './parseStrategies/CssParseStrategy.js';
 import { DefaultParseStrategy } from './parseStrategies/DefaultParseStrategy.js';
 import { ElixirParseStrategy } from './parseStrategies/ElixirParseStrategy.js';
@@ -142,13 +143,13 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'c',
     extensions: ['c', 'h'],
     query: queryC,
-    createStrategy: () => new DefaultParseStrategy(),
+    createStrategy: () => new CParseStrategy(),
   },
   {
     name: 'cpp',
     extensions: ['cpp', 'hpp', 'cc', 'cxx', 'hh', 'hxx', 'ipp', 'c++', 'h++'],
     query: queryCpp,
-    createStrategy: () => new DefaultParseStrategy(),
+    createStrategy: () => new CParseStrategy(),
   },
   {
     name: 'css',
