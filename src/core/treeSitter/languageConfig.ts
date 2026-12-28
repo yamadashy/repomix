@@ -149,6 +149,11 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'php',
     extensions: ['php'],
     query: queryPhp,
+    annotations: {
+      declaration: /(_declaration|function_definition|enum_case)$/,
+      annotation: /^attribute_group$/,
+      wrapper: 'attribute_list',
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
