@@ -1717,6 +1717,7 @@ const url = 'http://example.com';
 
   describe('file names and ambiguous extensions', () => {
     test.each([
+      ['app/CONFIG.RU', '.rb'],
       ['build/DOCKERFILE', '.dockerfile'],
       ['containerfile', '.dockerfile'],
       ['ci/Dockerfile.build.local', '.dockerfile'],
@@ -1773,7 +1774,26 @@ const url = 'http://example.com';
       expect(getFileManipulator(name)?.removeEmptyLines('one\n \t\ntwo')).toBe('one\ntwo');
     });
 
+    test.each(['%', '%%', '%{\n%}', '%!', '%\t', '% '])('recognizes MATLAB comment marker %j', (marker) => {
+      expect(getFileManipulator('plot.m')?.removeComments(`${marker}\nx = 1; % drop`)).toMatch(/\nx = 1;$/);
+    });
+
+    test('leaves SPARQL Update IRIs intact outside config.ru', () => {
+      const query = 'INSERT DATA { <urn:x#id> <urn:p> 1 }';
+      expect(getFileManipulator('update.ru')?.removeComments(query) ?? query).toBe(query);
+    });
+
     test.each([
+      ['map.mm', '\n  <map><node LINK="https://example.org"><!-- // keep --></node></map>'],
+      ['mercury.m', ':- module demo.\n% keep'],
+      ['module.m', ':- module demo.\n% text\n:- pragma foreign_decl("C", "\n#include <stdio.h>\n// keep\n").'],
+      ['wolfram.m', '(* note *)\n% + 1'],
+      ['routine.m', '%INIT SET X=1'],
+      ['resource.r', '#include "Types.r"\nresource \'STR \' (128) { "text" };'],
+      ['macros.r', '  #define ID 42'],
+      ['module.r', 'REBOL []\nprint #issue'],
+      ['rules.pl', 'local @ bound(X, N) <=> X #=< N.'],
+      ['rules.pl', 'local( @ bound(X, N)) <=> X #=< N.'],
       ['math.m', '/*\n% documentation\n*/\nint f() { return 10 % 3; }'],
       ['math.m', '  // documentation\n% text\nint x = 10 % 3;'],
       ['math.m', 'int a = 1; /*\n% text\n*/\nint f(void) { return 10 % 3; }'],
@@ -1791,6 +1811,10 @@ const url = 'http://example.com';
     });
 
     test.each([
+      ['view.mm', '#import "View.h" // drop', '#import "View.h"'],
+      ['view.m', '#include <stdio.h>\nint (*f)(); // drop', '#include <stdio.h>\nint (*f)();'],
+      ['chart.r', 'x <- 1 # drop', 'x <- 1'],
+      ['Dockerfile.py', 'ARG \\\n  VERSION=1\nRUN echo # keep', 'ARG \\\n  VERSION=1\nRUN echo # keep'],
       ['plot.M', '  % MATLAB\nx = 1; % drop', '\nx = 1;'],
       ['unknown.m', 'x = 1; % unclear  \n// keep', 'x = 1; % unclear  \n// keep'],
       ['facts.PL', '# keep\nrule(X) :- fact(X).  ', '# keep\nrule(X) :- fact(X).  '],

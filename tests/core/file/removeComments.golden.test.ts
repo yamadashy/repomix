@@ -43,7 +43,17 @@ const aliases: Record<string, string[]> = {
   Makefile: ['GNUmakefile', 'Makefile.am', 'a.mk'],
   'run.pl': ['a.pm'],
   'run.ps1': ['a.psm1', 'a.psd1'],
-  Gemfile: ['Rakefile', 'Podfile', 'Vagrantfile', 'Brewfile', 'Fastfile', 'a.rake', 'a.gemspec', 'a.podspec', 'a.ru'],
+  Gemfile: [
+    'Rakefile',
+    'Podfile',
+    'Vagrantfile',
+    'Brewfile',
+    'Fastfile',
+    'a.rake',
+    'a.gemspec',
+    'a.podspec',
+    'config.ru',
+  ],
   'Build.scala': ['a.sbt', 'a.sc'],
   'icon.svg': ['a.xsl', 'a.xslt'],
 };

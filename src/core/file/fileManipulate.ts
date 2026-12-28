@@ -101,7 +101,6 @@ class PhpManipulator extends StripCommentsManipulator {
 const languages: Record<string, string[]> = {
   batch: ['.bat', '.cmd'],
   cmake: ['.cmake', 'CMakeLists.txt'],
-  cpp: ['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.mm', '.hlsl', '.hlsli', '.cu', '.ino'],
   csharp: ['.cs'],
   css: ['.css'],
   dart: ['.dart'],
@@ -122,13 +121,12 @@ const languages: Record<string, string[]> = {
   nix: ['.nix'],
   powershell: ['.ps1', '.psm1', '.psd1'],
   python: ['.py', '.pyi', '.gd'],
-  r: ['.r'],
   ruby: [
     '.rb',
     '.rake',
     '.gemspec',
     '.podspec',
-    '.ru',
+    'config.ru',
     'Gemfile',
     'Rakefile',
     'Podfile',
@@ -173,16 +171,34 @@ const byContent = (select: (content: string) => FileManipulator | null): FileMan
   removeEmptyLines,
 });
 
+const cpp = new StripCommentsManipulator('cpp');
+register(['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.hlsl', '.hlsli', '.cu', '.ino'], cpp);
+// FreeMind maps and Objective-C++ share .mm.
+register(
+  ['.mm'],
+  byContent((content) => (/^\s*</.test(content) ? null : cpp)),
+);
+
+const r = new StripCommentsManipulator('r');
+const rezDirective = /^[ \t]*#[ \t]*(?:include|define)\b/m;
+register(
+  ['.r'],
+  byContent((content) => (rezDirective.test(content) || /^\s*REBOL\b/i.test(content) ? null : r)),
+);
+
 const c = new StripCommentsManipulator('c');
 register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.cginc'], c);
 const matlab = new StripCommentsManipulator('matlab');
 const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
-const matlabComment = /^[ \t]*%/m;
+const mercuryDirective = /^[ \t]*:-[ \t]/m;
+const matlabComment = /^[ \t]*%(?:[ \t%{!]|$)/m;
 const cComment = /(?:^|[;{}])[ \t]*\/[*/]/m;
 register(
   ['.m'],
   byContent((content) => {
+    if (mercuryDirective.test(content)) return null;
     if (objectiveC.test(content)) return c;
+    if (content.includes('(*')) return null; // Wolfram comment opener.
     // A percent line in a C block comment is not enough to identify MATLAB.
     return matlabComment.test(content) && !cComment.test(content) ? matlab : null;
   }),
@@ -192,7 +208,7 @@ const perl = new StripCommentsManipulator('perl');
 const perlShebang = /^#!.*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
 const perlStatement =
-  /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*(?:[$@%]|\([ \t]*[$@%])|[$@][a-zA-Z_])/m;
+  /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*(?:\([ \t]*)?[$@%]\S|[$@][a-zA-Z_])/m;
 // A clause with :-, a fact such as `parent(tom, bob).` or a block comment.
 const prolog = /^(?:[^#\r\n\u2028\u2029]*:-|[a-z]\w*\(.*\)\.[ \t]*$|[ \t]*\/\*)/m;
 register(['.pm'], perl);
@@ -209,7 +225,7 @@ register(
 // Python can start with `from x import y` or assign to a variable named ARG.
 const isDockerfile = (content: string): boolean => {
   const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
-  return /^(?:ARG[ \t]+\w|FROM(?![ \t]+\S+[ \t]+import\b)[ \t])/i.test(firstLine);
+  return /^(?:ARG[ \t]+(?:\w|\\$)|FROM(?![ \t]+\S+[ \t]+import\b)[ \t])/i.test(firstLine);
 };
 
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
