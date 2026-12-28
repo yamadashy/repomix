@@ -317,7 +317,9 @@ export const createOrderedIgnoreFilter = (
     return verdict;
   };
   const toRelative = (filePath: string) => (path.isAbsolute(filePath) ? path.relative(rootDir, filePath) : filePath);
-  return (filePath) => rules.length > 0 && isExcluded(hideParents(toPosixPath(toRelative(filePath))));
+  // Only Windows separates folders with a backslash. Elsewhere it can be part of a name.
+  const toPosix = path.sep === '\\' ? toPosixPath : String;
+  return (filePath) => rules.length > 0 && isExcluded(hideParents(toPosix(toRelative(filePath))));
 };
 
 const filterOrderedDirectories = (rootDir: string, directories: string[], config: RepomixConfigMerged): string[] => {

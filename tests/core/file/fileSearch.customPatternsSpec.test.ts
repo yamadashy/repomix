@@ -462,6 +462,19 @@ describe('custom ignore patterns', () => {
     expect(await list(['/nested'], { include }, path.join(tmpDir, 'src'))).toContain('../nested/README.md');
   });
 
+  it.skipIf(process.platform === 'win32')('keeps a backslash as part of a name', async () => {
+    const file = 'nested/service\\private.pem';
+    await writeFixture(tmpDir, { [file]: 'x\n' });
+    const patterns = ['**/service*.pem', '!public.pem'];
+
+    expect(listWithGit(tmpDir, patterns)).not.toContain(file);
+    expect(await list([])).toContain(file);
+    expect(await list(patterns)).not.toContain(file);
+    expect(await list(['**/service*.pem'], { include: [`${tmpDir}/**`] })).toEqual(
+      expect.not.arrayContaining([expect.stringContaining('private.pem')]),
+    );
+  });
+
   it('is relative to the packed subdirectory', async () => {
     await writeFixture(tmpDir, { '.gitignore': '*.ts\n' });
 
