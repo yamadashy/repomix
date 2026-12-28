@@ -10,10 +10,10 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     _context: ParseContext,
   ): CaptureResult {
     const { node, name } = capture;
-    // Rust allows local items, including entire modules, inside function bodies.
+    // Skip Rust block expressions (e.g. enum discriminants) and items inside blocks.
     if (name === 'name.nonlocal') {
-      for (let parent = node.parent; parent; parent = parent.parent) {
-        if (parent.type === 'block') {
+      for (let current: Node | null = node; current; current = current.parent) {
+        if (current.type === 'block') {
           return null;
         }
       }

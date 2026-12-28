@@ -64,6 +64,13 @@ export const queryRust = `
 (impl_item . ["unsafe" "impl"] @name.nonlocal)
 (foreign_mod_item (extern_modifier) @name.nonlocal)
 
+; The bundled grammar recovers a top-level unsafe extern as a header error
+; followed by a block. Only uninitialized statics in that block are foreign.
+(source_file
+  (ERROR "unsafe" @name (extern_modifier) @name)
+  .
+  (expression_statement (block (static_item !value)* @name)))
+
 ; Named fields are already captured above. Skip standalone field attributes.
 (enum_variant name: (identifier) @name.nonlocal)
 (enum_variant value: (_) @name.nonlocal)
