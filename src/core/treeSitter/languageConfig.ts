@@ -85,12 +85,14 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'typescript',
     extensions: ['ts', 'mts', 'cts'],
     query: queryTypescript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(),
   },
   {
     name: 'tsx',
     extensions: ['tsx', 'mtsx'],
     query: queryTypescript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(),
   },
   {

@@ -129,7 +129,7 @@ exports.foo = function* (a) { yield a; };`;
 });
 
 test.each(['', '@Dec()\n'])('keeps export on its own line after %s', async (prefix) => {
-  expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe('export class A');
+  expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe(`${prefix}export class A`);
 });
 
 test('keeps distinct fields even when one name is a suffix of the other', async () => {
@@ -138,7 +138,7 @@ test('keeps distinct fields even when one name is a suffix of the other', async 
 
 test('groups a decorated field with the other fields on its printed row', async () => {
   const source = 'class C {\n @D()\n x = 1; y = 2; z = 3;\n}';
-  expect(await parseFile(source, 'c.ts', createMockConfig())).toBe('class C\n⋮----\nx = 1\ny = 2\nz = 3');
+  expect(await parseFile(source, 'c.ts', createMockConfig())).toBe('class C\n⋮----\n@D()\nx = 1\ny = 2\nz = 3');
 });
 
 test('keeps a header-row field before a semicolon-free field on another row', async () => {
