@@ -157,11 +157,21 @@ describe('fileCollect', () => {
     expect(mockProgress).toHaveBeenCalledTimes(2);
   });
 
+  it('should read asynchronously by default', async () => {
+    const filePaths = Array.from({ length: 60 }, (_, i) => `file${i}.txt`);
+    mockReadRawFile.mockResolvedValue({ content: '' });
+
+    await collectFiles(filePaths, '/root', createMockConfig(), () => {}, { readRawFile: mockReadRawFile });
+
+    expect(mockReadRawFile.mock.calls.every((call) => call[2] === readFileAsync)).toBe(true);
+    expect(mockReadRawFile).toHaveBeenCalledTimes(60);
+  });
+
   it('should read with blocking calls while files arrive quickly', async () => {
     const filePaths = Array.from({ length: 20 }, (_, i) => `file${i}.txt`);
     mockReadRawFile.mockResolvedValue({ content: '' });
 
-    await collectFiles(filePaths, '/root', createMockConfig(), () => {}, { readRawFile: mockReadRawFile });
+    await collectFiles(filePaths, '/root', createMockConfig(), () => {}, { readRawFile: mockReadRawFile }, true);
 
     expect(mockReadRawFile.mock.calls[0][2]).toBe(readFileBlocking);
   });
@@ -179,9 +189,16 @@ describe('fileCollect', () => {
       return { content: path.basename(filePath) };
     });
 
-    const result = await collectFiles(filePaths, '/root', createMockConfig(), () => {}, {
-      readRawFile: mockReadRawFile,
-    });
+    const result = await collectFiles(
+      filePaths,
+      '/root',
+      createMockConfig(),
+      () => {},
+      {
+        readRawFile: mockReadRawFile,
+      },
+      true,
+    );
 
     expect(mockReadRawFile.mock.calls.map((call) => call[2])).toEqual([
       readFileBlocking,
@@ -198,9 +215,16 @@ describe('fileCollect', () => {
       return { content: '' };
     });
 
-    const result = await collectFiles(filePaths, '/root', createMockConfig(), () => {}, {
-      readRawFile: mockReadRawFile,
-    });
+    const result = await collectFiles(
+      filePaths,
+      '/root',
+      createMockConfig(),
+      () => {},
+      {
+        readRawFile: mockReadRawFile,
+      },
+      true,
+    );
 
     expect(mockReadRawFile.mock.calls[500][2]).toBe(readFileAsync);
     expect(mockReadRawFile.mock.calls[501][2]).toBe(readFileBlocking);
@@ -224,9 +248,16 @@ describe('fileCollect', () => {
       return { content: String(immediateRan) };
     });
 
-    const result = await collectFiles(filePaths, '/root', createMockConfig(), () => {}, {
-      readRawFile: mockReadRawFile,
-    });
+    const result = await collectFiles(
+      filePaths,
+      '/root',
+      createMockConfig(),
+      () => {},
+      {
+        readRawFile: mockReadRawFile,
+      },
+      true,
+    );
 
     expect(result.rawFiles.slice(1).every((file) => file.content === 'true')).toBe(true);
   });

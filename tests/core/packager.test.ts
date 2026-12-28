@@ -58,10 +58,19 @@ describe('packager', () => {
 
     const mockConfig = createMockConfig();
     const progressCallback = vi.fn();
-    const result = await pack(['root'], mockConfig, progressCallback, mockDeps);
+    const result = await pack(['root'], mockConfig, progressCallback, mockDeps, undefined, {
+      blockingFileReads: true,
+    });
 
     expect(mockDeps.searchFiles).toHaveBeenCalledWith('root', mockConfig, undefined, undefined);
-    expect(mockDeps.collectFiles).toHaveBeenCalledWith(mockFilePaths, 'root', mockConfig, progressCallback);
+    expect(mockDeps.collectFiles).toHaveBeenCalledWith(
+      mockFilePaths,
+      'root',
+      mockConfig,
+      progressCallback,
+      undefined,
+      true,
+    );
     expect(mockDeps.validateFileSafety).toHaveBeenCalled();
     expect(mockDeps.processFiles).toHaveBeenCalled();
     expect(mockDeps.produceOutput).toHaveBeenCalled();

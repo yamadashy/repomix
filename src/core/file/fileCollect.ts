@@ -19,7 +19,8 @@ import type { RawFile } from './fileTypes.js';
 const FILE_COLLECT_CONCURRENCY = 50;
 
 // Blocking reads run in slices of this length. Between slices the event loop gets a turn, which keeps
-// the spinner, the git subprocesses and MCP requests moving.
+// the spinner and the git subprocesses moving. A single read that stalls (hung network mount, cloud
+// placeholder file) cannot be interrupted, so callers that serve other requests must not opt in.
 const BLOCKING_SLICE_MS = 10;
 
 // A slice that got through fewer files than this (over 0.2ms per file) means that the storage is slow,
@@ -39,33 +40,40 @@ export interface FileCollectResults {
   skippedFiles: SkippedFileInfo[];
 }
 
+type FileTask = (index: number, readFile: ReadFile) => Promise<void>;
+
+/** Call `task` for every index from `start` up to `end`, several at a time, with asynchronous reads. */
+const runInParallel = async (start: number, end: number, task: FileTask): Promise<void> => {
+  let nextIndex = start;
+
+  const worker = async () => {
+    while (nextIndex < end) {
+      await task(nextIndex++, readFileAsync);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(FILE_COLLECT_CONCURRENCY, end - start) }, () => worker()));
+};
+
 /**
  * Call `task` for every index below `count`: one at a time with blocking reads while files arrive
  * quickly, and in parallel with asynchronous reads while they do not.
  */
-const forEachFile = async (
-  count: number,
-  task: (index: number, readFile: ReadFile) => Promise<void>,
-): Promise<void> => {
+const runAdaptively = async (count: number, task: FileTask): Promise<void> => {
   let nextIndex = 0;
 
   while (nextIndex < count) {
-    const sliceStartIndex = nextIndex;
-    const sliceEnd = performance.now() + BLOCKING_SLICE_MS;
-    while (nextIndex < count && performance.now() < sliceEnd) {
+    const sliceStart = nextIndex;
+    const sliceDeadline = performance.now() + BLOCKING_SLICE_MS;
+    while (nextIndex < count && performance.now() < sliceDeadline) {
       await task(nextIndex++, readFileBlocking);
     }
-    if (nextIndex >= count) break;
     await setImmediate();
 
-    if (nextIndex - sliceStartIndex < MIN_FILES_PER_SLICE) {
+    if (nextIndex < count && nextIndex - sliceStart < MIN_FILES_PER_SLICE) {
       const batchEnd = Math.min(nextIndex + PARALLEL_BATCH_SIZE, count);
-      const worker = async () => {
-        while (nextIndex < batchEnd) {
-          await task(nextIndex++, readFileAsync);
-        }
-      };
-      await Promise.all(Array.from({ length: FILE_COLLECT_CONCURRENCY }, () => worker()));
+      await runInParallel(nextIndex, batchEnd, task);
+      nextIndex = batchEnd;
     }
   }
 };
@@ -78,6 +86,7 @@ export const collectFiles = async (
   deps = {
     readRawFile: defaultReadRawFile,
   },
+  blockingFileReads = false,
 ): Promise<FileCollectResults> => {
   const startTime = process.hrtime.bigint();
   logger.trace(`Starting file collection for ${filePaths.length} files`);
@@ -86,22 +95,28 @@ export const collectFiles = async (
   const totalTasks = filePaths.length;
   const maxFileSize = config.input.maxFileSize;
 
-  const results: FileReadResult[] = Array.from({ length: totalTasks });
+  const results: { filePath: string; result: FileReadResult }[] = Array.from({ length: totalTasks });
 
-  await forEachFile(totalTasks, async (index, readFile) => {
+  const collectFile: FileTask = async (index, readFile) => {
     const filePath = filePaths[index];
-    results[index] = await deps.readRawFile(path.resolve(rootDir, filePath), maxFileSize, readFile);
+    const result = await deps.readRawFile(path.resolve(rootDir, filePath), maxFileSize, readFile);
+    results[index] = { filePath, result };
 
     completedTasks++;
     progressCallback(`Collect file... (${completedTasks}/${totalTasks}) ${pc.dim(filePath)}`);
     logger.trace(`Collect files... (${completedTasks}/${totalTasks}) ${filePath}`);
-  });
+  };
+
+  if (blockingFileReads) {
+    await runAdaptively(totalTasks, collectFile);
+  } else {
+    await runInParallel(0, totalTasks, collectFile);
+  }
 
   const rawFiles: RawFile[] = [];
   const skippedFiles: SkippedFileInfo[] = [];
 
-  for (const [index, result] of results.entries()) {
-    const filePath = filePaths[index];
+  for (const { filePath, result } of results) {
     if (result.content !== null) {
       rawFiles.push({ path: filePath, content: result.content });
     } else if (result.skippedReason) {

@@ -50,6 +50,7 @@ export interface CliOptions extends OptionValues {
   confineToBaseDir?: boolean; // Internal flag: drop any discovered file that resolves outside the base directory. Off by default (so documented ../ / absolute include patterns keep working); untrusted-agent contexts (--sandbox) set it as a syntax-agnostic escape backstop.
   skipMigration?: boolean; // Internal flag: never run the Repopack migration (e.g., a throwaway remote clone whose legacy files are attacker-controlled)
   enableFileProcessors?: boolean; // Internal flag: allow input.processors to run external commands. Injected only by the real CLI entry point (auto-on for local runs; gated by --remote-trust-config for remote)
+  blockingFileReads?: boolean; // Internal flag: read files with blocking calls while storage is fast. Injected only by the real CLI entry point, because a read that stalls would hold up the other requests of a server process
   deferTokenBudgetCheck?: boolean; // Internal flag: skip the token-budget check inside runDefaultAction so the caller can enforce it after delivering output (e.g., remote runs copy out of the temp dir first)
   signal?: AbortSignal; // Internal: cancels the run (download/clone and pack). Set programmatically by the MCP tools from the request's abort signal
 

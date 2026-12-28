@@ -286,7 +286,13 @@ export const commanderActionEndpoint = async (
   // Auto-enable file processors for real CLI invocations only. Library callers
   // (`runCli`/`pack`) and MCP tools bypass this endpoint, so they default to OFF.
   // Remote runs downgrade this based on --remote-trust-config in runRemoteAction.
-  await deps.runCli(directories, process.cwd(), { enableFileProcessors: true, ...cliOptions });
+  // Blocking file reads follow the same rule: only a one-off CLI run has no other
+  // requests that a stalled read could hold up.
+  await deps.runCli(directories, process.cwd(), {
+    enableFileProcessors: true,
+    blockingFileReads: true,
+    ...cliOptions,
+  });
 };
 
 /**

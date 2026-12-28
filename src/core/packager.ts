@@ -71,6 +71,9 @@ export interface PackOptions {
   // callers like the MCP --sandbox). Off by default so ../ / absolute include
   // patterns keep working for normal CLI and library callers.
   confineToBaseDir?: boolean;
+  // Read files with blocking calls while storage is fast. Faster, but a read that
+  // stalls holds the event loop, so only the CLI turns it on.
+  blockingFileReads?: boolean;
   // Cancels the pack (e.g. an MCP client cancelling the tool call). Checked between
   // phases; worker pools are destroyed as soon as it fires.
   signal?: AbortSignal;
@@ -187,7 +190,14 @@ export const pack = async (
         async () =>
           await Promise.all(
             sortedFilePathsByDir.map(async ({ rootDir, filePaths }) => {
-              const collected = await deps.collectFiles(filePaths, rootDir, config, progressCallback);
+              const collected = await deps.collectFiles(
+                filePaths,
+                rootDir,
+                config,
+                progressCallback,
+                undefined,
+                options.blockingFileReads,
+              );
               // Apply file processors per root while paths are still per-root-relative
               // (the same basis include/ignore/output.patterns match against), before
               // paths are rewritten to their display form below. Transformed content

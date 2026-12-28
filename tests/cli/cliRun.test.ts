@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { Command, program } from 'commander';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { runDefaultAction } from '../../src/cli/actions/defaultAction.js';
 import {
   canonicalizeSandboxRoot,
   commanderActionEndpoint,
@@ -10,6 +11,7 @@ import {
   run,
   runCli,
 } from '../../src/cli/cliRun.js';
+import { Spinner } from '../../src/cli/cliSpinner.js';
 import type { CliOptions } from '../../src/cli/types.js';
 import { getVersion } from '../../src/core/file/packageJsonParse.js';
 import type { PackResult } from '../../src/core/packager.js';
@@ -498,6 +500,34 @@ describe('cliRun', () => {
         }),
         undefined,
       );
+    });
+
+    test('should turn on blocking file reads for the CLI entry point only', async () => {
+      const packOptions: unknown[] = [];
+      const runDefaultActionWithFakePack: typeof runDefaultAction = (directories, cwd, options) =>
+        runDefaultAction(directories, cwd, options, undefined, {
+          buildMergedConfig: async () => createMockConfig(),
+          readFilePathsFromStdin: vi.fn(),
+          pack: async (...args) => {
+            packOptions.push(args[5]);
+            throw new Error('stop after pack');
+          },
+          reportResults: vi.fn(),
+          Spinner,
+        });
+      const runCliWithFakePack = (directories: string[], cwd: string, options: CliOptions) =>
+        runCli(directories, cwd, options, undefined, { ...deps, runDefaultAction: runDefaultActionWithFakePack });
+
+      await expect(
+        commanderActionEndpoint(['.'], { quiet: true }, undefined, { runCli: runCliWithFakePack }),
+      ).rejects.toThrow('stop after pack');
+      // The MCP tools call runCli directly.
+      await expect(runCliWithFakePack(['.'], process.cwd(), { quiet: true })).rejects.toThrow('stop after pack');
+
+      expect(packOptions).toEqual([
+        expect.objectContaining({ blockingFileReads: true }),
+        expect.objectContaining({ blockingFileReads: undefined }),
+      ]);
     });
 
     test('should handle explicit --no-gitignore flag', async () => {

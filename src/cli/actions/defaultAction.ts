@@ -176,6 +176,7 @@ export const runDefaultAction = async (
       skillProjectName,
       skillSourceUrl,
       confineToBaseDir: cliOptions.confineToBaseDir,
+      blockingFileReads: cliOptions.blockingFileReads,
       signal: cliOptions.signal,
     };
 
