@@ -97,59 +97,107 @@ class PhpManipulator extends StripCommentsManipulator {
   }
 }
 
-const manipulators: Record<string, FileManipulator> = {
-  '.c': new StripCommentsManipulator('c'),
-  '.h': new StripCommentsManipulator('c'),
-  '.hpp': new StripCommentsManipulator('cpp'),
-  '.cpp': new StripCommentsManipulator('cpp'),
-  '.cc': new StripCommentsManipulator('cpp'),
-  '.cxx': new StripCommentsManipulator('cpp'),
-  '.cs': new StripCommentsManipulator('csharp'),
-  '.css': new StripCommentsManipulator('css'),
-  '.dart': new StripCommentsManipulator('dart'),
-  '.ex': new StripCommentsManipulator('elixir'),
-  '.exs': new StripCommentsManipulator('elixir'),
-  '.go': new StripCommentsManipulator('go'),
-  '.html': new StripCommentsManipulator('html'),
-  '.java': new StripCommentsManipulator('java'),
-  '.js': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.jsx': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.mjs': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.cjs': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.mjsx': new JsScannerManipulator({ jsx: true, typescript: false }),
-  '.kt': new StripCommentsManipulator('kotlin'),
-  '.less': new StripCommentsManipulator('less'),
-  '.lua': new StripCommentsManipulator('lua'),
-  '.php': new PhpManipulator(),
-  '.py': new StripCommentsManipulator('python'),
-  '.rb': new StripCommentsManipulator('ruby'),
-  '.rs': new StripCommentsManipulator('rust'),
-  '.sass': new StripCommentsManipulator('sass'),
-  '.scss': new StripCommentsManipulator('sass'),
-  '.sh': new StripCommentsManipulator('shell'),
-  '.sol': new StripCommentsManipulator('c'),
-  '.sql': new StripCommentsManipulator('sql'),
-  '.svelte': new StripCommentsManipulator('svelte'),
-  '.swift': new StripCommentsManipulator('swift'),
-  '.ts': new JsScannerManipulator({ jsx: false, typescript: true }),
-  '.tsx': new JsScannerManipulator({ jsx: true, typescript: true }),
-  '.mts': new JsScannerManipulator({ jsx: false, typescript: true }),
-  '.cts': new JsScannerManipulator({ jsx: false, typescript: true }),
-  '.mtsx': new JsScannerManipulator({ jsx: true, typescript: true }),
-  '.vue': new StripCommentsManipulator('vue'),
-  '.xml': new StripCommentsManipulator('xml'),
-  '.yaml': new StripCommentsManipulator('yaml'),
-  '.yml': new StripCommentsManipulator('yaml'),
+// Keys starting with a dot are extensions. Other keys match the entire basename.
+const languages: Record<string, string[]> = {
+  batch: ['.bat', '.cmd'],
+  cmake: ['.cmake', 'CMakeLists.txt'],
+  cpp: ['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.mm', '.hlsl', '.hlsli', '.cu', '.ino'],
+  csharp: ['.cs'],
+  css: ['.css'],
+  dart: ['.dart'],
+  dockerfile: ['.dockerfile', 'Dockerfile', 'Containerfile'],
+  elixir: ['.ex', '.exs'],
+  go: ['.go'],
+  graphql: ['.graphql', '.gql'],
+  groovy: ['.groovy', '.gradle', 'Jenkinsfile'],
+  haskell: ['.hs'],
+  hcl: ['.tf', '.tfvars', '.hcl'],
+  html: ['.html', '.htm'],
+  // Java's quoted strings and escapes protect comment markers in JSON strings.
+  java: ['.java', '.jsonc', '.json5'],
+  kotlin: ['.kt', '.kts'],
+  less: ['.less'],
+  lua: ['.lua'],
+  makefile: ['.mk', 'Makefile', 'GNUmakefile', 'Makefile.am'],
+  nix: ['.nix'],
+  powershell: ['.ps1', '.psm1', '.psd1'],
+  python: ['.py', '.pyi', '.gd'],
+  r: ['.r'],
+  ruby: [
+    '.rb',
+    '.rake',
+    '.gemspec',
+    '.podspec',
+    '.ru',
+    'Gemfile',
+    'Rakefile',
+    'Podfile',
+    'Vagrantfile',
+    'Brewfile',
+    'Fastfile',
+  ],
+  rust: ['.rs'],
+  sass: ['.sass', '.scss'],
+  scala: ['.scala', '.sbt', '.sc'],
+  shell: ['.sh', '.bash', '.ksh', '.zsh'],
+  sql: ['.sql'],
+  svelte: ['.svelte'],
+  swift: ['.swift'],
+  toml: ['.toml'],
+  vue: ['.vue'],
+  xml: ['.xml', '.xsl', '.xslt', '.svg'],
+  yaml: ['.yaml', '.yml'],
+  zig: ['.zig'],
 };
 
-// Extensions with a comment-removing manipulator, for tests that cover every language.
-export const supportedCommentExtensions: readonly string[] = Object.keys(manipulators);
+const byExtension = new Map<string, FileManipulator>();
+const byName = new Map<string, FileManipulator>();
+const register = (keys: string[], manipulator: FileManipulator) => {
+  for (const key of keys) {
+    const table = key.startsWith('.') ? byExtension : byName;
+    table.set(key.toLowerCase(), manipulator);
+  }
+};
+
+for (const [language, keys] of Object.entries(languages)) {
+  register(keys, new StripCommentsManipulator(language));
+}
+register(['.php'], new PhpManipulator());
+register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], new JsScannerManipulator({ jsx: true, typescript: false }));
+register(['.ts', '.mts', '.cts'], new JsScannerManipulator({ jsx: false, typescript: true }));
+register(['.tsx', '.mtsx'], new JsScannerManipulator({ jsx: true, typescript: true }));
+
+// Decide only when stripping comments so ambiguous files can pass through unchanged.
+const c = new StripCommentsManipulator('c');
+register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.cginc'], c);
+const matlab = new StripCommentsManipulator('matlab');
+const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
+register(['.m'], {
+  removeComments(content) {
+    if (objectiveC.test(content)) return c.removeComments(content);
+    return /^[ \t]*%/m.test(content) ? matlab.removeComments(content) : content;
+  },
+  removeEmptyLines,
+});
+const perl = new StripCommentsManipulator('perl');
+register(['.pm'], perl);
+register(['.pl'], {
+  removeComments(content) {
+    // Prolog clauses use :- outside Perl hash comments.
+    return /^[^#\r\n\u2028\u2029]*:-/m.test(content) ? content : perl.removeComments(content);
+  },
+  removeEmptyLines,
+});
+
+export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
+export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
 
 export const getFileManipulator = (filePath: string): FileManipulator | null => {
-  // Match extensions case-insensitively so files with uppercase extensions
-  // (e.g. `Main.JS`, `style.CSS`, `App.PY`) still get their comments and empty
-  // lines stripped. This mirrors the lowercasing already done for tree-sitter
-  // language detection in languageParser.ts.
-  const ext = path.extname(filePath).toLowerCase();
-  return manipulators[ext] || null;
+  const name = path.basename(filePath).toLowerCase();
+  const ext = path.extname(name);
+  // Dockerfile.dev and Dockerfile.build.local are common, but Dockerfile.md is documentation.
+  if (/^dockerfile\..+/.test(name) && !['.md', '.mdx', '.rst', '.txt'].includes(ext)) {
+    return byName.get('dockerfile') ?? null;
+  }
+  return byName.get(name) ?? byExtension.get(ext) ?? null;
 };

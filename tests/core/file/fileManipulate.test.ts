@@ -1715,6 +1715,61 @@ const url = 'http://example.com';
     });
   });
 
+  describe('file names and ambiguous extensions', () => {
+    test.each([
+      ['build/DOCKERFILE', '.dockerfile'],
+      ['containerfile', '.dockerfile'],
+      ['ci/Dockerfile.build.local', '.dockerfile'],
+      ['DOCKERFILE.R', '.dockerfile'],
+      ['MAKEFILE', '.mk'],
+      ['GNUmakefile', '.mk'],
+      ['Makefile.am', '.mk'],
+      ['CMAKELISTS.TXT', '.cmake'],
+      ['ci/JENKINSFILE', '.groovy'],
+      ...['Gemfile', 'Rakefile', 'Podfile', 'Vagrantfile', 'Brewfile', 'Fastfile'].map((name) => [
+        name.toUpperCase(),
+        '.rb',
+      ]),
+    ])('matches %s by basename', (name, extension) => {
+      expect(getFileManipulator(name)).toBe(getFileManipulator(`example${extension}`));
+    });
+
+    test.each(['.r', '.js', 'Dockerfile.md', 'DOCKERFILE.TXT', 'Makefile.md', 'NotDockerfile.dev', 'Gemfile.lock'])(
+      'leaves %s alone',
+      (name) => expect(getFileManipulator(name)).toBeNull(),
+    );
+
+    test.each([
+      '#import "Foo.h"',
+      '# include <stdio.h>',
+      '@implementation Foo',
+      '@interface Foo',
+      '@class Foo',
+      '@protocol Foo',
+    ])('selects Objective-C for %s even with a percent line', (marker) => {
+      const source = `% text\n  ${marker}`;
+      expect(getFileManipulator('View.M')?.removeComments(`${source} // drop`)).toBe(source);
+    });
+
+    test.each([
+      ['unknown.m', 'x = 1; % keep'],
+      ['script.pl', 'print 1;'],
+      ['rules.pl', 'rule(X) :- fact(X). # keep'],
+    ])('handles long runs of blank lines in %s', (name, lastLine) => {
+      const content = '\n'.repeat(100_000) + lastLine;
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(content);
+    });
+
+    test.each([
+      ['plot.M', '  % MATLAB\nx = 1; % drop', '\nx = 1;'],
+      ['unknown.m', 'x = 1; % unclear  \n// keep', 'x = 1; % unclear  \n// keep'],
+      ['facts.PL', '# keep\nrule(X) :- fact(X).  ', '# keep\nrule(X) :- fact(X).  '],
+      ['script.PL', 'print "#"; # :- drop', 'print "#";'],
+    ])('checks the content of %s', (name, content, expected) => {
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(expected);
+    });
+  });
+
   describe('case-insensitive extension matching', () => {
     // Extensions are matched case-insensitively, so files with uppercase or
     // mixed-case extensions still resolve to a manipulator. Without this,
