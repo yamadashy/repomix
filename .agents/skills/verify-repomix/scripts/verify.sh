@@ -424,6 +424,11 @@ cmd_cli() {
     expect compress        has   '#[Route("/cats")]'
     expect compress        has   '@JsKey()'
     expect compress        has   '@Key()'
+    expect compress        lacks 'export @Key()'
+    if [ "$(grep -Fxc 'export' "$EVID/compress.out" || true)" -ne 1 ]; then
+      echo '  CHECK FAILED compress expected one standalone field named export'
+      FAILS=$((FAILS + 1))
+    fi
     expect compress        has   '@F() // init'
     expect compress        has   'export const defaults = Object.freeze({'
     expect compress        has   'private count = 0'

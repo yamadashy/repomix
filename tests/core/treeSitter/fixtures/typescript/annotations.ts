@@ -3,6 +3,7 @@
 @Controller('cats')
 export class Cats {
   @Input() name = '';
+  export
   @Key()
   x = 1; y = 2;
   @Post()
