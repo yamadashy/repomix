@@ -135,3 +135,34 @@ test.each(['', '@Dec()\n'])('keeps export on its own line after %s', async (pref
 test('keeps distinct fields even when one name is a suffix of the other', async () => {
   expect(await parseFile('class C { foo = 1; oo = 1; }', 'c.js', createMockConfig())).toBe('class C\nfoo = 1\noo = 1');
 });
+
+test('groups a decorated field with the other fields on its printed row', async () => {
+  const source = 'class C {\n @D()\n x = 1; y = 2; z = 3;\n}';
+  expect(await parseFile(source, 'c.ts', createMockConfig())).toBe('class C\n⋮----\nx = 1\ny = 2\nz = 3');
+});
+
+test('keeps a header-row field before a semicolon-free field on another row', async () => {
+  expect(await parseFile('class C { x = 1\n y = 2\n}', 'c.js', createMockConfig())).toBe('class C\nx = 1\ny = 2');
+});
+
+test('does not turn a recovered Flow local declaration into a standalone const field', async () => {
+  const source = `export default class C extends Component<Props, State> {
+ state: State = initial;
+ static m(error: any): {
+ ok: boolean,
+ msg: string | null,
+ other: boolean,
+ } {
+ const ready = true;
+ const done = false;
+ }
+}`;
+  const output = await parseFile(source, 'c.js', createMockConfig());
+  expect(output).toContain('ready = true');
+  expect(output?.split('\n')).not.toContain('const');
+});
+
+test.each([' ', '\n '])('keeps a comment inside a complete constant only once after %j', async (gap) => {
+  const declaration = `export const a = 1,${gap}// note\n b = 2;`;
+  expect(await parseFile(`${declaration}\n// outside`, 'c.ts', createMockConfig())).toBe(`${declaration}\n// outside`);
+});
