@@ -13,6 +13,8 @@ export interface WorkerOptions {
   workerType: WorkerType;
   runtime: WorkerRuntime;
   maxWorkerThreads?: number;
+  // Allow at least this many threads when the number of tasks alone asks for fewer
+  workerThreadFloor?: number;
   // Aborting destroys the pool: queued and running tasks reject and the workers are
   // terminated, and run() refuses new tasks.
   signal?: AbortSignal;
@@ -52,6 +54,7 @@ export const getProcessConcurrency = (): number => {
 export const getWorkerThreadCount = (
   numOfTasks: number,
   maxWorkerThreads?: number,
+  workerThreadFloor = 0,
 ): { minThreads: number; maxThreads: number } => {
   const processConcurrency = getProcessConcurrency();
 
@@ -62,7 +65,8 @@ export const getWorkerThreadCount = (
     maxWorkerThreads != null ? Math.min(processConcurrency, maxWorkerThreads) : processConcurrency;
 
   // Limit max threads based on number of tasks
-  const maxThreads = Math.max(minThreads, Math.min(effectiveConcurrency, Math.ceil(numOfTasks / TASKS_PER_THREAD)));
+  const threadsForTasks = Math.max(workerThreadFloor, Math.ceil(numOfTasks / TASKS_PER_THREAD));
+  const maxThreads = Math.max(minThreads, Math.min(effectiveConcurrency, threadsForTasks));
 
   return {
     minThreads,
@@ -92,8 +96,8 @@ const raisePipedStreamMaxListeners = (amount: number): Map<NodeJS.WriteStream, n
 };
 
 export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): Tinypool => {
-  const { numOfTasks, workerType, runtime = 'child_process', maxWorkerThreads } = options;
-  const { minThreads, maxThreads } = getWorkerThreadCount(numOfTasks, maxWorkerThreads);
+  const { numOfTasks, workerType, runtime = 'child_process', maxWorkerThreads, workerThreadFloor } = options;
+  const { minThreads, maxThreads } = getWorkerThreadCount(numOfTasks, maxWorkerThreads, workerThreadFloor);
 
   // Get worker path - uses unified worker in bundled env, individual files otherwise
   const workerPath = getWorkerPath(workerType);
