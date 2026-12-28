@@ -146,6 +146,12 @@ class User {
 }
 ```
 
+## Hỗ trợ ngôn ngữ
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Trong các tệp Vue, Repomix xử lý riêng từng khối `script`, `style` và `template`. Các tệp viết bằng ngôn ngữ khác được đưa vào đầu ra với đầy đủ nội dung.
+
 ## Lợi ích của nén mã
 
 ### Giảm số lượng token

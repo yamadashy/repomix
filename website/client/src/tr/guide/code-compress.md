@@ -88,6 +88,12 @@ interface Item {
 }
 ```
 
+## Desteklenen Diller
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Repomix, Vue dosyalarındaki `script`, `style` ve `template` bloklarını ayrı ayrı işler. Diğer dillerde yazılmış dosyaların tamamı çıktıya dahil edilir.
+
 ## Yapılandırma
 
 Sıkıştırmayı yapılandırma dosyasında etkinleştirebilirsiniz:

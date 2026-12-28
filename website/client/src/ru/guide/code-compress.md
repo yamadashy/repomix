@@ -88,6 +88,12 @@ interface Item {
 }
 ```
 
+## Поддерживаемые языки
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+В файлах Vue Repomix обрабатывает блоки `script`, `style` и `template` по отдельности. Файлы на других языках включаются в вывод целиком.
+
 ## Конфигурация
 
 Вы можете включить сжатие в файле конфигурации:
