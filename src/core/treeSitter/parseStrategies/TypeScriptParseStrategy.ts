@@ -256,6 +256,13 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     ) {
       current = current.parent;
     }
+    // Decorators can put the export statement on an earlier row than its keyword.
+    if (current.parent?.type === 'export_statement') {
+      const keyword = current.parent.children.find((child) => child?.type === 'export');
+      if (keyword?.startPosition.row === row) {
+        return keyword.startPosition.column;
+      }
+    }
     return current.startPosition.row === row ? current.startPosition.column : 0;
   }
 
