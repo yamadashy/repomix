@@ -22,7 +22,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     capture: ModuleCapture,
     lines: string[],
     processedChunks: Set<string>,
-    _context: ParseContext,
+    context: ParseContext,
   ): string | null {
     if (capture.statements) {
       return capture.statements.join('\n');
@@ -33,6 +33,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (!this.validateLineExists(lines, startRow)) {
       return null;
+    }
+
+    if (name === CaptureType.Property) {
+      // A field can start with several decorators. Slice from the first modifier
+      // or name, and stop at the body even for curried arrows.
+      const start = node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
+      const body = this.findFunctionBody(node);
+      return start && body ? context.fileContent.slice(start.startIndex, body.startIndex).trim() : null;
     }
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
