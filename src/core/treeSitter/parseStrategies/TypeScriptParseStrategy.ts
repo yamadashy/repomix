@@ -12,6 +12,7 @@ enum CaptureType {
   Import = 'definition.import',
   Function = 'definition.function',
   Method = 'definition.method',
+  Constant = 'definition.constant',
   Assignment = 'definition.assignment',
   Property = 'definition.property',
 }
@@ -34,6 +35,26 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (!this.validateLineExists(lines, startRow)) {
       return null;
+    }
+
+    if (name === CaptureType.Constant) {
+      const declaration = node.childForFieldName('declaration');
+      const bindings = declaration?.namedChildren.filter((child): child is Node => child?.type === 'variable_declarator');
+      if (!bindings?.length) {
+        return null;
+      }
+      // Let existing arrow captures handle declarations that only contain arrows.
+      if (bindings.every((binding) => binding.childForFieldName('value')?.type === 'arrow_function')) {
+        return null;
+      }
+      const ends = bindings.map((binding) => this.bindingEnd(binding));
+      if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
+        return node.text;
+      }
+      // Split grouped declarations when an omitted value would leave a dangling comma.
+      return bindings
+        .map((binding, index) => `export const ${context.fileContent.slice(binding.startIndex, ends[index]).trimEnd()}`)
+        .join('\n');
     }
 
     if (name === CaptureType.Assignment) {
@@ -108,6 +129,19 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     return null;
+  }
+
+  private bindingEnd(node: Node): number {
+    const value = node.childForFieldName('value');
+    if (!value) {
+      return node.endIndex;
+    }
+    if (['arrow_function', 'function_expression', 'generator_function'].includes(value.type)) {
+      return this.findFunctionBody(node)?.startIndex ?? value.startIndex;
+    }
+    // Keep the type and equals sign, but omit large initializers as a unit.
+    const short = value.startPosition.row === value.endPosition.row && value.endIndex - value.startIndex <= 120;
+    return short ? node.endIndex : value.startIndex;
   }
 
   private parseFunctionDefinition(

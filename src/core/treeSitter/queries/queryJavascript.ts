@@ -1,5 +1,6 @@
 export const queryModuleStatements = `
 (import_statement) @definition.import
+(program (export_statement declaration: (lexical_declaration "const")) @definition.constant)
 (export_statement "*" source: (string)) @definition.import
 (export_statement (namespace_export)) @definition.import
 (export_statement (export_clause)) @definition.import
