@@ -96,34 +96,51 @@ export class CParseStrategy extends DefaultParseStrategy {
       startRow = declaration.startPosition.row;
     }
 
-    // A callback can have a whole lambda body on the same line.
-    const value =
-      parent?.type === 'init_declarator'
-        ? parent.childForFieldName('value')
-        : declaration.childForFieldName('default_value');
     const end = node.endPosition;
-    if (
-      value &&
-      value.startPosition.row === end.row &&
-      lines[end.row].includes('[') &&
-      (value.type === 'lambda_expression' ||
-        value
-          .descendantsOfType('lambda_expression', end, { row: end.row + 1, column: 0 })
-          .some((lambda) =>
-            lambda
-              .childForFieldName('body')
-              ?.namedChildren.some((child) => child && !child.isExtra && child.startPosition.row === end.row),
-          ))
-    ) {
-      const prefix = lines.slice(startRow, end.row);
-      // The default strategy deduplicates whole rows. Keep any following
-      // declaration here because its own capture will be skipped.
-      const suffix = value.endPosition.row === end.row ? lines[end.row].slice(value.endPosition.column) : '';
-      prefix.push(lines[end.row].slice(0, end.column) + (suffix.trim() === ';' ? '' : suffix));
-      return { startRow, content: prefix.join('\n') };
+    const line = lines[end.row];
+    if (line.includes('[')) {
+      const trimmed = trimCallbackInitializers(context.tree.rootNode, end.row, line);
+      if (trimmed !== line) {
+        return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
+      }
     }
     return startRow === node.startPosition.row
       ? result
       : { startRow, content: lines.slice(startRow, node.endPosition.row + 1).join('\n') };
   }
 }
+
+// The default strategy processes each row once. Remove initializer ranges from
+// right to left so later declarations survive and source columns remain valid.
+const trimCallbackInitializers = (root: Node, row: number, line: string): string => {
+  const initializers = root.descendantsOfType(
+    ['init_declarator', 'field_declaration'],
+    { row, column: 0 },
+    { row: row + 1, column: 0 },
+  );
+  let result = line;
+  for (const owner of initializers.reverse()) {
+    const field = owner.type === 'field_declaration';
+    if (!isDeclarationScope(owner)) continue;
+    const declarators = owner.childrenForFieldName('declarator').reverse();
+    for (const value of owner.childrenForFieldName(field ? 'default_value' : 'value').reverse()) {
+      if (value.startPosition.row !== row) continue;
+      const declarator = declarators.find((item) => item.endIndex <= value.startIndex);
+      if (!declarator || declarator.endPosition.row !== row) continue;
+      if (
+        value.type !== 'lambda_expression' &&
+        !value
+          .descendantsOfType('lambda_expression', value.startPosition, { row: row + 1, column: 0 })
+          .some((lambda) =>
+            lambda
+              .childForFieldName('body')
+              ?.namedChildren.some((child) => child && !child.isExtra && child.startPosition.row === row),
+          )
+      )
+        continue;
+      const suffix = value.endPosition.row === row ? result.slice(value.endPosition.column) : '';
+      result = result.slice(0, declarator.endPosition.column) + (suffix.trim() === ';' ? '' : suffix);
+    }
+  }
+  return result;
+};

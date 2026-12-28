@@ -318,9 +318,12 @@ test.each([
 });
 
 test('trims both default callbacks in a single field declaration', async () => {
-  const result = await compress(`struct Hooks {
+  const result = await compress(
+    `struct Hooks {
   std::function<void()> a = [] { first(); }, b = [] { second(); };
-};`, 'cpp');
+};`,
+    'cpp',
+  );
   expect(result).toContain('a, b');
   expect(result).not.toMatch(/first|second/);
 });
