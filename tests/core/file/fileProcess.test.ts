@@ -155,6 +155,7 @@ describe('fileProcess', () => {
       ['some files', 30],
       ['every file', 101],
     ])('bases the worker floor on the compressed files only (%s)', async (_, compressed) => {
+      vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
       const config = createMockConfig({ output: { removeComments: true } });
       const files: RawFile[] = Array.from({ length: 101 }, (_, i) => ({
         path: `${i}.txt`,
@@ -169,6 +170,20 @@ describe('fileProcess', () => {
       });
 
       expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(compressed));
+    });
+
+    it('sets the worker floor for compress without removeComments', async () => {
+      vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
+      const config = createMockConfig({ output: { compress: true, removeComments: false } });
+      const files: RawFile[] = Array.from({ length: 101 }, (_, i) => ({ path: `${i}.txt`, content: 'abc' }));
+      const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
+
+      await processFiles(files, config, () => {}, {
+        initTaskRunner: recordingInitTaskRunner,
+        getFileManipulator: mockGetFileManipulator,
+      });
+
+      expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(files.length));
     });
 
     it('groups up to a million characters in order and sends oversized files alone', async () => {

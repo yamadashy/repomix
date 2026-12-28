@@ -46,7 +46,7 @@ export const getFileProcessWorkerThreadFloor = (
     return undefined;
   }
 
-  // Leave a core for the main thread and the other pools: on 2 cores a second worker made some repositories slower.
+  // Limit the floor to one fewer than the cores: on 2 cores a second worker made some repositories slower.
   return Math.min(
     COMPRESS_MAX_THREAD_FLOOR,
     processConcurrency - 1,

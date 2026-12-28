@@ -155,6 +155,15 @@ describe('processConcurrency', () => {
       });
       expect(tinypool).toBe(MockTinypool.mock.instances[0]);
     });
+
+    it('should pass workerThreadFloor on to the pool size', () => {
+      createWorkerPool(
+        { numOfTasks: 100, workerType: 'fileProcess', runtime: 'worker_threads', workerThreadFloor: 3 },
+        deps,
+      );
+
+      expect(MockTinypool).toHaveBeenCalledWith(expect.objectContaining({ maxThreads: 3 }));
+    });
   });
 
   describe('initTaskRunner', () => {
