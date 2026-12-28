@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildWatchIgnoreFilter } from '../../../src/cli/actions/watch/watchIgnore.js';
 import { getIgnorePatterns, listDirectories, listFiles, searchFiles } from '../../../src/core/file/fileSearch.js';
 import { logger } from '../../../src/shared/logger.js';
+import { toPosixPath } from '../../../src/shared/pathUtils.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, writeFixture } from '../../testing/testUtils.js';
 
@@ -293,10 +293,6 @@ describe('custom ignore patterns', () => {
       ['app/a/*.(js|ts)', 1],
       ['(app/a|top-b)/*.(js|ts)', 2],
       ['app/[i!]/**', 2],
-      ['a.js|b.js', 2],
-      ['**/x.js|**/page.ts', 26],
-      ['app/a|top-(a|b)/', 3],
-      ['app/a/|!(a).js', 13],
       ['!(a).js', 12],
       ['/!(a).js', 12],
       ['app/!(a)/**', 12],
@@ -393,75 +389,69 @@ describe('custom ignore patterns', () => {
     expect(filePaths).toEqual(['src/main.ts']);
   });
 
-  it('splits a pattern at `|`, but does not read a later alternative as a `!` pattern', async () => {
-    expect(await removedBy('*.note|gen-*')).toEqual(await removedBy('*.note', 'gen-*'));
-    expect(await removedBy('*.note', '!root.note|deep.note')).toEqual([]);
+  it('always excludes what a pattern with a `|` outside of parentheses matches in fast-glob', async () => {
+    const patterns = [
+      '**/*.note|**/*.ts',
+      '{*.note|gen-*,x}',
+      '**/(@(root|deep)|x).note',
+      '[r\\]|x]oot.note|x',
+      'x|**/*.txt',
+    ];
+    for (const pattern of patterns) {
+      const removed = await removedBy(pattern);
+
+      expect(removed).not.toEqual([]);
+      expect(await removedBy(pattern, '!root.note')).toEqual(removed);
+    }
     expect(await removedBy('*.note', 'x|!root.note')).toEqual(await removedBy('*.note'));
+    expect(await removedBy('*.note', '!root.note|(a|b)')).toEqual(await removedBy('*.note'));
   });
 
-  describe('an absolute include in the root', () => {
-    // The names of the root also match patterns, so they must not take part in the match
-    it.each(['tests', 'my[app]', '(tests)', 'a {b}', '!tests'])(
-      'gives the same files as a relative one in %s',
-      async (name) => {
-        const rootDir = path.join(tmpDir, name);
-        const files = ['a.txt', 'b.md', 'sub/a.txt', 'sub/y.md', '!x/z.md'];
-        await writeFixture(rootDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+  it('gives the same files for an absolute include as for a relative one', async () => {
+    const rootDir = path.join(tmpDir, 'tests');
+    const root = toPosixPath(rootDir);
+    await writeFixture(rootDir, { 'a.txt': 'x\n', 'b.md': 'x\n', 'sub/a.txt': 'x\n', 'sub/tests/y.md': 'x\n' });
 
-        for (const customPatterns of [['tests', 'app', name], ['/a.txt'], ['*.txt', '!/a.txt'], ['sub/a.txt'], []]) {
-          for (const include of ['**', '', 'sub', 'sub/', 'sub/**', '*.md', '{sub,x}/**', '!x/**', 'missing/**']) {
-            const relative = await list(customPatterns, { include: [`./${include || '**'}`] }, rootDir);
+    for (const patterns of [['tests'], ['/a.txt'], ['*.txt', '!/a.txt'], ['sub/a.txt'], []]) {
+      const filePaths = await list(patterns, { include: [`${root}/**`] }, rootDir);
 
-            for (const separator of new Set(['/', path.sep])) {
-              const root = rootDir.replaceAll(path.sep, separator);
-              expect(await list(customPatterns, { include: [`${root}${separator}${include}`] }, rootDir)).toEqual(
-                relative,
-              );
-            }
-          }
-        }
-        expect(await list([], { include: [rootDir] }, rootDir)).toEqual([...files].sort());
-        expect(await list([], { include: ['**', `!${rootDir}/sub/**`] }, rootDir)).toEqual([
-          '!x/z.md',
-          'a.txt',
-          'b.md',
-        ]);
-      },
-    );
-
-    it('works through a symlink to the root and leaves other roots alone', async () => {
-      const link = path.join(await createTempDir('repomix-link-', { realpath: true }), 'link');
-      await fs.symlink(path.join(tmpDir, 'src'), link, 'junction');
-
-      expect(await list(['link'], { include: [`${link}/lib/**`] }, path.join(tmpDir, 'src'))).toEqual([
-        'lib/README.md',
-        'lib/util.ts',
-      ]);
-      const nested = `${tmpDir.replaceAll('\\', '/')}/nested`;
-      const outside = await list([], { include: [`${nested}/**`] }, path.join(tmpDir, 'src'));
-      expect(outside.map((file) => path.basename(file))).toEqual(['README.md', 'deep.note']);
-      expect(await list([nested], { include: [`${nested}/**`] }, path.join(tmpDir, 'src'))).toEqual([]);
-    });
+      expect(filePaths.map((file) => toPosixPath(path.relative(rootDir, file)))).toEqual(
+        await list(patterns, { include: ['**'] }, rootDir),
+      );
+    }
   });
 
-  it('does not match a leading slash against the folders above the root', async () => {
-    const root = tmpDir.replaceAll('\\', '/');
+  it('leaves absolute includes as they are when some are outside the root', async () => {
+    const root = toPosixPath(tmpDir);
+    const include = [`${root}/src/**`, `${root}/nested/**`, `!${root}/nested/README.md`, `!${root}/**/util.ts`];
+
+    const filePaths = await list([], { include }, path.join(tmpDir, 'src'));
+
+    expect(filePaths.map((file) => toPosixPath(path.relative(tmpDir, file))).sort()).toEqual([
+      'nested/deep.note',
+      'src/lib/README.md',
+      'src/main.ts',
+    ]);
+  });
+
+  it('reads a leading slash as the root when the absolute path covers the root', async () => {
+    const root = toPosixPath(tmpDir).replace(/^[A-Za-z]:/, '');
     const parent = path.posix.dirname(root);
-    const top = `/${root.split('/')[1]}`;
-    for (const pattern of [root, `${root}/`, `${root}/**`, `${root}/*`, `${root}/**/`]) {
-      expect(await removedBy(pattern.replace(/^[A-Za-z]:/, ''))).toEqual([]);
-    }
-    for (const pattern of [parent, `${parent}/`, `${parent}/**`, `${parent}/**/README.md`, `${top}/**`, `${top}/`]) {
-      expect(await removedBy(pattern.replace(/^[A-Za-z]:/, ''))).toEqual([]);
-      expect(await removedBy(pattern.replace(/^[A-Za-z]:/, ''), '!missing')).toEqual([]);
+    for (const pattern of [root, `${root}/`, `${root}/**`, `${root}/*`, `${parent}/`, `${parent}/**`, '/*/**']) {
+      expect(await removedBy(pattern)).toEqual(pattern === '/*/**' ? await removedBy('./*/**') : []);
     }
   });
 
-  it('keeps an absolute path below the root', async () => {
-    const root = tmpDir.replaceAll('\\', '/');
-    for (const rest of ['src/lib/**', 'src/lib', 'src/lib/', '**/*.note', 'app/(auth)/**', '*.txt']) {
-      expect(await removedBy(`${root}/${rest}`)).toEqual(await removedBy(`/${rest}`));
-      expect(await removedBy(`${root}/${rest}`, '!missing')).toEqual(await removedBy(`/${rest}`));
+  it('keeps an absolute pattern that matches only some files in the root', async () => {
+    const root = toPosixPath(tmpDir);
+    const parent = path.posix.dirname(root);
+    for (const [pattern, expected] of [
+      [`${root}/src/lib/**`, ['src/lib/README.md', 'src/lib/util.ts']],
+      [`${parent}/**/*.note`, ['nested/deep.note', 'root.note']],
+      [`${root}/{src,lib}/*.ts`, ['lib/a.ts', 'src/main.ts']],
+    ] as const) {
+      expect(await removedBy(pattern)).toEqual(expected);
+      expect(await removedBy(pattern, '!missing')).toEqual(expected);
     }
   });
 

@@ -60,7 +60,7 @@ export const buildWatchIgnoreFilter = async (
     }),
   );
 
-  const isExcludedInOrder = createOrderedIgnoreFilter(config);
+  const isExcludedInOrder = createOrderedIgnoreFilter(config.cwd, config);
 
   // The packer's own output must never trigger a repack, even when it is named like an
   // ignore-control file (e.g. `-o .ignore` with --no-dot-ignore), so it is checked before the
