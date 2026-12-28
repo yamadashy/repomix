@@ -54,6 +54,7 @@ import { greet } from './greet';
  * Block comment on the class.
  */
 export class Counter {
+  @F() // init
   private count = 0;
   reset = () => { this.count = 0; };
 
@@ -65,6 +66,9 @@ export class Counter {
 }
 
 export const LIMIT = 10;
+export const defaults = Object.freeze({
+  initial: 0,
+});
 export const main = () => greet('repomix'); // trailing comment
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
@@ -364,6 +368,8 @@ cmd_cli() {
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
+  expect compress        has   '@F() // init'
+  expect compress        has   'export const defaults = Object.freeze({'
   expect compress        has   'private count = 0'
   expect compress        has   'reset = () =>'
   expect compress        lacks 'this.count = 0'
