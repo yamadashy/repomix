@@ -1107,16 +1107,21 @@ node_modules
   });
 
   describe('trailing-slash ignore patterns', () => {
-    test('excludes directory contents for a custom **/name/ pattern', async () => {
+    test('excludes directory contents for a custom **/cmake-build-*/ pattern', async () => {
       const rootDir = await createTempDir('repomix-trailing-slash-');
       await writeFixture(rootDir, {
         'keep.ts': 'export {};\n',
-        'assets/secret.txt': 'secret\n',
-        'nested/assets/secret.txt': 'secret\n',
+        'cmake-build-debug/secret.txt': 'secret\n',
+        'nested/cmake-build-release/secret.txt': 'secret\n',
       });
 
       const config = createMockConfig({
-        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: ['**/assets/'] },
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/cmake-build-*/'],
+        },
       });
 
       const { filePaths } = await searchFiles(rootDir, config);
@@ -1124,12 +1129,12 @@ node_modules
       expect(filePaths).toEqual(['keep.ts']);
     });
 
-    test('excludes directory contents for a dist/ line in .git/info/exclude', async () => {
+    test('excludes directory contents for an *.egg-info/ line in .git/info/exclude', async () => {
       const rootDir = await createTempDir('repomix-trailing-slash-exclude-');
       await writeFixture(rootDir, {
         'keep.ts': 'export {};\n',
-        '.git/info/exclude': 'dist/\n',
-        'dist/secret.txt': 'secret\n',
+        '.git/info/exclude': '*.egg-info/\n',
+        'pkg.egg-info/PKG.txt': 'secret\n',
       });
 
       const config = createMockConfig({
@@ -1139,7 +1144,7 @@ node_modules
       const { filePaths } = await searchFiles(rootDir, config);
 
       expect(filePaths).toEqual(expect.arrayContaining(['keep.ts']));
-      expect(filePaths).not.toContain('dist/secret.txt');
+      expect(filePaths).not.toContain('pkg.egg-info/PKG.txt');
     });
   });
 
