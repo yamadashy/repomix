@@ -30,3 +30,7 @@ test.each(['ts', 'js'])('keeps a split export before a decorated %s class', asyn
 test('keeps a split default export on the enclosing statement', async () => {
   expect(await compress('export default\n@A\nclass C {}', 'ts')).toBe('export default @A\nclass C');
 });
+
+test.each(['js', 'ts', 'tsx'])('does not repeat a field named export before a decorated %s field', async (ext) => {
+  expect(await compress('class C {\n  export\n  @A\n  field;\n}', ext)).toBe('class C\n⋮----\nexport\n@A\nfield');
+});
