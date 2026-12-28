@@ -6,6 +6,7 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { type PackResult, pack } from '../../core/packager.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { writeStderrLine } from '../../shared/stderrWrite.js';
 import { nodeTimers, type Timers } from '../../shared/timers.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { redactOptionsForLog } from '../../shared/urlRedact.js';
@@ -60,9 +61,6 @@ const runPack = async (
     };
 
     const packResult = await deps.pack(targetPaths, config, handleProgress);
-    // Guards both the initial pack and every rebuild: an overflow on the initial
-    // pack fails the run, while a rebuild overflow is caught by the watch loop.
-    validateTokenBudget(packResult.totalTokens, config.output.tokenBudget);
     spinner.succeed('Packing completed successfully!');
     return packResult;
   } catch (error) {
@@ -122,9 +120,27 @@ export const runWatchAction = async (
 
   const targetPaths = directories.map((directory) => path.resolve(cwd, directory));
 
+  const reportWatchResult = (result: PackResult) => {
+    report(cwd, result, config, cliOptions);
+    // The output is already written. Keep watching so the next edit can bring it back under budget.
+    try {
+      validateTokenBudget(result.totalTokens, config.output.tokenBudget);
+    } catch (error) {
+      if (!(error instanceof RepomixError)) {
+        throw error;
+      }
+      // --quiet silences the logger, but errors must still reach stderr.
+      if (cliOptions.quiet) {
+        writeStderrLine(pc.red(error.message));
+      } else {
+        logger.error(error.message);
+      }
+    }
+  };
+
   // Run initial pack
   const packResult = await runPack(targetPaths, config, cliOptions, packDeps);
-  report(cwd, packResult, config, cliOptions);
+  reportWatchResult(packResult);
   logger.log(pc.dim(`\nWatching ${packResult.safeFilePaths.length} files for changes... (Ctrl+C to stop)\n`));
 
   // Watch target directories instead of individual files so new files are detected.
@@ -179,7 +195,7 @@ export const runWatchAction = async (
       const rebuildWork = async () => {
         try {
           const result = await runPack(targetPaths, config, cliOptions, packDeps);
-          report(cwd, result, config, cliOptions);
+          reportWatchResult(result);
           // toTimeString() returns "HH:MM:SS GMT..." independent of locale, so the leading
           // time portion is a portable, consistent 24-hour timestamp on every platform
           // (toLocaleTimeString(undefined) would follow the system locale, e.g. non-ASCII

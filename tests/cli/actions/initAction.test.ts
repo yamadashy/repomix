@@ -329,8 +329,9 @@ describe('initAction', () => {
 
       const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
 
-      await createIgnoreFile(rootDir, false, deps);
+      const result = await createIgnoreFile(rootDir, false, deps);
 
+      expect(result).toBe(false);
       expect(mockExit).toHaveBeenCalledWith(0);
       expect(await fs.readFile(ignoreFilePath(), 'utf8')).toBe('existing');
     });
