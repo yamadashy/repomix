@@ -29,6 +29,8 @@ Repomix, aşağıdakiler dahil geniş bir programlama dili yelpazesinde yorum ka
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
 - Ve daha fazlası...
 
 ## Örnek

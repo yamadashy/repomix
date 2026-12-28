@@ -171,6 +171,20 @@ EOF
 # shell comment that --remove-comments strips
 base=${name##*/}
 count=$#
+V="$(sed "s/ #.*//" "$f")"
+EOF
+  cat >"$s/src/template.yaml" <<'EOF'
+UserData: !Sub |
+  # embedded script
+  echo ready
+name: example # YAML comment
+message: {{ 'say }} "hi # there' }} # YAML comment
+EOF
+  cat >"$s/src/message.lua" <<'EOF'
+local message = [[ -- keep ]] -- Lua comment
+EOF
+  cat >"$s/src/message.exs" <<'EOF'
+IO.puts(~S|# keep|) # Elixir comment
 EOF
   # #2155: multi-line CSS selector list; #1912: `//` inside an unquoted url() is not a comment.
   cat >"$s/src/style.css" <<'EOF'
@@ -405,7 +419,16 @@ cmd_cli() {
   # shellcheck disable=SC2016 # literal shell text expected in the output, not an expansion
   expect remove-comments has   'base=${name##*/}'
   expect remove-comments has   'count=$#'
+  # shellcheck disable=SC2016 # literal command substitution in the sample
+  expect remove-comments has   'V="$(sed "s/ #.*//" "$f")"'
   expect remove-comments lacks 'shell comment'
+  expect remove-comments has   '  # embedded script'
+  expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
+  expect remove-comments lacks 'YAML comment'
+  expect remove-comments has   'local message = [[ -- keep ]]'
+  expect remove-comments lacks 'Lua comment'
+  expect remove-comments has   'IO.puts(~S|# keep|)'
+  expect remove-comments lacks 'Elixir comment'
   expect remove-comments has   'url(http://example.com/logo.png)'
   expect remove-comments lacks 'css comment'
   # The diff's removed ```` lines must not close the diff block (#1725): its fence needs 5+ backticks.

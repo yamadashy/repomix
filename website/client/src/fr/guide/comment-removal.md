@@ -29,6 +29,8 @@ Repomix prend en charge la suppression des commentaires pour une large gamme de 
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
 - Et bien d'autres...
 
 ## Exemple
