@@ -216,6 +216,15 @@ describe('.git/info/exclude', () => {
     });
   });
 
+  it('watches files brought back by .repomixignore', async () => {
+    await writeFixture(tmpDir, { '.git/info/exclude': '*.ts\n', '.repomixignore': '!root.ts\n' });
+
+    expect(await listWithRepomix()).toContain('root.ts');
+    const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig());
+    expect(isIgnored(path.join(tmpDir, 'root.ts'))).toBe(false);
+    expect(isIgnored(path.join(tmpDir, 'src', 'main.ts'))).toBe(true);
+  });
+
   it('gives watch mode the same rules', async () => {
     await writeFixture(tmpDir, { '.git/info/exclude': '/*\n!/src/\n' });
 
