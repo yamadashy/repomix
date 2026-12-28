@@ -66,10 +66,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const result: ModuleCapture[] = [];
     let commentEndRow = -1;
     for (const [row, capturesOnRow] of rows) {
-      // A standalone multiline comment prints its last row in full, including trailing fields.
+      // A standalone multiline comment prints its last row in full, including trailing declarations.
       const group =
         row === commentEndRow
-          ? capturesOnRow.filter(({ name, node }) => name !== CaptureType.Property || node.endPosition.row > row)
+          ? capturesOnRow.filter((capture) => !isDeclaration(capture) || capture.node.endPosition.row > row)
           : capturesOnRow;
       if (group.length === 1 && group[0].name === CaptureType.Comment) commentEndRow = group[0].node.endPosition.row;
       if (group.length === 1 || !group.some(isDeclaration)) {
