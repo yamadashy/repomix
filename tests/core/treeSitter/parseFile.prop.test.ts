@@ -460,7 +460,16 @@ const luaSourceArb: fc.Arbitrary<Source> = fc
     };
   });
 
+const rustImplArb = fc
+  .tuple(fc.boolean(), layoutArb, fc.constantFrom('Reader', 'crate::Reader<T>'))
+  .map(([unsafe, layout, trait]) => {
+    const mustKeep = [unsafe ? 'unsafe impl<T>' : 'impl<T>', trait, 'for Wrapper<T>', 'where T: Clone'];
+    const header = mustKeep.join(layout === 'inline' ? ' ' : '\n');
+    return { filePath: 'impl.rs', content: `${header} {\n    fn read(&self) {}\n}`, mustKeep };
+  });
+
 const generatedSourceArb = fc.oneof(
+  rustImplArb,
   pythonSourceArb,
   goSourceArb,
   tsClassArb,

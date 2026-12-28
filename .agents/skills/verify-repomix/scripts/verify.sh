@@ -152,6 +152,7 @@ int metrics::Counter::value() const {
 }
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
+  cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
   cp "$fixtures/cpp/declarations.cpp" "$fixtures/c_sharp/declarations.cs" \
@@ -407,6 +408,12 @@ cmd_cli() {
   expect compress        has   '@route('
   expect compress        has   'def items[T](value: T) -> T'
   expect compress        lacks 'return value'
+  expect compress        has   'crate::Reader for Wrapper'
+  expect compress        has   'static X: i32;'
+  expect compress        lacks 'INTERNAL + 1'
+  expect compress        has   "case Success = 'ok';"
+  expect compress        lacks '11, 22, 33,'
+  expect compress        lacks "'secret' => 42"
   expect compress        has   "home('/'),"
   expect compress        has   'const routes = ['
   expect compress        lacks "'/details',"

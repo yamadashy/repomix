@@ -17,6 +17,9 @@ fn greet(&self, name: &str) -> String {
 // Enum definition
 ⋮----
 pub enum Language {
+English,
+Japanese,
+Spanish
 ⋮----
 // Main function
 fn main() {

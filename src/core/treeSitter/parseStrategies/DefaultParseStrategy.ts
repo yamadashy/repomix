@@ -10,6 +10,14 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     _context: ParseContext,
   ): CaptureResult {
     const { node, name } = capture;
+    // Skip Rust block expressions (e.g. enum discriminants) and items inside blocks.
+    if (name === 'name.nonlocal') {
+      for (let current: Node | null = node; current; current = current.parent) {
+        if (current.type === 'block') {
+          return null;
+        }
+      }
+    }
     const isNameCapture = name.includes('name');
     const isCommentCapture = name.includes('comment');
     const nodeEndRow = getNodeEndRow(node);

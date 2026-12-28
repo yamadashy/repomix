@@ -1,0 +1,27 @@
+const LIMIT = 12;
+enum Status {
+case Active;
+⋮----
+enum Code: string {
+⋮----
+case Success = 'ok';
+public const DEFAULT_CODE = self::Success;
+⋮----
+interface Options {
+const FLAG = true;
+⋮----
+trait Defaults {
+protected const VALUE = 42;
+⋮----
+class Client {
+use Defaults;
+use First, Second {
+        First::run insteadof Second;
+        Second::run as backup;
+    }
+⋮----
+final public const array TABLE = [
+⋮----
+private const A = 1,
+B = 2;
+public function run() {

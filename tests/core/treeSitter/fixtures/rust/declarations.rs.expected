@@ -1,0 +1,57 @@
+enum Message<T> {
+End,
+Pair(
+T,
+T,
+),
+Record {
+⋮----
+id: u32,
+},
+⋮----
+mod api {
+pub const LIMIT: usize = 3;
+static TABLE: [u8; 3] = [
+⋮----
+extern "C" {
+static mut FLAG: u8;
+fn run();
+⋮----
+trait Reader {
+type Item: Clone;
+const SIZE: usize;
+⋮----
+unsafe impl<'a, T>
+    crate::Reader for Wrapper<'a, T>
+where
+    T: Clone,
+⋮----
+type Item =
+        T;
+const SIZE: usize = 1;
+fn read(&self) {
+⋮----
+enum Local {
+⋮----
+impl<T> Wrapper<T> {
+const TEXT: &str = "start
+⋮----
+impl std::fmt::Debug for Wrapper<u8> {}
+enum Mode {
+Read = 1,
+Write = {
+⋮----
+Both =
+3,
+⋮----
+unsafe extern "C" {
+static X: i32;
+fn f();
+⋮----
+unsafe extern "C" {
+static A: i32;
+static B: i32;
+static C: i32;
+⋮----
+unsafe extern "C" {
+fn only_function();
