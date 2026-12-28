@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   type FilesByRoot,
+  generateDisplayTreeString,
   generateTreeString,
   generateTreeStringWithLineCounts,
   generateTreeStringWithRoots,
@@ -19,9 +20,7 @@ describe('fileTreeGenerate', () => {
       expect(result).toContain('nested.txt');
     });
 
-    // globby/buildFileDisplayPath always hand out "/"-separated paths, even on Windows
-    // where path.sep is "\\". Backslash input here stands in for that separator/path.sep
-    // mismatch: the tree must nest by path segment regardless of the OS separator.
+    // The public tree helper also accepts Windows paths on a POSIX host.
     test('nests paths independently of the OS separator', () => {
       const files = ['src\\index.ts', 'src\\utils\\helper.ts'];
       const result = generateTreeString(files);
@@ -101,6 +100,29 @@ describe('fileTreeGenerate', () => {
   });
 
   describe('generateTreeStringWithRootsAndLineCounts', () => {
+    test.each(['', 'app/'])('keeps literal backslashes in file paths with prefix "%s"', (prefix) => {
+      const nested = `${prefix}a/b.txt`;
+      const literal = `${prefix}a\\b.txt`;
+      expect(generateDisplayTreeString([nested, literal])).toContain('a\\b.txt');
+      const result = generateTreeStringWithLineCounts([nested, literal], { [nested]: 3, [literal]: 7 });
+
+      expect(result).toContain('b.txt (3 lines)');
+      expect(result).toContain('a\\b.txt (7 lines)');
+    });
+
+    test('keeps the matching line count under each root label', () => {
+      const result = generateTreeStringWithRootsAndLineCounts(
+        [
+          { rootLabel: 'app', files: ['a\\b.txt'] },
+          { rootLabel: 'other', files: ['a\\b.txt'] },
+        ],
+        { 'app/a\\b.txt': 7, 'other/a\\b.txt': 11 },
+      );
+
+      expect(result).toContain('a\\b.txt (7 lines)');
+      expect(result).toContain('a\\b.txt (11 lines)');
+    });
+
     test('matches generateTreeStringWithLineCounts for a single root', () => {
       const files = ['src/index.ts', 'README.md'];
       const lineCounts = { 'src/index.ts': 10, 'README.md': 3 };

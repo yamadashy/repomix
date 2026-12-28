@@ -236,6 +236,15 @@ describe('outputSort', () => {
     });
     const paths = (files: ProcessedFile[]) => files.map((file) => file.path);
 
+    test.skipIf(process.platform === 'win32')('keeps POSIX backslashes distinct from path separators', async () => {
+      const input = ['a/b.txt', 'z.txt', 'a\\b.txt'].map((filePath) => ({ path: filePath, content: '' }));
+      const deps = countsByRoot({ [repoDir]: { 'a/b.txt': 3, 'a\\b.txt': 1, 'z.txt': 2 } });
+
+      const result = await sortOutputFiles(input, sortConfig('target-relative'), [repoDir], deps);
+
+      expect(paths(result)).toEqual(['a\\b.txt', 'z.txt', 'a/b.txt']);
+    });
+
     test('matches target-relative paths of a subdirectory target', async () => {
       const sub = path.join(repoDir, 'sub');
       const input: ProcessedFile[] = [

@@ -74,7 +74,7 @@ describe('rootDisplayPath', () => {
     });
 
     it('normalizes windows separators in the file path', () => {
-      expect(joinDisplayPath('app', `src${path.win32.sep}index.ts`)).toBe('app/src/index.ts');
+      expect(joinDisplayPath('app', `src${path.win32.sep}index.ts`, path.win32)).toBe('app/src/index.ts');
     });
 
     it('trims redundant leading/trailing slashes', () => {
@@ -136,11 +136,21 @@ describe('rootDisplayPath', () => {
       ).toBe('packages/app/src/index.ts');
     });
 
+    it('preserves a literal backslash in POSIX file paths with a label or cwd prefix', () => {
+      const params = { rootDir: '/work/app', cwd: '/work', filePath: 'a\\b.txt', pathModule: path.posix };
+
+      expect(buildFileDisplayPath({ ...params, filePathStyle: 'target-relative', rootLabel: 'app' })).toBe(
+        'app/a\\b.txt',
+      );
+      expect(buildFileDisplayPath({ ...params, filePathStyle: 'cwd-relative' })).toBe('app/a\\b.txt');
+    });
+
     it('normalizes cwd-relative paths to posix separators', () => {
       expect(
         buildFileDisplayPath({
           rootDir: path.join(cwd, 'packages', 'app'),
           filePath: `src${path.win32.sep}index.ts`,
+          pathModule: path.win32,
           cwd,
           filePathStyle: 'cwd-relative',
         }),

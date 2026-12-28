@@ -2,7 +2,6 @@ import path from 'node:path';
 import pc from 'picocolors';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
-import { toPosixPath } from '../../shared/pathUtils.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import type { FilesByRoot } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
@@ -27,17 +26,16 @@ export interface OutputSplitPart {
 
 export type GenerateOutputFn = typeof generateOutput;
 
+// Split groups use display paths, so only "/" separates path segments.
 export const getRootEntry = (relativeFilePath: string): string => {
-  const normalized = toPosixPath(relativeFilePath);
-  const [first] = normalized.split('/');
-  return first || normalized;
+  const [first] = relativeFilePath.split('/');
+  return first || relativeFilePath;
 };
 
 // Returns the first `depth` path segments joined with '/'. Used to key a group at a
 // deeper directory level than its current one when a single group is too large to fit.
 const getPathPrefix = (relativeFilePath: string, depth: number): string => {
-  const normalized = toPosixPath(relativeFilePath);
-  return normalized.split('/').slice(0, depth).join('/');
+  return relativeFilePath.split('/').slice(0, depth).join('/');
 };
 
 // Re-partition an oversized group one directory level deeper. A group keyed by 'src'

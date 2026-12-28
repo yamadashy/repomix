@@ -73,14 +73,19 @@ export const buildRootLabels = (rootDirs: string[], cwd: string): string[] => {
   return uniquifyLabelsWithSuffixes(labels);
 };
 
+// Both the packager and git change counts use these display keys. On POSIX a
+// backslash is filename data, so replacing it would collapse e.g. a\b and a/b.
+const toDisplayFilePath = (filePath: string, pathModule: typeof path): string =>
+  pathModule.sep === '\\' ? toPosixPath(filePath) : filePath;
+
 /**
  * Join a root label and a file path into a single display path
  * (e.g. `app` + `src/index.ts` -> `app/src/index.ts`), normalizing separators
  * and trimming redundant slashes.
  */
-export const joinDisplayPath = (rootLabel: string, filePath: string): string => {
+export const joinDisplayPath = (rootLabel: string, filePath: string, pathModule = path): string => {
   const normalizedRootLabel = toPosixPath(rootLabel).replace(/^\/+|\/+$/g, '') || 'root';
-  const normalizedFilePath = toPosixPath(filePath).replace(/^\/+/, '');
+  const normalizedFilePath = toDisplayFilePath(filePath, pathModule).replace(/^\/+/, '');
   return normalizedFilePath ? `${normalizedRootLabel}/${normalizedFilePath}` : normalizedRootLabel;
 };
 
@@ -90,6 +95,7 @@ export interface BuildFileDisplayPathParams {
   cwd: string;
   filePathStyle: RepomixOutputFilePathStyle;
   rootLabel?: string;
+  pathModule?: typeof path;
 }
 
 export const buildFileDisplayPath = ({
@@ -98,14 +104,15 @@ export const buildFileDisplayPath = ({
   cwd,
   filePathStyle,
   rootLabel,
+  pathModule = path,
 }: BuildFileDisplayPathParams): string => {
   switch (filePathStyle) {
     case 'cwd-relative': {
-      const absolutePath = path.resolve(rootDir, filePath);
-      return toPosixPath(path.relative(path.resolve(cwd), absolutePath)) || '.';
+      const absolutePath = pathModule.resolve(rootDir, filePath);
+      return toDisplayFilePath(pathModule.relative(pathModule.resolve(cwd), absolutePath), pathModule) || '.';
     }
     case 'target-relative':
-      return rootLabel ? joinDisplayPath(rootLabel, filePath) : toPosixPath(filePath);
+      return rootLabel ? joinDisplayPath(rootLabel, filePath, pathModule) : toDisplayFilePath(filePath, pathModule);
     default:
       // Exhaustive: adding a new style to repomixOutputFilePathStyleSchema must
       // be handled here explicitly rather than silently falling through.

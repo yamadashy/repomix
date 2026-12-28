@@ -53,6 +53,19 @@ describe('outputSplit', () => {
   });
 
   describe('subdivideSplitGroup', () => {
+    it('groups by display separators without treating a literal backslash as a directory', () => {
+      expect(getRootEntry('a\\b.txt')).toBe('a\\b.txt');
+
+      const files = ['src/a/b.txt', 'src/a\\b.txt'];
+      const groups = buildOutputSplitGroups(
+        files.map((path) => ({ path, content: 'text' })),
+        files,
+      );
+      const children = subdivideSplitGroup(groups[0]);
+
+      expect(children?.map((child) => child.rootEntry).sort()).toEqual(['src/a', 'src/a\\b.txt']);
+    });
+
     it('splits a root-entry group one directory level deeper', () => {
       const group = {
         rootEntry: 'src',
