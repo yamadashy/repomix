@@ -7,6 +7,28 @@ import { getLanguageConfigByExtension, getLanguageConfigByName, type SupportedLa
 import { loadLanguage } from './loadLanguage.js';
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 
+// Shared C headers can contain C++ wrappers. Prefer C unless a declaration
+// outside comments and literals clearly identifies a C++ header.
+const isCppHeader = (source: string): boolean => {
+  // Consume unterminated comments and literals to avoid rescanning each potential opener.
+  const code = source
+    .replace(/\\\r?\n/g, '')
+    .replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g, ' ');
+  // A version comparison alone is common in C++ headers.
+  if (/^[ \t]*#\s*if(?:n?def\s+|\b[(! \t]*(?:defined\b[ (\t]*)?)__cplusplus[ )\t]*(?:$|&&\s*!?defined\b)/m.test(code)) {
+    return false;
+  }
+
+  return (
+    /^[ \t]*namespace(?:\s+[\w:]+)?\s*\{/m.test(code) ||
+    /^[ \t]*class\s+(?:\w+\s+)?\w+\s*\{/m.test(code) ||
+    // Require a body after the base list. Stop at another single colon, but allow qualified bases.
+    /^[ \t]*(?:class|struct)\s+(?:\w+\s+)?\w+(?:\s+final)?\s*:(?!:)(?:[^:;{}]|::)*\{/m.test(code) ||
+    /^[ \t]*template\s*<(?:\s*(?:(?:class|typename)\b|template\s*<)|[^;{}<>]*>)/m.test(code) ||
+    /^[ \t]*using\s+\w+\s*=/m.test(code)
+  );
+};
+
 interface LanguageResources {
   lang: SupportedLang;
   parser: Parser;
@@ -82,8 +104,11 @@ export class LanguageParser {
     return resources.strategy;
   }
 
-  public guessTheLang(filePath: string): SupportedLang | undefined {
+  public guessTheLang(filePath: string, fileContent = ''): SupportedLang | undefined {
     const ext = this.getFileExtension(filePath);
+    if (ext === 'h' && isCppHeader(fileContent)) {
+      return 'cpp';
+    }
     const config = getLanguageConfigByExtension(ext);
     if (!config) {
       logger.debug(`No language configuration found for extension: ${ext}`);
