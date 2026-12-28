@@ -168,26 +168,39 @@ register(['.ts', '.mts', '.cts'], new JsScannerManipulator({ jsx: false, typescr
 register(['.tsx', '.mtsx'], new JsScannerManipulator({ jsx: true, typescript: true }));
 
 // Decide only when stripping comments so ambiguous files can pass through unchanged.
+const byContent = (select: (content: string) => FileManipulator | null): FileManipulator => ({
+  removeComments: (content) => select(content)?.removeComments(content) ?? content,
+  removeEmptyLines,
+});
+
 const c = new StripCommentsManipulator('c');
 register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.cginc'], c);
 const matlab = new StripCommentsManipulator('matlab');
 const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
-register(['.m'], {
-  removeComments(content) {
-    if (objectiveC.test(content)) return c.removeComments(content);
-    return /^[ \t]*%/m.test(content) ? matlab.removeComments(content) : content;
-  },
-  removeEmptyLines,
-});
+const matlabComment = /^[ \t]*%/m;
+const cComment = /^[ \t]*\/[*/]/m;
+register(
+  ['.m'],
+  byContent((content) => {
+    if (objectiveC.test(content)) return c;
+    // A percent line in a C block comment is not enough to identify MATLAB.
+    return matlabComment.test(content) && !cComment.test(content) ? matlab : null;
+  }),
+);
+
 const perl = new StripCommentsManipulator('perl');
+const prologClause = /^[^#\r\n\u2028\u2029]*:-/m;
+const perlShebang = /^#![^\r\n]*\bperl\b/;
+const perlStatement = /^[ \t]*(?:(?:use|package|sub|my|our|local|require)[ \t]+|[$@%][a-zA-Z_])/m;
 register(['.pm'], perl);
-register(['.pl'], {
-  removeComments(content) {
-    // Prolog clauses use :- outside Perl hash comments.
-    return /^[^#\r\n\u2028\u2029]*:-/m.test(content) ? content : perl.removeComments(content);
-  },
-  removeEmptyLines,
-});
+register(
+  ['.pl'],
+  byContent((content) => {
+    // Prolog facts and DCG rules can lack :- and use # as an operator.
+    if (prologClause.test(content)) return null;
+    return perlShebang.test(content) || perlStatement.test(content) ? perl : null;
+  }),
+);
 
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
 export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
@@ -197,7 +210,10 @@ export const getFileManipulator = (filePath: string): FileManipulator | null => 
   const ext = path.extname(name);
   // Dockerfile.dev and Dockerfile.build.local are common, but Dockerfile.md is documentation.
   if (/^dockerfile\..+/.test(name) && !['.md', '.mdx', '.rst', '.txt'].includes(ext)) {
-    return byName.get('dockerfile') ?? null;
+    const dockerfile = byName.get('dockerfile') ?? null;
+    const fallback = byExtension.get(ext);
+    // Syntax highlighters often ship a JavaScript module named dockerfile.js.
+    return fallback ? byContent((content) => (/^[ \t]*FROM /m.test(content) ? dockerfile : fallback)) : dockerfile;
   }
   return byName.get(name) ?? byExtension.get(ext) ?? null;
 };

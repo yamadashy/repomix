@@ -1720,7 +1720,6 @@ const url = 'http://example.com';
       ['build/DOCKERFILE', '.dockerfile'],
       ['containerfile', '.dockerfile'],
       ['ci/Dockerfile.build.local', '.dockerfile'],
-      ['DOCKERFILE.R', '.dockerfile'],
       ['MAKEFILE', '.mk'],
       ['GNUmakefile', '.mk'],
       ['Makefile.am', '.mk'],
@@ -1734,10 +1733,17 @@ const url = 'http://example.com';
       expect(getFileManipulator(name)).toBe(getFileManipulator(`example${extension}`));
     });
 
-    test.each(['.r', '.js', 'Dockerfile.md', 'DOCKERFILE.TXT', 'Makefile.md', 'NotDockerfile.dev', 'Gemfile.lock'])(
-      'leaves %s alone',
-      (name) => expect(getFileManipulator(name)).toBeNull(),
-    );
+    test.each([
+      '.r',
+      '.js',
+      'Dockerfile.md',
+      'Dockerfile.mdx',
+      'Dockerfile.rst',
+      'DOCKERFILE.TXT',
+      'Makefile.md',
+      'NotDockerfile.dev',
+      'Gemfile.lock',
+    ])('leaves %s alone', (name) => expect(getFileManipulator(name)).toBeNull());
 
     test.each([
       '#import "Foo.h"',
@@ -1753,6 +1759,9 @@ const url = 'http://example.com';
 
     test.each([
       ['unknown.m', 'x = 1; % keep'],
+      ['unknown.m', '% text\n// keep'],
+      ['Dockerfile.py', 'FROM alpine'],
+      ['dockerfile.js', 'const x = 1;'],
       ['script.pl', 'print 1;'],
       ['rules.pl', 'rule(X) :- fact(X). # keep'],
     ])('handles long runs of blank lines in %s', (name, lastLine) => {
@@ -1760,11 +1769,34 @@ const url = 'http://example.com';
       expect(getFileManipulator(name)?.removeComments(content)).toBe(content);
     });
 
+    test.each(['unknown.m', 'facts.pl', 'Dockerfile.py'])('still removes empty lines in %s', (name) => {
+      expect(getFileManipulator(name)?.removeEmptyLines('one\n \t\ntwo')).toBe('one\ntwo');
+    });
+
+    test.each([
+      ['math.m', '/*\n% documentation\n*/\nint f() { return 10 % 3; }'],
+      ['math.m', '  // documentation\n% text\nint x = 10 % 3;'],
+      ['facts.pl', 'hash(#).'],
+      ['grammar.pl', 'p(X) --> [X], { X #> 0 }.'],
+      ['rules.pl', 'use strict;\np(X) :- hash(#).'],
+      ['unknown.pl', 'print "#"; # keep'],
+    ])('preserves ambiguous content in %s', (name, content) => {
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(content);
+    });
+
     test.each([
       ['plot.M', '  % MATLAB\nx = 1; % drop', '\nx = 1;'],
       ['unknown.m', 'x = 1; % unclear  \n// keep', 'x = 1; % unclear  \n// keep'],
       ['facts.PL', '# keep\nrule(X) :- fact(X).  ', '# keep\nrule(X) :- fact(X).  '],
-      ['script.PL', 'print "#"; # :- drop', 'print "#";'],
+      ['script.PL', 'my $s = "#"; # :- drop', 'my $s = "#";'],
+      ['tool.pl', '#!/usr/bin/env perl\nprint 1; # drop', '#!/usr/bin/env perl\nprint 1;'],
+      ['module.pl', '  use strict; # drop', '  use strict;'],
+      ['vars.pl', '$x = 1; # drop', '$x = 1;'],
+      ['Dockerfile.py', '# drop\n  FROM alpine\nRUN echo # keep', '\n  FROM alpine\nRUN echo # keep'],
+      ['Dockerfile.go', '# drop\nFROM golang', '\nFROM golang'],
+      ['DOCKERFILE.R', 'FROM scratch\nENV X=a # keep', 'FROM scratch\nENV X=a # keep'],
+      ['dockerfile.js', 'const name = "FROM alpine"; // drop', 'const name = "FROM alpine";'],
+      ['Dockerfile.py', 'from os import path # drop', 'from os import path'],
     ])('checks the content of %s', (name, content, expected) => {
       expect(getFileManipulator(name)?.removeComments(content)).toBe(expected);
     });
