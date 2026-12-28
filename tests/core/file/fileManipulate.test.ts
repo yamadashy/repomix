@@ -962,6 +962,12 @@ EOF
 echo done`,
     },
     {
+      name: 'Shell commented-out heredoc opener does not start a heredoc',
+      ext: '.sh',
+      input: '# example: cat <<EOF\necho hello  # real comment',
+      expected: '\necho hello',
+    },
+    {
       name: 'YAML block scalar body is preserved verbatim',
       ext: '.yaml',
       input: `message: |
