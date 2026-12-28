@@ -9,7 +9,7 @@ import { defaultIgnoreList } from '../../config/defaultIgnore.js';
 import { mapWithConcurrency } from '../../shared/asyncMap.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
-import { toPosixPath } from '../../shared/pathUtils.js';
+import { isPathWithin, toPosixPath } from '../../shared/pathUtils.js';
 import { redactUrl } from '../../shared/urlRedact.js';
 import { sortPaths } from './filePathSort.js';
 import { type GitInfoExclude, loadGitInfoExclude } from './gitInfoExclude.js';
@@ -219,6 +219,25 @@ export const expandIgnorePattern = (pattern: string): string[] => {
 
 const EXTGLOB = /[!@+*?]\(/;
 
+// A `|` outside of parentheses and braces separates alternatives for fast-glob, but not for minimatch. So each
+// alternative becomes a pattern of its own, next to the name that really has a `|`, as Git reads it.
+const splitAlternatives = (pattern: string): string[] => {
+  let depth = 0;
+  const marked = pattern.replace(/\\.|\[[^\]]*\]?|[(){}|]/g, (token) => {
+    depth += Number(token === '(' || token === '{') - Number(token === ')' || token === '}');
+    return token === '|' && depth === 0 ? '\0' : token;
+  });
+  if (!marked.includes('\0')) {
+    return [pattern];
+  }
+  const sign = isNegatedIgnorePattern(pattern) ? '!' : '';
+  const body = marked.slice(sign.length);
+  // Only the first `!` is a sign. Later ones must not bring files back.
+  return [...body.split('\0').filter(Boolean), body.replaceAll('\0', '\\|')].map(
+    (name) => sign + name.replace(/^!(?!\()/, '\\!'),
+  );
+};
+
 // Parentheses that do not belong to an extglob are part of a name, as in `app/(auth)`, unless they hold
 // alternatives. `(a|b)` becomes `@(a|b)`, because minimatch does not know the short form, and `(a/b|c)`
 // becomes `{a/b,c}`, because minimatch does not match a slash in a group. In a class such as `[a(]` they
@@ -262,10 +281,42 @@ const toIgnoreGlobs = (pattern: string): string[] => {
   }
   const contents = glob.endsWith('/**') ? glob : `${glob}/**`;
   const named = pattern.endsWith('/') ? [contents] : [glob, contents];
-  const globs = EXTGLOB.test(pattern) ? [toRootRelative(pattern)] : named;
-  // A leading slash can also start an absolute path, which fast-glob matches itself. A wildcard right
-  // after it, as in `/*/**`, would then match every file.
-  return /^\/[^/*?[{(]+\//.test(pattern) ? [pattern, ...globs] : globs;
+  return EXTGLOB.test(pattern) ? [toRootRelative(pattern)] : named;
+};
+
+/**
+ * What an absolute pattern names below the root, or undefined when it is not in the root. Asks the file system
+ * which part of the pattern is the root, so that a symlink to it and Windows separators work too.
+ */
+const relativeToRoot = async (pattern: string, rootDir: string): Promise<string | undefined> => {
+  if (!path.isAbsolute(pattern)) {
+    return undefined;
+  }
+  const realRoot = await fs.realpath(rootDir);
+  for (const { 0: separator, index = 0 } of `${pattern}/`.matchAll(path.sep === '/' ? /\/+/g : /[\\/]+/g)) {
+    const end = index + separator.length;
+    if ((await fs.realpath(`${pattern}/`.slice(0, end)).catch(() => undefined)) === realRoot) {
+      return pattern.slice(end);
+    }
+  }
+  return undefined;
+};
+
+/**
+ * The globs for a pattern that is also an absolute path. A leading slash means the root of the packed directory,
+ * so the absolute reading must not cover that root: `/app/**` in `/app` only names the folder `app` in it.
+ */
+const toAbsoluteIgnoreGlobs = async (pattern: string, rootDir: string): Promise<string[]> => {
+  if (!path.isAbsolute(pattern)) {
+    return [];
+  }
+  const inRoot = await relativeToRoot(pattern, rootDir);
+  if (inRoot !== undefined) {
+    return /^[*/]*$/.test(inRoot) ? [] : toIgnoreGlobs(`/${inRoot}`);
+  }
+  const wildcard = pattern.search(/[*?[{(]/);
+  const base = wildcard === -1 ? pattern : pattern.slice(0, pattern.lastIndexOf('/', wildcard) + 1);
+  return isPathWithin(base, rootDir) ? [] : [pattern];
 };
 
 // Custom patterns up to the last `!` one depend on their order, which globby's `ignore` option does not have
@@ -281,7 +332,7 @@ export const createOrderedIgnoreFilter = (config: RepomixConfigMerged): ((filePa
   // fast-glob also reads a class of plain characters as a name, so `[id]` matches `i`, `d` and `[id]`
   const matchClassNames = (glob: string): string =>
     glob.replace(/(?<![\\[])\[(?!!)([^\\/\-*+?.^${}(|)[\]]+)\]/g, '@([$1]|\\[$1\\])');
-  const patterns = config.ignore.customPatterns;
+  const patterns = config.ignore.customPatterns.flatMap(splitAlternatives);
   const rules = patterns.slice(0, countOrderedPatterns(patterns)).map((pattern) => {
     const isNegated = isNegatedIgnorePattern(pattern);
     const glob = matchClassNames(hideParents(toGitignoreGlob(isNegated ? pattern.slice(1) : pattern)));
@@ -415,7 +466,14 @@ export const searchFiles = async (
     logger.trace('Deferred ignore patterns:', deferredIgnorePatterns);
 
     // Start with configured include patterns
-    let includePatterns = config.include.map((pattern) => escapeGlobPattern(pattern));
+    let includePatterns = await Promise.all(
+      config.include.map(async (pattern) => {
+        // An absolute path in the root becomes relative, because ignore patterns must not match the folders above it
+        const sign = pattern.startsWith('!') ? '!' : '';
+        const inRoot = await relativeToRoot(pattern.slice(sign.length), rootDir);
+        return escapeGlobPattern(inRoot === undefined ? pattern : `${sign}./${inRoot || '**'}`);
+      }),
+    );
 
     // If explicit files are provided, add them to include patterns
     if (explicitFiles) {
@@ -742,7 +800,7 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
   }
 
   // Add custom ignore patterns
-  const { customPatterns } = config.ignore;
+  const customPatterns = config.ignore.customPatterns.flatMap(splitAlternatives);
   logger.trace('Adding custom ignore patterns:', customPatterns);
   const orderedCount = countOrderedPatterns(customPatterns);
   let hasExclusion = false;
@@ -754,11 +812,10 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
       continue;
     }
     hasExclusion = true;
-    for (const glob of toIgnoreGlobs(pattern)) {
-      // createOrderedIgnoreFilter applies the ordered patterns, except for absolute paths
-      if (index >= orderedCount || path.isAbsolute(glob)) {
-        ignorePatterns.add(glob);
-      }
+    // createOrderedIgnoreFilter applies the ordered patterns, except for absolute paths
+    const globs = index >= orderedCount ? toIgnoreGlobs(pattern) : [];
+    for (const glob of [...globs, ...(await toAbsoluteIgnoreGlobs(pattern, rootDir))]) {
+      ignorePatterns.add(glob);
     }
   }
 
