@@ -20,7 +20,7 @@ import {
 import { PermissionError } from '../../../src/core/file/permissionCheck.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
 import { createTempDir } from '../../testing/tempDir.js';
-import { createMockConfig, isWindows } from '../../testing/testUtils.js';
+import { createMockConfig, isWindows, writeFixture } from '../../testing/testUtils.js';
 
 type FileSearchDeps = NonNullable<Parameters<typeof searchFiles>[4]>;
 
@@ -1079,6 +1079,11 @@ node_modules
     test('should not convert patterns that already have /**/*', () => {
       expect(normalizeGlobPattern('**/folder/**/*')).toBe('**/folder/**/*');
     });
+
+    test('should convert **/folder/ pattern to **/folder/**', () => {
+      expect(normalizeGlobPattern('**/folder/')).toBe('**/folder/**');
+      expect(normalizeGlobPattern('**/folder/')).toBe(normalizeGlobPattern('**/folder'));
+    });
   });
 
   describe('expandIgnorePattern', () => {
@@ -1093,6 +1098,70 @@ node_modules
       expect(expandIgnorePattern('**/*.log/**')).toEqual(['**/*.log/**']);
       expect(expandIgnorePattern('*.log')).toEqual(['*.log']);
       expect(expandIgnorePattern('bin/')).toEqual(['bin']);
+    });
+
+    test('keeps the previous file match when adding a directory glob for a trailing slash', () => {
+      expect(expandIgnorePattern('**/folder/')).toEqual(['**/folder', '**/folder/**']);
+      expect(expandIgnorePattern('**/assets\\/')).toEqual(['**/assets\\', '**/assets\\/**']);
+    });
+  });
+
+  describe('trailing-slash ignore patterns', () => {
+    test('keeps files excluded by a negative extglob when adding the directory glob', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-');
+      await writeFixture(rootDir, { package: 'keep', 'package.json': '{}' });
+      const config = createMockConfig({
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/!(package)/'],
+        },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(['package']);
+    });
+
+    test('excludes directory contents for a custom **/cmake-build-*/ pattern', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-');
+      await writeFixture(rootDir, {
+        'keep.ts': 'export {};\n',
+        'cmake-build-debug/secret.txt': 'secret\n',
+        'nested/cmake-build-release/secret.txt': 'secret\n',
+      });
+
+      const config = createMockConfig({
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/cmake-build-*/'],
+        },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(['keep.ts']);
+    });
+
+    test('excludes directory contents for an *.egg-info/ line in .git/info/exclude', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-exclude-');
+      await writeFixture(rootDir, {
+        'keep.ts': 'export {};\n',
+        '.git/info/exclude': '*.egg-info/\n',
+        'pkg.egg-info/PKG.txt': 'secret\n',
+      });
+
+      const config = createMockConfig({
+        ignore: { useGitignore: true, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(expect.arrayContaining(['keep.ts']));
+      expect(filePaths).not.toContain('pkg.egg-info/PKG.txt');
     });
   });
 

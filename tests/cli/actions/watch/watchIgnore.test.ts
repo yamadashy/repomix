@@ -65,6 +65,35 @@ describe('buildWatchIgnoreFilter', () => {
     expect(ignored(path.join(tmpRoot, 'cachedir'))).toBe(true);
   });
 
+  it('ignores the contents of directories matched by a **/ trailing-slash pattern', async () => {
+    const config = createMockConfig({
+      cwd: tmpRoot,
+      ignore: {
+        useGitignore: false,
+        useDefaultPatterns: false,
+        useDotIgnore: false,
+        customPatterns: ['**/cachedir/'],
+      },
+    });
+    const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
+    expect(ignored(path.join(tmpRoot, 'cachedir'))).toBe(true);
+    expect(ignored(path.join(tmpRoot, 'cachedir', 'asset.txt'))).toBe(true);
+    expect(ignored(path.join(tmpRoot, 'nested', 'cachedir', 'asset.txt'))).toBe(true);
+    expect(ignored(path.join(tmpRoot, 'src', 'index.ts'))).toBe(false);
+  });
+
+  it('ignores the contents of a dist/ directory listed in .git/info/exclude', async () => {
+    await fs.mkdir(path.join(tmpRoot, '.git', 'info'), { recursive: true });
+    await fs.writeFile(path.join(tmpRoot, '.git', 'info', 'exclude'), 'dist/\n');
+    const config = createMockConfig({
+      cwd: tmpRoot,
+      ignore: { useGitignore: true, useDefaultPatterns: false, useDotIgnore: false, customPatterns: [] },
+    });
+    const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
+    expect(ignored(path.join(tmpRoot, 'dist', 'bundle.js'))).toBe(true);
+    expect(ignored(path.join(tmpRoot, 'src', 'index.ts'))).toBe(false);
+  });
+
   it('ignores files matched by trailing-wildcard patterns but keeps watching ignore-control files', async () => {
     const config = createMockConfig({
       cwd: tmpRoot,
