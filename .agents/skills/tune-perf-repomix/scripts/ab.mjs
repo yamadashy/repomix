@@ -16,7 +16,7 @@ const USAGE = `usage: ab.mjs --base <dir> --head <dir> --repo <path> [--repo <pa
 Exits 1 when a run fails, the outputs differ, or another timing holds the lock.`;
 const LOCK = path.join(os.tmpdir(), 'repomix-ab.lock');
 
-const cores = os.availableParallelism();
+const cores = os.cpus().length; // the whole machine, like the load figures; taskset does not lower it
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'repomix-ab-'));
 let child;
 process.on('exit', () => {
@@ -123,7 +123,7 @@ const compare = async (dirs, repo, state, runs, extra) => {
   const builds = ['base', 'head'].map((name) => ({ name, dir: dirs[name], results: [] }));
   for (const build of builds) {
     build.cache = fs.mkdtempSync(path.join(work, 'cache-'));
-    await run(build, repo, state, extra); // unmeasured; also fills the token count cache
+    build.first = await run(build, repo, state, extra); // not timed; also fills the token count cache
   }
   for (let i = 0; i < runs; i++) {
     for (const build of i % 2 ? builds.toReversed() : builds) build.results.push(await run(build, repo, state, extra));
@@ -139,7 +139,7 @@ const compare = async (dirs, repo, state, runs, extra) => {
   const warning = usual > cores / 8 ? 'WARNING: ' : '';
   console.log(`  ${warning}other processes used ${usual.toFixed(1)} of ${cores} cores (up to ${others.at(-1).toFixed(1)})`);
   // A build that disagrees with itself (for example, the repository changed meanwhile) proves nothing.
-  const [base, head] = builds.map((build) => new Set(build.results.map((result) => result.hash)));
+  const [base, head] = builds.map((build) => new Set([build.first, ...build.results].map((result) => result.hash)));
   const stable = base.size === 1 && head.size === 1;
   const same = stable && base.has([...head][0]);
   console.log(`  output  ${same ? 'identical' : stable ? 'DIFFERENT' : 'UNSTABLE: varies between runs of the same build'}`);
@@ -160,7 +160,7 @@ const missing = repos.find((repo) => !fs.existsSync(repo));
 if (missing) fail(`No such repository: ${missing}`);
 acquireLock();
 warnAboutMachine();
-console.log(`${os.cpus()[0]?.model}, ${cores} cores, ${process.platform}, Node.js ${process.version}`);
+console.log(`${os.cpus()[0]?.model}, ${os.availableParallelism()} of ${cores} cores, ${process.platform}, Node.js ${process.version}`);
 for (const repo of repos) {
   for (const state of cache === 'both' ? ['warm', 'cold'] : [cache]) {
     await compare(dirs, path.resolve(repo), state, Number(runs), argv.slice(split + 1));
