@@ -71,3 +71,63 @@ export const next =
     `export const keep = ${equal}\nexport const omit =\nexport const next =`,
   );
 });
+
+// These are the exact lines emitted by main before field and constant captures.
+test.each([
+  ['ts', 'function f() {} class A { x = 1; }', 'function f()', 'x = 1'],
+  ['js', 'function f() {} export const X = 1;', 'function f()', 'export const X = 1;'],
+  [
+    'js',
+    "var a = require('one'); exports.foo = function (a) { return a; };",
+    "var a = require('one');",
+    'exports.foo = function (a)',
+  ],
+  [
+    'ts',
+    'class C { x = 1; run() {} veryLongPropertyNameThatWillWinTheRow = 2; }',
+    'class C { x = 1; run()',
+    'veryLongPropertyNameThatWillWinTheRow = 2',
+  ],
+])('preserves the previous .%s header in %s', async (ext, source, previous, added) => {
+  const output = await parseFile(source, `view.${ext}`, createMockConfig());
+  expect(output?.split('\n')).toContain(previous);
+  expect(output?.split('\n')).toContain(added);
+});
+
+test('keeps the previous capture alone on long shared rows', async () => {
+  const source = `function f() {} export const X = "${'x'.repeat(100)}";`;
+  expect(await parseFile(source, 'bundle.js', createMockConfig())).toBe('function f()');
+});
+
+test.each(['js', 'ts'])('prints each binding and comment once in .%s', async (ext) => {
+  const source =
+    'export const a = 1,\n b = () => { return 2; };\nexport const data =\n // note\n build({ hidden: true });';
+  const output = await parseFile(source, `a.${ext}`, createMockConfig());
+  expect(output?.match(/b = \(\) =>/g)).toHaveLength(1);
+  expect(output?.match(/\/\/ note/g)).toHaveLength(1);
+  expect(output).toContain('export const data =\n');
+});
+
+test('keeps compact fields and function assignments in source order', async () => {
+  const source = `class C { x = 1; };
+class D {
+  x = 1; y = 2;
+}
+exports.a = function (x) {}; exports.b = function (y) {};
+exports.foo = function* (a) { yield a; };`;
+  const output = await parseFile(source, 'a.js', createMockConfig());
+  expect(output?.split('\n').filter((line) => line !== '⋮----')).toEqual([
+    'class C',
+    'x = 1',
+    'class D',
+    'x = 1',
+    'y = 2',
+    'exports.a = function (x)',
+    'exports.b = function (y)',
+    'exports.foo = function* (a)',
+  ]);
+});
+
+test.each(['', '@Dec()\n'])('keeps export on its own line after %s', async (prefix) => {
+  expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe('export class A');
+});
