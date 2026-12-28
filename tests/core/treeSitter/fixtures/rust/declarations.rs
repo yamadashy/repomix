@@ -51,3 +51,17 @@ impl<T> Wrapper<T> {
 hidden text";
 }
 impl std::fmt::Debug for Wrapper<u8> {}
+enum Mode {
+    Read = 1,
+    Write = {
+        const INTERNAL: isize = 1;
+        INTERNAL + 1
+    },
+    Both =
+        3,
+}
+
+unsafe extern "C" {
+    static X: i32;
+    fn f();
+}

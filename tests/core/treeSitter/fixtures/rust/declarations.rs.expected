@@ -37,3 +37,13 @@ impl<T> Wrapper<T> {
 const TEXT: &str = "start
 ⋮----
 impl std::fmt::Debug for Wrapper<u8> {}
+enum Mode {
+Read = 1,
+Write = {
+⋮----
+Both =
+3,
+⋮----
+unsafe extern "C" {
+static X: i32;
+fn f();

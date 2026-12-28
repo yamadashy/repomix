@@ -395,6 +395,8 @@ cmd_cli() {
   expect compress        has   'def items[T](value: T) -> T'
   expect compress        lacks 'return value'
   expect compress        has   'crate::Reader for Wrapper'
+  expect compress        has   'static X: i32;'
+  expect compress        lacks 'INTERNAL + 1'
   expect compress        has   "case Success = 'ok';"
   expect compress        lacks '11, 22, 33,'
   expect compress        lacks "'secret' => 42"
