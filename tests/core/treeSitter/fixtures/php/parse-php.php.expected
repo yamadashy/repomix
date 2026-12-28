@@ -23,3 +23,4 @@ public function greet($name) {
  * @return string The greeting message
  */
 enum GreeterEnum: string {
+case GREET = "Hello, %s!";
