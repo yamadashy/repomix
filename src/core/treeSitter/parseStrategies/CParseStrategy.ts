@@ -1,4 +1,4 @@
-import type { Node } from 'web-tree-sitter';
+import type { Node, Tree } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { DefaultParseStrategy } from './DefaultParseStrategy.js';
 
@@ -99,7 +99,7 @@ export class CParseStrategy extends DefaultParseStrategy {
     const end = node.endPosition;
     const line = lines[end.row];
     if (line.includes('[')) {
-      const trimmed = trimCallbackInitializers(context.tree.rootNode, end.row, line);
+      const trimmed = trimCallbackInitializers(context.tree, end.row, line);
       if (trimmed !== line) {
         return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
       }
@@ -110,21 +110,28 @@ export class CParseStrategy extends DefaultParseStrategy {
   }
 }
 
-// The default strategy processes each row once. Remove initializer ranges from
-// right to left so later declarations survive and source columns remain valid.
-const trimCallbackInitializers = (root: Node, row: number, line: string): string => {
-  const initializers = root.descendantsOfType(
-    ['init_declarator', 'field_declaration'],
-    { row, column: 0 },
-    { row: row + 1, column: 0 },
-  );
-  const edits: { start: number; end: number }[] = [];
-  for (const owner of initializers) {
+type Edit = { start: number; end: number };
+const callbackEdits = new WeakMap<Tree, Map<number, Edit[]>>();
+
+// A root search for each '[' makes files full of array declarations quadratic.
+// Visit lambdas once and process each enclosing initializer only once.
+const indexCallbackEdits = (tree: Tree): Map<number, Edit[]> => {
+  const rows = new Map<number, Edit[]>();
+  if (tree.language.idForNodeType('lambda_expression', true) === null) return rows;
+
+  const seen = new Set<number>();
+  for (const lambda of tree.rootNode.descendantsOfType('lambda_expression')) {
+    let owner = lambda.parent;
+    while (owner && owner.type !== 'init_declarator' && owner.type !== 'field_declaration') {
+      owner = owner.parent;
+    }
+    if (!owner || seen.has(owner.id)) continue;
+    seen.add(owner.id);
     const field = owner.type === 'field_declaration';
     if (!isDeclarationScope(owner)) continue;
     const declarators = owner.childrenForFieldName('declarator').reverse();
     for (const value of owner.childrenForFieldName(field ? 'default_value' : 'value')) {
-      if (value.startPosition.row !== row) continue;
+      const row = value.startPosition.row;
       const declarator = declarators.find((item) => item.endIndex <= value.startIndex);
       if (!declarator || declarator.endPosition.row !== row) continue;
       if (
@@ -138,12 +145,25 @@ const trimCallbackInitializers = (root: Node, row: number, line: string): string
           )
       )
         continue;
+      const edits = rows.get(row) ?? [];
+      rows.set(row, edits);
       edits.push({
         start: declarator.endPosition.column,
-        end: value.endPosition.row === row ? value.endPosition.column : line.length,
+        end: value.endPosition.row === row ? value.endPosition.column : Infinity,
       });
     }
   }
+  return rows;
+};
+
+const trimCallbackInitializers = (tree: Tree, row: number, line: string): string => {
+  let rows = callbackEdits.get(tree);
+  if (!rows) {
+    rows = indexCallbackEdits(tree);
+    callbackEdits.set(tree, rows);
+  }
+  const edits = rows.get(row);
+  if (!edits) return line;
   // A nested field can appear before its enclosing field's initializer.
   let result = line;
   for (const { start, end } of edits.sort((a, b) => b.start - a.start)) {
