@@ -27,11 +27,8 @@ ${queryModuleStatements}
 
 (field_definition) @definition.property
 
-(
-  (method_definition
-    name: (property_identifier) @name.definition.method) @definition.method
-  (#not-eq? @name.definition.method "constructor")
-)
+(method_definition
+  name: (property_identifier) @name.definition.method) @definition.method
 
 [
   (class
