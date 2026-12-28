@@ -5,6 +5,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { runCli } from '../../cli/cliRun.js';
 import type { CliOptions } from '../../cli/types.js';
+import { isNegatedIgnorePattern } from '../../core/file/fileSearch.js';
 import { generateTreeString } from '../../core/file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../../core/file/fileTypes.js';
 import { logger, type RepomixLogLevel } from '../../shared/logger.js';
@@ -74,11 +75,14 @@ export const ignorePatternsSchema = z
     'Specify additional files to exclude using .gitignore patterns relative to the packed directory. Multiple patterns can be comma-separated (e.g., "test/,*.spec.js", "**/*.{png,jpg}"). A pattern without a slash matches at every level ("README.md" excludes every README.md, "./README.md" only the one at the root). These patterns supplement .gitignore and built-in exclusions. They can only exclude files: a pattern that starts with "!" has no effect.',
   );
 
-/** Drops `!` patterns, so that an MCP client cannot undo the custom patterns of a config file. */
+/**
+ * Drops `!` patterns, so that an MCP client cannot undo the custom patterns of a config file. Extglobs
+ * such as `!(a).js` stay, because they can only exclude.
+ */
 export const withoutNegations = (ignorePatterns: string | undefined): string | undefined =>
   ignorePatterns &&
   splitPatterns(ignorePatterns)
-    .filter((pattern) => !pattern.startsWith('!'))
+    .filter((pattern) => !isNegatedIgnorePattern(pattern))
     .join(',');
 
 /**

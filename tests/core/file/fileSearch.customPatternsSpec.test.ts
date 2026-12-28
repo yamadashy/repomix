@@ -282,6 +282,8 @@ describe('custom ignore patterns', () => {
       ['app/[...slug]/**', 0],
       ['app/[[...slug]]/**', 0],
       ['app/[a-c]/**', 3],
+      ['app/[a(d)]/**', 2],
+      ['app/[b(|)]/**', 1],
       ['app/[^a-c]/**', 3],
       ['app/[[:digit:]]/**', 1],
       ['app/\\[id\\]/**', 1],

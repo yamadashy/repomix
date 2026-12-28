@@ -221,15 +221,16 @@ const EXTGLOB = /[!@+*?]\(/;
 
 // Parentheses that do not belong to an extglob are part of a name, as in `app/(auth)`, unless they hold
 // alternatives. `(a|b)` becomes `@(a|b)`, because minimatch does not know the short form, and `(a/b|c)`
-// becomes `{a/b,c}`, because minimatch does not match a slash in a group.
+// becomes `{a/b,c}`, because minimatch does not match a slash in a group. In a class such as `[a(]` they
+// stay as they are.
 const convertPlainGroups = (pattern: string): string =>
   pattern
-    .replace(/(?<![\\[!@+*?])\(([^()|]*)\)/g, '[(]$1[)]')
+    .replace(/(?<!(?<!\\)\[[^\]]*|[\\!@+*?])\(([^()|]*)\)/g, '[(]$1[)]')
     .replace(
-      /(?<![\\[!@+*?])\((?=[^()]*\/)([^(),]*\|[^(),]*)\)/g,
+      /(?<!(?<!\\)\[[^\]]*|[\\!@+*?])\((?=[^()]*\/)([^(),]*\|[^(),]*)\)/g,
       (_, names: string) => `{${names.replaceAll('|', ',')}}`,
     )
-    .replace(/(?<![\\[!@+*?])\((?=[^()]*\|)/g, '@(');
+    .replace(/(?<!(?<!\\)\[[^\]]*|[\\!@+*?])\((?=[^()]*\|)/g, '@(');
 
 // Without a leading `/` or `./`. An `!` right after it is part of the name. It is escaped in a group,
 // because Windows reads a leading backslash as an absolute path.

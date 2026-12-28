@@ -497,7 +497,7 @@ describe('mcpToolRuntime', () => {
       ['!secret.txt', ''],
       ['a/,!secret.txt,b/', 'a/,b/'],
       [' !a, \n!b,c', 'c'],
-      ['!(en).js', ''],
+      ['!(en).js,!b', '!(en).js'],
       ['*.{png,jpg}', '*.{png,jpg}'],
       ['\\!literal', '\\!literal'],
       [undefined, undefined],
