@@ -24,6 +24,10 @@ const declarationStart = (node: Node) =>
 const isDeclaration = ({ name }: ModuleCapture) =>
   name === CaptureType.Constant || name === CaptureType.Property || name === CaptureType.Assignment;
 
+type RowPart = { text: string; column: number; declaration: boolean };
+const covers = (a: RowPart, b: RowPart) =>
+  a.column >= 0 && a.column <= b.column && a.text.startsWith(b.text, b.column - a.column);
+
 export class TypeScriptParseStrategy extends BaseParseStrategy {
   static readonly decorators: AnnotationRule = {
     declaration:
@@ -108,7 +112,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           ? capturesOnRow.filter((capture) => !isDeclaration(capture) || capture.node.endPosition.row > row)
           : capturesOnRow;
       if (group.length === 1 && group[0].name === CaptureType.Comment) commentEndRow = group[0].node.endPosition.row;
-      if (group.length === 1 || !group.some(isDeclaration)) {
+      const sharedClasses = group.filter(({ name }) => name === CaptureType.Class).length > 1;
+      if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
         result.push(...group);
         continue;
       }
@@ -136,7 +141,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         continue;
       }
       const seen = new Set<string>();
-      const parts: { text: string; declaration: boolean }[] = [];
+      const parts: RowPart[] = [];
       for (const capture of group) {
         const chunk = this.parseCapture(capture, context.lines, seen, context);
         if (!chunk) continue;
@@ -144,17 +149,18 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         if (typeof chunk !== 'string' && chunk.startRow < row) continue;
         const text = typeof chunk === 'string' ? chunk : chunk.content;
         const declaration = isDeclaration(capture);
-        // Existing methods and comments can include the preceding source on this row.
-        // Never compare two independent fields or assignments by substring.
-        if (!declaration) {
-          if (parts.some((part) => !part.declaration && part.text.includes(text))) continue;
-          while (parts.length && text.includes(parts[parts.length - 1].text)) parts.pop();
-        } else if (parts.some((part) => !part.declaration && part.text.includes(text))) {
-          continue;
-        }
-        parts.push({ text, declaration });
+        // A method or comment can start at the beginning of the row. Only collapse
+        // text at the same source position, e.g. the "r" field is distinct from "Color".
+        const start = capture.name === CaptureType.Property ? declarationStart(capture.node) : capture.node;
+        const column = declaration
+          ? (start ?? capture.node).startPosition.column
+          : context.lines[row].lastIndexOf(text.split('\n', 1)[0], capture.node.startPosition.column);
+        const part = { text, column, declaration };
+        if (parts.some((previous) => covers(previous, part))) continue;
+        while (parts.length && covers(part, parts[parts.length - 1])) parts.pop();
+        parts.push(part);
       }
-      if (parts.some((part) => part.declaration)) {
+      if (sharedClasses || parts.some((part) => part.declaration)) {
         const anchor = group.find(isDeclaration) ?? group[0];
         result.push({ ...anchor, statementRow: row, statements: parts.map((part) => part.text) });
       }
@@ -197,13 +203,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     }
 
     if (name === CaptureType.Property) {
-      const body = node.parent;
-      if (
-        body?.startPosition.row === startRow &&
-        body.endPosition.row === startRow &&
-        /[^;\s]/.test(lines[startRow].slice(body.endPosition.column))
-      )
-        return null;
       return this.fieldCapture(node, context.fileContent);
     }
 
