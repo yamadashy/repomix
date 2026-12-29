@@ -106,7 +106,14 @@ export class CParseStrategy extends DefaultParseStrategy {
       // Let our range check handle partial overlap, but retain the default
       // header boundary so a list of prototypes never rescans earlier rows.
       if (node.startPosition.row <= previous) processedChunks.delete(`default:covered-row:${node.startPosition.row}`);
-      return super.parseCapture(capture, lines, processedChunks, context);
+      const result = super.parseCapture(capture, lines, processedChunks, context);
+      // A class or enum name can arrive before the variable that owns its prefix.
+      if (typeof result !== 'string' || node.type !== 'type_identifier') return result;
+      const owner = node.parent?.parent;
+      if (owner?.type !== 'declaration' && owner?.type !== 'field_declaration') return result;
+      const startRow = owner.startPosition.row;
+      if (startRow === node.startPosition.row || !isDeclarationScope(owner)) return result;
+      return { startRow, content: [...lines.slice(startRow, node.startPosition.row), result].join('\n') };
     }
 
     if (node.endPosition.row <= previous) return null;
