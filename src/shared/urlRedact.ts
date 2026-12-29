@@ -61,12 +61,24 @@ const SCHEME_USERINFO_PATTERN = new RegExp(`([a-z][a-z0-9+.-]{0,31}://)${USERINF
 // like `failed at 12:30@example.com` is left alone.
 const SCP_USERINFO_PATTERN = new RegExp(`(^|\\s)[^/@\\s:]+:${USERINFO}(?=[^\\s:]{1,${MAX_HOST}}:)`, 'g');
 
+// The i flag covers literal letters and hex digits, but T and t encode as
+// different bytes (%54 and %74). Match either without rewriting the key.
+const percentByte = (char: string): string => `%${char.charCodeAt(0).toString(16)}`;
+const credentialKeyPattern = (key: string): string =>
+  Array.from(key, (char) => {
+    const forms = new Set([char, percentByte(char), percentByte(char.toUpperCase())]);
+    return `(?:${[...forms].join('|')})`;
+  }).join('');
+
 // The value runs to the end of the parameter. Sub-delimiters such as ',' and '('
 // are legal unencoded in a query value, so stopping at them would leave most of a
 // credential in the clear. Redaction therefore absorbs any punctuation that
 // closes the URL in a log line (a trailing quote, say) — losing a character of
 // the surrounding message is the acceptable side of this trade.
-const CREDENTIAL_QUERY_PATTERN = new RegExp(`([?&])(${CREDENTIAL_QUERY_KEYS.join('|')})=[^&#\\s]*`, 'gi');
+const CREDENTIAL_QUERY_PATTERN = new RegExp(
+  `([?&])(${CREDENTIAL_QUERY_KEYS.map(credentialKeyPattern).join('|')})=[^&#\\s]*`,
+  'gi',
+);
 
 /**
  * Replaces credentials embedded in a URL with a placeholder.
