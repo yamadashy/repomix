@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { encodeInChunks } from '../../../src/core/packager/writeOutputToDisk.js';
 
@@ -12,8 +12,8 @@ const contentArb = fc.oneof(
 );
 
 describe('encodeInChunks (property)', () => {
-  test('the chunks concatenate to the UTF-8 encoding of the whole string', () => {
-    fc.assert(
+  test('the chunks concatenate to the UTF-8 encoding of the whole string', async () => {
+    await fc.assert(
       fc.property(contentArb, fc.integer({ min: 1, max: 12 }), (content, chunkChars) => {
         expect(Buffer.concat([...encodeInChunks(content, chunkChars)])).toEqual(Buffer.from(content, 'utf8'));
       }),

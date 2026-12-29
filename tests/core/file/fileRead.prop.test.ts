@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { readRawFile } from '../../../src/core/file/fileRead.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -60,7 +60,7 @@ describe('readRawFile decoding (property)', () => {
       const tempDir = await createTempDir('repomix-file-read-prop-');
       const filePath = path.join(tempDir, 'file.txt');
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           textArb.filter((text) => !skipped(text)),
           async (text) => {
             await fs.writeFile(filePath, encode(text));

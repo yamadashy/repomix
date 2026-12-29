@@ -1,5 +1,5 @@
 import path from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { buildFileDisplayPath, buildRootLabels } from '../../../src/core/packager/rootDisplayPath.js';
 
@@ -25,8 +25,8 @@ const rootDirArb = fc.oneof(
 const filePathArb = segmentsArb.map((segments) => segments.join('/'));
 
 describe('buildRootLabels (property)', () => {
-  test('distinct (root, file) pairs never share a target-relative display path', () => {
-    fc.assert(
+  test('distinct (root, file) pairs never share a target-relative display path', async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(rootDirArb, { minLength: 2, maxLength: 4 }),
         fc.uniqueArray(filePathArb, { maxLength: 8 }),
