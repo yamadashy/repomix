@@ -158,6 +158,8 @@ export class CParseStrategy extends DefaultParseStrategy {
         return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
       }
     }
+    // The keyword can precede an alignment or packing attribute on the next row.
+    if (name === 'name.definition.aggregate') return super.parseCapture(capture, lines, processedChunks, context);
     return { startRow, content: lines.slice(startRow, end.row + 1).join('\n') };
   }
 }
