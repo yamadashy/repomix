@@ -1,4 +1,5 @@
 import type { Period } from './period';
+import type { Metric } from './types';
 
 export type DatasetId = 'main' | 'auto-perf-tuning';
 export type Layout = 'overlay' | 'os' | 'case';
@@ -6,6 +7,7 @@ export type Tab = 'shifts' | 'commits' | 'compare' | 'cases' | 'runners';
 
 export interface ViewState {
   dataset: DatasetId;
+  metric: Metric;
   period: Period;
   /** Empty means every system. */
   os: string[];
@@ -30,6 +32,7 @@ export interface ViewState {
 
 export const DEFAULT_VIEW: ViewState = {
   dataset: 'main',
+  metric: 'time',
   period: { kind: 'preset', days: 90 },
   os: [],
   runtimes: ['node'],
@@ -88,6 +91,7 @@ const keysOf = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
 export const encodeView = (view: ViewState): string => {
   const params = new URLSearchParams();
   if (view.dataset !== DEFAULT_VIEW.dataset) params.set('data', view.dataset);
+  if (view.metric !== DEFAULT_VIEW.metric) params.set('metric', view.metric);
   const period = encodePeriod(view.period);
   if (period !== encodePeriod(DEFAULT_VIEW.period)) params.set('p', period);
   for (const key of keysOf(LISTS)) {
@@ -111,6 +115,7 @@ export const decodeView = (hash: string): ViewState => {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const view: ViewState = { ...DEFAULT_VIEW, period: decodePeriod(params.get('p')) };
   if (params.get('data') === 'auto-perf-tuning') view.dataset = 'auto-perf-tuning';
+  if (params.get('metric') === 'memory') view.metric = 'memory';
   for (const key of keysOf(LISTS)) {
     const value = params.get(LISTS[key]);
     if (value !== null) view[key] = value.split(',').filter(Boolean);

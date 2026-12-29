@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { measure, summarize } from '../perf-benchmark/measure.mjs';
 
 const dir = process.argv[2];
 const output = join(tmpdir(), 'repomix-bench-output.txt');
@@ -37,26 +38,23 @@ const cases = [
 ];
 
 const runCase = (c) => {
-  const start = Date.now();
   // No shell needed on Windows: spawn resolves `node`/`bun` to their .exe on PATH.
   // SIGKILL because a child stuck in CPU-bound JS cannot run repomix's SIGTERM handler.
-  execFileSync(c.runtime, [bin, dir, '--output', output, ...c.args], {
-    stdio: 'ignore',
+  return measure(c.runtime, [bin, dir, '--output', output, ...c.args], {
     timeout: runTimeoutMs,
     killSignal: 'SIGKILL',
   });
-  return Date.now() - start;
 };
 
 // Rotating the case order each iteration spreads runner load drift and
 // cache warming evenly across cases instead of always favoring the first one.
 const rotated = (i) => cases.map((_, k) => cases[(i + k) % cases.length]);
 
-const times = cases.map(() => []);
+const samples = cases.map(() => []);
 const failures = cases.map(() => 0);
 const dropped = cases.map(() => false);
 
-// Returns the duration, or undefined when the run failed. Tolerates sporadic
+// Returns the sample, or undefined when the run failed. Tolerates sporadic
 // failures (e.g. Bun's rare process.memoryUsage() error on Linux) up to
 // maxFailures; a timeout drops the case immediately.
 const tryRun = (c, label) => {
@@ -84,18 +82,12 @@ for (let i = 0; i < 2; i++) {
 // Measurement runs, interleaved across cases
 for (let i = 0; i < runs; i++) {
   for (const c of rotated(i)) {
-    const ms = tryRun(c, `run ${i + 1}/${runs}`);
-    if (ms !== undefined) times[cases.indexOf(c)].push(ms);
+    const sample = tryRun(c, `run ${i + 1}/${runs}`);
+    if (sample !== undefined) samples[cases.indexOf(c)].push(sample);
   }
 }
 
-const stats = (values) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)];
-  const q1 = sorted[Math.floor(sorted.length * 0.25)];
-  const q3 = sorted[Math.floor(sorted.length * 0.75)];
-  return { sorted, median, q1, q3, iqr: q3 - q1 };
-};
+const summaries = samples.map(summarize);
 
 // Runner hardware varies between jobs (bimodal medians on the same commit),
 // so record it to make jumps in the chart explainable.
@@ -117,11 +109,11 @@ const runtimeVersions = Object.fromEntries(
 const result = [];
 const failedCases = [];
 cases.forEach((c, idx) => {
-  if (times[idx].length < minSuccessfulRuns) {
-    failedCases.push(`${c.name} (${times[idx].length}/${runs} runs succeeded)`);
+  if (samples[idx].length < minSuccessfulRuns) {
+    failedCases.push(`${c.name} (${samples[idx].length}/${runs} runs succeeded)`);
     return;
   }
-  const s = stats(times[idx]);
+  const { time: s, memory } = summaries[idx];
   const lines = [
     `Median of ${s.sorted.length} runs`,
     `Q1: ${s.q1}ms, Q3: ${s.q3}ms`,
@@ -130,11 +122,18 @@ cases.forEach((c, idx) => {
     `Runtime: ${c.runtime} ${runtimeVersions[c.runtime]}`,
   ];
   const baselineIdx = c.nodeBaseline ? cases.findIndex((b) => b.id === c.nodeBaseline) : -1;
-  if (baselineIdx !== -1 && times[baselineIdx].length >= minSuccessfulRuns) {
+  if (baselineIdx !== -1 && samples[baselineIdx].length >= minSuccessfulRuns) {
     // Same-runner ratio is immune to runner speed differences, unlike the
     // absolute medians.
-    const nodeMedian = stats(times[baselineIdx]).median;
+    const nodeMedian = summaries[baselineIdx].time.median;
     lines.push(`Bun/Node: ${(s.median / nodeMedian).toFixed(2)} (Node median ${nodeMedian}ms on the same runner)`);
+  }
+  if (memory) {
+    // Older dashboards match Q1: and Q3: anywhere in extra. Keep those labels exclusive to time.
+    lines.push(
+      `Peak RSS: ${memory.median} MiB (Q1 ${memory.q1}, Q3 ${memory.q3})`,
+      `All peaks: ${memory.sorted.join(', ')} MiB`,
+    );
   }
   result.push({
     name: c.name,

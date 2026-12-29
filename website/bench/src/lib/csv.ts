@@ -9,16 +9,16 @@ export const csvCell = (value: string | number | null): string => {
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
-const HEADER = [
+const header = (unit: string) => [
   'date',
   'commit',
   'title',
   'os',
   'runtime',
   'mode',
-  'median_ms',
-  'q1_ms',
-  'q3_ms',
+  `median_${unit}`,
+  `q1_${unit}`,
+  `q3_${unit}`,
   'runs',
   'cpu',
   'runtime_version',
@@ -47,5 +47,6 @@ export const toCsv = (dataset: Dataset, series: SeriesData[], range: TimeRange):
         ];
       }),
   );
-  return [HEADER, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+  const unit = dataset.metric === 'memory' ? 'mib' : 'ms';
+  return [header(unit), ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
 };

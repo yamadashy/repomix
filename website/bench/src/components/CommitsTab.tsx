@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
+import { useMetric } from '@/hooks/useMetric';
 import { changeFromBefore } from '@/lib/compare';
-import { formatChange, formatDateTime, formatMs, plural } from '@/lib/format';
+import { formatChange, formatDateTime, plural } from '@/lib/format';
 import type { TimeRange } from '@/lib/period';
 import type { CommitEntry, Dataset, SeriesData } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -59,6 +60,7 @@ const SortButton = ({
 };
 
 export const CommitsTab = ({ dataset, series, range, onOpen }: Props) => {
+  const { format } = useMetric();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>({
     key: 'date',
@@ -171,7 +173,7 @@ export const CommitsTab = ({ dataset, series, range, onOpen }: Props) => {
                     <Td key={info.id} className="whitespace-nowrap text-right">
                       {cell ? (
                         <>
-                          <span className="inline-block">{formatMs(cell.value)}</span>
+                          <span className="inline-block">{format(cell.value)}</span>
                           <span
                             className={cn(
                               'inline-block w-16',

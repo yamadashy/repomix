@@ -93,9 +93,14 @@ export const Dashboard = ({ dataset, view, update }: Props) => {
           <section className="rounded-xl border bg-surface px-6 py-16 text-center">
             <h2 className="text-lg font-semibold">No results match these filters</h2>
             <p className="mx-auto mt-1 mb-4 max-w-md text-sm text-muted-foreground">
-              Some modes only started recently, and older commits did not record their runner CPU.
+              {view.metric === 'memory'
+                ? 'Only Node.js runs record peak RSS. Try another date range or reset the filters.'
+                : 'Some modes only started recently, and older commits did not record their runner CPU.'}
             </p>
-            <Button variant="default" onClick={() => update({ ...DEFAULT_VIEW, dataset: view.dataset })}>
+            <Button
+              variant="default"
+              onClick={() => update({ ...DEFAULT_VIEW, dataset: view.dataset, metric: view.metric })}
+            >
               Reset filters
             </Button>
           </section>
@@ -161,8 +166,9 @@ export const Dashboard = ({ dataset, view, update }: Props) => {
           </Tabs>
         </section>
         <footer className="max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground">
-          Each result is the median of 20 to 30 runs that pack the Repomix repository itself, so growth of the
-          repository also shows up as time.
+          {view.metric === 'memory'
+            ? 'Each result is the median peak resident set size (RSS) of the runs that recorded it. It includes worker threads. Only Node.js runs record memory.'
+            : 'Each result is the median of 20 to 30 runs that pack the Repomix repository itself, so growth of the repository also shows up as time.'}
         </footer>
       </main>
       <CommitSheet dataset={dataset} series={everyRunner} entry={selected} update={update} />

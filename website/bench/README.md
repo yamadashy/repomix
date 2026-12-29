@@ -1,8 +1,16 @@
 # Benchmark dashboard
 
-The page at <https://yamadashy.github.io/repomix/dev/bench/>. It shows how long Repomix takes to pack its own repository, commit by commit.
+The page at <https://yamadashy.github.io/repomix/dev/bench/>. It shows how long Repomix takes to pack its own repository and how much memory it uses, commit by commit.
 
 It is a static page. It reads the `data.js` that `perf-benchmark-history.yml` writes to the `gh-pages` branch, so new results appear without a rebuild.
+
+## Time and memory
+
+Choose **Time** (milliseconds) or **Memory** (MiB) for the whole page, including commit details, comparisons and CSV downloads. Links with `#metric=memory` open the memory view. Older links open the time view.
+
+Each timed run can also report its peak resident set size (RSS). It includes worker threads and excludes separate child processes. Node.js reports it on all three systems. Bun runs contribute time alone. In tests, Bun 1.5.0 reported memory footprint on macOS and its preload added about 5 ms to the default Linux run.
+
+The benchmark keeps the time series names and values. It appends the median, quartiles and individual peaks to `extra`. Missing peaks are skipped independently of time. Memory history begins at the first commit with a peak. The header shows that date. CSV columns use `_ms` or `_mib`, and `runs` counts samples of the selected metric.
 
 ## Develop
 

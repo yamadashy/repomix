@@ -1,4 +1,4 @@
-import type { CommitEntry, Dataset, Measurement, NodeBump, Release, SeriesInfo } from './types';
+import type { CommitEntry, Dataset, Measurement, Metric, NodeBump, Release, SeriesInfo } from './types';
 
 type Json = Record<string, unknown>;
 
@@ -37,22 +37,24 @@ const numberFrom = (extra: string, pattern: RegExp): number | null => {
 };
 
 /** Reads the free-text `extra` field. Every line is optional. */
-export const parseExtra = (extra: string): Omit<Measurement, 'value'> => {
-  const runs = (/^All times: (.+?)(?:ms)?\s*$/m.exec(extra)?.[1] ?? '')
+export const parseExtra = (extra: string, metric: Metric = 'time'): Omit<Measurement, 'value'> => {
+  const memory = metric === 'memory';
+  const list = memory ? /^All peaks: (.+?) MiB\s*$/m : /^All times: (.+?)(?:ms)?\s*$/m;
+  const runs = (list.exec(extra)?.[1] ?? '')
     .split(',')
     .map((part) => Number.parseFloat(part))
-    .filter(Number.isFinite)
+    .filter((v) => Number.isFinite(v) && (!memory || v > 0))
     .sort((a, b) => a - b);
   const runner = /^Runner: (.+?)(?: x(\d+))?\s*$/m.exec(extra);
   const runtime = /^Runtime: (\S+) v?(\S+)/m.exec(extra);
   return {
-    q1: numberFrom(extra, /\bQ1: ([\d.]+)/),
-    q3: numberFrom(extra, /\bQ3: ([\d.]+)/),
+    q1: numberFrom(extra, memory ? /^Peak RSS: .*\bQ1 ([\d.]+)/m : /\bQ1: ([\d.]+)/),
+    q3: numberFrom(extra, memory ? /^Peak RSS: .*\bQ3 ([\d.]+)/m : /\bQ3: ([\d.]+)/),
     runs,
     cpu: runner ? normalizeCpu(runner[1]) : null,
     cores: runner?.[2] ? Number(runner[2]) : null,
     runtimeVersion: runtime && runtime[2] !== 'unknown' ? `${runtime[1]} ${runtime[2]}` : null,
-    bunNodeRatio: numberFrom(extra, /^Bun\/Node: ([\d.]+)/m),
+    bunNodeRatio: memory ? null : numberFrom(extra, /^Bun\/Node: ([\d.]+)/m),
   };
 };
 
@@ -84,7 +86,7 @@ export const pullRequestNumber = (message: string): number | null => {
 /** Commit URLs end up in links, so anything but https is dropped. */
 const httpsUrl = (value: unknown): string | null => (text(value).startsWith('https://') ? text(value) : null);
 
-const parseEntry = (raw: unknown): Omit<CommitEntry, 'index'> | null => {
+const parseEntry = (raw: unknown, metric: Metric): Omit<CommitEntry, 'index'> | null => {
   if (!isObject(raw) || !isObject(raw.commit) || !Array.isArray(raw.benches)) return null;
   const { commit } = raw;
   const date = Number(raw.date);
@@ -93,10 +95,12 @@ const parseEntry = (raw: unknown): Omit<CommitEntry, 'index'> | null => {
   const measurements = new Map<string, Measurement>();
   for (const bench of raw.benches) {
     if (!isObject(bench) || !text(bench.name)) continue;
-    const value = Number(bench.value);
-    if (!Number.isFinite(value) || value <= 0) continue;
-    measurements.set(text(bench.name), { value, ...parseExtra(text(bench.extra)) });
+    const extra = text(bench.extra);
+    const value = metric === 'memory' ? numberFrom(extra, /^Peak RSS: ([\d.]+) MiB\b/m) : Number(bench.value);
+    if (value === null || !Number.isFinite(value) || value <= 0) continue;
+    measurements.set(text(bench.name), { value, ...parseExtra(extra, metric) });
   }
+  if (metric === 'memory' && measurements.size === 0) return null;
   return {
     sha: text(commit.id),
     title: commitTitle(message),
@@ -125,17 +129,22 @@ export const mergeReleases = (known: { version: string; date: string }[], entrie
   return [...byVersion.values()].sort((a, b) => a.date - b.date);
 };
 
-export const toDataset = (raw: unknown, knownReleases: { version: string; date: string }[] = []): Dataset => {
+export const toDataset = (
+  raw: unknown,
+  knownReleases: { version: string; date: string }[] = [],
+  metric: Metric = 'time',
+): Dataset => {
   if (!isObject(raw) || !isObject(raw.entries)) throw new Error('The benchmark data has no entries.');
   const group = Object.values(raw.entries).find(Array.isArray) ?? [];
   const entries = group
-    .map(parseEntry)
+    .map((entry) => parseEntry(entry, metric))
     .filter((entry) => entry !== null)
     .sort((a, b) => a.date - b.date)
     .map((entry, index) => ({ ...entry, index }));
 
   const names = new Set(entries.flatMap((entry) => [...entry.measurements.keys()]));
   return {
+    metric,
     repoUrl: httpsUrl(raw.repoUrl) ?? 'https://github.com/yamadashy/repomix',
     lastUpdate: Number(raw.lastUpdate) || (entries.at(-1)?.date ?? 0),
     entries,

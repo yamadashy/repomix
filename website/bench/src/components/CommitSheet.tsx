@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMetric } from '@/hooks/useMetric';
 import type { UpdateView } from '@/hooks/useViewState';
 import { runExtent, stackRuns } from '@/lib/chartModel';
 import { changeFromBefore } from '@/lib/compare';
-import { formatChange, formatDateTime, formatMs, formatRuntime, plural } from '@/lib/format';
+import { formatChange, formatDateTime, formatRuntime, plural } from '@/lib/format';
 import { caseLabel, osColor } from '@/lib/series';
 import type { CommitEntry, Dataset, Measurement, SeriesData } from '@/lib/types';
 import { CommitLinks } from './CommitLink';
@@ -23,6 +24,7 @@ const DOT = 7;
 
 /** Every run as a dot, stacked when close together, over the Q1 to Q3 range. */
 const RunDistribution = ({ m, extent, os }: { m: Measurement; extent: [number, number]; os: string }) => {
+  const { format } = useMetric();
   const [low, high] = extent;
   const x = (value: number) => 6 + ((Math.min(value, high) - low) / (high - low || 1)) * (WIDTH - 12);
   const dots = stackRuns(
@@ -37,7 +39,7 @@ const RunDistribution = ({ m, extent, os }: { m: Measurement; extent: [number, n
         viewBox={`0 0 ${WIDTH} ${height}`}
         className="mt-1 block w-full"
         role="img"
-        aria-label={`${m.runs.length} runs from ${formatMs(m.runs[0])} to ${formatMs(m.runs[m.runs.length - 1])}`}
+        aria-label={`${m.runs.length} runs from ${format(m.runs[0])} to ${format(m.runs[m.runs.length - 1])}`}
       >
         {m.q1 !== null && m.q3 !== null && (
           <rect
@@ -59,7 +61,7 @@ const RunDistribution = ({ m, extent, os }: { m: Measurement; extent: [number, n
       </svg>
       {clipped > 0 && (
         <p className="text-xs text-muted-foreground">
-          {plural(clipped, 'slower run')} drawn at the right edge, up to {formatMs(m.runs[m.runs.length - 1])}
+          {plural(clipped, 'run')} drawn at the right edge, up to {format(m.runs[m.runs.length - 1])}
         </p>
       )}
     </>
@@ -67,6 +69,7 @@ const RunDistribution = ({ m, extent, os }: { m: Measurement; extent: [number, n
 };
 
 export const CommitSheet = ({ dataset, series, entry, update }: Props) => {
+  const { format } = useMetric();
   const close = () => update({ commit: null });
   const move = (step: number) => {
     const next = entry && dataset.entries[entry.index + step];
@@ -140,7 +143,7 @@ export const CommitSheet = ({ dataset, series, entry, update }: Props) => {
                               {os}
                             </span>
                             <span className="tabular-nums">
-                              <span className="font-semibold">{formatMs(m.value)}</span>
+                              <span className="font-semibold">{format(m.value)}</span>
                               {change !== null && (
                                 <span className="text-muted-foreground">
                                   {' '}
@@ -151,10 +154,10 @@ export const CommitSheet = ({ dataset, series, entry, update }: Props) => {
                           </div>
                           {extent && m.runs.length > 0 && <RunDistribution m={m} extent={extent} os={os} />}
                           <p className="mt-1 text-[13px] text-muted-foreground">
-                            {plural(m.runs.length, 'run')}
+                            {m.runs.length ? plural(m.runs.length, 'run') : 'Run count unavailable'}
                             {m.q1 !== null &&
                               m.q3 !== null &&
-                              `, Q1 ${m.q1.toLocaleString('en-US')} to Q3 ${formatMs(m.q3)}`}
+                              `, Q1 ${m.q1.toLocaleString('en-US')} to Q3 ${format(m.q3)}`}
                             . {m.cpu ? `${m.cpu}${m.cores ? `, ${m.cores} cores` : ''}.` : 'Runner not recorded.'}{' '}
                             {m.runtimeVersion ? `${formatRuntime(m.runtimeVersion)}.` : 'Runtime version not recorded.'}
                           </p>

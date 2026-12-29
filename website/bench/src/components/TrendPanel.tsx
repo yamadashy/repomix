@@ -1,8 +1,9 @@
 import { RotateCcw, Settings2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useMetric } from '@/hooks/useMetric';
 import type { UpdateView } from '@/hooks/useViewState';
 import type { ChartSeries } from '@/lib/chartModel';
-import type { TimeRange } from '@/lib/period';
+import { inRange, type TimeRange } from '@/lib/period';
 import { caseLabel } from '@/lib/series';
 import type { ShiftEvent } from '@/lib/shifts';
 import type { Dataset, SeriesInfo } from '@/lib/types';
@@ -100,8 +101,10 @@ const legend = (series: ChartSeries[], layout: Layout) => {
 };
 
 export const TrendPanel = ({ dataset, series, range, view, events, update, onOpen }: Props) => {
+  const { unit, title, memory } = useMetric();
   const groups = groupSeries(series, view.layout);
   const eventCase = events[0]?.shifts[0]?.info.caseId;
+  const commits = inRange(dataset.entries, range).length;
   const zoomed = view.period.kind === 'range';
 
   const onSelectRange = (from: number, to: number) => {
@@ -116,10 +119,11 @@ export const TrendPanel = ({ dataset, series, range, view, events, update, onOpe
     <section aria-label="Trend" className="rounded-xl border bg-surface p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-52">
-          <h2 className="text-lg font-semibold tracking-tight">Time per run</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <p className="text-[13px] text-muted-foreground">
-            {view.relative ? 'Change from the start of the period' : 'Milliseconds'}, lower is faster. Drag to zoom,
-            click a commit for details.
+            {view.relative ? 'Change from the start of the period' : memory ? 'Mebibytes' : 'Milliseconds'},
+            {memory ? ' lower is better.' : ' lower is faster.'}{' '}
+            {commits === 1 ? 'Click a point for commit details.' : 'Drag to zoom, click a commit for details.'}
           </p>
         </div>
         {zoomed && (
@@ -131,10 +135,10 @@ export const TrendPanel = ({ dataset, series, range, view, events, update, onOpe
         <ToggleGroup
           type="single"
           aria-label="Unit"
-          value={view.relative ? 'relative' : 'ms'}
+          value={view.relative ? 'relative' : unit}
           onValueChange={(value: string) => value && update({ relative: value === 'relative' })}
         >
-          <ToggleGroupItem value="ms">ms</ToggleGroupItem>
+          <ToggleGroupItem value={unit}>{unit}</ToggleGroupItem>
           <ToggleGroupItem value="relative" aria-label="Percent change">
             %
           </ToggleGroupItem>
@@ -174,8 +178,8 @@ export const TrendPanel = ({ dataset, series, range, view, events, update, onOpe
               view={view}
               // Shifts were found in one mode and say nothing about panels that only show another.
               events={group.series.some((s) => s.data.info.caseId === eventCase) ? events : NO_EVENTS}
-              height={groups.length > 1 ? 280 : 400}
-              label={`Time per run${group.title ? `, ${group.title}` : ''}`}
+              height={commits <= 2 ? 200 : groups.length > 1 ? 280 : 400}
+              label={`${title}${group.title ? `, ${group.title}` : ''}`}
               onSelectRange={onSelectRange}
               onOpen={onOpen}
             />

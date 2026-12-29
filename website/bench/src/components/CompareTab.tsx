@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useMetric } from '@/hooks/useMetric';
 import type { UpdateView } from '@/hooks/useViewState';
 import { type ComparisonRow, compareCommits, comparePeriods } from '@/lib/compare';
-import { formatDate, formatDateTime, formatMs, plural, shortSha, toDateInput } from '@/lib/format';
+import { formatDate, formatDateTime, plural, shortSha, toDateInput } from '@/lib/format';
 import { endOfDay, splitRange, type TimeRange } from '@/lib/period';
 import { caseLabel } from '@/lib/series';
 import type { Dataset, SeriesData } from '@/lib/types';
@@ -151,6 +152,10 @@ const HardwareCell = ({ row, commits }: { row: ComparisonRow; commits: boolean }
 const isPeriod = (value: string | null) => value?.includes('~') ?? false;
 
 export const CompareTab = ({ dataset, series, range, previous, view, update }: Props) => {
+  const { format } = useMetric();
+  if (dataset.entries.length < 2) {
+    return <p className="text-sm text-muted-foreground">A comparison needs at least two commits.</p>;
+  }
   const last = dataset.entries.length - 1;
   const findCommit = (sha: string | null) => (sha ? dataset.entries.findIndex((e) => e.sha.startsWith(sha)) : -1);
   const indexA = findCommit(view.compareA);
@@ -162,7 +167,9 @@ export const CompareTab = ({ dataset, series, range, previous, view, update }: P
     return period?.kind === 'range' ? { from: period.from, to: period.to } : fallback;
   };
   // Without anything before the period, its first half is compared with its second half.
-  const [defaultA, defaultB] = previous ? [previous, range] : splitRange(range);
+  const first = dataset.entries[0].date;
+  const start = dataset.metric === 'memory' && first < range.to ? Math.max(range.from, first) : range.from;
+  const [defaultA, defaultB] = previous ? [previous, range] : splitRange({ ...range, from: start });
   const periodA = readPeriod(view.compareA, defaultA);
   const periodB = readPeriod(view.compareB, defaultB);
   const a = indexA === -1 ? Math.max(0, last - 1) : indexA;
@@ -244,7 +251,7 @@ export const CompareTab = ({ dataset, series, range, previous, view, update }: P
                 </Td>
                 {([row.a, row.b] as const).map((value, i) => (
                   <Td key={i === 0 ? 'a' : 'b'} className="whitespace-nowrap text-right">
-                    {value === null ? <span className="text-muted-foreground">No results</span> : formatMs(value)}
+                    {value === null ? <span className="text-muted-foreground">No results</span> : format(value)}
                     {!commits && value !== null && (
                       <span className="block text-[13px] text-muted-foreground">
                         {plural(i === 0 ? row.countA : row.countB, 'commit')}
