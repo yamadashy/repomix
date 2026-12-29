@@ -80,8 +80,11 @@ export const Dashboard = ({ dataset, view, update }: Props) => {
     document.getElementById('details')?.scrollIntoView({ block: 'start' });
   };
   const zoom = (from: number, to: number) => {
+    // Adding context can bring an earlier mode back into the chart and hide the selected shift.
+    const focusCase = mainCase && mainCase.caseId !== visible[0]?.info.caseId;
     update({
       period: { kind: 'range', from: dataset.entries[from].date - 30_000, to: dataset.entries[to].date + 30_000 },
+      ...(focusCase ? { modes: [mainCase.mode], runtimes: [mainCase.runtime] } : {}),
     });
     window.scrollTo({ top: 0 });
   };
