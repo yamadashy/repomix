@@ -95,6 +95,25 @@ const raisePipedStreamMaxListeners = (amount: number): Map<NodeJS.WriteStream, n
   return raised;
 };
 
+// --input-type applies to the parent's string input, not the files loaded by our workers.
+const getWorkerExecArgv = (args: string[]): string[] | undefined => {
+  const filtered: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--input-type') {
+      i++; // Its value is a separate token.
+    } else if (!arg.startsWith('--input-type=')) {
+      filtered.push(arg);
+      // The argument to --eval is source, not a Node option.
+      if ((arg === '-e' || arg === '--eval' || arg === '-pe') && i + 1 < args.length) {
+        filtered.push(args[++i]);
+      }
+    }
+  }
+  // Omit the override when no option was removed, preserving Node's default inheritance.
+  return filtered.length === args.length ? undefined : filtered;
+};
+
 export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): Tinypool => {
   const { numOfTasks, workerType, runtime = 'child_process', maxWorkerThreads, workerThreadFloor } = options;
   const { minThreads, maxThreads } = getWorkerThreadCount(numOfTasks, maxWorkerThreads, workerThreadFloor);
@@ -108,8 +127,10 @@ export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): T
 
   const startTime = process.hrtime.bigint();
 
+  const execArgv = runtime === 'worker_threads' ? getWorkerExecArgv(process.execArgv) : undefined;
   const pool = new deps.Tinypool({
     filename: workerPath,
+    ...(execArgv && { execArgv }),
     runtime,
     minThreads,
     maxThreads,

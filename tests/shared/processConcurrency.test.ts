@@ -7,6 +7,7 @@ import {
   getProcessConcurrency,
   getWorkerThreadCount,
   initTaskRunner,
+  type WorkerRuntime,
 } from '../../src/shared/processConcurrency.js';
 
 // Stand-in for the Tinypool class, injected through deps so no real worker is spawned.
@@ -133,6 +134,43 @@ describe('processConcurrency', () => {
         }),
       });
       expect(tinypool).toBe(MockTinypool.mock.instances[0]);
+    });
+
+    it.each<[WorkerRuntime, string[], string[] | undefined]>([
+      [
+        'worker_threads',
+        ['--no-warnings', '--input-type=module', '--enable-source-maps'],
+        ['--no-warnings', '--enable-source-maps'],
+      ],
+      [
+        'worker_threads',
+        ['-e', "console.log('--input-type=module')", '--input-type', 'module'],
+        ['-e', "console.log('--input-type=module')"],
+      ],
+      ['worker_threads', ['-p', '--input-type=commonjs', '-e', '1'], ['-p', '-e', '1']],
+      // A library caller can supply its own execArgv: an eval operand is still source, not an option.
+      [
+        'worker_threads',
+        ['--eval', '--input-type', '--no-warnings', '--input-type=module'],
+        ['--eval', '--input-type', '--no-warnings'],
+      ],
+      ['worker_threads', ['-e', "console.log('--input-type')", '--enable-source-maps'], undefined],
+      ['child_process', ['--input-type', 'module'], undefined],
+    ])('handles argument inheritance for %s with %j', async (runtime, args, expected) => {
+      const original = process.execArgv;
+      try {
+        process.execArgv = args;
+        const pool = createWorkerPool({ numOfTasks: 1, workerType: 'securityCheck', runtime }, deps);
+        await cleanupWorkerPool(pool);
+        const options = MockTinypool.mock.calls[0].at(0);
+        if (expected) {
+          expect(options).toHaveProperty('execArgv', expected);
+        } else {
+          expect(options).not.toHaveProperty('execArgv');
+        }
+      } finally {
+        process.execArgv = original;
+      }
     });
 
     it('should initialize Tinypool with worker_threads runtime when specified', () => {
