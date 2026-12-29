@@ -1,0 +1,3 @@
+name = foo\#bar
+all:
+	@echo "# keep"

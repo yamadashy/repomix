@@ -627,9 +627,9 @@ describe('fileManipulate', () => {
       input: `
         # Single line comment
         def test
-          =begin
+=begin
           Multi-line comment
-          =end
+=end
           true
         end
       `,
@@ -1712,6 +1712,173 @@ const url = 'http://example.com';
       const manipulator = getFileManipulator('eslint.config.mjs');
       const input = 'const a = 1; // inline\n/* block */\nexport default a;';
       expect(manipulator?.removeComments(input)).toBe('const a = 1;\n\nexport default a;');
+    });
+  });
+
+  describe('file names and ambiguous extensions', () => {
+    test.each([
+      ['app/CONFIG.RU', '.rb'],
+      ['build/DOCKERFILE', '.dockerfile'],
+      ['containerfile', '.dockerfile'],
+      ['MAKEFILE', '.mk'],
+      ['GNUmakefile', '.mk'],
+      ['Makefile.am', '.mk'],
+      ['CMAKELISTS.TXT', '.cmake'],
+      ['ci/JENKINSFILE', '.groovy'],
+      ...['Gemfile', 'Rakefile', 'Podfile', 'Vagrantfile', 'Brewfile', 'Fastfile'].map((name) => [
+        name.toUpperCase(),
+        '.rb',
+      ]),
+    ])('matches %s by basename', (name, extension) => {
+      expect(getFileManipulator(name)).toBe(getFileManipulator(`example${extension}`));
+    });
+
+    test.each([
+      '.r',
+      '.js',
+      'Dockerfile.md',
+      'Dockerfile.mdx',
+      'Dockerfile.rst',
+      'DOCKERFILE.TXT',
+      'Makefile.md',
+      'NotDockerfile.dev',
+      'Gemfile.lock',
+    ])('leaves %s alone', (name) => expect(getFileManipulator(name)).toBeNull());
+
+    test.each([
+      '#import "Foo.h"',
+      '# include <stdio.h>',
+      '@implementation Foo',
+      '@interface Foo',
+      '@class Foo',
+      '@protocol Foo',
+    ])('selects Objective-C for %s even with a percent line', (marker) => {
+      const source = `% text\n  ${marker}`;
+      expect(getFileManipulator('View.M')?.removeComments(`${source} // drop`)).toBe(source);
+    });
+
+    test.each([
+      ['unknown.m', 'x = 1; % keep'],
+      ['unknown.m', '% text\n// keep'],
+      ['Dockerfile.py', 'FROM alpine'],
+      ['dockerfile.js', 'const x = 1;'],
+      ['script.pl', 'print 1;'],
+      ['rules.pl', 'rule(X) :- fact(X). # keep'],
+    ])('handles long runs of blank lines in %s', (name, lastLine) => {
+      const content = '\n'.repeat(100_000) + lastLine;
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(content);
+    });
+
+    test.each(['unknown.m', 'facts.pl', 'Dockerfile.py'])('still removes empty lines in %s', (name) => {
+      expect(getFileManipulator(name)?.removeEmptyLines('one\n \t\ntwo')).toBe('one\ntwo');
+    });
+
+    test.each(['%', '%%', '%{\n%}', '%!', '%\t', '% '])('recognizes MATLAB comment marker %j', (marker) => {
+      expect(getFileManipulator('plot.m')?.removeComments(`${marker}\nx = 1; % drop`)).toMatch(/\nx = 1;$/);
+    });
+
+    test('leaves SPARQL Update IRIs intact outside config.ru', () => {
+      const query = 'INSERT DATA { <urn:x#id> <urn:p> 1 }';
+      expect(getFileManipulator('update.ru')?.removeComments(query) ?? query).toBe(query);
+    });
+
+    test.each(['\u2028', '\u2029'])('limits Rez includes to one line across %j', (separator) => {
+      const r = getFileManipulator('plot.r');
+      for (const [open, close] of [
+        ['<', '>'],
+        ['"', '"'],
+      ]) {
+        const source = `#include ${open}${separator}file${close}\nx <- 1 # drop`;
+        expect(r?.removeComments(source)).toMatch(/x <- 1$/);
+      }
+      expect(r?.removeComments(`#include <${separator}`.repeat(20_000))).toBe('');
+    });
+
+    test.each(['resource', 'data', 'type', 'read'])('preserves Rez %s declarations', (keyword) => {
+      const content = `#define ID 42\n${keyword} 'STR ' (ID) { "text" };`;
+      expect(getFileManipulator('resource.r')?.removeComments(content)).toBe(content);
+    });
+
+    test.each([
+      ['map.mm', '\n  <map><node LINK="https://example.org"><!-- // keep --></node></map>'],
+      ['mercury.m', ':- module demo.\n% keep'],
+      ['module.m', ':- module demo.\n% text\n:- pragma foreign_decl("C", "\n#include <stdio.h>\n// keep\n").'],
+      ['wolfram.m', '(* note *)\n% + 1'],
+      ['inline.m', 'f[x_] := x^2 (* square *)\n% + 1'],
+      ['routine.m', '%INIT SET X=1'],
+      ['header.r', "#ifndef __VIEW_R__\n#define __VIEW_R__\n#define TYPE 'auvw'\n#endif /* __VIEW_R__ */"],
+      [
+        'Dockerfile.in',
+        '#ifdef NVIDIA\nFROM opengl-nvidia\n#elif MESA\nFROM opengl-mesa\n#else\n#error Unsupported\n#endif',
+      ],
+      ['Dockerfile.build.local', '#if DEBUG\nRUN setup\n#endif'],
+      ['include.r', '#include "Types.r"'],
+      ['system.r', '#include <Types.r>'],
+      ['script.r', '#!/usr/bin/env rebol\nREBOL [Title: "Demo"]\nprint #issue'],
+      ['module.r', 'REBOL []\nprint #issue'],
+      ['header.r', 'REBOL\n[Title: "Demo"]\nprint #issue'],
+      ['rules.pl', 'local @ bound(X, N) <=> X #=< N.'],
+      ['rules.pl', 'local( @ bound(X, N)) <=> X #=< N.'],
+      ['math.m', '/*\n% documentation\n*/\nint f() { return 10 % 3; }'],
+      ['math.m', '  // documentation\n% text\nint x = 10 % 3;'],
+      ['math.m', 'int a = 1; /*\n% text\n*/\nint f(void) { return 10 % 3; }'],
+      ['facts.pl', 'hash(#).'],
+      ['facts.pl', '/*\nuse this predicate; see below\n*/\np(X) --> [X], { X #> 0 }.'],
+      ['facts.pl', 'local(host).\nhash(#).'],
+      ['facts.pl', 'my @text;\nhash(#).'],
+      ['facts.pl', '%facts about hashes\nhash(#).'],
+      ['grammar.pl', 'p(X) --> [X], { X #> 0 }.'],
+      ['grammar.pl', 'local(X) --> [X], { X #> 0 }.'],
+      ['rules.pl', 'use strict;\np(X) :- hash(#).'],
+      ['unknown.pl', 'print "#"; # keep'],
+    ])('preserves ambiguous content in %s', (name, content) => {
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(content);
+    });
+
+    test.each([
+      ['view.mm', '#import "View.h" // drop', '#import "View.h"'],
+      ['view.m', '#include <stdio.h>\nint (*f)(); // drop', '#include <stdio.h>\nint (*f)();'],
+      ['prose.r', '# if enabled\n#define the model\nx <- 1 # drop', '\n\nx <- 1'],
+      ['ci/Dockerfile.build.local', '# if needed\nFROM alpine\nRUN echo # keep', '\nFROM alpine\nRUN echo # keep'],
+      ['model.r', '# define the model\nx <- 1 # drop', '\nx <- 1'],
+      ['rows.r', '# include all rows\nx <- 1 # drop', '\nx <- 1'],
+      ['macro.r', '#define ID 42\nx <- 1 # drop', '\nx <- 1'],
+      ['rebol.r', 'rebol <- 1 # drop', 'rebol <- 1'],
+      ['square.m', 'function y = square(x)\n%SQUARE Square the input.\ny = x^2;', 'function y = square(x)\n\ny = x^2;'],
+      ['Point.m', 'classdef Point\n%POINT A point.\nend', 'classdef Point\n\nend'],
+      ['inputs.m', '% Inputs (*=default)\nx = 1; % drop', '\nx = 1;'],
+      ['filter.m', "% select\nf = {'*.csv','CSV files (*.csv)'};", "\nf = {'*.csv','CSV files (*.csv)'};"],
+      ['chart.r', 'x <- 1 # drop', 'x <- 1'],
+      ['Dockerfile.py', 'ARG \\\n  VERSION=1\nRUN echo # keep', 'ARG \\\n  VERSION=1\nRUN echo # keep'],
+      ['plot.M', '  % MATLAB\nx = 1; % drop', '\nx = 1;'],
+      ['unknown.m', 'x = 1; % unclear  \n// keep', 'x = 1; % unclear  \n// keep'],
+      ['facts.PL', '# keep\nrule(X) :- fact(X).  ', '# keep\nrule(X) :- fact(X).  '],
+      ['script.PL', 'my $s = "#"; # :- drop', 'my $s = "#";'],
+      ['tool.pl', '#!/usr/bin/env perl\nprint 1; # drop', '#!/usr/bin/env perl\nprint 1;'],
+      ['smile.pl', '#!/usr/bin/perl\nprint ":-)"; # drop', '#!/usr/bin/perl\nprint ":-)";'],
+      ['sub.pl', 'sub f { 1 } # drop', 'sub f { 1 }'],
+      ['list.pl', 'my( $a, $b) = @_; # drop', 'my( $a, $b) = @_;'],
+      ['tool.pl', '#!/usr/bin/perl5.36\nprint 1; # drop', '#!/usr/bin/perl5.36\nprint 1;'],
+      ['module.pl', '  use strict; # drop', '  use strict;'],
+      ['vars.pl', '$x = 1; # drop', '$x = 1;'],
+      ['Dockerfile.py', '# drop\n  FROM alpine\nRUN echo # keep', '\n  FROM alpine\nRUN echo # keep'],
+      ['Dockerfile.go', '# drop\nFROM golang', '\nFROM golang'],
+      ['DOCKERFILE.R', 'FROM scratch\nENV X=a # keep', 'FROM scratch\nENV X=a # keep'],
+      ['dockerfile.js', 'const name = "FROM alpine"; // drop', 'const name = "FROM alpine";'],
+      ['Dockerfile.py', 'from os import path # drop', 'from os import path'],
+      ['Dockerfile.py', 'from  os import path # drop', 'from  os import path'],
+      ['Dockerfile.py', 'ARG = "# keep"\nx = 1 # drop', 'ARG = "# keep"\nx = 1'],
+      ['Dockerfile.py', 'ARG: str = "# keep"\nx = 1 # drop', 'ARG: str = "# keep"\nx = 1'],
+      ['Dockerfile.py', 'ARG : str = "# keep"\nx = 1 # drop', 'ARG : str = "# keep"\nx = 1'],
+      ['Dockerfile.py', 'from alpine\nENV X=a # keep', 'from alpine\nENV X=a # keep'],
+      ['Dockerfile.go', '# drop\n\nARG V=1\nFROM\tgolang:$V # keep', '\n\nARG V=1\nFROM\tgolang:$V # keep'],
+      [
+        'dockerfile.js',
+        'module.exports = `\nFROM node\n# keep\n`; // drop',
+        'module.exports = `\nFROM node\n# keep\n`;',
+      ],
+    ])('checks the content of %s', (name, content, expected) => {
+      expect(getFileManipulator(name)?.removeComments(content)).toBe(expected);
     });
   });
 

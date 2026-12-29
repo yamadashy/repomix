@@ -1,0 +1,3 @@
+#!/bin/ksh
+set -A names one two
+print "${#names[@]} #names"

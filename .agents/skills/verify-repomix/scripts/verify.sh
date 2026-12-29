@@ -189,8 +189,14 @@ EOF
 #[Route('/users')]
 function users() {}
 EOF
+  cat >"$s/Dockerfile" <<'EOF'
+# Dockerfile comment
+FROM scratch
+ENV LABEL="a # literal"
+EOF
   # #1752: shell `#` that is not a comment.
   cat >"$s/src/run.sh" <<'EOF'
+#!/bin/sh
 # shell comment that --remove-comments strips
 base=${name##*/}
 count=$#
@@ -485,6 +491,11 @@ cmd_cli() {
   # shellcheck disable=SC2016 # literal command substitution in the sample
   expect remove-comments has   'V="$(sed "s/ #.*//" "$f")"'
   expect remove-comments lacks 'shell comment'
+  if [ "$label" = head ]; then
+    expect remove-comments has   '#!/bin/sh'
+    expect remove-comments has   'ENV LABEL="a # literal"'
+    expect remove-comments lacks 'Dockerfile comment'
+  fi
   expect remove-comments has   '  # embedded script'
   expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
   expect remove-comments lacks 'YAML comment'

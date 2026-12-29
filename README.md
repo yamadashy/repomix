@@ -1671,9 +1671,11 @@ https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/long-con
 When `output.removeComments` is set to `true`, Repomix will attempt to remove comments from supported file types. This
 feature can help reduce the size of the output file and focus on the essential code content.
 
-Supported languages include:  
-HTML, CSS, JavaScript, TypeScript, Vue, Svelte, Python, PHP, Ruby, C, C#, Java, Go, Rust, Swift, Kotlin, Dart, Lua,
-Elixir, Shell, and YAML.
+Repomix removes comments from web files (HTML, CSS, JavaScript, TypeScript, Vue, Svelte), source code (C, C++,
+Objective-C, C#, Java, Kotlin, Scala, Groovy, Go, Rust, Zig, Swift, Dart, Haskell, Elixir, MATLAB, R), scripts
+(Python, Ruby, PHP, Lua, Perl, Shell, PowerShell, Batch), build and infrastructure files (Dockerfile, Makefile,
+CMake, Terraform, Nix), configuration and data files (YAML, TOML, XML, JSONC, JSON5), and queries and schemas
+(SQL, GraphQL, Protocol Buffers).
 
 Note: The comment removal process is conservative to avoid accidentally removing code. In complex cases, some comments
 might be retained.

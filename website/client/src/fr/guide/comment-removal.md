@@ -31,6 +31,10 @@ Repomix prend en charge la suppression des commentaires pour une large gamme de 
 - CSS (`/* */`)
 - Lua (`--`, `--[[ ]]`)
 - Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile et Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - Et bien d'autres...
 
 ## Exemple
