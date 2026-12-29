@@ -7,6 +7,8 @@ description: npx, npm, Yarn, Bun, Homebrew, Docker, VS Code extensions या br
 
 Repomix को कई तरीकों से इंस्टॉल किया जा सकता है। अपनी आवश्यकताओं के अनुसार सबसे उपयुक्त विधि चुनें।
 
+Repomix CLI चलाने के लिए Node.js 22.18.0 या नया वर्शन चाहिए।
+
 ## npx के साथ बिना इंस्टॉलेशन के उपयोग
 
 आप Repomix को बिना इंस्टॉल किए तुरंत उपयोग कर सकते हैं:

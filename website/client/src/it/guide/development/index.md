@@ -54,7 +54,7 @@ npm run lint
 
 ### Prerequisiti
 
-- Node.js ≥ 22.0.0
+- Node.js ≥ 22.18.0
 - Git
 - npm
 - Docker (opzionale, per eseguire il sito web o sviluppo containerizzato)

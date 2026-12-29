@@ -5,6 +5,18 @@ import { createSecretLintConfig, runSecretLint } from '../../../../src/core/secu
 describe('securityCheck', () => {
   const config: SecretLintCoreConfig = createSecretLintConfig();
 
+  test('should detect DigitalOcean tokens with the recommended preset', async () => {
+    const token = `dop_v1_${'a'.repeat(64)}`;
+    expect(await runSecretLint('example.txt', token, 'file', config)).not.toBeNull();
+  });
+
+  test('should check the checksum of classic GitHub tokens', async () => {
+    // The base62 CRC32 checksum of 30 lowercase a characters is 1yLcDB.
+    const prefix = `ghp_${'a'.repeat(30)}`;
+    expect(await runSecretLint('example.md', `${prefix}1yLcDB`, 'file', config)).not.toBeNull();
+    expect(await runSecretLint('example.md', `${prefix}1yLcDC`, 'file', config)).toBeNull();
+  });
+
   test('should detect a GCP service account key only in JSON files', async () => {
     // Keep the fake key too short to trigger the generic private key rule.
     const content = JSON.stringify({
