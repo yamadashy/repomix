@@ -11,6 +11,7 @@ export const queryCVariables = `
   (identifier)
   (pointer_declarator)
   (array_declarator)
+  (attributed_declarator)
   (parenthesized_declarator)
   (function_declarator declarator: (parenthesized_declarator))
 ] @name.definition.variable)
