@@ -2,7 +2,7 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { parseFile } from '../treeSitter/parseFile.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { getFileManipulator } from './fileManipulate.js';
+import { getCommentRemover } from './fileManipulate.js';
 import type { RawFile } from './fileTypes.js';
 
 /**
@@ -19,18 +19,18 @@ export const processContent = async (
   config: RepomixConfigMerged,
   level?: FileInclusionLevel,
   deps = {
-    getFileManipulator,
+    getCommentRemover,
     parseFile,
   },
 ): Promise<string> => {
   const processStartAt = process.hrtime.bigint();
   let processedContent = rawFile.content;
-  const manipulator = deps.getFileManipulator(rawFile.path);
+  const removeComments = deps.getCommentRemover(rawFile.path);
 
   logger.trace(`Processing file: ${rawFile.path}`);
 
-  if (manipulator && config.output.removeComments) {
-    processedContent = manipulator.removeComments(processedContent);
+  if (removeComments && config.output.removeComments) {
+    processedContent = removeComments(processedContent);
   }
 
   // Compress when this file resolves to the 'compress' level. The level is

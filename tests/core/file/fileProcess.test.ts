@@ -1,6 +1,5 @@
 import os from 'node:os';
 import { describe, expect, it, vi } from 'vitest';
-import type { FileManipulator } from '../../../src/core/file/fileManipulate.js';
 import {
   applyLightweightTransforms,
   getFileProcessMaxWorkerThreads,
@@ -13,18 +12,6 @@ import { getWorkerThreadCount, type WorkerOptions } from '../../../src/shared/pr
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { inlineInitTaskRunner } from '../../testing/taskRunnerDoubles.js';
 import { createMockConfig } from '../../testing/testUtils.js';
-
-const createMockFileManipulator = (): FileManipulator => ({
-  removeComments: (content: string) => content.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''),
-  removeEmptyLines: (content: string) => content.replace(/^\s*[\r\n]/gm, ''),
-});
-
-const mockGetFileManipulator = (filePath: string): FileManipulator | null => {
-  if (filePath.endsWith('.js')) {
-    return createMockFileManipulator();
-  }
-  return null;
-};
 
 const mockInitTaskRunner = inlineInitTaskRunner(fileProcessWorker);
 
@@ -142,7 +129,6 @@ describe('fileProcess', () => {
 
       await processFiles(files, config, () => {}, {
         initTaskRunner: recordingInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(seenOptions).toHaveLength(1);
@@ -166,7 +152,6 @@ describe('fileProcess', () => {
 
       await processFiles(files, config, () => {}, {
         initTaskRunner: recordingInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(compressed));
@@ -180,7 +165,6 @@ describe('fileProcess', () => {
 
       await processFiles(files, config, () => {}, {
         initTaskRunner: recordingInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(files.length));
@@ -195,7 +179,6 @@ describe('fileProcess', () => {
       const worker = vi.fn(fileProcessWorker);
       const result = await processFiles(files, config, () => {}, {
         initTaskRunner: inlineInitTaskRunner(worker),
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(worker.mock.calls.map(([task]) => task.files.map(({ rawFile }) => rawFile.path))).toEqual([
@@ -223,7 +206,7 @@ describe('fileProcess', () => {
         (message) => {
           progress.push(message);
         },
-        { initTaskRunner, getFileManipulator: mockGetFileManipulator },
+        { initTaskRunner },
       );
 
       expect(sizes).toEqual([50, 3]);
@@ -240,7 +223,6 @@ describe('fileProcess', () => {
       const worker = vi.fn(fileProcessWorker);
       await processFiles(files, config, () => {}, {
         initTaskRunner: inlineInitTaskRunner(worker),
-        getFileManipulator: mockGetFileManipulator,
       });
       expect(worker.mock.calls.map(([task]) => task.files.map(({ rawFile }) => rawFile.path))).toEqual([
         ['a.js'],
@@ -261,7 +243,6 @@ describe('fileProcess', () => {
             },
             cleanup,
           }),
-          getFileManipulator: mockGetFileManipulator,
         }),
       ).rejects.toBe(error);
       expect(logger.error).toHaveBeenCalledWith('Error during file processing:', error);
@@ -282,7 +263,6 @@ describe('fileProcess', () => {
 
       const result = await processFiles(mockRawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(result).toEqual([
@@ -295,7 +275,7 @@ describe('fileProcess', () => {
       const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
       const rawFiles: RawFile[] = [{ path: 'file1.js', content: '// comment\nconst a = 1;' }];
       const config = createMockConfig({ output: { removeComments: true } });
-      const deps = { initTaskRunner: recordingInitTaskRunner, getFileManipulator: mockGetFileManipulator };
+      const deps = { initTaskRunner: recordingInitTaskRunner };
       const { signal } = new AbortController();
 
       // Pre-cancellation library call shape: (files, config, callback, deps).
@@ -327,7 +307,6 @@ describe('fileProcess', () => {
 
       const result = await processFiles(mockRawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       // removeComments removes comment, removeEmptyLines cleans up, truncateBase64 truncates, showLineNumbers adds numbers
@@ -353,7 +332,6 @@ describe('fileProcess', () => {
 
       const result = await processFiles(mockRawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(result).toEqual([
@@ -374,9 +352,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toContain('...');
       expect(result[0].content.length).toBeLessThan(files[0].content.length);
@@ -390,15 +366,13 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'test.js', content: 'line1\nline2\nline3' }]);
     });
 
-    it('should remove empty lines for files without a manipulator', () => {
-      // removeEmptyLines applies to all files, not only those with a comment manipulator.
+    it('should remove empty lines regardless of comment support', () => {
+      // removeEmptyLines applies to all files, not only those with a comment remover.
       const files: ProcessedFile[] = [
         { path: 'README.md', content: '# Title\n\n  \nBody\n' },
         { path: 'Makefile', content: 'all:\n\n\techo hi' },
@@ -409,9 +383,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([
         { path: 'README.md', content: '# Title\nBody' },
@@ -419,13 +391,27 @@ describe('fileProcess', () => {
       ]);
     });
 
+    it.each(['unknown.m', 'facts.pl', 'Dockerfile.py'])('still removes empty lines in %s', (path) => {
+      const files = [{ path, content: 'one\n \t\ntwo' }];
+      const config = createMockConfig({ output: { removeEmptyLines: true } });
+
+      const result = applyLightweightTransforms(files, config, () => {});
+      expect(result[0].content).toBe('one\ntwo');
+    });
+
+    it('removes empty lines in single-file components (.vue)', () => {
+      const files = [{ path: 'test.vue', content: 'a\n\nb' }];
+      const config = createMockConfig({ output: { removeEmptyLines: true } });
+
+      const result = applyLightweightTransforms(files, config, () => {});
+      expect(result[0].content).toBe('a\nb');
+    });
+
     it('should trim content', () => {
       const files: ProcessedFile[] = [{ path: 'test.js', content: '  hello  \n' }];
       const config = createMockConfig();
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'test.js', content: 'hello' }]);
     });
@@ -438,9 +424,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'test.txt', content: '1: Line 1\n2: Line 2\n3: Line 3' }]);
     });
@@ -453,9 +437,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }]);
     });
@@ -468,9 +450,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'empty.txt', content: '1: ' }]);
     });
@@ -484,9 +464,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       const lines = result[0].content.split('\n');
       expect(lines[0]).toBe('  1: Line');
@@ -503,9 +481,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result).toEqual([{ path: 'test.txt', content: 'Line 1\nLine 2' }]);
     });
@@ -519,9 +495,8 @@ describe('fileProcess', () => {
     // would FAIL if its specific ordering invariant got reversed.
 
     it('removeEmptyLines collapses blank lines created by removeComments', async () => {
-      // Mock manipulator's removeComments leaves blank lines exactly where the comment was —
-      // the same shape @repomix/strip-comments produces. removeEmptyLines must run AFTER
-      // to clean those up.
+      // @repomix/strip-comments leaves a blank line where the comment was.
+      // removeEmptyLines must run after it to clean up that line.
       const rawFiles: RawFile[] = [
         {
           path: 'file1.js',
@@ -534,7 +509,6 @@ describe('fileProcess', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       // The blank line left by comment removal must be gone.
@@ -555,7 +529,6 @@ describe('fileProcess', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       // Comment is stripped but the blank line it left behind must remain.
@@ -580,13 +553,11 @@ describe('fileProcess', () => {
       // Lightweight path (removeComments=false → main thread)
       const lightweightResult = await processFiles(rawFiles, baseConfig({ removeComments: false }), () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       // Worker path (removeComments=true → worker, but no comments in input → no change)
       const workerResult = await processFiles(rawFiles, baseConfig({ removeComments: true }), () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(workerResult[0].content).toBe(lightweightResult[0].content);
@@ -605,9 +576,7 @@ describe('fileProcess', () => {
         output: { truncateBase64: true, removeEmptyLines: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       // The base64 should be truncated AND the blank lines around it should be cleaned up.
       expect(result[0].content).toContain('...');
@@ -621,9 +590,7 @@ describe('fileProcess', () => {
         output: { showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toBe('3: foo\n4: bar');
     });
@@ -634,9 +601,7 @@ describe('fileProcess', () => {
         output: { showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toBe('3:     def f():\n4:         pass');
     });
@@ -648,9 +613,7 @@ describe('fileProcess', () => {
         output: { showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toBe('3: foo');
     });
@@ -661,9 +624,7 @@ describe('fileProcess', () => {
         output: { showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toBe(' 9: a\n10: b');
     });
@@ -674,9 +635,7 @@ describe('fileProcess', () => {
         output: { showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = applyLightweightTransforms(files, config, () => {});
 
       expect(result[0].content).toBe('1: ');
     });

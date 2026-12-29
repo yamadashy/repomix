@@ -4,12 +4,10 @@ import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { type FileManipulator, getFileManipulator, removeEmptyLines } from './fileManipulate.js';
+import { removeEmptyLines } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
-
-type GetFileManipulator = (filePath: string) => FileManipulator | null;
 
 const BATCH_SIZE = 50;
 const MAX_BATCH_CHARS = 1_000_000;
@@ -93,7 +91,6 @@ export const applyLightweightTransforms = (
   files: ProcessedFile[],
   config: RepomixConfigMerged,
   progressCallback: RepomixProgressCallback,
-  deps: { getFileManipulator: GetFileManipulator },
   // Optional precomputed inclusion levels keyed by file path. When provided,
   // the showLineNumbers guard reuses them instead of recomputing via
   // resolveFileLevel; callers without the map fall back to recomputing.
@@ -111,9 +108,8 @@ export const applyLightweightTransforms = (
     }
 
     if (config.output.removeEmptyLines) {
-      // Files without a comment manipulator still get their empty lines removed.
-      const manipulator = deps.getFileManipulator(file.path);
-      content = manipulator ? manipulator.removeEmptyLines(content) : removeEmptyLines(content);
+      // Files without a comment remover still get their empty lines removed.
+      content = removeEmptyLines(content);
     }
 
     // Line numbers are suppressed for compressed files (their content is
@@ -165,7 +161,6 @@ export const processFiles = async (
   progressCallback: RepomixProgressCallback,
   deps = {
     initTaskRunner,
-    getFileManipulator,
   },
   signal?: AbortSignal,
 ): Promise<ProcessedFile[]> => {
@@ -247,12 +242,12 @@ export const processFiles = async (
     }
 
     // Phase 2: Lightweight transforms (no progress - already reported by workers)
-    files = applyLightweightTransforms(files, config, () => {}, deps, fileLevels);
+    files = applyLightweightTransforms(files, config, () => {}, fileLevels);
   } else {
     // No heavy processing needed - apply lightweight transforms directly
     logger.trace(`Starting file processing for ${leveledFiles.length} files in main thread (lightweight mode)`);
     const inputFiles = leveledFiles.map(({ rawFile }) => ({ path: rawFile.path, content: rawFile.content }));
-    files = applyLightweightTransforms(inputFiles, config, progressCallback, deps, fileLevels);
+    files = applyLightweightTransforms(inputFiles, config, progressCallback, fileLevels);
   }
 
   const endTime = process.hrtime.bigint();

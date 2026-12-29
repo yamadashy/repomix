@@ -1,18 +1,18 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import {
-  type FileManipulator,
-  getFileManipulator,
+  type CommentRemover,
+  getCommentRemover,
   rtrimLines,
   supportedCommentExtensions,
 } from '../../../src/core/file/fileManipulate.js';
 
-const manipulatorFor = (ext: string): FileManipulator => {
-  const manipulator = getFileManipulator(`file${ext}`);
-  if (manipulator === null) {
-    throw new Error(`No manipulator registered for ${ext}`);
+const removerFor = (ext: string): CommentRemover => {
+  const removeComments = getCommentRemover(`file${ext}`);
+  if (removeComments === null) {
+    throw new Error(`No comment remover registered for ${ext}`);
   }
-  return manipulator;
+  return removeComments;
 };
 
 // Comment and string delimiters of the supported languages, plus SFC section tags and
@@ -91,12 +91,12 @@ test('rtrimLines matches trimming each LF-delimited line independently', () => {
 
 describe('removeComments (property)', () => {
   describe.each(supportedCommentExtensions)('%s', (ext) => {
-    const manipulator = manipulatorFor(ext);
+    const removeComments = removerFor(ext);
 
     test('never throws and preserves the newline count', () => {
       fc.assert(
         fc.property(fc.oneof(contentArb, fc.string({ unit: 'binary', maxLength: 40 })), (content) => {
-          expect(countLf(manipulator.removeComments(content))).toBe(countLf(content));
+          expect(countLf(removeComments(content))).toBe(countLf(content));
         }),
       );
     });
@@ -107,7 +107,7 @@ describe('removeComments (property)', () => {
           // Lone CRs are dropped so the LF and CRLF variants differ only in line breaks.
           const lf = toLf(content).replace(/\r/g, '');
           const crlf = lf.replace(/\n/g, '\r\n');
-          expect(toLf(manipulator.removeComments(crlf))).toBe(toLf(manipulator.removeComments(lf)));
+          expect(toLf(removeComments(crlf))).toBe(toLf(removeComments(lf)));
         }),
       );
     });

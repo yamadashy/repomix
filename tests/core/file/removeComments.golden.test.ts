@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert, describe, expect, test } from 'vitest';
 import {
-  getFileManipulator,
+  getCommentRemover,
   supportedCommentExtensions,
   supportedCommentFileNames,
 } from '../../../src/core/file/fileManipulate.js';
@@ -82,13 +82,13 @@ describe('removeComments golden fixtures', () => {
   test.each(cases)('$lang/$target', async ({ lang, fileName, target }) => {
     const inputPath = path.join(fixturesDir, lang, fileName);
 
-    const manipulator = getFileManipulator(target);
-    assert(manipulator);
+    const removeComments = getCommentRemover(target);
+    assert(removeComments);
     const content = fs.readFileSync(inputPath, 'utf8');
     if (fileName === 'heredoc-crlf.sh') {
       expect(content).toMatch(/^(?:[^\r\n]*\r\n)+$/);
     }
 
-    await expect(manipulator.removeComments(content)).toMatchFileSnapshot(`${inputPath}${EXPECTED_SUFFIX}`);
+    await expect(removeComments(content)).toMatchFileSnapshot(`${inputPath}${EXPECTED_SUFFIX}`);
   });
 });
