@@ -98,6 +98,12 @@ describe('processZipFile — untrusted archive config handling', () => {
     expect(runDefaultActionMock.mock.calls[0][2]).toMatchObject({ skipLocalConfig: true });
   });
 
+  test('passes confineToBaseDir: true when packing the extracted tree', async () => {
+    await processZipFile(buildZipFile({ 'README.md': 'hello\n' }), 'xml', {});
+
+    expect(runDefaultActionMock.mock.calls[0][2]).toMatchObject({ confineToBaseDir: true });
+  });
+
   test('packs the extracted tree as both the target and the cwd', async () => {
     // Pinning this because it is what makes the flag necessary: the attacker
     // controls the directory that config discovery runs against.

@@ -211,6 +211,12 @@ describe('processRemoteRepo — assertPublicHttpsRepoUrl integration', () => {
     expect(gitArgs.indexOf('http.followRedirects=false')).toBeLessThan(gitArgs.indexOf('clone'));
   });
 
+  test('passes confineToBaseDir: true when packing the cloned tree', async () => {
+    await processRemoteRepo('owner/repo', 'xml', baseOptions);
+
+    expect(runDefaultActionMock.mock.calls[0][2]).toMatchObject({ confineToBaseDir: true });
+  });
+
   test('packs the cloned tree with skipLocalConfig: true', async () => {
     // Sibling of the same assertion in processZipFile.test.ts. Both pack paths
     // hand `runDefaultAction` a directory whose contents came from outside; a
