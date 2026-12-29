@@ -64,6 +64,16 @@ test('does not repeat a trailing comment before a carriage return', async () => 
   expect(await compress(source, 'd.ts')).toBe(source.trimEnd());
 });
 
+test('preserves a computed method on the same row as an initializer comment', async () => {
+  const source = 'class A { x = /*c*/ 1; [Symbol.iterator]() {} }';
+  expect(await compress(source, 'js')).toBe(source);
+});
+
+test('prints a multiline class expression next to a leading comment once', async () => {
+  const source = '/*x*/ const A = class B\nextends C {}';
+  expect(await compress(source, 'js')).toBe('const A = class B\nextends C');
+});
+
 test('does not repeat a nested method signature from a constant type', async () => {
   const source = 'export const options: { read(): string } = create();';
   expect(await compress(source)).toBe(source);

@@ -82,7 +82,10 @@ function makeView() { return class extends Base {
 } }
 { class Local { left; } } { class Local { right; } }
 EOF
-  printf '%s\n' 'exports["x-y"] = function(x) { return x; };' >"$s/src/headers.js"
+  cat >"$s/src/headers.js" <<'EOF'
+exports["x-y"] = function(x) { return x; };
+class List { size = /*initial*/ 1; [Symbol.iterator]() {} }
+EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
   return `Hello, ${name}`;
@@ -457,6 +460,7 @@ cmd_cli() {
     expect compress        has   'function makeView()'
     expect compress        twice 'class Local'
     expect compress        has   'exports["x-y"] = function(x)'
+    expect compress        has   '[Symbol.iterator]()'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
