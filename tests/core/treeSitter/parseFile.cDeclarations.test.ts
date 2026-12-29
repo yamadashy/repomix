@@ -89,6 +89,11 @@ int c;
   expect(await compress(`struct S {\n${source}\n};`, 'cpp')).toContain('int b;\n⋮----\nint c;');
 });
 
+test('keeps continued macro parameters inside a branch', async () => {
+  const macro = '#define PAIR(a, \\\n  b) ((a) + (b))';
+  expect(await compress(`#if A\n${macro}\n#endif`, 'c')).toBe(macro);
+});
+
 test('bounds parent lookups across a chain of #elif branches', async () => {
   const branches = Array.from({ length: 64 }, (_, i) => `#${i ? 'elif' : 'if'} FLAG${i}\nint x${i} = 1;`);
   // Each #elif is a child of the previous branch. Count lookups independently of machine speed.

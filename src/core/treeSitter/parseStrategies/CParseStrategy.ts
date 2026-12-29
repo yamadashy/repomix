@@ -2,16 +2,32 @@ import type { Node, Tree } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { DefaultParseStrategy } from './DefaultParseStrategy.js';
 
-// A field can belong to a local struct, and #if branches can nest at any depth.
+// Each #elif nests under the previous branch. Reuse the scope of their
+// common ancestors so a chain of declarations takes one walk up each path.
+const declarationScopes = new WeakMap<Tree, Map<number, boolean>>();
+
 // Only cross known declaration scopes, never a function body or an ERROR node.
 const isDeclarationScope = (node: Node): boolean => {
+  let scopes = declarationScopes.get(node.tree);
+  if (!scopes) {
+    scopes = new Map();
+    declarationScopes.set(node.tree, scopes);
+  }
+  const path: number[] = [];
+  let allowed = false;
   for (let parent = node.parent; parent; parent = parent.parent) {
+    const cached = scopes.get(parent.id);
+    if (cached !== undefined) {
+      allowed = cached;
+      break;
+    }
     switch (parent.type) {
       // A namespace is already outside function scope, even when an outer
       // include guard is malformed.
       case 'namespace_definition':
       case 'translation_unit':
-        return true;
+        allowed = true;
+        break;
       case 'preproc_if':
       case 'preproc_ifdef':
       case 'preproc_else':
@@ -32,12 +48,13 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'function_declarator':
       case 'pointer_type_declarator':
       case 'qualified_identifier':
-        break;
-      default:
-        return false;
+        path.push(parent.id);
+        continue;
     }
+    break;
   }
-  return false;
+  for (const id of path) scopes.set(id, allowed);
+  return allowed;
 };
 
 const lastRange = new WeakMap<Tree, { start: number; end: number }>();
@@ -73,6 +90,12 @@ export class CParseStrategy extends DefaultParseStrategy {
     const { node, name } = capture;
     if ((name === 'name.definition.export' || name === 'name.definition.enumerator') && !isDeclarationScope(node)) {
       return null;
+    }
+    // Macro parameters can span rows. Neither macros nor enumerators need
+    // the default search for a function signature up the entire #elif chain.
+    if (name === 'name.definition.macro' || node.type === 'enumerator') {
+      const parameters = name === 'name.definition.macro' && node.parent?.childForFieldName('parameters');
+      return lines.slice(node.startPosition.row, (parameters || node).endPosition.row + 1).join('\n');
     }
     if (
       name !== 'name.definition.field' &&
