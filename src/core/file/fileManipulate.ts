@@ -1,10 +1,7 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
 
-export interface FileManipulator {
-  removeComments(content: string): string;
-  removeEmptyLines(content: string): string;
-}
+export type CommentRemover = (content: string) => string;
 
 export const rtrimLines = (content: string): string => {
   let result = '';
@@ -24,39 +21,17 @@ export const rtrimLines = (content: string): string => {
 };
 
 // Language-agnostic, so output.removeEmptyLines also applies to files that have no
-// comment manipulator (Markdown, JSON, plain text, ...).
+// comment remover (Markdown, JSON, plain text, ...).
 export const removeEmptyLines = (content: string): string =>
   content
     .split('\n')
     .filter((line) => line.trim() !== '')
     .join('\n');
 
-class BaseManipulator implements FileManipulator {
-  removeComments(content: string): string {
-    return content;
-  }
-
-  removeEmptyLines(content: string): string {
-    return removeEmptyLines(content);
-  }
-}
-
-class StripCommentsManipulator extends BaseManipulator {
-  private language: string;
-
-  constructor(language: string) {
-    super();
-    this.language = language;
-  }
-
-  removeComments(content: string): string {
-    const result = strip(content, {
-      language: this.language,
-      preserveNewlines: true,
-    });
-    return rtrimLines(result);
-  }
-}
+const stripWith =
+  (language: string): CommentRemover =>
+  (content) =>
+    rtrimLines(strip(content, { language, preserveNewlines: true }));
 
 // The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
 // literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
@@ -65,37 +40,16 @@ class StripCommentsManipulator extends BaseManipulator {
 // `typescript` is set for every TypeScript source, JSX or not, so TypeScript-only readings
 // apply (`f<T>/x` is type arguments and a division in TypeScript, a comparison and a regex
 // in JavaScript).
-interface JsScannerOptions {
-  jsx: boolean;
-  typescript: boolean;
-}
+const stripWithJsScanner =
+  (options: { jsx: boolean; typescript: boolean }): CommentRemover =>
+  (content) =>
+    rtrimLines(strip(content, { language: 'js-scanner', ...options, preserveNewlines: true }));
 
-const stripJsComments = (content: string, { jsx, typescript }: JsScannerOptions): string =>
-  strip(content, { language: 'js-scanner', jsx, typescript, preserveNewlines: true });
-
-class JsScannerManipulator extends BaseManipulator {
-  private options: JsScannerOptions;
-
-  constructor(options: JsScannerOptions) {
-    super();
-    this.options = options;
-  }
-
-  removeComments(content: string): string {
-    return rtrimLines(stripJsComments(content, this.options));
-  }
-}
-
-class PhpManipulator extends StripCommentsManipulator {
-  constructor() {
-    super('php');
-  }
-
-  override removeComments(content: string): string {
-    // Without an opening tag the whole file is markup, where `//` and `#` are literal text.
-    return content.includes('<?') ? super.removeComments(content) : rtrimLines(content);
-  }
-}
+const stripPhp = stripWith('php');
+const removePhpComments: CommentRemover = (content) => {
+  // Without an opening tag the whole file is markup, where `//` and `#` are literal text.
+  return content.includes('<?') ? stripPhp(content) : rtrimLines(content);
+};
 
 // Keys starting with a dot are extensions. Other keys match the entire basename.
 const languages: Record<string, string[]> = {
@@ -148,30 +102,30 @@ const languages: Record<string, string[]> = {
   zig: ['.zig'],
 };
 
-const byExtension = new Map<string, FileManipulator>();
-const byName = new Map<string, FileManipulator>();
-const register = (keys: string[], manipulator: FileManipulator) => {
+const byExtension = new Map<string, CommentRemover>();
+const byName = new Map<string, CommentRemover>();
+const register = (keys: string[], removeComments: CommentRemover) => {
   for (const key of keys) {
     const table = key.startsWith('.') ? byExtension : byName;
-    table.set(key.toLowerCase(), manipulator);
+    table.set(key.toLowerCase(), removeComments);
   }
 };
 
 for (const [language, keys] of Object.entries(languages)) {
-  register(keys, new StripCommentsManipulator(language));
+  register(keys, stripWith(language));
 }
-register(['.php'], new PhpManipulator());
-register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], new JsScannerManipulator({ jsx: true, typescript: false }));
-register(['.ts', '.mts', '.cts'], new JsScannerManipulator({ jsx: false, typescript: true }));
-register(['.tsx', '.mtsx'], new JsScannerManipulator({ jsx: true, typescript: true }));
+register(['.php'], removePhpComments);
+register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], stripWithJsScanner({ jsx: true, typescript: false }));
+register(['.ts', '.mts', '.cts'], stripWithJsScanner({ jsx: false, typescript: true }));
+register(['.tsx', '.mtsx'], stripWithJsScanner({ jsx: true, typescript: true }));
 
 // Decide only when stripping comments so ambiguous files can pass through unchanged.
-const byContent = (select: (content: string) => FileManipulator | null): FileManipulator => ({
-  removeComments: (content) => select(content)?.removeComments(content) ?? content,
-  removeEmptyLines,
-});
+const byContent =
+  (select: (content: string) => CommentRemover | null): CommentRemover =>
+  (content) =>
+    select(content)?.(content) ?? content;
 
-const cpp = new StripCommentsManipulator('cpp');
+const cpp = stripWith('cpp');
 register(['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.hlsl', '.hlsli', '.cu', '.ino'], cpp);
 // FreeMind maps and Objective-C++ share .mm.
 register(
@@ -182,7 +136,7 @@ register(
 // Rez headers and preprocessed Dockerfile templates use # for directives as well as comments.
 const preprocessorConditional = /^[ \t]*#[ \t]*(?:ifn?def|endif)\b/m;
 
-const r = new StripCommentsManipulator('r');
+const r = stripWith('r');
 const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n\u2028\u2029]+"|<[^>\r\n\u2028\u2029]+>)/m;
 const rezResource = /^[ \t]*(?:resource|data|type|read)[ \t]+'.{4}'/m;
 const rebolHeader = /^[ \t]*REBOL\s*\[/im;
@@ -198,9 +152,9 @@ register(
   ),
 );
 
-const c = new StripCommentsManipulator('c');
+const c = stripWith('c');
 register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.cginc'], c);
-const matlab = new StripCommentsManipulator('matlab');
+const matlab = stripWith('matlab');
 const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
 const mercuryDirective = /^[ \t]*:-[ \t]/m;
 const matlabDeclaration = /^[ \t]*(?:function|classdef)\b/m;
@@ -221,7 +175,7 @@ register(
   }),
 );
 
-const perl = new StripCommentsManipulator('perl');
+const perl = stripWith('perl');
 const perlShebang = /^#!.*\bperl/;
 // A leading % is left out, because it starts a comment in Prolog.
 const perlStatement =
@@ -251,7 +205,7 @@ const dockerfileVariant = byContent((content) => (preprocessorConditional.test(c
 export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
 export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
 
-export const getFileManipulator = (filePath: string): FileManipulator | null => {
+export const getCommentRemover = (filePath: string): CommentRemover | null => {
   const name = path.basename(filePath).toLowerCase();
   const ext = path.extname(name);
   // Dockerfile.dev and Dockerfile.build.local are common, but Dockerfile.md is documentation.
