@@ -25,9 +25,10 @@ ${queryCVariables}
 (template_declaration (requires_clause) @name.definition.constraint)
 (function_declarator (requires_clause) @name.definition.constraint)
 
-(struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
+; A nested definition or specialization can have a qualified or template name.
+(struct_specifier name: (_) @name.definition.class body:(_)) @definition.class
 
-(union_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
+(union_specifier name: (_) @name.definition.class body:(_)) @definition.class
 
 (function_declarator declarator: (identifier) @name.definition.function) @definition.function
 
@@ -41,9 +42,11 @@ ${queryCVariables}
 (type_definition declarator: (type_identifier) @name.definition.type) @definition.type
 
 (enum_specifier name: (type_identifier) @name.definition.type) @definition.type
+(enum_specifier name: (qualified_identifier) @name.definition.type body:(_))
 (enumerator) @name.definition.member
 
 (class_specifier name: (type_identifier) @name.definition.class) @definition.class
+(class_specifier name: [(qualified_identifier) (template_type)] @name.definition.class body:(_))
 
 (type_definition "typedef" @name.definition.type) @definition.type
 
