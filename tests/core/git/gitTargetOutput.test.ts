@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -231,13 +231,20 @@ describe('Git output in a target worktree', () => {
       await fs.writeFile(path.join(source, name), 'content\n'.repeat(10) + i);
       commit(source, name);
     }
-    git(root, 'clone', '-q', `--filter=${filter}`, pathToFileURL(source).href, clone);
+    git(root, '-c', 'protocol.version=2', 'clone', '-q', `--filter=${filter}`, pathToFileURL(source).href, clone);
     await fs.appendFile(path.join(clone, 'third'), '\nlocal edit\n');
     const packDir = path.join(clone, '.git', 'objects', 'pack');
     const before = await fs.readdir(packDir);
-    expect(await prefetchSortData(createMockConfig(), [clone])).toBe(filter === 'blob:none');
+    // Some older versions prefetch blobs even with rename detection disabled.
+    const canReadNames =
+      filter === 'blob:none' &&
+      spawnSync('git', ['log', '--name-only', '--no-renames'], {
+        cwd: clone,
+        env: { ...process.env, GIT_ALLOW_PROTOCOL: '', GIT_NO_LAZY_FETCH: '1' },
+      }).status === 0;
+    expect(await prefetchSortData(createMockConfig(), [clone])).toBe(canReadNames);
     const history = await getGitLog(clone, 10);
-    if (filter === 'blob:none') {
+    if (canReadNames) {
       expect(history).toBe(
         git(source, 'log', '--pretty=format:%x00%ad|%s', '--date=iso', '--name-only', '--no-renames'),
       );
@@ -249,8 +256,9 @@ describe('Git output in a target worktree', () => {
     }
     expect(await getWorkTreeDiff(clone)).toContain('+local edit');
     if (filter === 'blob:none') {
-      // Move only the index back to a version whose blob is not in this clone.
-      git(clone, 'read-tree', 'HEAD~1');
+      // Point the index at an absent blob. Older Git can fetch it during read-tree.
+      const blob = git(source, 'rev-parse', 'HEAD~1:second').trim();
+      git(clone, 'update-index', '--cacheinfo', `100644,${blob},third`);
       const config = createMockConfig({ output: { git: { includeDiffs: true } } });
       expect(await getGitDiffs([clone], config)).toBeUndefined();
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('staged diff'));

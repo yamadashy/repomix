@@ -43,6 +43,7 @@ const runTargetGit = (
   directory: string,
   command: keyof typeof targetFlags,
   args: string[],
+  locale?: 'C',
 ) => {
   // Git appends the hook name to this path. Use a known file on Windows.
   const hooksPath = process.platform === 'win32' ? process.execPath : '/dev/null';
@@ -71,24 +72,47 @@ const runTargetGit = (
       ...targetFlags[command], // Last so caller options cannot re-enable drivers.
       ...(workTreeDiff ? workTreeFlags : []),
     ],
-    { env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}) } },
+    { env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}), ...(locale && { LC_ALL: locale }) } },
   );
 };
 
-// Only a fatal Git error with a missing object in a partial clone qualifies.
-// Object IDs are independent of the language of Git's diagnostics.
-const isMissingPartialCloneObject = async (run: typeof execFileAsync, directory: string, error: unknown) => {
+const isMissingPartialCloneObject = async (
+  run: typeof execFileAsync,
+  directory: string,
+  command: 'log' | 'diff',
+  args: string[],
+  error: unknown,
+) => {
   const { code, stderr } = (error ?? {}) as ExecException;
   if (code !== 128 || typeof stderr !== 'string') return false;
-  const oid = stderr.match(/\b(?:[a-f0-9]{40}|[a-f0-9]{64})\b/)?.[0];
-  if (!oid) return false;
 
   const config = await runTargetGit(run, directory, 'config', [
     '--get-regexp',
-    '^(extensions\\.partialclone|remote\\..*\\.promisor)$',
+    '^(extensions\\.partialclone|remote\\..*\\.(promisor|partialclonefilter))$',
   ]).catch(() => undefined);
-  const promisor = /^(?:extensions\.partialclone .+|remote\..*\.promisor(?: (?:true|yes|on|1))?)$/im;
+  const promisor =
+    /^(?:extensions\.partialclone .+|remote\..*\.partialclonefilter .*|remote\..*\.promisor(?: (?:true|yes|on|1))?)$/im;
   if (!config || !promisor.test(config.stdout)) return false;
+
+  const oid = stderr.match(/\b(?:[a-f0-9]{40}|[a-f0-9]{64})\b/)?.[0];
+  if (!oid) {
+    // Older Git can report only a transport refusal, even for a broken HEAD.
+    const head = await runTargetGit(run, directory, 'rev-parse', ['--verify', '--quiet', 'HEAD^{commit}']).catch(
+      () => null,
+    );
+    if (!head) return false;
+
+    // Repeat only the failed read in the C locale. Keep the caller's original diagnostic.
+    try {
+      await runTargetGit(run, directory, command, args, 'C');
+      return false;
+    } catch (probe) {
+      const failure = probe as ExecException;
+      return (
+        failure?.code === 128 && /^fatal: transport '[^'\r\n]+' not allowed$/m.test(failure.stderr?.toString() ?? '')
+      );
+    }
+  }
 
   try {
     await runTargetGit(run, directory, 'rev-parse', ['--verify', '--quiet', `${oid}^{object}`]);
@@ -104,7 +128,7 @@ const readLog = async (run: typeof execFileAsync, directory: string, args: strin
   try {
     return (await runTargetGit(run, directory, 'log', args)).stdout;
   } catch (error) {
-    if (!(await isMissingPartialCloneObject(run, directory, error))) throw error;
+    if (!(await isMissingPartialCloneObject(run, directory, 'log', args, error))) throw error;
     if (args.includes('--no-renames')) return null;
 
     // Rename detection may need historical blobs even for --name-only.
@@ -175,9 +199,10 @@ export const execGitDiff = async (
 ): Promise<string | null> => {
   const staged = options.includes('--cached');
   const excluded = staged ? [] : await listFilteredPaths(deps.execFileAsync, directory);
+  const args = ['--no-color', ...options];
 
   try {
-    const result = await runTargetGit(deps.execFileAsync, directory, 'diff', ['--no-color', ...options]);
+    const result = await runTargetGit(deps.execFileAsync, directory, 'diff', args);
     if (excluded === null) {
       logger.warn(
         'Could not list paths with a filter attribute. These paths are still excluded from the worktree diff.',
@@ -208,7 +233,7 @@ export const execGitDiff = async (
       );
       return null;
     }
-    if (await isMissingPartialCloneObject(deps.execFileAsync, directory, error)) {
+    if (await isMissingPartialCloneObject(deps.execFileAsync, directory, 'diff', args, error)) {
       const part = staged ? 'staged' : 'worktree';
       logger.warn(`Skipped the ${part} diff because some objects are missing locally. On-demand fetching is disabled.`);
       return null;

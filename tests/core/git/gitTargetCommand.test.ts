@@ -88,29 +88,80 @@ describe('Git calls in the target directory', () => {
     expect(Object.keys(git).sort()).toEqual([...Object.keys(targetCommands), ...otherExports].sort());
   });
 
-  test.each([1, 128])(
+  test.each([
+    [1, 'remote.origin.partialclonefilter blob:none'],
+    [128, 'remote.origin.promisor true'],
+  ] as const)(
     'checks the missing object and retries once with the same options (probe exit %i)',
-    async (code) => {
+    async (code, config) => {
       silenceLogger();
       const oid = 'a'.repeat(40);
       const failure = { code: 128, stderr: `オブジェクト ${oid} がありません` };
       const execFileAsync = vi
         .fn()
         .mockRejectedValueOnce(failure)
-        .mockResolvedValueOnce({ stdout: 'remote.origin.promisor true\n' })
+        .mockResolvedValueOnce({ stdout: `${config}\n` })
         .mockRejectedValueOnce({ code, stderr: `fatal: ${oid}` })
         .mockResolvedValueOnce({ stdout: 'old\nnew\n' });
       expect(await git.execGitLogFilenames(directory, 5, { execFileAsync })).toEqual(['old', 'new']);
       const options = execFileAsync.mock.calls[0][2];
       const initial = targetCommands.execGitLogFilenames.args;
+      const configPattern = '^(extensions\\.partialclone|remote\\..*\\.(promisor|partialclonefilter))$';
       expect(execFileAsync.mock.calls).toEqual([
         ['git', [...prefix, ...initial], options],
-        ['git', [...prefix, 'config', '--get-regexp', '^(extensions\\.partialclone|remote\\..*\\.promisor)$'], options],
+        ['git', [...prefix, 'config', '--get-regexp', configPattern], options],
         ['git', [...prefix, 'rev-parse', '--verify', '--quiet', `${oid}^{object}`], options],
         ['git', [...prefix, ...initial.slice(0, -logFlags.length), '--no-renames', ...logFlags], options],
       ]);
     },
   );
+
+  test('repeats only the failed read in the C locale when older Git omits the object ID', async () => {
+    silenceLogger();
+    vi.stubEnv('LC_ALL', 'fr_FR.UTF-8');
+    const execFileAsync = vi
+      .fn()
+      .mockRejectedValueOnce({ code: 128, stderr: "fatal: transport 'file' non permis" })
+      .mockResolvedValueOnce({ stdout: 'remote.origin.partialclonefilter blob:none\n' })
+      .mockResolvedValueOnce({ stdout: 'a'.repeat(40) })
+      .mockRejectedValueOnce({ code: 128, stderr: "fatal: transport 'file' not allowed\n" })
+      .mockResolvedValueOnce({ stdout: 'history' });
+    expect(await git.execGitLog(directory, 10, '%x00', { execFileAsync })).toBe('history');
+    const [first, , head, probe, retry] = execFileAsync.mock.calls;
+    expect(head).toEqual(['git', [...prefix, 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], first[2]]);
+    expect(probe).toEqual(['git', first[1], { env: { ...first[2].env, LC_ALL: 'C' } }]);
+    expect(retry[1]).toContain('--no-renames');
+    expect(first[2].env.LC_ALL).toBe('fr_FR.UTF-8');
+    expect(retry[2]).toEqual(first[2]);
+  });
+
+  test.each([
+    ['missing Git', { code: 'ENOENT' }],
+    ['safe.directory refusal', { code: 128, stderr: 'fatal: detected dubious ownership in repository' }],
+  ] as const)('preserves the original log error for %s', async (_, failure) => {
+    const { warn } = silenceLogger();
+    const execFileAsync = vi.fn().mockRejectedValue(failure);
+    await expect(git.execGitLog(directory, 10, '%x00', { execFileAsync })).rejects.toBe(failure);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test.each(['broken HEAD', 'other fatal error'])('keeps a partial clone error for %s', async (scenario) => {
+    const { warn } = silenceLogger();
+    const failure = { code: 128, stderr: 'Git のエラー' };
+    const execFileAsync = vi
+      .fn()
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce({ stdout: 'remote.origin.promisor true\n' });
+    if (scenario === 'broken HEAD') {
+      execFileAsync.mockRejectedValue({ code: 128, stderr: "fatal: transport 'file' not allowed" });
+    } else {
+      execFileAsync
+        .mockResolvedValueOnce({ stdout: 'a'.repeat(40) })
+        .mockRejectedValue({ code: 128, stderr: 'fatal: invalid configuration' });
+    }
+    await expect(git.execGitLog(directory, 10, '%x00', { execFileAsync })).rejects.toBe(failure);
+    expect(warn).not.toHaveBeenCalled();
+  });
 
   test('keeps ordinary errors when the remote is not a promisor or the object is available', async () => {
     const { warn } = silenceLogger();

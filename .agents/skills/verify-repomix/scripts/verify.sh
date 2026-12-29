@@ -370,7 +370,7 @@ cmd_cli() {
   repos="$(mktemp -d "$TMPDIR/git.XXXXXX")"
   cp -R "$VERIFY_RUN/sample" "$repos/filtered"
   git -C "$repos/filtered" config uploadpack.allowFilter true
-  GIT_ALLOW_PROTOCOL='file' git clone -q --filter=tree:0 "file://$repos/filtered" "$repos/partial"
+  GIT_ALLOW_PROTOCOL='file' git -c protocol.version=2 clone -q --filter=tree:0 "file://$repos/filtered" "$repos/partial"
   cp "$repos/filtered/src/greet.ts" "$repos/partial/src/greet.ts"
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
