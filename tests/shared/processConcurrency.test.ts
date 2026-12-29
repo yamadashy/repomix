@@ -147,6 +147,16 @@ describe('processConcurrency', () => {
         ['-e', "console.log('--input-type=module')", '--input-type', 'module'],
         ['-e', "console.log('--input-type=module')"],
       ],
+      [
+        'worker_threads',
+        ['--no-warnings', '--input_type=module', '--enable-source-maps'],
+        ['--no-warnings', '--enable-source-maps'],
+      ],
+      [
+        'worker_threads',
+        ['--eval', "console.log('--input_type=module')", '--input_type', 'module'],
+        ['--eval', "console.log('--input_type=module')"],
+      ],
       ['worker_threads', ['-p', '--input-type=commonjs', '-e', '1'], ['-p', '-e', '1']],
       // A library caller can supply its own execArgv: an eval operand is still source, not an option.
       [

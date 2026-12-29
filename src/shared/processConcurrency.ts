@@ -100,9 +100,10 @@ const getWorkerExecArgv = (args: string[]): string[] | undefined => {
   const filtered: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--input-type') {
+    // Node accepts both hyphens and underscores in option names.
+    if (arg === '--input-type' || arg === '--input_type') {
       i++; // Its value is a separate token.
-    } else if (!arg.startsWith('--input-type=')) {
+    } else if (!arg.startsWith('--input-type=') && !arg.startsWith('--input_type=')) {
       filtered.push(arg);
       // The argument to --eval is source, not a Node option.
       if ((arg === '-e' || arg === '--eval' || arg === '-pe') && i + 1 < args.length) {

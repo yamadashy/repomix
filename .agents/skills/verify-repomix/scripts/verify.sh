@@ -308,10 +308,20 @@ cmd_doctor() {
 run_case() {
   local name="$1" want="$2" stdin="$3"; shift 3
   local out="$EVID/$name.out" code=0
+  local launcher=("$ROOT/bin/repomix.cjs")
+  # Optional host Node options precede --; the remaining arguments still belong to Repomix.
+  if [ "${1:-}" = --node-eval ]; then
+    shift
+    launcher=()
+    while [ "$#" -gt 0 ] && [ "$1" != -- ]; do launcher+=("$1"); shift; done
+    [ "$#" -gt 0 ] || die "missing -- after Node options for $name"
+    shift
+    launcher+=(-e 'import { pathToFileURL } from "node:url"; await import(pathToFileURL(process.argv[1]).href)' -- "$ROOT/bin/repomix.cjs")
+  fi
   if [ "$stdin" = - ]; then
-    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+    (cd "$VERIFY_RUN/sample" && node "${launcher[@]}" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
   else
-    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
+    (cd "$VERIFY_RUN/sample" && node "${launcher[@]}" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
   fi
   echo "$code" >"$EVID/$name.exit"
   # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
@@ -355,6 +365,15 @@ cmd_cli() {
   printf '{"output":{"style":"markdown","headerText":"verify-marker: config"},"ignore":{"customPatterns":["docs/**"]}}\n' \
     >"$VERIFY_RUN/verify.config.json"
   run_case xml              0 - --style xml
+  # Only head must support Node string-input flags; older comparison baselines may not.
+  if [ "$label" = head ]; then
+    run_case input-type       0 - --node-eval --input-type=module -- --style xml --include 'src/app.ts'
+    run_case input-type-alias 0 - --node-eval --input_type module -- --style xml --include 'src/app.ts'
+    expect input-type       has '<file path="src/app.ts">'
+    expect input-type       has 'export const LIMIT = 10;'
+    expect input-type-alias has '<file path="src/app.ts">'
+    expect input-type-alias has 'export const LIMIT = 10;'
+  fi
   run_case markdown         0 - --style markdown
   run_case json             0 - --style json
   run_case plain            0 - --style plain
