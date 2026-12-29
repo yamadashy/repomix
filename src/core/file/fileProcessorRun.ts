@@ -79,7 +79,10 @@ export const runProcessorCommand = async (
   // the command template itself comes from trusted (gated) config.
   const isWindows = process.platform === 'win32';
   const shell = isWindows ? process.env.ComSpec || 'cmd.exe' : '/bin/sh';
-  const shellArgs = isWindows ? ['/d', '/s', '/c', resolvedCommand] : ['-c', resolvedCommand];
+  // cmd.exe /s strips the first and last quote when the command starts with one, which
+  // would break `"C:\Program Files\..." {file}`. Wrap it in an outer pair to be stripped
+  // instead, as Node does for `shell: true`.
+  const shellArgs = isWindows ? ['/d', '/s', '/c', `"${resolvedCommand}"`] : ['-c', resolvedCommand];
 
   const { stdout } = await deps.execFileAsync(shell, shellArgs, {
     cwd,

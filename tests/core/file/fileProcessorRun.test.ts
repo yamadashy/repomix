@@ -543,6 +543,39 @@ describe('fileProcessorRun', () => {
         ).rejects.toMatchObject({ killed: true });
       });
     });
+
+    const describeWindows = process.platform === 'win32' ? describe : describe.skip;
+    describeWindows('real shell (cmd.exe)', () => {
+      it('echoes the temp file back (type), even when the temp dir path contains a space', async () => {
+        const tempDir = await createTempDir('repomix-proc test-');
+        const tempFilePath = path.join(tempDir, '0-a.txt');
+
+        const result = await runProcessorCommand({
+          command: 'type {file}',
+          content: 'hello world',
+          tempFilePath,
+          timeout: 10000,
+          cwd: tempDir,
+        });
+        expect(result).toBe('hello world');
+      });
+
+      it('runs a command that starts with a quoted executable path', async () => {
+        const tempDir = await createTempDir('repomix-proc test-');
+        const tempFilePath = path.join(tempDir, '0-a.txt');
+        const toolPath = path.join(tempDir, 'my tool.cmd');
+        await fs.writeFile(toolPath, '@type %1');
+
+        const result = await runProcessorCommand({
+          command: `"${toolPath}" {file}`,
+          content: 'hello world',
+          tempFilePath,
+          timeout: 10000,
+          cwd: tempDir,
+        });
+        expect(result).toBe('hello world');
+      });
+    });
   });
 
   describe('logFileProcessorStatus', () => {
