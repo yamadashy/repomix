@@ -15,7 +15,7 @@ export const getWorkTreeDiff = async (
     execGitDiff,
     isGitRepository,
   },
-): Promise<string> => {
+): Promise<string | null> => {
   return getDiff(directory, [], deps);
 };
 
@@ -25,7 +25,7 @@ export const getStagedDiff = async (
     execGitDiff,
     isGitRepository,
   },
-): Promise<string> => {
+): Promise<string | null> => {
   return getDiff(directory, ['--cached'], deps);
 };
 
@@ -39,7 +39,7 @@ const getDiff = async (
     execGitDiff,
     isGitRepository,
   },
-): Promise<string> => {
+): Promise<string | null> => {
   try {
     // Check if the directory is a git repository
     const isGitRepo = await deps.isGitRepository(directory);
@@ -79,9 +79,10 @@ export const getGitDiffs = async (
         deps.getStagedDiff(gitRoot),
       ]);
 
+      if (workTreeDiffContent === null && stagedDiffContent === null) return undefined;
       gitDiffResult = {
-        workTreeDiffContent,
-        stagedDiffContent,
+        workTreeDiffContent: workTreeDiffContent ?? '',
+        stagedDiffContent: stagedDiffContent ?? '',
       };
     } catch (error) {
       if (error instanceof Error) {

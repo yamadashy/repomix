@@ -411,6 +411,14 @@ export const buildCliConfig = (options: CliOptions): RepomixConfigCli => {
     };
   }
 
+  // Override both explicit flags and inherited config so the summary matches the snapshot.
+  if (options.skipGit) {
+    cliConfig.output = {
+      ...cliConfig.output,
+      git: { ...cliConfig.output?.git, sortByChanges: false, includeDiffs: false, includeLogs: false },
+    };
+  }
+
   if (options.tokenCountTree !== undefined) {
     cliConfig.output = {
       ...cliConfig.output,

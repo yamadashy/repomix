@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { pack } from '../../src/core/packager.js';
+import { logger } from '../../src/shared/logger.js';
+import { silenceLogger } from '../testing/loggerDoubles.js';
 import { createMetricsTaskRunnerDouble } from '../testing/taskRunnerDoubles.js';
 import { createMockConfig } from '../testing/testUtils.js';
 
@@ -261,6 +263,26 @@ describe('packager', () => {
       await expect(pack(['root'], createMockConfig(), vi.fn(), deps)).rejects.toThrow('metrics failed');
 
       expect(cleanup).toHaveBeenCalled();
+    });
+
+    test('omits unavailable history and its sorting note while keeping readable diffs', async () => {
+      silenceLogger();
+      const { deps } = baseDeps();
+      const config = createMockConfig({
+        output: { git: { includeLogs: true, includeDiffs: true, sortByChanges: true } },
+      });
+      const diffs = { stagedDiffContent: 'staged', workTreeDiffContent: 'worktree' };
+      deps.getGitDiffs.mockResolvedValue(diffs);
+      deps.prefetchSortData.mockResolvedValue(false);
+
+      await pack(['root'], config, vi.fn(), deps);
+
+      const [, usedConfig, , , usedDiffs, usedLogs] = deps.produceOutput.mock.calls[0];
+      expect(usedConfig.output.git).toMatchObject({ sortByChanges: false, includeLogs: false, includeDiffs: true });
+      expect(usedDiffs).toBe(diffs);
+      expect(usedLogs).toBeUndefined();
+      expect(config.output.git).toMatchObject({ sortByChanges: true, includeLogs: true });
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('logs and sorting by change count'));
     });
 
     test('a prefetchSortData failure does not block the pipeline', async () => {

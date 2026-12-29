@@ -66,7 +66,7 @@ export const getGitLog = async (
     execGitLog,
     isGitRepository,
   },
-): Promise<string> => {
+): Promise<string | null> => {
   if (!(await deps.isGitRepository(directory))) {
     logger.trace(`Directory ${directory} is not a git repository`);
     return '';
@@ -97,6 +97,7 @@ export const getGitLogs = async (
       const gitRoot = rootDirs[0] || config.cwd;
       const maxCommits = config.output.git?.includeLogsCount || 50;
       const logContent = await deps.getGitLog(gitRoot, maxCommits);
+      if (logContent === null) return undefined;
 
       // Parse the raw log content into structured commits
       const commits = parseGitLog(logContent);
