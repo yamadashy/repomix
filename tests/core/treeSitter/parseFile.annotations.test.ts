@@ -55,3 +55,35 @@ test.each([
 ])('keeps annotations on retained %s declarations in %s', async (ext, header, closing) => {
   expect(await compress(`${header}\n${closing}`, ext)).toBe(header);
 });
+
+test.each(['ts', 'js'])('prints the last comment row once for a decorated %s field', async (ext) => {
+  for (const [input, output] of [
+    ['x; // note', 'x; // note'],
+    ['x =\n  1;', 'x ='],
+  ]) {
+    expect(await compress(`class C {\n@A\n/* doc\n*/ @B ${input}\n}`, ext)).toBe(
+      `class C\n⋮----\n@A\n/* doc\n*/ @B ${output}`,
+    );
+  }
+});
+
+test('does not attach a local function attribute to a closing brace', async () => {
+  expect(await compress('class C {\nvoid M() {\n[A]\nvoid Local() {\n} // note\n}\n}', 'cs')).toBe(
+    'class C {\nvoid M() {\n⋮----\n} // note',
+  );
+});
+
+test.each([
+  ['rs', 'fn f() {\n#[allow(unused)]\n/* note */ let x = 1;', '}'],
+  ['rs', 'enum E {\nV(\n#[cfg(unix)]\n/* note */ i32,\n),', '}'],
+  ['java', 'class C {\nvoid f() {\n@Deprecated\n/* note */ int x = 1;', '}\n}'],
+  ['dart', 'void f() {\n@deprecated\n/* note */ var x = 1;', '}'],
+  ['cs', 'class C {\nvoid M() {\n[A]\n/* note */ void Local() {}', '}\n}'],
+])('keeps annotations before a leading comment in %s', async (ext, header, closing) => {
+  expect(await compress(`${header}\n${closing}`, ext)).toBe(header);
+});
+
+test('keeps TypeScript decorators across a recovered invocation', async () => {
+  const source = 'class C {\n@A\n@((\n (): MethodDecorator => (x) => x\n)())\npublic static test() {}\n}';
+  expect(await compress(source, 'ts')).toBe('class C\n⋮----\n@A\n@((\n⋮----\npublic static test()');
+});
