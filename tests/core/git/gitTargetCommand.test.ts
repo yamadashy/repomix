@@ -22,7 +22,17 @@ const prefix = [
   'core.quotePath=false',
 ];
 const logFlags = ['--no-show-signature', '--no-ext-diff', '--no-textconv'];
-const diffFlags = ['--no-ext-diff', '--no-textconv'];
+const diffFlags = ['--no-ext-diff', '--no-textconv', '--submodule=short'];
+const listFiltered = [
+  'ls-files',
+  '--cached',
+  '--full-name',
+  '-z',
+  '--',
+  ':/',
+  ':(top,exclude,attr:!filter)',
+  ':(top,exclude,attr:-filter)',
+];
 
 const targetCommands = {
   execGitRevParse: {
@@ -39,7 +49,15 @@ const targetCommands = {
   },
   execGitDiff: {
     invoke: (deps: Deps) => git.execGitDiff(directory, [], deps),
-    args: ['diff', '--no-color', ...diffFlags],
+    args: [
+      'diff',
+      '--no-color',
+      ...diffFlags,
+      '--ignore-submodules=dirty',
+      '--',
+      ':(top,attr:!filter)',
+      ':(top,attr:-filter)',
+    ],
   },
 };
 
@@ -118,25 +136,83 @@ describe('Git calls in the target directory', () => {
         args: ['diff', '--no-color', '--cached', '--ext-diff', '--textconv', ...diffFlags],
       },
     ] as const,
-  ])('%s uses the shared options and environment', async (_, { invoke, args }) => {
+  ])('%s uses the shared options and environment', async (name, { invoke, args }) => {
     vi.stubEnv('GIT_DIR', 'other');
     vi.stubEnv('GIT_WORK_TREE', '/caller');
     vi.stubEnv('GIT_INDEX_FILE', '/caller/index');
     vi.stubEnv('GIT_CONFIG_GLOBAL', '/global');
     vi.stubEnv('GIT_ALLOW_PROTOCOL', 'https');
     vi.stubEnv('GIT_NO_LAZY_FETCH', '0');
+    const pathspecEnv = {
+      GIT_LITERAL_PATHSPECS: '0',
+      GIT_GLOB_PATHSPECS: '0',
+      GIT_NOGLOB_PATHSPECS: '0',
+      GIT_ICASE_PATHSPECS: '0',
+    };
+    for (const key of Object.keys(pathspecEnv)) vi.stubEnv(key, '1');
     const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
     await invoke({ execFileAsync });
 
-    expect(execFileAsync).toHaveBeenCalledExactlyOnceWith('git', [...prefix, ...args], {
+    const options = {
       env: {
         ...process.env,
         GIT_OPTIONAL_LOCKS: '0',
         GIT_NO_LAZY_FETCH: '1',
         GIT_ALLOW_PROTOCOL: '',
         GIT_TERMINAL_PROMPT: '0',
+        ...(name === 'execGitDiff' ? pathspecEnv : {}),
       },
-    });
+    };
+    const commands = name === 'execGitDiff' ? [listFiltered, args] : [args];
+    expect(execFileAsync.mock.calls).toEqual(commands.map((command) => ['git', [...prefix, ...command], options]));
     expect(process.env.GIT_DIR).toBe('other');
+  });
+
+  test('skips the worktree diff if Git cannot select paths by attribute', async () => {
+    const { warn } = silenceLogger();
+    const execFileAsync = vi
+      .fn()
+      .mockRejectedValueOnce({ code: 128, stderr: ':(top,exclude,attr:!filter)' })
+      .mockRejectedValueOnce({
+        code: 128,
+        stderr: "fatal: Invalid pathspec magic 'attr:!filter' in ':(top,attr:!filter)'",
+      });
+    expect(await git.execGitDiff(directory, [], { execFileAsync })).toBeNull();
+    expect(execFileAsync.mock.calls.map((call) => call[1])).toEqual([
+      [...prefix, ...listFiltered],
+      [...prefix, ...targetCommands.execGitDiff.args],
+    ]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Git 2.13'));
+  });
+
+  test.each(['ERR_CHILD_PROCESS_STDIO_MAXBUFFER', 128])(
+    'keeps the restricted worktree diff when the list of paths fails (%s)',
+    async (code) => {
+      const { warn } = silenceLogger();
+      const execFileAsync = vi.fn().mockRejectedValueOnce({ code }).mockResolvedValueOnce({ stdout: 'diff' });
+      expect(await git.execGitDiff(directory, [], { execFileAsync })).toBe('diff');
+      expect(execFileAsync).toHaveBeenLastCalledWith(
+        'git',
+        [...prefix, ...targetCommands.execGitDiff.args],
+        expect.any(Object),
+      );
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        'Could not list paths with a filter attribute. These paths are still excluded from the worktree diff.',
+      );
+    },
+  );
+
+  test('lists a few distinct paths on one line without checking for modifications', async () => {
+    const { warn } = silenceLogger();
+    const execFileAsync = vi
+      .fn()
+      .mockResolvedValueOnce({ stdout: ['a\nb', 'a\nb', '日本語', 'c', 'd', ''].join('\0') })
+      .mockResolvedValueOnce({ stdout: 'diff' });
+    expect(await git.execGitDiff(directory, [], { execFileAsync })).toBe('diff');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(
+        '4 tracked paths with a filter attribute from the worktree diff ("a\\nb", "日本語", "c", ...)',
+      ),
+    );
   });
 });

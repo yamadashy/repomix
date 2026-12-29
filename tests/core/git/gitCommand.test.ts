@@ -63,7 +63,7 @@ file2.ts
   describe('execGitDiff', () => {
     test('should return git diff output', async () => {
       const mockDiff = 'diff --git a/file.txt b/file.txt\n+new line';
-      const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: mockDiff });
+      const mockFileExecAsync = vi.fn().mockResolvedValueOnce({ stdout: '' }).mockResolvedValue({ stdout: mockDiff });
 
       const result = await execGitDiff('/test/dir', [], { execFileAsync: mockFileExecAsync });
 
@@ -71,7 +71,10 @@ file2.ts
     });
 
     test('should throw error when git diff fails', async () => {
-      const mockFileExecAsync = vi.fn().mockRejectedValue(new Error('git command failed'));
+      const mockFileExecAsync = vi
+        .fn()
+        .mockResolvedValueOnce({ stdout: '' })
+        .mockRejectedValue(new Error('git command failed'));
 
       await expect(execGitDiff('/test/dir', [], { execFileAsync: mockFileExecAsync })).rejects.toThrow(
         'git command failed',

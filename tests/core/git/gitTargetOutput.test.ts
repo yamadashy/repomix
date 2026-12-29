@@ -100,7 +100,7 @@ describe('Git output in a target worktree', () => {
     await fs.appendFile(file, 'staged\r\n');
     git(root, 'add', '-A');
     await fs.appendFile(file, 'worktree\r\n');
-    await fs.appendFile(path.join(root, 'example.bin'), 'edit\n');
+    silenceLogger();
 
     await checkOutput(root);
     await checkOutput(sub);
@@ -110,6 +110,47 @@ describe('Git output in a target worktree', () => {
     expect(await getFileChangeCount(sub)).toEqual({ [name]: 2, 'plain.txt': 1 });
     const files = [name, 'plain.txt'].map((filePath) => ({ path: filePath, content: '' }));
     expect(await sortOutputFiles(files, createMockConfig({ cwd: sub }), [sub])).toEqual([files[1], files[0]]);
+  });
+
+  test('limits only worktree diffs by filter attributes from the root and a subdirectory', async () => {
+    const { warn } = silenceLogger();
+    vi.stubEnv('GIT_TEMPLATE_DIR', await createTempDir('repomix-empty-template-'));
+    init(root);
+    const sub = path.join(root, 'sub');
+    await fs.mkdir(sub);
+    await fs.writeFile(
+      path.join(root, '.gitattributes'),
+      '[attr]special filter=demo\n*.bin filter=lfs\n*.mac special\n*.plain -filter\n',
+    );
+    await fs.writeFile(path.join(sub, '.gitattributes'), '*.nested filter=custom\n');
+    await fs.mkdir(path.join(root, '.git', 'info'), { recursive: true });
+    await fs.writeFile(path.join(root, '.git', 'info', 'attributes'), 'f.info filter=local\n');
+    const keep = ['b.txt', 'd.plain', 'sub/p.txt'];
+    const omit = ['c.mac', 'f.info', 'renamed.bin', 'sub/deleted.bin', 'sub/e.nested'];
+    for (const name of [...keep, ...omit]) {
+      await fs.writeFile(path.join(root, name === 'renamed.bin' ? 'original.bin' : name), `${name}\n`);
+    }
+    commit(root, 'Initial');
+    git(root, 'mv', 'original.bin', 'renamed.bin');
+    for (const name of [...keep, ...omit]) {
+      if (name === 'sub/deleted.bin') await fs.rename(path.join(root, name), path.join(root, 'untracked.bin'));
+      else await fs.appendFile(path.join(root, name), 'edited\n');
+    }
+    const expected = git(root, 'diff', '--no-color', '--', ...keep);
+    expect(git(root, 'diff', '--name-only')).toContain('sub/deleted.bin');
+    vi.stubEnv('GIT_LITERAL_PATHSPECS', '1');
+    for (const target of [root, sub]) {
+      warn.mockClear();
+      expect(await getWorkTreeDiff(target)).toBe(expected);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(
+          '5 tracked paths with a filter attribute from the worktree diff ("c.mac", "f.info", "renamed.bin", ...)',
+        ),
+      );
+      const staged = await getStagedDiff(target);
+      expect(staged).toBe(git(root, 'diff', '--no-color', '--cached'));
+      expect(staged).toContain('rename to renamed.bin');
+    }
   });
 
   test('reads a linked worktree and respects explicit Git directory settings', async () => {
@@ -155,7 +196,7 @@ describe('Git output in a target worktree', () => {
     expect(await getWorkTreeDiff(root)).toContain('-caller index');
   });
 
-  test('keeps submodule commit changes and the dirty worktree marker', async () => {
+  test('keeps submodule commit changes and skips the dirty worktree marker', async () => {
     init(root);
     const sub = path.join(root, 'module');
     await fs.mkdir(sub);
@@ -167,10 +208,15 @@ describe('Git output in a target worktree', () => {
     await fs.appendFile(path.join(sub, 'file.txt'), 'two\n');
     commit(sub, 'Second');
     git(root, 'add', 'module');
-    await fs.appendFile(path.join(sub, 'file.txt'), 'three\n');
     await checkOutput(root);
+    git(root, 'config', 'diff.submodule', 'diff');
+    await fs.appendFile(path.join(sub, 'file.txt'), 'three\n');
+    expect(git(root, 'diff', '--submodule=short')).toContain('-dirty');
+    expect(await getWorkTreeDiff(root)).toBe('');
     expect(await getStagedDiff(root)).toContain('Subproject commit');
-    expect(await getWorkTreeDiff(root)).toContain('-dirty');
+    commit(sub, 'Third');
+    const head = git(sub, 'rev-parse', 'HEAD').trim();
+    expect(await getWorkTreeDiff(root)).toContain(`+Subproject commit ${head}`);
   });
 
   test.each(['blob:none', 'tree:0'])('keeps available diffs in a %s partial clone', async (filter) => {

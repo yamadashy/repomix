@@ -15,13 +15,25 @@ const targetEnv = {
   GIT_TERMINAL_PROMPT: '0',
 };
 
-// These flags cover diff drivers and textconv. Worktree clean/process filters are separate.
+const pathspecEnv = {
+  GIT_LITERAL_PATHSPECS: '0',
+  GIT_GLOB_PATHSPECS: '0',
+  GIT_NOGLOB_PATHSPECS: '0',
+  GIT_ICASE_PATHSPECS: '0',
+};
+
+// Worktree comparisons can use clean/process filters even with --no-textconv.
+// Match unspecified and unset attributes from the root, also for subdirectory targets.
+const unfiltered = ['!filter', '-filter'];
+const workTreePathspecs = unfiltered.map((attr) => `:(top,attr:${attr})`);
+const workTreeFlags = ['--ignore-submodules=dirty', '--', ...workTreePathspecs];
 const diffFlags = ['--no-ext-diff', '--no-textconv'];
 const targetFlags = {
   'rev-parse': [],
   config: [],
   log: ['--no-show-signature', ...diffFlags],
-  diff: diffFlags,
+  diff: [...diffFlags, '--submodule=short'],
+  'ls-files': ['--cached', '--full-name', '-z', '--', ':/', ...unfiltered.map((attr) => `:(top,exclude,attr:${attr})`)],
 };
 
 // Repomix reads directories it did not create. Their .git/config can name
@@ -34,6 +46,8 @@ const runTargetGit = (
 ) => {
   // Git appends the hook name to this path. Use a known file on Windows.
   const hooksPath = process.platform === 'win32' ? process.execPath : '/dev/null';
+  const workTreeDiff = command === 'diff' && !args.includes('--cached');
+  const usesPathspec = workTreeDiff || command === 'ls-files';
   return run(
     'git',
     [
@@ -49,14 +63,15 @@ const runTargetGit = (
       '-c',
       'diff.autoRefreshIndex=false',
       '-c',
-      'submodule.recurse=false', // Does not suppress dirty submodule checks in diff.
+      'submodule.recurse=false',
       '-c',
       'core.quotePath=false', // Keep UTF-8 paths consistent with the packed file names.
       command,
       ...args,
       ...targetFlags[command], // Last so caller options cannot re-enable drivers.
+      ...(workTreeDiff ? workTreeFlags : []),
     ],
-    { env: { ...process.env, ...targetEnv } },
+    { env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}) } },
   );
 };
 
@@ -140,6 +155,17 @@ export const execGitLogFilenames = async (
   }
 };
 
+// Read only index paths. Testing for modifications could itself apply a clean filter.
+const listFilteredPaths = async (run: typeof execFileAsync, directory: string) => {
+  try {
+    const { stdout } = await runTargetGit(run, directory, 'ls-files', []);
+    return [...new Set(stdout.split('\0').filter(Boolean))];
+  } catch (error) {
+    logger.trace('Failed to list filtered paths:', getErrorMessage(error));
+    return null;
+  }
+};
+
 export const execGitDiff = async (
   directory: string,
   options: string[] = [],
@@ -147,13 +173,43 @@ export const execGitDiff = async (
     execFileAsync,
   },
 ): Promise<string | null> => {
+  const staged = options.includes('--cached');
+  const excluded = staged ? [] : await listFilteredPaths(deps.execFileAsync, directory);
+
   try {
     const result = await runTargetGit(deps.execFileAsync, directory, 'diff', ['--no-color', ...options]);
+    if (excluded === null) {
+      logger.warn(
+        'Could not list paths with a filter attribute. These paths are still excluded from the worktree diff.',
+      );
+    } else if (excluded.length) {
+      const examples = excluded
+        .slice(0, 3)
+        .map((name) => JSON.stringify(name))
+        .join(', ');
+      const paths = excluded.length === 1 ? 'path' : 'paths';
+      logger.warn(
+        `Excluded ${excluded.length} tracked ${paths} with a filter attribute from the worktree diff (${examples}${excluded.length > 3 ? ', ...' : ''}). This count includes unchanged files.`,
+      );
+    }
     return result.stdout || '';
   } catch (error) {
     logger.trace('Failed to execute git diff:', getErrorMessage(error));
+    // Git quotes the rejected pathspec even in localized diagnostics. Never retry without it.
+    const { code, stderr } = (error ?? {}) as ExecException;
+    if (
+      !staged &&
+      code === 128 &&
+      typeof stderr === 'string' &&
+      workTreePathspecs.some((spec) => stderr.includes(spec))
+    ) {
+      logger.warn(
+        'Skipped the worktree diff because Git could not select paths by attribute. This requires Git 2.13 or later.',
+      );
+      return null;
+    }
     if (await isMissingPartialCloneObject(deps.execFileAsync, directory, error)) {
-      const part = options.includes('--cached') ? 'staged' : 'worktree';
+      const part = staged ? 'staged' : 'worktree';
       logger.warn(`Skipped the ${part} diff because some objects are missing locally. On-demand fetching is disabled.`);
       return null;
     }
