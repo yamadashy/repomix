@@ -8,6 +8,7 @@ describe.each(['js', 'ts'])('compressing function expressions in .%s', (ext) => 
     ['var add = function add(a, b) {\n  return a + b;\n};', 'var add = function add(a, b)'],
     ['export const load = async function (id) {\n  return id;\n};', 'export const load = async function (id)'],
     ['const walk = function* (node) {\n  yield node;\n};', 'const walk = function* (node)'],
+    ['export const\n  load = function (id) {\n    return id;\n  };', 'export const load = function (id)'],
     ['export default function () {\n  return 1;\n}', 'export default function ()'],
     ['export default async function (req, res) {\n  res.end();\n}', 'export default async function (req, res)'],
     ['export default async (req, res) => {\n  res.end();\n};', 'export default async (req, res) =>'],

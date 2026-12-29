@@ -42,9 +42,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         ) {
           continue;
         }
-        // Mixed declarations already emit the arrow and its name as part of the constant.
-        if (bindings.length > 1 && declaration) {
-          if (context.lines[node.startPosition.row].length > lineLimit) continue;
+        // The constant already emits its functions and their names, which can start on a later row.
+        if (declaration) {
+          if (bindings.length > 1 && context.lines[node.startPosition.row].length > lineLimit) continue;
           handled.add(declaration.id);
           for (const binding of bindings) {
             handled.add(binding.id);
