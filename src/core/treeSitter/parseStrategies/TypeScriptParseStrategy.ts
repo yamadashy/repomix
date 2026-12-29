@@ -25,7 +25,10 @@ const declarationStart = (node: Node) =>
 const fieldStart = (node: Node) => {
   const start = declarationStart(node);
   if (!start || node.firstChild?.type !== 'decorator') return start;
-  return node.children.find((child) => child?.type === 'decorator' && child.startPosition.row === start.startPosition.row) ?? start;
+  return (
+    node.children.find((child) => child?.type === 'decorator' && child.startPosition.row === start.startPosition.row) ??
+    start
+  );
 };
 const isDeclaration = ({ name }: ModuleCapture) =>
   name === CaptureType.Constant || name === CaptureType.Property || name === CaptureType.Assignment;
@@ -45,27 +48,27 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
   async expandCaptures(captures: ModuleCapture[], context: ParseContext): Promise<ModuleCapture[]> {
     const grouped = await groupModuleStatements(captures);
     const rows = new Map<number, ModuleCapture[]>();
-    const commentEnds = new Set<number>();
+    const commentEnds = new Map<number, Node>();
     const handled = new Set<number>();
     let printedStart = 0;
     let printedEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
-      if (name === CaptureType.Comment) {
-        if (node.startPosition.row !== node.endPosition.row) {
-          if (node.parent?.firstChild?.type === 'decorator') commentEnds.add(node.endPosition.row);
-        } else if (commentEnds.has(node.startPosition.row)) continue;
-      }
-      // Class expressions print just their header. Comments include the rest of the row.
+      // Keep the rest of the row when a truncated initializer ends at a comment.
       let end = node.endIndex;
       if (node.type === 'class') end = node.childForFieldName('body')?.startIndex ?? end;
-      if (name === CaptureType.Comment) end += context.lines[node.endPosition.row].length - node.endPosition.column;
+      if (name === CaptureType.Comment && end === printedEnd) {
+        end += context.lines[node.endPosition.row].trimEnd().length - node.endPosition.column;
+      }
       if (node.startIndex >= printedStart && end <= printedEnd) continue;
       // Filter inline JSX comments before deciding whether a declaration shares a row.
       if (name === CaptureType.Comment && node.parent?.type.startsWith('jsx_')) {
         const before = context.lines[node.startPosition.row].slice(0, node.startPosition.column);
         const after = context.lines[node.endPosition.row].slice(node.endPosition.column);
         if (/[^\s{]/.test(before) || /[^\s}]/.test(after)) continue;
+      }
+      if (name === CaptureType.Comment && node.startPosition.row < node.endPosition.row) {
+        commentEnds.set(node.endPosition.row, node);
       }
       if (node.type === 'class') {
         // Avoid walking up from every nested class in a minified bundle.
@@ -126,28 +129,23 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       else rows.set(row, [capture]);
     }
     const result: ModuleCapture[] = [];
-    let commentEndRow = -1;
     for (const [row, capturesOnRow] of rows) {
-      // Keep the field as the decorator anchor when its preceding comment
-      // already prints this whole row, including any following method.
-      if (commentEnds.has(row)) {
-        const field = capturesOnRow.find(
-          ({ name, node }) =>
-            name === CaptureType.Property && node.startPosition.row < row && node.endPosition.row === row,
-        );
-        if (field) {
-          result.push(field, ...capturesOnRow.filter(({ node }) => node.endPosition.row > row));
-          continue;
-        }
-      }
-      // A block comment prints its last row in full. A field can be completely
-      // visible on that row even if its initializer continues below it.
-      const group =
-        row === commentEndRow
-          ? capturesOnRow.filter((capture) => !isDeclaration(capture) || capture.statements?.join('\n').includes('\n'))
-          : capturesOnRow;
-      const block = group.find(({ name, node }) => name === CaptureType.Comment && node.endPosition.row > row);
-      if (block) commentEndRow = block.node.endPosition.row;
+      // A block comment prints its last row in full, even if an initializer continues below it.
+      const comment = commentEnds.get(row);
+      const group = comment
+        ? capturesOnRow.filter((capture) => {
+            if (capture.name.endsWith(CaptureType.Class)) {
+              return this.findClassNode(capture.node)?.childForFieldName('body')?.startPosition.row !== row;
+            }
+            if (!isDeclaration(capture)) return capture.node.endPosition.row > row;
+            if (capture.statements?.join('\n').includes('\n')) return true;
+            // Keep the field as the decorator anchor on the row already printing it.
+            if (capture.name === CaptureType.Property && capture.node.startPosition.row < row) {
+              result.push({ ...capture, statementRow: comment.startPosition.row });
+            }
+            return false;
+          })
+        : capturesOnRow;
       const classes = group.filter(({ name }) => name === CaptureType.Class);
       const sharedClasses = classes.length > 1 || classes[0]?.node.type === 'class';
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
@@ -182,8 +180,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       for (const capture of group) {
         const chunk = this.parseCapture(capture, context.lines, seen, context);
         if (!chunk) continue;
-        // A field already included in a preceding comment belongs to that row.
-        if (typeof chunk !== 'string' && chunk.startRow < row) continue;
         const text = typeof chunk === 'string' ? chunk : chunk.content;
         const declaration = isDeclaration(capture);
         // A method or comment can start at the beginning of the row. Only collapse
