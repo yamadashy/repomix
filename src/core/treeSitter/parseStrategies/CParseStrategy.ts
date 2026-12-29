@@ -1,6 +1,6 @@
 import type { Node, Tree } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
-import { DefaultParseStrategy } from './DefaultParseStrategy.js';
+import { DefaultParseStrategy, getCoveredRowKey } from './DefaultParseStrategy.js';
 
 // Each #elif nests under the previous branch. Reuse the scope of their
 // common ancestors so a chain of declarations takes one walk up each path.
@@ -107,7 +107,7 @@ export class CParseStrategy extends DefaultParseStrategy {
     if (name !== 'name.definition.field' && name !== 'name.definition.variable') {
       // Let our range check handle partial overlap, but retain the default
       // header boundary so a list of prototypes never rescans earlier rows.
-      if (node.startPosition.row <= previous) processedChunks.delete(`default:covered-row:${node.startPosition.row}`);
+      if (node.startPosition.row <= previous) processedChunks.delete(getCoveredRowKey(node.startPosition.row));
       let result = super.parseCapture(capture, lines, processedChunks, context);
       // Type headers can start before the declarator that owns their prefix.
       if (typeof result !== 'string' || (!anonymous && node.type !== 'type_identifier')) return result;
