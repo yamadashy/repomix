@@ -47,4 +47,7 @@ export const buildUntrustedPackCliOptions = ({
     // config module in this process, before packing and before the security
     // check ever looks at file contents.
     skipLocalConfig: true,
+    // Only pack files inside the target directory, even when the caller
+    // supplies include patterns.
+    confineToBaseDir: true,
   }) as CliOptions;
