@@ -256,13 +256,19 @@ const toGitignoreGlob = (pattern: string): string => {
 
 // The globs for globby's `ignore` option, which also have to name everything in a matching folder
 const toIgnoreGlobs = (pattern: string): string[] => {
+  if (EXTGLOB.test(pattern)) {
+    return [toRootRelative(pattern)];
+  }
   const glob = toGitignoreGlob(pattern);
   if (glob === '') {
     return [pattern];
   }
   const contents = glob.endsWith('/**') ? glob : `${glob}/**`;
-  const named = pattern.endsWith('/') ? [`${glob}/`] : [glob, contents];
-  return EXTGLOB.test(pattern) ? [toRootRelative(pattern)] : named;
+  if (!pattern.endsWith('/')) {
+    return [glob, contents];
+  }
+  // A generated extglob such as `@(cache|src)` needs an explicit contents glob after the slash is stripped.
+  return [EXTGLOB.test(glob) ? contents : `${glob}/`];
 };
 
 // A `|` outside of a plain group or class. Only fast-glob knows what it separates, so it gets such a pattern as it is.
@@ -642,12 +648,13 @@ const prepareIgnoreContext = async (
   for (const pattern of ignorePatterns) {
     if (isIgnoreControlFilePattern(pattern)) {
       deferredIgnorePatterns.push(outputPatterns.has(pattern) ? pattern : toPosixIgnorePattern(pattern));
-    } else if (isDirectoryOnlyGlob(pattern)) {
-      // Globby expands literal directories and absolute globstars itself. Avoid resolving
-      // `src/../lib/` to a literal directory `lib`. Fast-glob tests directories with
-      // a trailing slash. `x/@(*)/**` matches `x/` and all descendants but not a file x.
+    } else if (isDirectoryOnlyGlob(pattern) && !/^\/\.{1,2}\//.test(pattern)) {
+      // Globby expands literal directories and absolute globstars itself. Keep escapes
+      // and internal `/./` or `/../` segments intact for fast-glob. At the start of an
+      // absolute path these segments still resolve to the filesystem root. Fast-glob tests directories
+      // with a trailing slash. `x/@(*)/**` matches `x/` and all descendants but not a file x.
       // A plain `x/*/**` misses direct children.
-      if (/[*?[{]|\/\.\.\//.test(pattern) && !(path.isAbsolute(pattern) && pattern.includes('/**/'))) {
+      if (/[\\*?[{]|\/\.{1,2}\//.test(pattern) && !(path.isAbsolute(pattern) && pattern.includes('/**/'))) {
         const descendants = `${pattern}@(*)/**`;
         adjustedIgnorePatterns.push(descendants);
       } else {

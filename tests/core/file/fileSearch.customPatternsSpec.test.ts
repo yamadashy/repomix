@@ -92,6 +92,7 @@ describe('custom ignore patterns', () => {
     [['x/']],
     [['/x/']],
     [['a/x/']],
+    [['src/./lib/']],
     [['src/../lib/']],
     [['**/x/']],
     [['x*/']],
@@ -149,6 +150,11 @@ describe('custom ignore patterns', () => {
   it('checks the type for an absolute directory rule below the root', async () => {
     const root = toPosixPath(tmpDir);
     expect(await list([`${root}/a/x/`, `${root}/b/x/`])).toEqual(listWithGit(tmpDir, ['a/x/', 'b/x/']));
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps absolute dot segments at the filesystem root', async () => {
+    expect(await list(['/../'])).toEqual([]);
+    expect(await list(['/./', '!absent'])).toEqual([]);
   });
 
   it('reads ignore files when the root is reached through a symlink', async () => {
@@ -412,6 +418,22 @@ describe('custom ignore patterns', () => {
 
   it('keeps alternatives in parentheses', async () => {
     expect(await removedBy('*.(note|ts)')).toEqual(await removedBy('*.{note,ts}'));
+    expect(await removedBy('(cache|src)/*/')).toEqual(await removedBy('src/lib/'));
+  });
+
+  it.each([
+    ['/!lit/', ['!lit/a.txt']],
+    ['/(cache|src)/', ['cache/a.txt', 'src/a.txt', 'src/lib/a.ts']],
+    ['/a\\ b/', ['a b/a.txt']],
+    ['src/./lib/', []],
+  ] as const)('applies %s consistently in pack and watch mode', async (pattern, excluded) => {
+    const files = ['!lit/a.txt', 'cache/a.txt', 'src/a.txt', 'a b/a.txt', 'src/lib/a.ts', 'ok.txt'];
+    await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+    const packed = await list([pattern]);
+    const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig([pattern]));
+
+    expect(files.filter((file) => !packed.includes(file))).toEqual(excluded);
+    expect(files.filter((file) => isIgnored(path.join(tmpDir, file)))).toEqual(excluded);
   });
 
   it('does not slow down on a long run of parentheses', async () => {
