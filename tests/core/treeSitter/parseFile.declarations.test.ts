@@ -49,6 +49,21 @@ test('does not read a method containing "extends" as part of the class header', 
   expect(await compress(source, 'js')).toBe('const A = class\n⋮----\nm()');
 });
 
+test('retains the quoted method that a class declaration printed before class expression support', async () => {
+  const source = "class C {\n 'test implements'() {}\n}";
+  expect(await compress(source, 'js')).toBe("class C\n'test implements'()");
+});
+
+test('keeps the opening brace in a multiline mixin argument of an anonymous class', async () => {
+  const source = 'const View = class extends mixin({\n a: 1\n}) {\n x = 2;\n};';
+  expect(await compress(source)).toBe('const View = class extends mixin({\n⋮----\nx = 2');
+});
+
+test('prints the inline decorator and its field type once', async () => {
+  const field = '@ViewChildren(MatOption) options!: QueryList<{setActiveStyles(): void}>';
+  expect(await compress(`class C {\n  ${field};\n}`)).toBe(`class C\n⋮----\n${field}`);
+});
+
 test('does not repeat the class header on the final row of a block comment', async () => {
   const source = '/*a\n*/ const A = class { x; };';
   expect(await compress(source, 'js')).toBe(source);

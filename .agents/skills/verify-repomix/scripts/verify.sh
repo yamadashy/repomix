@@ -90,6 +90,12 @@ exports["x-y"] = function(x) { return x; };
 exports["default-x"] = function(
   x = /*fallback*/ 1) { return x; };
 class List { size = /*initial*/ 1; [Symbol.iterator]() {} }
+class Suite {
+  'test implements'() {}
+}
+const Mixed = class extends mixin({
+  enabled: true
+}) { enabled; };
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -466,6 +472,8 @@ cmd_cli() {
     expect compress        twice 'class Local'
     expect compress        has   'exports["x-y"] = function(x)'
     expect compress        has   '[Symbol.iterator]()'
+    expect compress        has   "'test implements'()"
+    expect compress        has   'const Mixed = class extends mixin({'
     expect compress        has   'import "setup";'
     expect compress        lacks '/*fallback*/ 1) { return x;'
   fi
