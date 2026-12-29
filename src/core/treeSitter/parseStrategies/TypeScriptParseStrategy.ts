@@ -56,12 +56,17 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       const { name, node } = capture;
       // A comment can be the only capture showing the rest of a row. Parameter
       // comments inside a printed signature should not bring back the function body.
-      let end = node.endIndex;
-      if (node.type === 'class') end = node.childForFieldName('body')?.startIndex ?? end;
-      if (name === CaptureType.Comment && node.parent?.type !== 'formal_parameters') {
-        end += context.lines[node.endPosition.row].trimEnd().length - node.endPosition.column;
+      const end = node.type === 'class' ? (node.childForFieldName('body')?.startIndex ?? node.endIndex) : node.endIndex;
+      if (node.startIndex >= printedStart && end <= printedEnd) {
+        if (name !== CaptureType.Comment) continue;
+        const { row, column } = node.endPosition;
+        if (end + context.lines[row].trimEnd().length - column <= printedEnd) continue;
+        let parent = node.parent;
+        while (parent && parent.startIndex > printedStart && parent.type !== 'formal_parameters') {
+          parent = parent.parent;
+        }
+        if (parent?.type === 'formal_parameters') continue;
       }
-      if (node.startIndex >= printedStart && end <= printedEnd) continue;
       // Filter inline JSX comments before deciding whether a declaration shares a row.
       if (name === CaptureType.Comment && node.parent?.type.startsWith('jsx_')) {
         const before = context.lines[node.startPosition.row].slice(0, node.startPosition.column);
