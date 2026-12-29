@@ -54,10 +54,11 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     let printedEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
-      // Keep the rest of the row when a truncated initializer ends at a comment.
+      // A comment can be the only capture showing the rest of a row. Parameter
+      // comments inside a printed signature should not bring back the function body.
       let end = node.endIndex;
       if (node.type === 'class') end = node.childForFieldName('body')?.startIndex ?? end;
-      if (name === CaptureType.Comment && end === printedEnd) {
+      if (name === CaptureType.Comment && node.parent?.type !== 'formal_parameters') {
         end += context.lines[node.endPosition.row].trimEnd().length - node.endPosition.column;
       }
       if (node.startIndex >= printedStart && end <= printedEnd) continue;
