@@ -208,6 +208,11 @@ UserData: !Sub |
   echo ready
 name: example # YAML comment
 message: {{ 'say }} "hi # there' }} # YAML comment
+category: <%= "Category #{i}" %>
+<%
+  title = "Title #{i}"
+%>
+title: <%= title %> # comment after ERB
 EOF
   cat >"$s/src/message.lua" <<'EOF'
 local message = [[ -- keep ]] -- Lua comment
@@ -519,6 +524,10 @@ cmd_cli() {
   expect remove-comments has   '  # embedded script'
   expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
   expect remove-comments lacks 'YAML comment'
+  expect remove-comments has   'category: <%= "Category #{i}" %>'
+  expect remove-comments has   'title = "Title #{i}"'
+  expect remove-comments has   'title: <%= title %>'
+  expect remove-comments lacks 'comment after ERB'
   expect remove-comments has   'local message = [[ -- keep ]]'
   expect remove-comments lacks 'Lua comment'
   expect remove-comments has   'IO.puts(~S|# keep|)'
