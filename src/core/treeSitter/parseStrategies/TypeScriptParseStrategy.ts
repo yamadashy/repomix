@@ -429,7 +429,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const selectedLines = [lines[startRow]];
     const classNode = this.findClassNode(node);
     const bodyStart = classNode?.childForFieldName('body')?.startPosition;
-    if (startRow + 1 <= endRow && bodyStart?.row !== startRow) {
+    // Keep the declaration fallback for members without a query capture, e.g. quoted methods.
+    if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
         selectedLines.push(nextLine);
@@ -449,7 +450,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       if (bodyStart?.row === row) {
         return lines[row].slice(lineStart, bodyStart.column).trim();
       }
-      if (bodyStart && nameRow !== undefined && nameRow <= row && row < bodyStart.row) {
+      if (bodyStart && (nameRow ?? startRow) <= row && row < bodyStart.row) {
         return (row === startRow ? lines[row].slice(lineStart) : line).trim();
       }
       return line.replace(/\{[\s\S]*$/, '').trim();
