@@ -360,6 +360,10 @@ cmd_cli() {
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
+  # A relative config stops remote mode after the options trace and before any clone.
+  run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
+  expect remote-redact has   '%74oken=***&ref=main' log
+  expect remote-redact lacks 'verify-value' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'

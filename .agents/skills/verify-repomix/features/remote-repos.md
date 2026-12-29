@@ -14,7 +14,9 @@ A user packs a GitHub repository without cloning it themselves.
 
 ## Driving it with verify.sh
 
-Preconditions: doctor OK; network access to github.com.
+Preconditions: doctor OK. The remote pack and branch checks need network access to github.com.
+
+- **Query redaction (offline).** `$V cli head`: `remote-redact` uses a relative config to stop before cloning (exit 1). The verbose log keeps `%74oken=***&ref=main` and omits `verify-value`.
 
 - **Remote pack.** `VERIFY_REMOTE=1 $V cli head`: case `remote` packs `https://github.com/octocat/Hello-World` as markdown, exit 0, check `has ## File: README`.
 - **Branch.** `$V run head --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
