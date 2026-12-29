@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { Node } from 'web-tree-sitter';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
+import { DefaultParseStrategy } from '../../../src/core/treeSitter/parseStrategies/DefaultParseStrategy.js';
 import { createMockConfig } from '../../testing/testUtils.js';
 
 const config = createMockConfig();
@@ -16,6 +17,44 @@ int ids[
   expect(await compress(source, 'h')).toBe(
     'int values[\n  2]; /* used\nby clients */\nint ids[\n  4]; void visit(\nint id);',
   );
+});
+
+test('keeps a trailing return type across a shared declaration row', async () => {
+  const source = 'int a[\n1]; auto f(\nint)\n-> int;';
+  expect(await compress(source, 'cpp')).toBe(source);
+});
+
+test('keeps the prefix before a separately captured enum or class name', async () => {
+  const variable = 'enum E { A };\nextern\nenum E\nx;';
+  const field = 'struct S {\nstatic\nclass A\n*a;\n};';
+  expect(await compress(variable, 'c')).toBe(variable);
+  expect(await compress(field, 'cpp')).toBe('struct S {\nstatic\nclass A\n*a;');
+});
+
+test('keeps attributes between an anonymous type keyword and its body', async () => {
+  const source = 'struct S {\nunion\nalignas(8) {\nint x; }; };';
+  expect(await compress(source, 'cpp')).toBe(source);
+});
+
+test('keeps conditional using declarations and skips local aliases', async () => {
+  const source = '#if A\n#elifdef B\nusing T = int;\nusing api::f;\nT x;\n#endif\nvoid g() {\nusing U = T;\n}';
+  expect(await compress(source, 'cpp')).toBe('using T = int;\nusing api::f;\nT x;\n⋮----\nvoid g() {');
+});
+
+test('bounds header extraction for a comma-separated list of prototypes', async () => {
+  const prototypes = Array.from({ length: 64 }, (_, i) => `f${i}(void)`);
+  const source = `int ${prototypes.join(',\n')};`;
+  const capture = vi.spyOn(DefaultParseStrategy.prototype, 'parseCapture');
+  try {
+    expect(await compress(source, 'c')).toBe(source);
+    const rows = capture.mock.results.reduce((n, { value }) => {
+      const text = typeof value === 'string' ? value : value?.content;
+      return n + (text?.split('\n').length ?? 0);
+    }, 0);
+    expect(rows).toBeLessThan(128);
+  } finally {
+    capture.mockRestore();
+  }
 });
 
 test('emits a split method and its trailing qualifiers once', async () => {
