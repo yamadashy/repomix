@@ -36,6 +36,26 @@ test('keeps attributes between an anonymous type keyword and its body', async ()
   expect(await compress(source, 'cpp')).toBe(source);
 });
 
+test('keeps the header when an anonymous type starts on an emitted row', async () => {
+  const source = 'struct S { union\nalignas(8) {\nint i; }; };';
+  expect(await compress(source, 'cpp')).toBe(source);
+});
+
+test('keeps a storage class above an anonymous type', async () => {
+  const source = 'static\nstruct { int x; } v;';
+  expect(await compress(source, 'c')).toBe(source);
+});
+
+test('keeps the trailing return type of a friend declaration', async () => {
+  const source = 'struct S {\nfriend auto f()\n-> int;\n};';
+  expect(await compress(source, 'cpp')).toBe('struct S {\nfriend auto f()\n-> int;');
+});
+
+test('keeps both aliases when a conditional is nested in an elifdef branch', async () => {
+  const source = '#if A\n#elifdef B\n#if C\nusing T = int;\n#else\nusing T = long;\n#endif\n#endif';
+  expect(await compress(source, 'cpp')).toBe('using T = int;\n⋮----\nusing T = long;');
+});
+
 test('keeps conditional using declarations and skips local aliases', async () => {
   const source = '#if A\n#elifdef B\nusing T = int;\nusing api::f;\nT x;\n#endif\nvoid g() {\nusing U = T;\n}';
   expect(await compress(source, 'cpp')).toBe('using T = int;\nusing api::f;\nT x;\n⋮----\nvoid g() {');
