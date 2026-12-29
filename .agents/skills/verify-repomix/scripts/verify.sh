@@ -71,6 +71,14 @@ export const defaults = Object.freeze({
 });
 export const main = () => greet('repomix'); // trailing comment
 EOF
+  cat >"$s/src/headers.ts" <<'EOF'
+export declare const version: string;
+const View = class extends Base {
+  run = () => 1;
+};
+class First { firstId = 1; } class Second { size = 2; }
+EOF
+  printf '%s\n' 'exports["x-y"] = function(x) { return x; };' >"$s/src/headers.js"
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
   return `Hello, ${name}`;
@@ -439,6 +447,10 @@ cmd_cli() {
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
     expect compress        has   'export const LIMIT = 10'
+    expect compress        has   'export declare const version: string;'
+    expect compress        has   'const View = class extends Base'
+    expect compress        has   'firstId = 1'
+    expect compress        has   'exports["x-y"] = function(x)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
