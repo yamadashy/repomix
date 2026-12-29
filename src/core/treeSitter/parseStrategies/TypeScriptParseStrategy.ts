@@ -131,12 +131,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           continue;
         }
       }
-      // A standalone multiline comment prints its last row in full, including trailing declarations.
+      // A block comment prints its last row in full. A field can be completely
+      // visible on that row even if its initializer continues below it.
       const group =
         row === commentEndRow
-          ? capturesOnRow.filter((capture) => !isDeclaration(capture) || capture.node.endPosition.row > row)
+          ? capturesOnRow.filter((capture) => !isDeclaration(capture) || capture.statements?.join('\n').includes('\n'))
           : capturesOnRow;
-      if (group.length === 1 && group[0].name === CaptureType.Comment) commentEndRow = group[0].node.endPosition.row;
+      const block = group.find(({ name, node }) => name === CaptureType.Comment && node.endPosition.row > row);
+      if (block) commentEndRow = block.node.endPosition.row;
       const sharedClasses = group.filter(({ name }) => name === CaptureType.Class).length > 1;
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
         result.push(...group);
@@ -195,7 +197,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
   private constantText(node: Node, bindings: Node[], source: string): string[] {
     const ends = bindings.map((binding) => this.bindingEnd(binding, source));
-    if (bindings.every((binding, index) => ends[index] === binding.endIndex)) return [node.text];
+    if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
+      // Keep a trailing comment with the declaration instead of capturing the last row twice.
+      const next = node.endPosition.row > node.startPosition.row && node.nextSibling;
+      if (next && next.type === 'comment' && next.startPosition.row === node.endPosition.row) {
+        return [source.slice(node.startIndex, next.endIndex)];
+      }
+      return [node.text];
+    }
     if (bindings.length === 1) return [source.slice(node.startIndex, ends[0]).trimEnd()];
     return bindings.map((binding, index) => `export const ${source.slice(binding.startIndex, ends[index]).trimEnd()}`);
   }
