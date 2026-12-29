@@ -148,7 +148,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           })
         : capturesOnRow;
       const classes = group.filter(({ name }) => name === CaptureType.Class);
-      const sharedClasses = classes.length > 1 || classes[0]?.node.type === 'class';
+      const sharedClasses =
+        classes.length > 1 ||
+        (classes[0]?.node.type === 'class' &&
+          group.some(({ name }) => name === CaptureType.Function || name === CaptureType.Method));
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
         result.push(...group);
         continue;
