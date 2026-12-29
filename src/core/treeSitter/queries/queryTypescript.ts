@@ -8,6 +8,7 @@ ${queryModuleStatements}
 (comment) @comment
 
 (public_field_definition) @definition.property
+(class body: (class_body . (_))) @definition.class
 
 (function_signature
   name: (identifier) @name.definition.function) @definition.function

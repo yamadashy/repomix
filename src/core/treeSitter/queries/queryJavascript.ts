@@ -26,6 +26,7 @@ ${queryModuleStatements}
 (comment) @comment
 
 (field_definition) @definition.property
+(class !name body: (class_body . (_))) @definition.class
 
 (
   (method_definition

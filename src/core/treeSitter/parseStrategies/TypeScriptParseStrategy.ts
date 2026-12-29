@@ -46,6 +46,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         } else if (commentEnds.has(node.startPosition.row)) continue;
       }
       if (node.endIndex <= completeEnd) continue;
+      if (node.type === 'class' && !node.childForFieldName('name')) {
+        // Avoid walking up from every nested class in a minified bundle.
+        const row = node.startPosition.row;
+        if (rows.has(row) && context.lines[row].length > lineLimit) continue;
+        if (node.parent?.type === 'export_statement') continue;
+      }
       if (name === CaptureType.Constant) {
         let declaration = node.childForFieldName('declaration');
         if (declaration?.type === 'ambient_declaration') {
