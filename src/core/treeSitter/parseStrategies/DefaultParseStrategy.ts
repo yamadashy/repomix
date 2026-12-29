@@ -23,6 +23,21 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     const nodeEndRow = getNodeEndRow(node);
     const header = isNameCapture ? this.getHeaderRows(node) : null;
     let startRow = Math.min(node.startPosition.row, header?.startRow ?? Number.POSITIVE_INFINITY);
+    // Some queries capture an entire declaration (e.g. a positional record).
+    // Leave its leading annotations and comments for their own chunks.
+    if (name === 'name.annotated') {
+      for (const child of node.children) {
+        if (!child || child.isExtra || child.type === 'attribute_list') continue;
+        // Java groups keywords and annotations under the same modifiers node.
+        const first =
+          child.type === 'modifiers'
+            ? child.children.find((token) => token && !token.isExtra && !token.type.endsWith('annotation'))
+            : child;
+        if (!first) continue;
+        startRow = first.startPosition.row;
+        break;
+      }
+    }
     const endRow = isCommentCapture
       ? this.getCommentEndRow(lines, startRow, nodeEndRow)
       : Math.max(nodeEndRow, header?.endRow ?? -1);

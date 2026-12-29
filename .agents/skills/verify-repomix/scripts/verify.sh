@@ -162,6 +162,13 @@ int metrics::Counter::value() const {
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
+  cp "$fixtures/java/annotations.java" "$s/src/"
+  cp "$fixtures/c_sharp/annotations.cs" "$s/src/"
+  cp "$fixtures/dart/annotations.dart" "$s/src/"
+  cp "$fixtures/rust/annotations.rs" "$s/src/"
+  cp "$fixtures/php/annotations.php" "$s/src/"
+  cp "$fixtures/javascript/annotations.js" "$s/src/"
+  cp "$fixtures/typescript/annotations.ts" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
   cp "$fixtures/c/members.c" "$fixtures/cpp/members.cpp" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
@@ -410,6 +417,22 @@ cmd_cli() {
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
+    expect compress        has   '@Entity'
+    expect compress        has   '@SplitLocal'
+    expect compress        has   '@CommentLocal'
+    expect compress        has   '#[cfg(unix)]'
+    expect compress        has   '#[cfg(windows)]'
+    expect compress        has   '[Api] [Route("cats")]'
+    expect compress        has   '@visibleForTesting'
+    expect compress        has   '#[derive(Debug)]'
+    expect compress        has   '#[Route("/cats")]'
+    expect compress        has   '@JsKey()'
+    expect compress        has   '@Key()'
+    expect compress        lacks 'export @Key()'
+    if [ "$(grep -Fxc 'export' "$EVID/compress.out" || true)" -ne 1 ]; then
+      echo '  CHECK FAILED compress expected one standalone field named export'
+      FAILS=$((FAILS + 1))
+    fi
     expect compress        has   '@F() // init'
     expect compress        has   'export const defaults = Object.freeze({'
     expect compress        has   'private count = 0'
