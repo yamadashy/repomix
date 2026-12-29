@@ -26,7 +26,7 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     indexed.add(parent.id);
     let pending: Node[] = [];
     for (const child of parent.children) {
-      if (!child || child.isExtra) continue;
+      if (!child || (child.isExtra && !child.isError)) continue;
       if (rule.annotation.test(child.type)) {
         pending.push(child);
       } else if (pending.length) {
@@ -44,16 +44,19 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     chunks: { content: string; startRow: number; endRow: number }[],
   ) => {
     let node: Node | null = capture.node;
-    // A trailing comment can be the only capture printing a Java local.
+    // A trailing comment can be the only capture printing a local declaration.
     if (capture.name === 'comment') {
       rememberComment(node);
-      if (node.type !== 'line_comment' || node.parent?.type !== 'block') return;
+      if (node.parent?.type !== 'block') return;
       const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
-      if (!prefix.endsWith(';')) return;
+      if (!prefix) return;
       node = node.parent.firstNamedChildForIndex(node.startIndex - node.startPosition.column + prefix.length - 1);
-      if (node?.type !== 'local_variable_declaration') return;
+      if (!node || !['local_variable_declaration', 'let_declaration', 'local_function_statement'].includes(node.type))
+        return;
     }
-    while (node && !rule.declaration.test(node.type)) {
+    while (capture.name !== 'comment' && node && !rule.declaration.test(node.type)) {
+      // Rust tuple field captures are the types themselves.
+      if (node.parent?.type === 'ordered_field_declaration_list') break;
       if (/^(program|class_body|block|declaration_list|statement_block)$/.test(node.type)) return;
       node = node.parent;
     }

@@ -114,9 +114,10 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     query: queryRust,
     annotations: {
       declaration:
-        /(_item|field_declaration|enum_variant|associated_type|macro_definition|use_declaration|extern_crate_declaration)$/,
+        /(^ERROR|_item|field_declaration|enum_variant|associated_type|macro_definition|use_declaration|extern_crate_declaration)$/,
       annotation: /^attribute_item$/,
-      siblings: /^(source_file|block|declaration_list|field_declaration_list|enum_variant_list)$/,
+      siblings:
+        /^(source_file|block|declaration_list|ordered_field_declaration_list|field_declaration_list|enum_variant_list)$/,
     },
     createStrategy: () => new DefaultParseStrategy(),
   },

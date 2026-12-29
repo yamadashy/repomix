@@ -88,6 +88,13 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       // Preserve main's longest chunk. Only combine extra declarations on short rows.
       const previous = group.filter((capture) => !isDeclaration(capture));
       result.push(...previous);
+      // A trailing comment can subsume the entire field. Keep its capture for
+      // the decorator collector even if only the comment wins on this row.
+      if (previous.some(({ name }) => name === CaptureType.Comment)) {
+        result.push(
+          ...group.filter(({ name, node }) => name === CaptureType.Property && node.firstChild?.type === 'decorator'),
+        );
+      }
       if (context.lines[row].length > lineLimit) continue;
       // Flow recovery can split a local statement into adjacent JS fields without a semicolon.
       if (
@@ -240,6 +247,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const start = declarationStart(node);
     if (!start) {
       return null;
+    }
+    // A comment between decorators can already print the entire field.
+    if (node.endPosition.row === start.startPosition.row && node.startPosition.row < start.startPosition.row) {
+      const comment = node.children.find(
+        (child) =>
+          child?.type === 'comment' &&
+          child.startPosition.row < start.startPosition.row &&
+          child.endPosition.row === start.startPosition.row,
+      );
+      if (comment) return { content: comment.text, startRow: comment.startPosition.row };
     }
     const inline =
       node.firstChild?.type === 'decorator'
