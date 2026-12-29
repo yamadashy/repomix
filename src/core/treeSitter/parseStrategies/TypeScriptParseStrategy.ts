@@ -422,8 +422,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     processedChunks: Set<string>,
   ): ParseResult {
     const selectedLines = [lines[startRow]];
-
-    if (startRow + 1 <= endRow) {
+    const classNode = this.findClassNode(node);
+    const bodyStart = classNode?.childForFieldName('body')?.startPosition;
+    if (startRow + 1 <= endRow && bodyStart?.row !== startRow) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
         selectedLines.push(nextLine);
@@ -434,8 +435,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     // class name and the body whole: a `{` there belongs to a type (`class C<T extends {id: string}> {`).
     // Rows before the name (decorators) drop everything from their first `{` as before;
     // [\s\S] instead of `.`, which does not match the CR that CRLF input leaves at the end of the line
-    const classNode = this.findClassNode(node);
-    const bodyStart = classNode?.childForFieldName('body')?.startPosition;
     const nameRow = classNode?.childForFieldName('name')?.startPosition.row;
     const cleanedLines = selectedLines.map((line, index) => {
       const row = startRow + index;
