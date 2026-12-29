@@ -174,10 +174,7 @@ export const registerPackCodebaseTool = (
           //    agent-visible output, or input.processors to run commands;
           //  - confine the file search to the root, a syntax-agnostic backstop behind
           //    the include/ignore pattern guard;
-          //  - disable git-based sort: sortByChanges (on by default) runs
-          //    `git -C <workspace> log`, which reads the untrusted workspace's
-          //    .git/config (e.g. gpg.program via log.showSignature) — a host
-          //    command-execution vector.
+          //  - disable the default Git sort so packing never reads the workspace's Git configuration.
           ...(config.sandboxed
             ? { skipLocalConfig: true, skipGlobalConfig: true, confineToBaseDir: true, gitSortByChanges: false }
             : {}),

@@ -186,6 +186,8 @@ export const runRemoteAction = async (
       skillDir,
       skillProjectName,
       skillSourceUrl,
+      // Neither archives nor stripped clones have Git history.
+      skipGit: true,
       skipLocalConfig: !trustRemoteConfig,
       // --force has already done its job here: it suppressed the trust confirmation
       // above. runDefaultAction rejects --force without --skill-generate, so

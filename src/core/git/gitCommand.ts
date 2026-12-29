@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { type ExecException, execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -8,32 +8,102 @@ import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
 
 const execFileAsync = promisify(execFile);
 
-// A repository's own .git/config can name executables that git will run while
-// merely reading history: gpg.program (reached through log.showSignature),
-// diff.external, per-attribute textconv drivers, and core.fsmonitor. repomix
-// runs these read-only git commands inside directories it did not create: a
-// local pack of an untrusted checkout, or any working directory — so a malicious
-// repository could otherwise turn `git log`/`git diff` into command execution on
-// this host. Every such invocation is neutralized: the command flags disable the
-// log/diff drivers and core.fsmonitor (which has no flag) is overridden to empty.
-// Verified against git 2.53 to block all four vectors while leaving output for a
-// legitimate repository byte-for-byte unchanged.
-//
-// GIT_UNTRUSTED_CONFIG_ARGS goes before the subcommand and so applies to any git
-// command run in the target directory (log, diff, and the rev-parse repository
-// probe). The log args carry the diff-driver flags too: today `git log` only
-// asks for --name-only, but including them keeps the driver keys disabled even if
-// a later change adds patch output, so the guarantee does not depend on the exact
-// log arguments. Both are verified to leave legitimate output unchanged.
-const GIT_UNTRUSTED_CONFIG_ARGS = ['-c', 'core.fsmonitor='];
-// git C-quotes bytes outside ASCII by default (core.quotePath=true), so a UTF-8
-// filename comes back as "\346\227\245...". Repomix prints those paths in the
-// git-logs and git-diffs sections and uses them as the keys for
-// output.git.sortByChanges, while every other section uses the raw name, so ask
-// git for the raw form.
-const GIT_RAW_PATH_ARGS = ['-c', 'core.quotePath=false'];
-const GIT_LOG_HARDENING_ARGS = ['--no-show-signature', '--no-ext-diff', '--no-textconv'];
-const GIT_DIFF_HARDENING_ARGS = ['--no-ext-diff', '--no-textconv'];
+const targetEnv = {
+  GIT_OPTIONAL_LOCKS: '0',
+  GIT_NO_LAZY_FETCH: '1',
+  GIT_ALLOW_PROTOCOL: '', // Also restrict transports on Git without GIT_NO_LAZY_FETCH.
+  GIT_TERMINAL_PROMPT: '0',
+};
+
+// These flags cover diff drivers and textconv. Worktree clean/process filters are separate.
+const diffFlags = ['--no-ext-diff', '--no-textconv'];
+const targetFlags = {
+  'rev-parse': [],
+  config: [],
+  log: ['--no-show-signature', ...diffFlags],
+  diff: diffFlags,
+};
+
+// Repomix reads directories it did not create. Their .git/config can name
+// programs Git runs even for read-only commands. Keep the overrides together.
+const runTargetGit = (
+  run: typeof execFileAsync,
+  directory: string,
+  command: keyof typeof targetFlags,
+  args: string[],
+) => {
+  // Git appends the hook name to this path. Use a known file on Windows.
+  const hooksPath = process.platform === 'win32' ? process.execPath : '/dev/null';
+  return run(
+    'git',
+    [
+      '-C',
+      directory,
+      '--no-pager',
+      '-c',
+      'safe.bareRepository=explicit',
+      '-c',
+      'core.fsmonitor=', // Older Git treats "false" as a hook path.
+      '-c',
+      `core.hooksPath=${hooksPath}`,
+      '-c',
+      'diff.autoRefreshIndex=false',
+      '-c',
+      'submodule.recurse=false', // Does not suppress dirty submodule checks in diff.
+      '-c',
+      'core.quotePath=false', // Keep UTF-8 paths consistent with the packed file names.
+      command,
+      ...args,
+      ...targetFlags[command], // Last so caller options cannot re-enable drivers.
+    ],
+    { env: { ...process.env, ...targetEnv } },
+  );
+};
+
+// Only a fatal Git error with a missing object in a partial clone qualifies.
+// Object IDs are independent of the language of Git's diagnostics.
+const isMissingPartialCloneObject = async (run: typeof execFileAsync, directory: string, error: unknown) => {
+  const { code, stderr } = (error ?? {}) as ExecException;
+  if (code !== 128 || typeof stderr !== 'string') return false;
+  const oid = stderr.match(/\b(?:[a-f0-9]{40}|[a-f0-9]{64})\b/)?.[0];
+  if (!oid) return false;
+
+  const config = await runTargetGit(run, directory, 'config', [
+    '--get-regexp',
+    '^(extensions\\.partialclone|remote\\..*\\.promisor)$',
+  ]).catch(() => undefined);
+  const promisor = /^(?:extensions\.partialclone .+|remote\..*\.promisor(?: (?:true|yes|on|1))?)$/im;
+  if (!config || !promisor.test(config.stdout)) return false;
+
+  try {
+    await runTargetGit(run, directory, 'rev-parse', ['--verify', '--quiet', `${oid}^{object}`]);
+    return false;
+  } catch (probe) {
+    // Older Git may try a fetch and exit 128 when the transport is disabled.
+    const failure = probe as ExecException;
+    return failure?.code === 1 || (failure?.code === 128 && failure.stderr?.includes(oid) === true);
+  }
+};
+
+const readLog = async (run: typeof execFileAsync, directory: string, args: string[]): Promise<string | null> => {
+  try {
+    return (await runTargetGit(run, directory, 'log', args)).stdout;
+  } catch (error) {
+    if (!(await isMissingPartialCloneObject(run, directory, error))) throw error;
+    if (args.includes('--no-renames')) return null;
+
+    // Rename detection may need historical blobs even for --name-only.
+    const output = await readLog(run, directory, [...args, '--no-renames']);
+    if (output !== null) {
+      logger.warn(
+        args.includes('--relative')
+          ? 'Counted Git changes without rename detection because some objects are missing locally. Reused paths may sort differently.'
+          : 'Read Git logs without rename detection because some objects are missing locally. Renames list both paths.',
+      );
+    }
+    return output;
+  }
+};
 
 const GIT_REMOTE_TIMEOUT = 30000;
 const gitRemoteEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
@@ -51,15 +121,9 @@ export const execGitLogFilenames = async (
   deps = {
     execFileAsync,
   },
-): Promise<string[]> => {
+): Promise<string[] | null> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'log',
-      ...GIT_LOG_HARDENING_ARGS,
+    const result = await readLog(deps.execFileAsync, directory, [
       '--pretty=format:',
       '--name-only',
       // Paths relative to `directory`, limited to files under it, so a
@@ -69,7 +133,7 @@ export const execGitLogFilenames = async (
       maxCommits.toString(),
     ]);
 
-    return result.stdout.split('\n').filter(Boolean);
+    return result === null ? null : result.split('\n').filter(Boolean);
   } catch (error) {
     logger.trace('Failed to get git log filenames:', getErrorMessage(error));
     return [];
@@ -82,25 +146,17 @@ export const execGitDiff = async (
   deps = {
     execFileAsync,
   },
-): Promise<string> => {
+): Promise<string | null> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'diff',
-      '--no-color', // Avoid ANSI color codes
-      ...options,
-      // Hardening flags come last so a caller's option can never re-enable an
-      // external diff or textconv driver (for conflicting flags git honors the
-      // final one).
-      ...GIT_DIFF_HARDENING_ARGS,
-    ]);
-
+    const result = await runTargetGit(deps.execFileAsync, directory, 'diff', ['--no-color', ...options]);
     return result.stdout || '';
   } catch (error) {
     logger.trace('Failed to execute git diff:', getErrorMessage(error));
+    if (await isMissingPartialCloneObject(deps.execFileAsync, directory, error)) {
+      const part = options.includes('--cached') ? 'staged' : 'worktree';
+      logger.warn(`Skipped the ${part} diff because some objects are missing locally. On-demand fetching is disabled.`);
+      return null;
+    }
     throw error;
   }
 };
@@ -126,13 +182,7 @@ export const execGitRevParse = async (
   },
 ): Promise<string> => {
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      'rev-parse',
-      '--is-inside-work-tree',
-    ]);
+    const result = await runTargetGit(deps.execFileAsync, directory, 'rev-parse', ['--is-inside-work-tree']);
     return result.stdout || '';
   } catch (error) {
     logger.trace('Failed to execute git rev-parse:', getErrorMessage(error));
@@ -233,13 +283,8 @@ export const execGitShallowClone = async (
     await deps.execFileAsync('git', ['clone', '--depth', '1', '--', url, directory], remoteOpts);
   }
 
-  // Drop the clone's .git. This keeps git internals out of the packed output, but
-  // it is also load-bearing for safety, so keep it unconditional. Packing runs
-  // `git -C <dir> log` by default (output.git.sortByChanges), and git honors the
-  // repository's own .git/config — so a retained .git would let a cloned repo
-  // execute commands on this host through keys such as gpg.program (reached via
-  // log.showSignature). Making the removal conditional, for example to support
-  // diffs on a remote repo, would reopen that path.
+  // Always remove .git so later Git calls cannot use the clone's configuration.
+  // Library callers may use the clone without the remote packer's skipGit guard.
   await fs.rm(path.join(directory, '.git'), { recursive: true, force: true });
 };
 
@@ -250,23 +295,10 @@ export const execGitLog = async (
   deps = {
     execFileAsync,
   },
-): Promise<string> => {
+): Promise<string | null> => {
+  const args = [`--pretty=format:${gitSeparator}%ad|%s`, '--date=iso', '--name-only', '-n', maxCommits.toString()];
   try {
-    const result = await deps.execFileAsync('git', [
-      '-C',
-      directory,
-      ...GIT_UNTRUSTED_CONFIG_ARGS,
-      ...GIT_RAW_PATH_ARGS,
-      'log',
-      ...GIT_LOG_HARDENING_ARGS,
-      `--pretty=format:${gitSeparator}%ad|%s`,
-      '--date=iso',
-      '--name-only',
-      '-n',
-      maxCommits.toString(),
-    ]);
-
-    return result.stdout || '';
+    return await readLog(deps.execFileAsync, directory, args);
   } catch (error) {
     logger.trace('Failed to execute git log:', getErrorMessage(error));
     throw error;
