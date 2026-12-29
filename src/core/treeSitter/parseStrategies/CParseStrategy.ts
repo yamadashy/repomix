@@ -42,6 +42,7 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'type_definition':
       case 'declaration':
       case 'field_declaration':
+      case 'friend_declaration':
       case 'template_declaration':
       case 'declaration_list':
       case 'linkage_specification':
