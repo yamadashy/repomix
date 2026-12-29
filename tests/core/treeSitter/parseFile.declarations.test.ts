@@ -25,6 +25,40 @@ test('keeps the name of a returned TypeScript class', async () => {
   );
 });
 
+test('bounds the output of a long chain of class registrations', async () => {
+  const source = `registry${'.add(class Item { id; })'.repeat(100)}`;
+  expect(await compress(source)).toBe('class Item');
+});
+
+test('keeps a factory and the class it returns on the same row', async () => {
+  const source = 'function f() { return class extends B {\n x;\n} }';
+  expect(await compress(source)).toBe('function f()\nreturn class extends B\n⋮----\nx');
+});
+
+test('distinguishes two same-named classes in separate blocks on one row', async () => {
+  expect(await compress('{class C{x}} {class C{y}}')).toBe('class C\nx\nclass C\ny');
+});
+
+test('does not read a method containing "extends" as part of the class header', async () => {
+  const source = 'const A = class {\n m() { return "extends"; }\n}';
+  expect(await compress(source, 'js')).toBe('const A = class\n⋮----\nm()');
+});
+
+test('does not repeat the class header on the final row of a block comment', async () => {
+  const source = '/*a\n*/ const A = class { x; };';
+  expect(await compress(source, 'js')).toBe(source);
+});
+
+test('prints a comment inside the final parameter once without the function body', async () => {
+  const source = 'exports["f"] = function(\n x /*a*/) {};';
+  expect(await compress(source, 'js')).toBe('exports["f"] = function(\n x /*a*/)');
+});
+
+test('does not repeat a trailing comment before a carriage return', async () => {
+  const source = 'export declare const x:\r\n number; // t\r\n';
+  expect(await compress(source, 'd.ts')).toBe(source.trimEnd());
+});
+
 test('does not repeat a nested method signature from a constant type', async () => {
   const source = 'export const options: { read(): string } = create();';
   expect(await compress(source)).toBe(source);

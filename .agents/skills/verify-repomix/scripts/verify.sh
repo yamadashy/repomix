@@ -77,6 +77,10 @@ const View = class extends Base {
   run = () => 1;
 };
 class First { firstId = 1; } class Second { size = 2; }
+function makeView() { return class extends Base {
+  item = 1;
+} }
+{ class Local { left; } } { class Local { right; } }
 EOF
   printf '%s\n' 'exports["x-y"] = function(x) { return x; };' >"$s/src/headers.js"
   cat >"$s/src/greet.ts" <<'EOF'
@@ -450,6 +454,8 @@ cmd_cli() {
     expect compress        has   'export declare const version: string;'
     expect compress        has   'const View = class extends Base'
     expect compress        has   'firstId = 1'
+    expect compress        has   'function makeView()'
+    expect compress        twice 'class Local'
     expect compress        has   'exports["x-y"] = function(x)'
   fi
   expect compress        has   "export * from './a.js';"
