@@ -261,12 +261,16 @@ const toIgnoreGlobs = (pattern: string): string[] => {
     return [pattern];
   }
   const contents = glob.endsWith('/**') ? glob : `${glob}/**`;
-  const named = pattern.endsWith('/') ? [contents] : [glob, contents];
+  const named = pattern.endsWith('/') ? [`${glob}/`] : [glob, contents];
   return EXTGLOB.test(pattern) ? [toRootRelative(pattern)] : named;
 };
 
 // A `|` outside of a plain group or class. Only fast-glob knows what it separates, so it gets such a pattern as it is.
 const hasLoosePipe = (pattern: string): boolean => pattern.replace(/\\.|\[[^[\]]*\]|\([^()]*\)/g, '').includes('|');
+
+// Extglobs and loose alternatives keep their existing fast-glob semantics.
+export const isDirectoryOnlyGlob = (pattern: string): boolean =>
+  pattern.endsWith('/') && pattern !== '/' && !EXTGLOB.test(pattern) && !hasLoosePipe(pattern);
 
 // `/app/**` names the folder `app` in the root. Read as an absolute path, it would match all of a root `/app`.
 const coversRoot = (pattern: string, rootDir: string): boolean =>
@@ -634,24 +638,31 @@ const prepareIgnoreContext = async (
   // POSIX already, and their glob escapes (`out\(1\)/.gitignore`) are not separators.
   const outputPatterns = new Set(getOutputIgnorePatterns(rootDir, config));
   const deferredIgnorePatterns: string[] = [];
-  const globbyIgnorePatterns: string[] = [];
+  const adjustedIgnorePatterns: string[] = [];
   for (const pattern of ignorePatterns) {
     if (isIgnoreControlFilePattern(pattern)) {
       deferredIgnorePatterns.push(outputPatterns.has(pattern) ? pattern : toPosixIgnorePattern(pattern));
+    } else if (isDirectoryOnlyGlob(pattern)) {
+      // Globby expands literal directories and absolute globstars itself. Avoid resolving
+      // `src/../lib/` to a literal directory `lib`. Fast-glob tests directories with
+      // a trailing slash. `x/@(*)/**` matches `x/` and all descendants but not a file x.
+      // A plain `x/*/**` misses direct children.
+      if (/[*?[{]|\/\.\.\//.test(pattern) && !(path.isAbsolute(pattern) && pattern.includes('/**/'))) {
+        const descendants = `${pattern}@(*)/**`;
+        adjustedIgnorePatterns.push(descendants);
+      } else {
+        adjustedIgnorePatterns.push(pattern);
+      }
     } else {
-      globbyIgnorePatterns.push(pattern);
+      adjustedIgnorePatterns.push(...expandIgnorePattern(pattern));
     }
   }
-
-  // Normalize ignore patterns to handle trailing slashes consistently
-  const normalizedIgnorePatterns = globbyIgnorePatterns.flatMap(expandIgnorePattern);
 
   // Check if .git is a worktree reference
   const gitPath = path.join(rootDir, '.git');
   const isWorktree = await isGitWorktreeRef(gitPath, deps);
 
   // Modify ignore patterns for git worktree
-  const adjustedIgnorePatterns = [...normalizedIgnorePatterns];
   if (isWorktree) {
     // Remove '.git/**' pattern and add '.git' to ignore the reference file
     const gitIndex = adjustedIgnorePatterns.indexOf('.git/**');

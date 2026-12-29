@@ -126,6 +126,8 @@ function closePanel(): void {
 EOF
   printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
+  # #2237: a directory-only pattern must keep a file with the same name.
+  printf 'verify-marker: docs-file\n' >"$s/src/docs"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
   # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
@@ -366,6 +368,7 @@ cmd_cli() {
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
   run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-directory 0 - --ignore 'docs/'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
@@ -437,6 +440,8 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect ignore-directory has   'verify-marker: docs-file'
+  expect ignore-directory lacks 'verify-marker: guide'
   expect ignore-negation has   'verify-marker: exclude-file'
   expect ignore-negation lacks 'verify-marker: exclude-folder'
   expect ignore-negation lacks '<file path="src/app.ts">'
