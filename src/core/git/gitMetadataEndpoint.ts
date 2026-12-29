@@ -16,8 +16,8 @@ import { RepomixError } from '../../shared/errorHandle.js';
 // thing to do, and breaking it would cost real users far more than this guard buys.
 // This is also not a defense against DNS rebinding or a redirect chain, which would
 // need resolution-time checks; it removes the one target that is never legitimate.
-const metadataAddresses = new BlockList();
-metadataAddresses.addAddress('fd00:ec2::254', 'ipv6'); // AWS IMDS over IPv6
+const blockedAddresses = new BlockList();
+blockedAddresses.addAddress('fd00:ec2::254', 'ipv6'); // AWS IMDS over IPv6
 const blockedIpv4Ranges = [
   ['169.254.0.0', 16], // Link-local, including AWS, GCP, Azure, DigitalOcean and Oracle Cloud
   ['100.100.100.200', 32], // Alibaba Cloud
@@ -26,14 +26,14 @@ const blockedIpv4Ranges = [
 
 // BlockList already covers IPv4-mapped IPv6. Operator-chosen NAT64 prefixes are out of scope.
 for (const [ip, prefix] of blockedIpv4Ranges) {
-  metadataAddresses.addSubnet(ip, prefix, 'ipv4');
-  metadataAddresses.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
-  metadataAddresses.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated
-  metadataAddresses.addSubnet(`::${ip}`, 96 + prefix, 'ipv6'); // IPv4-compatible
+  blockedAddresses.addSubnet(ip, prefix, 'ipv4');
+  blockedAddresses.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
+  blockedAddresses.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated
+  blockedAddresses.addSubnet(`::${ip}`, 96 + prefix, 'ipv6'); // IPv4-compatible
 
   // 6to4 puts the IPv4 bits immediately after 2002::/16.
   const hex = Buffer.from(ip.split('.').map(Number)).toString('hex');
-  metadataAddresses.addSubnet(`2002:${hex.slice(0, 4)}:${hex.slice(4)}::`, 16 + prefix, 'ipv6');
+  blockedAddresses.addSubnet(`2002:${hex.slice(0, 4)}:${hex.slice(4)}::`, 16 + prefix, 'ipv6');
 }
 
 /**
@@ -168,7 +168,7 @@ export const isMetadataEndpoint = (host: string): boolean => {
   if (family === 0) {
     return host === 'metadata.google.internal';
   }
-  return metadataAddresses.check(host, family === 6 ? 'ipv6' : 'ipv4');
+  return blockedAddresses.check(host, family === 6 ? 'ipv6' : 'ipv4');
 };
 
 /**
