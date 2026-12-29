@@ -89,6 +89,9 @@ export class CParseStrategy extends DefaultParseStrategy {
     previous: number,
   ): CaptureResult {
     const { node, name } = capture;
+    if (name === 'name.definition.using') {
+      return isDeclarationScope(node) ? lines.slice(node.startPosition.row, node.endPosition.row + 1).join('\n') : null;
+    }
     if ((name === 'name.definition.export' || name === 'name.definition.enumerator') && !isDeclarationScope(node)) {
       return null;
     }
