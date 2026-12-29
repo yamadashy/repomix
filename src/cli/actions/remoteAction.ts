@@ -186,7 +186,7 @@ export const runRemoteAction = async (
       skillDir,
       skillProjectName,
       skillSourceUrl,
-      // --remote-trust-config applies only to the repository's Repomix config.
+      // Not tied to --remote-trust-config: trusting a repository never enables Git reads.
       // Archives have no Git history, and we remove .git from clones before packing.
       skipGit: true,
       skipLocalConfig: !trustRemoteConfig,
