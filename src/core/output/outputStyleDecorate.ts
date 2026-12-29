@@ -6,6 +6,7 @@ interface ContentInfo {
     isEntireCodebase: boolean;
     include?: boolean;
     ignore?: boolean;
+    hasIgnoreExceptions: boolean;
     gitignore?: boolean;
     defaultIgnore?: boolean;
   };
@@ -23,16 +24,20 @@ interface ContentInfo {
   };
 }
 
-// Negated patterns bring files back, so they must not be reported as exclusions.
-const getEffectiveIgnorePatterns = (config: RepomixConfigMerged): string[] =>
-  config.ignore.customPatterns.filter((pattern) => !isNegatedIgnorePattern(pattern));
+// Leading negations have nothing to undo. Keep later exceptions in order since another rule can override them.
+const getEffectiveIgnorePatterns = ({ ignore: { customPatterns } }: RepomixConfigMerged): string[] => {
+  const firstExclusion = customPatterns.findIndex((pattern) => !isNegatedIgnorePattern(pattern));
+  return firstExclusion === -1 ? [] : customPatterns.slice(firstExclusion);
+};
 
 export const analyzeContent = (config: RepomixConfigMerged): ContentInfo => {
+  const ignorePatterns = getEffectiveIgnorePatterns(config);
   return {
     selection: {
-      isEntireCodebase: !config.include.length && !getEffectiveIgnorePatterns(config).length,
+      isEntireCodebase: !config.include.length && !ignorePatterns.length,
       include: config.include.length > 0,
-      ignore: getEffectiveIgnorePatterns(config).length > 0,
+      ignore: ignorePatterns.length > 0,
+      hasIgnoreExceptions: ignorePatterns.some(isNegatedIgnorePattern),
       gitignore: config.ignore.useGitignore,
       defaultIgnore: config.ignore.useDefaultPatterns,
     },
@@ -71,7 +76,11 @@ export const generateHeader = (config: RepomixConfigMerged, _generationDate: str
       parts.push('specifically included files');
     }
     if (info.selection.ignore) {
-      parts.push('files not matching ignore patterns');
+      parts.push(
+        info.selection.hasIgnoreExceptions
+          ? 'files selected by custom ignore rules'
+          : 'files not matching ignore patterns',
+      );
     }
     description = `This file is a merged representation of a subset of the codebase, containing ${parts.join(' and ')}`;
   }
@@ -164,7 +173,10 @@ export const generateSummaryNotes = (config: RepomixConfigMerged): string => {
     notes.push(`- Only files matching these patterns are included: ${config.include.join(', ')}`);
   }
   if (info.selection.ignore) {
-    notes.push(`- Files matching these patterns are excluded: ${getEffectiveIgnorePatterns(config).join(', ')}`);
+    const label = info.selection.hasIgnoreExceptions
+      ? 'Custom ignore patterns (! marks exceptions)'
+      : 'Files matching these patterns are excluded';
+    notes.push(`- ${label}: ${getEffectiveIgnorePatterns(config).join(', ')}`);
   }
   if (info.selection.gitignore) {
     notes.push('- Files matching patterns in .gitignore are excluded');

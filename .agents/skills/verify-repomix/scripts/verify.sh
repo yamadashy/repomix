@@ -445,6 +445,7 @@ cmd_cli() {
   expect ignore-negation has   'verify-marker: exclude-file'
   expect ignore-negation lacks 'verify-marker: exclude-folder'
   expect ignore-negation lacks '<file path="src/app.ts">'
+  expect ignore-negation has   'Custom ignore patterns (! marks exceptions): gen-*, app.ts, !gen-notes.txt, !gen-out/'
   expect nested-gitignore has  '<file path="pkg/index.ts">'
   expect nested-gitignore lacks 'verify-marker: nested-draft'
   expect stdin-literal   has   '<file path="literal/{a,b}.ts">'

@@ -193,14 +193,22 @@ describe('generateSummaryNotes', () => {
     expect(notes).toContain('Files matching these patterns are excluded: *.test.ts');
   });
 
-  it('should not list skipped negated patterns as excluded', () => {
+  it('shows exceptions in order without claiming all matching files are excluded', () => {
+    const config = createMockConfig({ ignore: { customPatterns: ['**/*.ts', '!src/ok.ts', 'src/generated.ts'] } });
+    const notes = generateSummaryNotes(config);
+    expect(notes).toContain('Custom ignore patterns (! marks exceptions): **/*.ts, !src/ok.ts, src/generated.ts');
+    expect(notes).not.toContain('Files matching these patterns are excluded');
+    expect(generateHeader(config, '')).not.toContain('files not matching ignore patterns');
+  });
+
+  it('skips leading negations and treats escaped ! and extglobs as exclusions', () => {
     const config = createMockConfig({
       ignore: {
-        customPatterns: ['*.test.ts', '!main.ts', '\\!literal'],
+        customPatterns: ['!main.ts', '*.test.ts', '\\!literal', '!(a).js'],
       },
     });
     const notes = generateSummaryNotes(config);
-    expect(notes).toContain('Files matching these patterns are excluded: *.test.ts, \\!literal');
+    expect(notes).toContain('Files matching these patterns are excluded: *.test.ts, \\!literal, !(a).js');
     expect(notes).not.toContain('!main.ts');
   });
 
