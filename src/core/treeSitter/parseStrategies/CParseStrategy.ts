@@ -101,17 +101,17 @@ export class CParseStrategy extends DefaultParseStrategy {
       const parameters = name === 'name.definition.macro' && node.parent?.childForFieldName('parameters');
       return lines.slice(node.startPosition.row, (parameters || node).endPosition.row + 1).join('\n');
     }
-    if (
-      name !== 'name.definition.field' &&
-      name !== 'name.definition.variable' &&
-      name !== 'name.definition.aggregate'
-    ) {
+    const anonymous = name === 'name.definition.aggregate';
+    if (anonymous && (node.parent?.hasError || !isDeclarationScope(node))) return null;
+    if (name !== 'name.definition.field' && name !== 'name.definition.variable') {
       // Let our range check handle partial overlap, but retain the default
       // header boundary so a list of prototypes never rescans earlier rows.
       if (node.startPosition.row <= previous) processedChunks.delete(`default:covered-row:${node.startPosition.row}`);
-      const result = super.parseCapture(capture, lines, processedChunks, context);
-      // A class or enum name can arrive before the variable that owns its prefix.
-      if (typeof result !== 'string' || node.type !== 'type_identifier') return result;
+      let result = super.parseCapture(capture, lines, processedChunks, context);
+      // Type headers can start before the declarator that owns their prefix.
+      if (typeof result !== 'string' || (!anonymous && node.type !== 'type_identifier')) return result;
+      if (anonymous && result.includes('['))
+        result = trimCallbackInitializers(context.tree, node.startPosition.row, result);
       const owner = node.parent?.parent;
       if (owner?.type !== 'declaration' && owner?.type !== 'field_declaration') return result;
       const startRow = owner.startPosition.row;
@@ -161,8 +161,6 @@ export class CParseStrategy extends DefaultParseStrategy {
         return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
       }
     }
-    // The keyword can precede an alignment or packing attribute on the next row.
-    if (name === 'name.definition.aggregate') return super.parseCapture(capture, lines, processedChunks, context);
     return { startRow, content: lines.slice(startRow, end.row + 1).join('\n') };
   }
 }
