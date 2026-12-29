@@ -1,3 +1,4 @@
+import type { Stats } from 'node:fs';
 import path from 'node:path';
 import { isIgnoredByIgnoreFiles } from 'globby';
 import { Minimatch } from 'minimatch';
@@ -7,6 +8,7 @@ import {
   expandIgnorePattern,
   getIgnoreFilePatterns,
   getIgnorePatterns,
+  isDirectoryOnlyGlob,
   isIgnoreControlFile,
 } from '../../../core/file/fileSearch.js';
 import { loadGitInfoExclude } from '../../../core/file/gitInfoExclude.js';
@@ -28,7 +30,7 @@ import { isPathWithin } from '../../../shared/pathUtils.js';
 export const buildWatchIgnoreFilter = async (
   targetPaths: string[],
   config: RepomixConfigMerged,
-): Promise<(watchedPath: string) => boolean> => {
+): Promise<(watchedPath: string, stats?: Stats) => boolean> => {
   // As for globby, a leading `!(` starts an extglob and a leading `#` is part of a name
   const matchOptions = { dot: true, nonegate: true, nocomment: true };
   const rootFilters = await Promise.all(
@@ -36,7 +38,9 @@ export const buildWatchIgnoreFilter = async (
       // Default + custom + output patterns (relative to this root).
       // Normalize the same way the packer does (fileSearch.prepareIgnoreContext) so watch
       // and pack ignore identical patterns (e.g. trailing-slash and `**/folder` forms).
-      const patterns = (await getIgnorePatterns(root, config)).flatMap(expandIgnorePattern);
+      const patterns = (await getIgnorePatterns(root, config)).flatMap((pattern) =>
+        isDirectoryOnlyGlob(pattern) ? [pattern, `${pattern}**/*`] : expandIgnorePattern(pattern),
+      );
       const fileMatchers = patterns.map((pattern) => new Minimatch(pattern, matchOptions));
       // Directory form of every `foo/**` pattern, so the directory itself matches and
       // chokidar stops before descending into it (the part that actually prevents EMFILE).
@@ -67,7 +71,7 @@ export const buildWatchIgnoreFilter = async (
   // control-file exemption below.
   const absoluteOutputPath = config.output.filePath ? path.resolve(config.cwd, config.output.filePath) : undefined;
 
-  return (watchedPath: string): boolean => {
+  return (watchedPath, stats) => {
     if (absoluteOutputPath && path.resolve(watchedPath) === absoluteOutputPath) {
       return true;
     }
@@ -85,8 +89,9 @@ export const buildWatchIgnoreFilter = async (
       if (isIgnoreControlFile(normalized)) {
         continue;
       }
+      const candidate = stats?.isDirectory() ? `${normalized}/` : normalized;
       for (const matcher of fileMatchers) {
-        if (matcher.match(normalized)) {
+        if (matcher.match(candidate)) {
           return true;
         }
       }
@@ -95,10 +100,9 @@ export const buildWatchIgnoreFilter = async (
           return true;
         }
       }
-      // Query as a directory: a `dir/` rule only matches one, and that is what prunes chokidar's
-      // descent (without it, chokidar walks into the dir and opens fds before ignoring files ->
-      // EMFILE). It also keeps a directory that `!/dir/` re-includes after `/*`.
-      if (isExcludedInOrder(`${normalized}/`) || ignoreFileIgnored?.(`${normalized}/`)) {
+      // Before chokidar supplies stats, let a directory-only exception like `!/src/` through.
+      const excluded = isExcludedInOrder(candidate) && (stats !== undefined || isExcludedInOrder(`${normalized}/`));
+      if (excluded || ignoreFileIgnored?.(`${normalized}/`)) {
         return true;
       }
       // Do not early-return false here: with nested or overlapping watched roots the

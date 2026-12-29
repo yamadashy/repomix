@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildWatchIgnoreFilter } from '../../../src/cli/actions/watch/watchIgnore.js';
@@ -30,6 +31,11 @@ const FILES = [
   '#notes#',
   'secret.txt',
   'sub/secret.txt',
+  // A directory-only rule must keep regular files of the same name.
+  'x',
+  'a/x',
+  'b/x/child',
+  'bin/(auth)',
 ];
 
 const listWithGit = (cwd: string, patterns: string[]): string[] =>
@@ -83,6 +89,17 @@ describe('custom ignore patterns', () => {
     [['*.note']],
     [['**/*.note']],
     [['src/']],
+    [['x/']],
+    [['/x/']],
+    [['a/x/']],
+    [['src/./lib/']],
+    [['src/../lib/']],
+    [['**/x/']],
+    [['x*/']],
+    [['(auth)/']],
+    [['x/', '!absent']],
+    [['x/', '!b/x/']],
+    [['/*/**/(x)/', '!x']],
     [['src/*']],
     [['src/**']],
     [['lib']],
@@ -116,6 +133,59 @@ describe('custom ignore patterns', () => {
     [['external/', 'missing/']],
   ])('matches Git for %j', async (patterns) => {
     expect(await list(patterns)).toEqual(listWithGit(tmpDir, patterns));
+  });
+
+  it('keeps files named x and omits even empty x directories from the tree', async () => {
+    await fs.mkdir(path.join(tmpDir, 'empty', 'x'), { recursive: true });
+    const config = createConfig(['x/'], { output: { includeEmptyDirectories: true } });
+    const expected = listWithGit(tmpDir, ['x/']);
+    const { filePaths, emptyDirPaths } = await searchFiles(tmpDir, config);
+
+    expect(filePaths.sort()).toEqual(expected);
+    expect((await listFiles(tmpDir, config)).sort()).toEqual(expected);
+    expect(emptyDirPaths).not.toContain('empty/x');
+    expect((await listDirectories(tmpDir, config)).filter((dir) => dir.endsWith('/x'))).toEqual([]);
+  });
+
+  it('checks the type for an absolute directory rule below the root', async () => {
+    const root = toPosixPath(tmpDir);
+    expect(await list([`${root}/a/x/`, `${root}/b/x/`])).toEqual(listWithGit(tmpDir, ['a/x/', 'b/x/']));
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps absolute dot segments at the filesystem root', async () => {
+    expect(await list(['/../'])).toEqual([]);
+    expect(await list(['/./', '!absent'])).toEqual([]);
+  });
+
+  it('reads ignore files when the root is reached through a symlink', async () => {
+    const root = path.join(tmpDir, 'real');
+    const link = path.join(tmpDir, 'link');
+    await writeFixture(root, {
+      '.repomixignore': 'secret.txt\n',
+      'src/.gitignore': 'nested.txt\n',
+      'src/secret.txt': 'ignored',
+      'src/nested.txt': 'ignored',
+      'src/ok.ts': 'keep',
+    });
+    await fs.symlink(root, link, 'junction');
+
+    for (const patterns of [['/*', '!/src/'], ['real/']]) {
+      const files = await list(patterns, {}, link);
+      expect(files.filter((file) => file.startsWith('src/'))).toEqual(['src/.gitignore', 'src/ok.ts']);
+    }
+  });
+
+  it('applies an absolute directory rule to includes outside the root', async () => {
+    const root = path.join(tmpDir, 'src');
+    const other = `${toPosixPath(tmpDir)}/b`;
+    await writeFixture(tmpDir, { 'b/keep.ts': 'keep' });
+
+    for (const include of ['../b/**', `${other}/**`]) {
+      for (const patterns of [[`${other}/x/`], [`${other}/x/`, '!absent']]) {
+        const files = await list(patterns, { include: [include] }, root);
+        expect(files.map((file) => path.resolve(root, file))).toEqual([path.join(tmpDir, 'b/keep.ts')]);
+      }
+    }
   });
 
   // `:` is not allowed in file names on Windows
@@ -348,6 +418,22 @@ describe('custom ignore patterns', () => {
 
   it('keeps alternatives in parentheses', async () => {
     expect(await removedBy('*.(note|ts)')).toEqual(await removedBy('*.{note,ts}'));
+    expect(await removedBy('(cache|src)/*/')).toEqual(await removedBy('src/lib/'));
+  });
+
+  it.each([
+    ['/!lit/', ['!lit/a.txt']],
+    ['/(cache|src)/', ['cache/a.txt', 'src/a.txt', 'src/lib/a.ts']],
+    ['/a\\ b/', ['a b/a.txt']],
+    ['src/./lib/', []],
+  ] as const)('applies %s consistently in pack and watch mode', async (pattern, excluded) => {
+    const files = ['!lit/a.txt', 'cache/a.txt', 'src/a.txt', 'a b/a.txt', 'src/lib/a.ts', 'ok.txt'];
+    await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+    const packed = await list([pattern]);
+    const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig([pattern]));
+
+    expect(files.filter((file) => !packed.includes(file))).toEqual(excluded);
+    expect(files.filter((file) => isIgnored(path.join(tmpDir, file)))).toEqual(excluded);
   });
 
   it('does not slow down on a long run of parentheses', async () => {
@@ -410,9 +496,15 @@ describe('custom ignore patterns', () => {
   it('gives the same files for an absolute include as for a relative one', async () => {
     const rootDir = path.join(tmpDir, 'tests');
     const root = toPosixPath(rootDir);
-    await writeFixture(rootDir, { 'a.txt': 'x\n', 'b.md': 'x\n', 'sub/a.txt': 'x\n', 'sub/tests/y.md': 'x\n' });
+    await writeFixture(rootDir, {
+      'a.txt': 'x\n',
+      'b.md': 'x\n',
+      'sub/a.txt': 'x\n',
+      'sub/tests/y.md': 'x\n',
+      'bin/tests': 'x\n',
+    });
 
-    for (const patterns of [['tests'], ['/a.txt'], ['*.txt', '!/a.txt'], ['sub/a.txt'], []]) {
+    for (const patterns of [['tests'], ['tests/'], ['/a.txt'], ['*.txt', '!/a.txt'], ['sub/a.txt'], []]) {
       const filePaths = await list(patterns, { include: [`${root}/**`] }, rootDir);
 
       expect(filePaths.map((file) => toPosixPath(path.relative(rootDir, file)))).toEqual(
@@ -479,6 +571,12 @@ describe('custom ignore patterns', () => {
     await writeFixture(tmpDir, { '.gitignore': '*.ts\n' });
 
     expect(await list(['/lib', 'util.ts'], {}, path.join(tmpDir, 'src'))).toEqual([]);
+  });
+
+  it.each(['.[!.]*/', '?*/', '??/', '..*/'])('reads the parent .gitignore when %s can match ../', async (pattern) => {
+    await writeFixture(tmpDir, { '.gitignore': 'secret.txt\n', 'pkg/secret.txt': 'ignored', 'pkg/a.ts': 'keep' });
+
+    expect(await list([pattern], {}, path.join(tmpDir, 'pkg'))).toEqual(['a.ts']);
   });
 
   it('applies to the full directory structure', async () => {

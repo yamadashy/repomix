@@ -54,15 +54,30 @@ describe('buildWatchIgnoreFilter', () => {
     expect(ignored(path.join(tmpRoot, 'src', 'index.ts'))).toBe(false);
   });
 
-  it('normalizes trailing-slash custom patterns so the directory is pruned', async () => {
+  it.each([[['build/']], [['build/', '!absent']]])('watches a file named build for %j', async (customPatterns) => {
+    const file = path.join(tmpRoot, 'src', 'build');
+    const directory = path.join(tmpRoot, 'build');
+    await fs.writeFile(file, 'keep');
+    await fs.mkdir(directory);
+    const config = createMockConfig({ cwd: tmpRoot, ignore: { useDefaultPatterns: false, customPatterns } });
+    const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
+
+    expect(ignored(file)).toBe(false);
+    expect(ignored(file, await fs.stat(file))).toBe(false);
+    expect(ignored(directory, await fs.stat(directory))).toBe(true);
+    expect(ignored(path.join(directory, 'asset.txt'))).toBe(true);
+  });
+
+  it('waits for the directory type before pruning a trailing-slash match', async () => {
     const config = createMockConfig({
       cwd: tmpRoot,
       ignore: { useGitignore: false, useDefaultPatterns: true, useDotIgnore: false, customPatterns: ['cachedir/'] },
     });
     const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
-    // `cachedir/` is normalized to `cachedir` (matching the packer), so the directory itself
-    // matches and chokidar prunes it instead of descending.
-    expect(ignored(path.join(tmpRoot, 'cachedir'))).toBe(true);
+    const directory = path.join(tmpRoot, 'cachedir');
+    await fs.mkdir(directory);
+    expect(ignored(directory)).toBe(false);
+    expect(ignored(directory, await fs.stat(directory))).toBe(true);
   });
 
   it('ignores the contents of directories matched by a **/ trailing-slash pattern', async () => {
@@ -76,7 +91,9 @@ describe('buildWatchIgnoreFilter', () => {
       },
     });
     const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
-    expect(ignored(path.join(tmpRoot, 'cachedir'))).toBe(true);
+    const directory = path.join(tmpRoot, 'cachedir');
+    await fs.mkdir(directory);
+    expect(ignored(directory, await fs.stat(directory))).toBe(true);
     expect(ignored(path.join(tmpRoot, 'cachedir', 'asset.txt'))).toBe(true);
     expect(ignored(path.join(tmpRoot, 'nested', 'cachedir', 'asset.txt'))).toBe(true);
     expect(ignored(path.join(tmpRoot, 'src', 'index.ts'))).toBe(false);
