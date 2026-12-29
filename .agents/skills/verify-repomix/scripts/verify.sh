@@ -138,6 +138,16 @@ EOF
   printf '*.draft\n' >"$s/pkg/.gitignore"
   printf 'verify-marker: nested-draft\n' >"$s/pkg/noisy.draft"
   printf 'export const pkg = true;\n' >"$s/pkg/index.ts"
+  # Function expressions and anonymous default exports keep their signature in --compress output.
+  cat >"$s/src/expressions.js" <<'EOF'
+const addTax = function (price, rate) {
+  return price * (1 + rate);
+};
+
+export default async function (request, response) {
+  response.end(addTax(100, 0.2));
+}
+EOF
   # #2124: --stdin paths are literal; glob characters must not match a.ts, b.ts or qa.ts, and x[1] must not crash.
   mkdir -p "$s/literal" "$s/gen-out"
   printf 'verify-marker: exclude-folder\n' >"$s/gen-out/a.txt"
@@ -383,10 +393,14 @@ cmd_cli() {
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
     expect compress        has   'export const LIMIT = 10'
+    expect compress        has   'const addTax = function (price, rate)'
+    expect compress        has   'export default async function (request, response)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
   expect compress        lacks "require('hidden')"
+  expect compress        lacks 'return price * (1 + rate);'
+  expect compress        lacks 'response.end('
   expect compress        has   'from .api import ('
   expect compress        has   'pub use crate::api::{'
   expect remove-comments has   'export class Counter'
