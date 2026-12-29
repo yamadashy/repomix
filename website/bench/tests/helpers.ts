@@ -36,6 +36,7 @@ export const seriesOf = (os: string, points: Point[]): SeriesData => ({
 });
 
 export const datasetOf = (length: number, titles: Record<number, string> = {}): Dataset => ({
+  metric: 'time',
   repoUrl: 'https://github.com/yamadashy/repomix',
   lastUpdate: 0,
   entries: Array.from({ length }, (_, index) => ({

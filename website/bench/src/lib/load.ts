@@ -1,6 +1,5 @@
 import knownReleases from '../data/releases.json';
 import { parseDataJs, toDataset } from './parse';
-import type { Dataset } from './types';
 import type { DatasetId } from './viewState';
 
 const PATHS: Record<DatasetId, string> = {
@@ -15,12 +14,18 @@ const embeddedSource = (id: DatasetId): string | null => {
   return (JSON.parse(element.textContent) as Partial<Record<DatasetId, string>>)[id] ?? null;
 };
 
-export const loadDataset = async (id: DatasetId, signal: AbortSignal): Promise<Dataset> => {
-  const releases = id === 'main' ? knownReleases : [];
+const readSource = async (id: DatasetId, signal: AbortSignal) => {
   const embedded = embeddedSource(id);
-  if (embedded) return toDataset(parseDataJs(embedded), releases);
+  if (embedded) return embedded;
   // Pages caches for ten minutes. Revalidating shows a new result right away and costs one 304 otherwise.
   const response = await fetch(PATHS[id], { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error(`The server answered ${response.status} for ${PATHS[id]}.`);
-  return toDataset(parseDataJs(await response.text()), releases);
+  return response.text();
+};
+
+// Both views share one fetch and use the same statistics on their own history.
+export const loadDataset = async (id: DatasetId, signal: AbortSignal) => {
+  const releases = id === 'main' ? knownReleases : [];
+  const raw = parseDataJs(await readSource(id, signal));
+  return { time: toDataset(raw, releases), memory: toDataset(raw, releases, 'memory') };
 };

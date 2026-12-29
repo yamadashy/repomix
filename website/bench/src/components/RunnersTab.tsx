@@ -1,5 +1,5 @@
+import { useMetric } from '@/hooks/useMetric';
 import type { UpdateView } from '@/hooks/useViewState';
-import { formatMs } from '@/lib/format';
 import { inRange, type TimeRange } from '@/lib/period';
 import { breakDownByCpu } from '@/lib/runners';
 import { osColor } from '@/lib/series';
@@ -15,6 +15,7 @@ interface Props {
 }
 
 export const RunnersTab = ({ series, range, update, onOpen }: Props) => {
+  const { format, memory } = useMetric();
   const breakdowns = series.map((s) => breakDownByCpu(s.info, inRange(s.points, range)));
   if (breakdowns.every((b) => b.recorded === 0)) {
     return (
@@ -42,7 +43,9 @@ export const RunnersTab = ({ series, range, update, onOpen }: Props) => {
             <span className="font-normal text-muted-foreground">
               {recorded} of {total} commits recorded a runner
               {groups.length > 1 &&
-                `, slowest CPU takes ${groups[groups.length - 1].ratio.toFixed(2)} times as long as the fastest`}
+                (memory
+                  ? `, highest median peak RSS is ${groups[groups.length - 1].ratio.toFixed(2)} times the lowest`
+                  : `, slowest CPU takes ${groups[groups.length - 1].ratio.toFixed(2)} times as long as the fastest`)}
             </span>
           </h3>
           <ul className="mt-2">
@@ -66,7 +69,7 @@ export const RunnersTab = ({ series, range, update, onOpen }: Props) => {
                     <button
                       key={p.index}
                       type="button"
-                      aria-label={`Open commit with ${formatMs(p.m.value)}`}
+                      aria-label={`Open commit with ${format(p.m.value)}`}
                       onClick={() => onOpen(p.index)}
                       className="absolute top-1/2 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
                       style={{ left: left(p.m.value) }}
@@ -80,7 +83,7 @@ export const RunnersTab = ({ series, range, update, onOpen }: Props) => {
                   />
                 </div>
                 <p className="text-sm tabular-nums sm:text-right">
-                  <span className="font-medium">{formatMs(group.median)}</span>{' '}
+                  <span className="font-medium">{format(group.median)}</span>{' '}
                   <span className="text-muted-foreground">({group.points.length})</span>
                 </p>
               </li>

@@ -1,5 +1,6 @@
+import { useMetric } from '@/hooks/useMetric';
 import type { ChartSeries } from '@/lib/chartModel';
-import { formatChange, formatDateTime, formatMs, shortSha } from '@/lib/format';
+import { formatChange, formatDateTime, shortSha } from '@/lib/format';
 import { caseLabel } from '@/lib/series';
 import type { Dataset } from '@/lib/types';
 import { LineKey } from './LineKey';
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export const PointTooltip = ({ dataset, series, index, left, right }: Props) => {
+  const { format } = useMetric();
   const entry = dataset.entries[index];
   const rows = series.flatMap(({ data }) => {
     const i = data.points.findIndex((p) => p.index === index);
@@ -42,7 +44,7 @@ export const PointTooltip = ({ dataset, series, index, left, right }: Props) => 
             <span className="truncate text-muted-foreground">
               {several ? `${info.os}, ${caseLabel(info)}` : info.os}
             </span>
-            <span className="font-semibold tabular-nums">{formatMs(m.value)}</span>
+            <span className="font-semibold tabular-nums">{format(m.value)}</span>
             <span className="col-start-2 col-end-4 text-xs text-muted-foreground max-sm:hidden">
               {formatChange(m.value / trend)} from the trend, {m.cpu ?? 'runner not recorded'}
             </span>

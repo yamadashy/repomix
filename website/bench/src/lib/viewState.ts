@@ -1,4 +1,6 @@
 import type { Period } from './period';
+import { listCpus } from './series';
+import type { Dataset, Metric } from './types';
 
 export type DatasetId = 'main' | 'auto-perf-tuning';
 export type Layout = 'overlay' | 'os' | 'case';
@@ -6,6 +8,7 @@ export type Tab = 'shifts' | 'commits' | 'compare' | 'cases' | 'runners';
 
 export interface ViewState {
   dataset: DatasetId;
+  metric: Metric;
   period: Period;
   /** Empty means every system. */
   os: string[];
@@ -30,6 +33,7 @@ export interface ViewState {
 
 export const DEFAULT_VIEW: ViewState = {
   dataset: 'main',
+  metric: 'time',
   period: { kind: 'preset', days: 90 },
   os: [],
   runtimes: ['node'],
@@ -53,6 +57,25 @@ export const DEFAULT_VIEW: ViewState = {
 export const WINDOWS = [5, 9, 15, 25];
 const TABS: Tab[] = ['shifts', 'commits', 'compare', 'cases', 'runners'];
 const LAYOUTS: Layout[] = ['overlay', 'os', 'case'];
+
+/** A comparison must keep both commits or neither. One missing side would select an unrelated commit. */
+export const reconcileView = (view: ViewState, dataset: Dataset): ViewState => {
+  const missing = (sha: string | null) => sha !== null && !dataset.entries.some((entry) => entry.sha.startsWith(sha));
+  const commits = [view.compareA, view.compareB].filter((side) => side && !side.includes('~'));
+  const resetComparison = commits.length === 1 || commits.some(missing);
+  const resetCommit = missing(view.commit);
+  const resetCpu = view.cpu !== null && !listCpus(dataset).includes(view.cpu);
+  const resetRuntime = dataset.metric === 'memory' && view.runtimes.join() !== 'node';
+  if (!resetComparison && !resetCommit && !resetCpu && !resetRuntime) return view;
+  return {
+    ...view,
+    runtimes: resetRuntime ? ['node'] : view.runtimes,
+    cpu: resetCpu ? null : view.cpu,
+    commit: resetCommit ? null : view.commit,
+    compareA: resetComparison ? null : view.compareA,
+    compareB: resetComparison ? null : view.compareB,
+  };
+};
 
 /** Exact to the millisecond, because rounding the end of a day would move it to the next date. */
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/(:00)?\.000Z$|Z$/, '');
@@ -88,6 +111,7 @@ const keysOf = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
 export const encodeView = (view: ViewState): string => {
   const params = new URLSearchParams();
   if (view.dataset !== DEFAULT_VIEW.dataset) params.set('data', view.dataset);
+  if (view.metric !== DEFAULT_VIEW.metric) params.set('metric', view.metric);
   const period = encodePeriod(view.period);
   if (period !== encodePeriod(DEFAULT_VIEW.period)) params.set('p', period);
   for (const key of keysOf(LISTS)) {
@@ -111,6 +135,7 @@ export const decodeView = (hash: string): ViewState => {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const view: ViewState = { ...DEFAULT_VIEW, period: decodePeriod(params.get('p')) };
   if (params.get('data') === 'auto-perf-tuning') view.dataset = 'auto-perf-tuning';
+  if (params.get('metric') === 'memory') view.metric = 'memory';
   for (const key of keysOf(LISTS)) {
     const value = params.get(LISTS[key]);
     if (value !== null) view[key] = value.split(',').filter(Boolean);

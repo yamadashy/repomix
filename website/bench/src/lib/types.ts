@@ -1,3 +1,4 @@
+export type Metric = 'time' | 'memory';
 export type Runtime = 'node' | 'bun';
 
 /** One benchmark case on one OS at one commit. */
@@ -5,14 +6,14 @@ export interface Measurement {
   value: number;
   q1: number | null;
   q3: number | null;
-  /** Individual run times in ascending order. Empty when the entry did not record them. */
+  /** Individual measurements in ascending order. Empty when the entry did not record them. */
   runs: number[];
   /** Normalised CPU name. Null for entries recorded before runner information existed. */
   cpu: string | null;
   cores: number | null;
   /** For example "node 26.15.1". Null for older entries. */
   runtimeVersion: string | null;
-  /** Bun time divided by Node time on the same runner. */
+  /** Bun median divided by Node median on the same runner. */
   bunNodeRatio: number | null;
 }
 
@@ -50,6 +51,7 @@ export interface NodeBump {
 }
 
 export interface Dataset {
+  metric: Metric;
   repoUrl: string;
   lastUpdate: number;
   entries: CommitEntry[];

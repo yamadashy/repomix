@@ -1,13 +1,15 @@
+import { useEffect } from 'react';
 import { Dashboard, selectSeries } from './components/Dashboard';
 import { Header } from './components/Header';
 import { Button } from './components/ui/button';
 import { useDataset } from './hooks/useDataset';
+import { MetricContext } from './hooks/useMetric';
 import { useTheme } from './hooks/useTheme';
 import { useViewState } from './hooks/useViewState';
 import { toCsv } from './lib/csv';
 import { resolvePeriod } from './lib/period';
 import { buildSeries } from './lib/series';
-import { DEFAULT_VIEW } from './lib/viewState';
+import { DEFAULT_VIEW, reconcileView } from './lib/viewState';
 
 const Loading = () => (
   <main aria-busy="true" className="mx-auto max-w-[1400px] space-y-4 px-4 pt-4 sm:px-6">
@@ -20,11 +22,16 @@ const Loading = () => (
 );
 
 export const App = () => {
-  const [view, update] = useViewState();
+  const [requested, update] = useViewState();
   const [theme, setTheme] = useTheme();
-  const [state, retry] = useDataset(view.dataset);
+  const [state, retry] = useDataset(requested.dataset);
   // The previous dataset stays in state for one render after a switch.
-  const dataset = state.status === 'ready' && state.id === view.dataset ? state.dataset : null;
+  const dataset = state.status === 'ready' && state.id === requested.dataset ? state.datasets[requested.metric] : null;
+  // A shared link or an early switch can select commits before we know which have results.
+  const view = dataset ? reconcileView(requested, dataset) : requested;
+  useEffect(() => {
+    if (view !== requested) update(view);
+  }, [view, requested, update]);
 
   const exportCsv = () => {
     if (!dataset) return;
@@ -33,7 +40,7 @@ export const App = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `repomix-benchmark-${view.dataset}.csv`;
+    link.download = `repomix-benchmark-${view.dataset}${view.metric === 'memory' ? '-memory' : ''}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -43,9 +50,11 @@ export const App = () => {
       <Header
         dataset={dataset}
         datasetId={view.dataset}
+        metric={view.metric}
+        onMetric={(metric) => update({ metric })}
         theme={theme}
         // Filters and commits of one branch rarely exist on the other, so only the look is kept.
-        onDataset={(id) => update({ ...DEFAULT_VIEW, dataset: id })}
+        onDataset={(id) => update({ ...DEFAULT_VIEW, dataset: id, metric: view.metric })}
         onTheme={setTheme}
         onExport={exportCsv}
       />
@@ -61,11 +70,19 @@ export const App = () => {
         <Loading />
       ) : dataset.entries.length === 0 ? (
         <main className="mx-auto max-w-lg px-4 py-24 text-center">
-          <h2 className="text-lg font-semibold">No results yet</h2>
-          <p className="mt-1 text-sm text-muted-foreground">The first push to this branch adds one.</p>
+          {view.metric === 'memory' ? (
+            <h2 className="text-lg font-semibold">No peak memory results yet for this branch.</h2>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold">No results yet</h2>
+              <p className="mt-1 text-sm text-muted-foreground">The first push to this branch adds one.</p>
+            </>
+          )}
         </main>
       ) : (
-        <Dashboard key={view.dataset} dataset={dataset} view={view} update={update} />
+        <MetricContext value={dataset.metric}>
+          <Dashboard key={`${view.dataset}-${view.metric}`} dataset={dataset} view={view} update={update} />
+        </MetricContext>
       )}
     </>
   );

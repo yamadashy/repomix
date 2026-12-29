@@ -28,7 +28,11 @@ function formatResult(data) {
   const diff = data.pr - data.main;
   const diffSec = `${diff >= 0 ? '+' : ''}${(diff / 1000).toFixed(2)}`;
   const diffPct = data.main > 0 ? `${diff >= 0 ? '+' : ''}${((diff / data.main) * 100).toFixed(1)}` : 'N/A';
-  return `${mainSec}s (\u00b1${mainIqr}s) \u2192 ${prSec}s (\u00b1${prIqr}s) \u00b7 ${diffSec}s (${diffPct}%)`;
+  const time = `${mainSec}s (\u00b1${mainIqr}s) \u2192 ${prSec}s (\u00b1${prIqr}s) \u00b7 ${diffSec}s (${diffPct}%)`;
+  const { mainPeakMiB, prPeakMiB } = data;
+  if (![mainPeakMiB, prPeakMiB].every((peak) => Number.isFinite(peak) && peak > 0)) return time;
+  const change = ((prPeakMiB - mainPeakMiB) / mainPeakMiB) * 100;
+  return `${time}<br>Peak RSS: ${mainPeakMiB} → ${prPeakMiB} MiB (${change >= 0 ? '+' : ''}${change.toFixed(1)}%)`;
 }
 
 const ubuntuStr = formatResult(readResult('ubuntu-latest'));

@@ -6,7 +6,7 @@ import type { ViewState } from './viewState';
 
 export interface ChartSeries {
   data: SeriesData;
-  /** 0% line of the relative view, in ms. */
+  /** 0% line of the relative view, in the selected unit. */
   baseline: number | null;
 }
 
@@ -61,7 +61,7 @@ export const buildChartModel = (
   const results: number[] = [];
 
   const plotted = series.map(({ data, baseline }) => {
-    const scale = (ms: number) => (options.relative && baseline ? (ms / baseline - 1) * 100 : ms);
+    const scale = (value: number) => (options.relative && baseline ? (value / baseline - 1) * 100 : value);
     const points: PlottedPoint[] = [];
     data.points.forEach((p, i) => {
       const row = rows.get(p.index);
@@ -76,21 +76,27 @@ export const buildChartModel = (
       }
       points.push({ index: p.index, x: row.x, y, outlier: data.outlier[i] });
       extent.push(row.median[data.info.id]);
-      // Only slow outliers are clipped. Fast ones cannot stretch the axis below zero, so they stay visible.
-      const clipped = options.clip && data.outlier[i] && p.m.value > data.median[i];
+      // Only high outliers are clipped. Lower ones cannot stretch the axis below zero.
+      const clipped = options.clip && entries.length > 1 && data.outlier[i] && p.m.value > data.median[i];
       if (options.points && !clipped) results.push(y);
     });
     return { id: data.info.id, points };
   });
 
   // Clipping also gives up the highest 1%, or a noisy week sets the scale for the whole history.
-  const cap = options.clip ? quantile(results, 0.99) : Number.POSITIVE_INFINITY;
+  const cap = options.clip && entries.length > 2 ? quantile(results, 0.99) : Number.POSITIVE_INFINITY;
   for (const y of results) if (y <= cap) extent.push(y);
 
   // reduce, not Math.min(...extent): the spread would hit the argument limit on a long history.
   let low = extent.reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY);
   let high = extent.reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
   if (extent.length === 0) [low, high] = [0, 1];
+  // A lone result is drawn as a dot. Leave room for its radius at both edges.
+  if (entries.length === 1) {
+    const padding = (high - low || Math.abs(high) || 1) * 0.08;
+    low = options.relative ? low - padding : Math.max(0, low - padding);
+    high += padding;
+  }
   if (options.zeroBased) [low, high] = [Math.min(low, 0), Math.max(high, 0)];
   const yTicks = niceTicks(low, high, 5);
   const yDomain: [number, number] = [yTicks[0], yTicks[yTicks.length - 1]];
@@ -101,7 +107,9 @@ export const buildChartModel = (
     xOf,
     xDomain: options.byCommit
       ? [(entries[0]?.index ?? 0) - 0.5, (entries.at(-1)?.index ?? 1) + 0.5]
-      : [Number.isFinite(start) ? Math.max(range.from, start) : range.from, range.to],
+      : entries.length === 1
+        ? [start - 30_000, start + 30_000]
+        : [Number.isFinite(start) ? Math.max(range.from, start) : range.from, range.to],
     yDomain,
     yTicks,
     hidden: options.points ? plotted.reduce((n, s) => n + s.points.filter((p) => p.y > yDomain[1]).length, 0) : 0,
@@ -153,7 +161,7 @@ export const commitTicks = (rows: ChartRow[], dataset: Dataset, max: number) => 
   );
 };
 
-/** Bins for the run time distribution: each run gets a stack level within its bin. */
+/** Bins for the distribution of runs: each run gets a stack level within its bin. */
 export const stackRuns = (runs: number[], binWidth: number): { value: number; level: number }[] => {
   const levels = new Map<number, number>();
   return runs.map((value) => {
@@ -166,6 +174,6 @@ export const stackRuns = (runs: number[], binWidth: number): { value: number; le
 
 export const runExtent = (lists: number[][]): [number, number] => {
   const all = lists.flat();
-  // The slowest few runs of a noisy case would squeeze everything else, so the axis ends near p98.
+  // The highest few values of a noisy case would squeeze everything else, so the axis ends near p98.
   return [Math.min(...all), quantile(all, 0.98) * 1.02];
 };
