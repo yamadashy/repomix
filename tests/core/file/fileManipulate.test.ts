@@ -1080,6 +1080,20 @@ b: {x: "#y"}
 c: &base !!str v`,
     },
     {
+      name: 'YAML preserves Ruby interpolation in ERB tags and strips trailing comments',
+      ext: '.yml',
+      input: `name: <%= "Category #{i}" %>
+<%
+  title = "Title #{i}"
+%>
+title: <%= title %>  # real comment`,
+      expected: `name: <%= "Category #{i}" %>
+<%
+  title = "Title #{i}"
+%>
+title: <%= title %>`,
+    },
+    {
       name: 'YAML folded scalar and nested list block scalar end at dedent',
       ext: '.yaml',
       input: `a: >
