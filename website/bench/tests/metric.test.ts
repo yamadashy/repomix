@@ -4,7 +4,7 @@ import { toCsv } from '../src/lib/csv';
 import { parseExtra, toDataset } from '../src/lib/parse';
 import { resolvePeriod } from '../src/lib/period';
 import { buildSeries } from '../src/lib/series';
-import { DEFAULT_VIEW, decodeView, encodeView, switchMetric } from '../src/lib/viewState';
+import { DEFAULT_VIEW, decodeView, encodeView, reconcileView } from '../src/lib/viewState';
 import { HOUR } from './helpers';
 
 const node = 'Repomix Pack (Linux)';
@@ -25,11 +25,22 @@ describe('metric selection', () => {
     const raw = { entries: { main: [entry(0), entry(1, peak), entry(2, peak)] } };
     const memory = toDataset(raw, [], 'memory');
     const view = decodeView('#tab=compare&rt=bun&cpu=Old&c=0&a=0&b=1');
-    expect(encodeView(switchMetric(view, memory))).toBe('metric=memory&tab=compare');
-    const valid = decodeView('#tab=compare&cpu=Test+CPU&c=1&a=1&b=2');
-    expect(switchMetric(valid, memory)).toEqual({ ...valid, metric: 'memory' });
-    const periods = decodeView('#tab=compare&a=2026-12-02~2026-12-03&b=2026-12-04~2026-12-05');
-    expect(switchMetric(periods, memory)).toEqual({ ...periods, metric: 'memory' });
+    expect(encodeView(reconcileView({ ...view, metric: 'memory' }, memory))).toBe('metric=memory&tab=compare');
+  });
+
+  test('after loading a shared link, validate both sides and leave valid selections unchanged', () => {
+    const raw = { entries: { main: [entry(0), entry(1, peak), entry(2, peak)] } };
+    const memory = toDataset(raw, [], 'memory');
+    for (const pair of ['a=0&b=1', 'a=1&b=0', 'a=1']) {
+      const pending = decodeView(`#metric=memory&tab=compare&${pair}`);
+      const resolved = reconcileView(pending, memory);
+      expect(encodeView(resolved)).toBe('metric=memory&tab=compare');
+      expect(reconcileView(resolved, memory)).toBe(resolved);
+    }
+    const valid = decodeView('#metric=memory&tab=compare&cpu=Test+CPU&c=1&a=1&b=2');
+    expect(reconcileView(valid, memory)).toBe(valid);
+    const periods = decodeView('#metric=memory&tab=compare&a=2026-12-02~2026-12-03&b=2026-12-04~2026-12-05');
+    expect(reconcileView(periods, memory)).toBe(periods);
   });
 
   test('old links and new entries still show the same times', () => {

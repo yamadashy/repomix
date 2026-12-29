@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Dashboard, selectSeries } from './components/Dashboard';
 import { Header } from './components/Header';
 import { Button } from './components/ui/button';
@@ -8,7 +9,7 @@ import { useViewState } from './hooks/useViewState';
 import { toCsv } from './lib/csv';
 import { resolvePeriod } from './lib/period';
 import { buildSeries } from './lib/series';
-import { DEFAULT_VIEW, switchMetric } from './lib/viewState';
+import { DEFAULT_VIEW, reconcileView } from './lib/viewState';
 
 const Loading = () => (
   <main aria-busy="true" className="mx-auto max-w-[1400px] space-y-4 px-4 pt-4 sm:px-6">
@@ -21,12 +22,16 @@ const Loading = () => (
 );
 
 export const App = () => {
-  const [view, update] = useViewState();
+  const [requested, update] = useViewState();
   const [theme, setTheme] = useTheme();
-  const [state, retry] = useDataset(view.dataset);
+  const [state, retry] = useDataset(requested.dataset);
   // The previous dataset stays in state for one render after a switch.
-  const datasets = state.status === 'ready' && state.id === view.dataset ? state.datasets : null;
-  const dataset = datasets?.[view.metric] ?? null;
+  const dataset = state.status === 'ready' && state.id === requested.dataset ? state.datasets[requested.metric] : null;
+  // A shared link or an early switch can select commits before we know which have results.
+  const view = dataset ? reconcileView(requested, dataset) : requested;
+  useEffect(() => {
+    if (view !== requested) update(view);
+  }, [view, requested, update]);
 
   const exportCsv = () => {
     if (!dataset) return;
@@ -46,7 +51,7 @@ export const App = () => {
         dataset={dataset}
         datasetId={view.dataset}
         metric={view.metric}
-        onMetric={(metric) => update(datasets ? switchMetric(view, datasets[metric]) : { metric, runtimes: ['node'] })}
+        onMetric={(metric) => update({ metric })}
         theme={theme}
         // Filters and commits of one branch rarely exist on the other, so only the look is kept.
         onDataset={(id) => update({ ...DEFAULT_VIEW, dataset: id, metric: view.metric })}

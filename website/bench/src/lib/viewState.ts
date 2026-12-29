@@ -59,19 +59,21 @@ const TABS: Tab[] = ['shifts', 'commits', 'compare', 'cases', 'runners'];
 const LAYOUTS: Layout[] = ['overlay', 'os', 'case'];
 
 /** A comparison must keep both commits or neither. One missing side would select an unrelated commit. */
-export const switchMetric = (view: ViewState, dataset: Dataset): ViewState => {
-  const hasCommit = (sha: string) => dataset.entries.some((entry) => entry.sha.startsWith(sha));
-  const keepComparison = [view.compareA, view.compareB].every(
-    (side) => side && (side.includes('~') || hasCommit(side)),
-  );
+export const reconcileView = (view: ViewState, dataset: Dataset): ViewState => {
+  const missing = (sha: string | null) => sha !== null && !dataset.entries.some((entry) => entry.sha.startsWith(sha));
+  const commits = [view.compareA, view.compareB].filter((side) => side && !side.includes('~'));
+  const resetComparison = commits.length === 1 || commits.some(missing);
+  const resetCommit = missing(view.commit);
+  const resetCpu = view.cpu !== null && !listCpus(dataset).includes(view.cpu);
+  const resetRuntime = dataset.metric === 'memory' && view.runtimes.join() !== 'node';
+  if (!resetComparison && !resetCommit && !resetCpu && !resetRuntime) return view;
   return {
     ...view,
-    metric: dataset.metric,
-    runtimes: dataset.metric === 'memory' ? ['node'] : view.runtimes,
-    cpu: view.cpu && listCpus(dataset).includes(view.cpu) ? view.cpu : null,
-    commit: view.commit && hasCommit(view.commit) ? view.commit : null,
-    compareA: keepComparison ? view.compareA : null,
-    compareB: keepComparison ? view.compareB : null,
+    runtimes: resetRuntime ? ['node'] : view.runtimes,
+    cpu: resetCpu ? null : view.cpu,
+    commit: resetCommit ? null : view.commit,
+    compareA: resetComparison ? null : view.compareA,
+    compareB: resetComparison ? null : view.compareB,
   };
 };
 
