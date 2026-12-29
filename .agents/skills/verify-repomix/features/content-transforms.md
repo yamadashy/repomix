@@ -24,6 +24,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **TSX (#2045).** In `compress`, check that `src/Counter.tsx` keeps the function signature and drops the JSX link and button. In `src/view.jsx`, keep `{/* standalone */}` and drop the line containing both JSX and `/* JSX note */`.
 - **Dart.** In `compress`, keep the enum value and top-level constant in `src/declarations.dart` and drop the multiline arguments and list items.
 - **Declarations.** In `compress`, check the Java enum, C# record, Swift import and extension, Solidity struct field, state variable and constructor and C++ template in the declaration fixtures. The constructor body and the continuation of the state initializer must be absent.
+- **JavaScript constructors.** In `compress`, `src/Gauge.js` keeps `constructor(label)` and drops its body.
 - **Rust and PHP declarations.** In `compress`, keep the generic Rust impl header, unsafe extern static and backed PHP enum case. Drop the Rust discriminant block body and the continuation lines of both tables.
 - **C and C++ members.** In `compress`, keep fields, C enum values, file and namespace variables, the exported C++ prototype and its neighboring template constraint. Drop the table entries and assignment inside `reset`.
 - **C++ headers and sources.** In `compress`, keep `namespace metrics {` in `counter.h` and the method signature in `counter.cc`, and drop `return counter_value;`.

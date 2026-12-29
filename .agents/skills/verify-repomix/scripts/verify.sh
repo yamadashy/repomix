@@ -144,6 +144,14 @@ EOF
   printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # A JavaScript class keeps its constructor in --compress output, as a TypeScript class does.
+  cat >"$s/src/Gauge.js" <<'EOF'
+export class Gauge {
+  constructor(label) {
+    this.label = label;
+  }
+}
+EOF
   # Keep the enclosing declarations as well as their methods.
   cat > "$s/src/counter.h" <<'EOF'
 namespace metrics {
@@ -382,6 +390,7 @@ cmd_cli() {
     expect compress        has   'private count = 0'
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
+    expect compress        has   'constructor(label)'
     expect compress        has   'export const LIMIT = 10'
   fi
   expect compress        has   "export * from './a.js';"
@@ -466,6 +475,7 @@ cmd_cli() {
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'
+  expect compress        lacks 'this.label = label'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
   expect compress        has   'const props = defineProps<{ title: string }>()'
