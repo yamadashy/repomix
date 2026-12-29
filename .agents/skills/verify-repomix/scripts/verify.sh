@@ -216,6 +216,8 @@ category: <%= "Category #{i}" %>
 %>
 title: <%= title %> # comment after ERB
 EOF
+  printf '%s\n' 'pomExtra := <url>https://github.com/x</url> // Scala comment' >"$s/build.sbt"
+  printf '%s\n' '{#-- note --#}' 'select 1 -- SQL comment' >"$s/src/model.sql"
   cat >"$s/src/message.lua" <<'EOF'
 local message = [[ -- keep ]] -- Lua comment
 EOF
@@ -534,6 +536,10 @@ cmd_cli() {
   expect remove-comments has   'title = "Title #{i}"'
   expect remove-comments has   'title: <%= title %>'
   expect remove-comments lacks 'comment after ERB'
+  expect remove-comments has   '<url>https://github.com/x</url>'
+  expect remove-comments lacks 'Scala comment'
+  expect remove-comments has   '{#-- note --#}'
+  expect remove-comments lacks 'SQL comment'
   expect remove-comments has   'local message = [[ -- keep ]]'
   expect remove-comments lacks 'Lua comment'
   expect remove-comments has   'IO.puts(~S|# keep|)'
