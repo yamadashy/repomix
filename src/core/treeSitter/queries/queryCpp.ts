@@ -11,7 +11,8 @@ export const queryCpp = `
 (comment) @comment
 
 ${queryCVariables}
-(declaration declarator: [(reference_declarator) (qualified_identifier)] @name.definition.variable)
+; The prototype can continue past its parameters with noexcept or a trailing return type.
+(declaration declarator: [(reference_declarator) (qualified_identifier) (function_declarator)] @name.definition.variable)
 
 ; Export macros can leave a pointer result with a type_identifier as the function name.
 (function_declarator declarator: (type_identifier) @name.definition.export)
