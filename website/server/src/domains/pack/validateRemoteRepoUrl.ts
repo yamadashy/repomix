@@ -42,7 +42,7 @@ const defaultDeps: ValidateUrlDeps = {
 const buildBlockedRanges = (): BlockList => {
   const list = new BlockList();
 
-  const ipv4Ranges = [
+  const blockedIpv4Ranges = [
     ['0.0.0.0', 8], // "this" network / unspecified
     ['10.0.0.0', 8], // RFC 1918 private
     ['100.64.0.0', 10], // CGNAT
@@ -59,7 +59,7 @@ const buildBlockedRanges = (): BlockList => {
     ['240.0.0.0', 4], // reserved, including 255.255.255.255 (broadcast)
   ] as const;
 
-  for (const [ip, prefix] of ipv4Ranges) {
+  for (const [ip, prefix] of blockedIpv4Ranges) {
     list.addSubnet(ip, prefix, 'ipv4');
     list.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
     list.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated

@@ -18,14 +18,14 @@ import { RepomixError } from '../../shared/errorHandle.js';
 // need resolution-time checks; it removes the one target that is never legitimate.
 const metadataAddresses = new BlockList();
 metadataAddresses.addAddress('fd00:ec2::254', 'ipv6'); // AWS IMDS over IPv6
-const ipv4Ranges = [
+const blockedIpv4Ranges = [
   ['169.254.0.0', 16], // Link-local, including AWS, GCP, Azure, DigitalOcean and Oracle Cloud
   ['100.100.100.200', 32], // Alibaba Cloud
   ['192.0.0.192', 32], // Oracle Cloud Infrastructure Classic
 ] as const;
 
 // BlockList already covers IPv4-mapped IPv6. Operator-chosen NAT64 prefixes are out of scope.
-for (const [ip, prefix] of ipv4Ranges) {
+for (const [ip, prefix] of blockedIpv4Ranges) {
   metadataAddresses.addSubnet(ip, prefix, 'ipv4');
   metadataAddresses.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
   metadataAddresses.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated
