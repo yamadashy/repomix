@@ -189,8 +189,14 @@ EOF
 #[Route('/users')]
 function users() {}
 EOF
+  cat >"$s/Dockerfile" <<'EOF'
+# Dockerfile comment
+FROM scratch
+ENV LABEL="a # literal"
+EOF
   # #1752: shell `#` that is not a comment.
   cat >"$s/src/run.sh" <<'EOF'
+#!/bin/sh
 # shell comment that --remove-comments strips
 base=${name##*/}
 count=$#
@@ -202,6 +208,11 @@ UserData: !Sub |
   echo ready
 name: example # YAML comment
 message: {{ 'say }} "hi # there' }} # YAML comment
+category: <%= "Category #{i}" %>
+<%
+  title = "Title #{i}"
+%>
+title: <%= title %> # comment after ERB
 EOF
   cat >"$s/src/message.lua" <<'EOF'
 local message = [[ -- keep ]] -- Lua comment
@@ -323,9 +334,9 @@ run_case() {
   printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
 }
 
-# Content check on a case's output: expect <case> has|lacks|twice <fixed string>.
+# Content check: expect <case> has|lacks|twice <fixed string> [out|log].
 expect() {
-  local f="$EVID/$1.out" hit=0
+  local f="$EVID/$1.${4:-out}" hit=0
   # A missing or empty output must not satisfy a `lacks` check.
   if [ ! -s "$f" ]; then
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
@@ -371,6 +382,16 @@ cmd_cli() {
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
   run_case markdown-diffs   0 - --style markdown --include-diffs
+  # Keep both edits in the copy. The clone needs a fresh edit because Git only clones commits.
+  local repos
+  repos="$(mktemp -d "$TMPDIR/git.XXXXXX")"
+  cp -R "$VERIFY_RUN/sample" "$repos/filtered"
+  git -C "$repos/filtered" config uploadpack.allowFilter true
+  GIT_ALLOW_PROTOCOL='file' git -c protocol.version=2 clone -q --filter=tree:0 "file://$repos/filtered" "$repos/partial"
+  cp "$repos/filtered/src/greet.ts" "$repos/partial/src/greet.ts"
+  printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
+  run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
+  run_case git-filtered     0 - "$repos/filtered" --include-diffs
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
@@ -410,7 +431,15 @@ cmd_cli() {
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'
   expect git-logs-diffs  has   '+export const uncommitted = true;'
+  expect git-partial     has   '+export const uncommitted = true;'
+  expect git-filtered    has   'export const uncommitted = true;'
+  expect git-filtered    has   '+new'
   if [ "$label" = head ]; then
+    expect git-partial   has   'Skipped Git logs and sorting by change count because some objects are missing locally' log
+    expect git-partial   lacks '<git_logs>'
+    expect git-partial   lacks 'Git logs ('
+    expect git-partial   lacks 'Files are sorted by Git change count'
+    expect git-filtered  lacks '+export const uncommitted = true;'
     expect git-large-diff  has   '+verify-marker: large diff line 40000'
   fi
   expect config          has   'verify-marker: config'
@@ -500,9 +529,18 @@ cmd_cli() {
   # shellcheck disable=SC2016 # literal command substitution in the sample
   expect remove-comments has   'V="$(sed "s/ #.*//" "$f")"'
   expect remove-comments lacks 'shell comment'
+  if [ "$label" = head ]; then
+    expect remove-comments has   '#!/bin/sh'
+    expect remove-comments has   'ENV LABEL="a # literal"'
+    expect remove-comments lacks 'Dockerfile comment'
+  fi
   expect remove-comments has   '  # embedded script'
   expect remove-comments has   "message: {{ 'say }} \"hi # there' }}"
   expect remove-comments lacks 'YAML comment'
+  expect remove-comments has   'category: <%= "Category #{i}" %>'
+  expect remove-comments has   'title = "Title #{i}"'
+  expect remove-comments has   'title: <%= title %>'
+  expect remove-comments lacks 'comment after ERB'
   expect remove-comments has   'local message = [[ -- keep ]]'
   expect remove-comments lacks 'Lua comment'
   expect remove-comments has   'IO.puts(~S|# keep|)'

@@ -52,6 +52,7 @@ describe('view state in the URL', () => {
   test('every setting survives a round trip', () => {
     const view = {
       dataset: 'auto-perf-tuning',
+      metric: 'memory',
       period: { kind: 'range', from: Date.UTC(2026, 10, 1, 8, 30), to: Date.UTC(2026, 11, 5) },
       os: ['Linux', 'Windows'],
       runtimes: ['node', 'bun'],
@@ -89,7 +90,7 @@ describe('view state in the URL', () => {
   );
 
   test('unknown values in a hand-edited link are ignored', () => {
-    expect(decodeView('#view=pie&win=7&tab=x&data=y')).toEqual(DEFAULT_VIEW);
+    expect(decodeView('#view=pie&win=7&tab=x&data=y&metric=cpu')).toEqual(DEFAULT_VIEW);
     expect(decodeView('#pts=invalid&clip=&rel=yes')).toEqual(DEFAULT_VIEW);
   });
 });

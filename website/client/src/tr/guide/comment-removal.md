@@ -31,6 +31,10 @@ Repomix, aşağıdakiler dahil geniş bir programlama dili yelpazesinde yorum ka
 - CSS (`/* */`)
 - Lua (`--`, `--[[ ]]`)
 - Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile ve Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - Ve daha fazlası...
 
 ## Örnek

@@ -31,6 +31,10 @@ Repomix는 다음을 포함한 광범위한 프로그래밍 언어에 대한 주
 - CSS (`/* */`)
 - Lua (`--`, `--[[ ]]`)
 - Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile과 Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - 그리고 더 많은 언어들...
 
 ## 예시

@@ -36,6 +36,8 @@ Ketika penghapusan komentar diaktifkan, Repomix akan menghapus:
 - Komentar multi-baris (misalnya, `/* komentar ini */`)
 - Komentar dokumentasi (misalnya, `/** dokumentasi ini */`)
 
+Repomix menghapus komentar dalam Shell, PowerShell, dan Terraform serta mengenali berkas tanpa ekstensi seperti `Dockerfile` dan `Makefile` berdasarkan namanya. Baris pertama skrip yang diawali `#!` tetap dipertahankan.
+
 ## Pertimbangan
 
 Meskipun menghapus komentar dapat mengurangi jumlah token, perlu diingat bahwa komentar sering berisi informasi berharga tentang kode, seperti:

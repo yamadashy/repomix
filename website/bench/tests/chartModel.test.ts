@@ -14,6 +14,14 @@ const build = (patch: Partial<typeof options>, range = { from: 0, to: 24 * HOUR 
   buildChartModel(datasetOf(25), [{ data, baseline: 800 }], range, { ...options, ...patch });
 
 describe('buildChartModel', () => {
+  test('a single selected commit shows its reading even when the rolling median differs', () => {
+    const model = build({}, { from: 12 * HOUR, to: 12 * HOUR });
+    expect(model.rows[0].median[data.info.id]).toBe(1000);
+    expect(model.series[0].points[0].y).toBe(5000);
+    expect(model.yDomain[1]).toBeGreaterThan(5000);
+    expect(model.hidden).toBe(0);
+  });
+
   test('clipping keeps an outlier from setting the scale and counts it', () => {
     const clipped = build({});
     expect(clipped.yDomain[1]).toBeLessThan(5000);

@@ -27,7 +27,7 @@ export interface SortDeps {
 
 /**
  * Get file change counts from cache or git log.
- * Returns null if git is not available or the command fails.
+ * Returns null only for missing objects in a partial clone.
  */
 const getFileChangeCounts = async (
   rootDir: string,
@@ -46,7 +46,7 @@ const getFileChangeCounts = async (
   // Check git availability (cached per root directory)
   const gitAvailable = await checkGitAvailability(rootDir, deps);
   if (!gitAvailable) {
-    return null;
+    return Object.create(null);
   }
 
   // Fetch from git log
@@ -54,7 +54,7 @@ const getFileChangeCounts = async (
   latestFetchByCacheKey.set(cacheKey, fetchToken);
   try {
     const fileChangeCounts = await deps.getFileChangeCount(rootDir, maxCommits);
-    if (latestFetchByCacheKey.get(cacheKey) === fetchToken) {
+    if (fileChangeCounts && latestFetchByCacheKey.get(cacheKey) === fetchToken) {
       fileChangeCountsCache.set(cacheKey, fileChangeCounts);
     }
 
@@ -63,14 +63,13 @@ const getFileChangeCounts = async (
 
     return fileChangeCounts;
   } catch {
-    return null;
+    return Object.create(null);
   }
 };
 
 /**
  * Check if git is installed. Results are cached per root directory.
- * A root that is not inside a git repository needs no separate check:
- * git log fails there and yields no counts.
+ * getFileChangeCount checks for a worktree before reading history.
  */
 const checkGitAvailability = async (rootDir: string, deps: SortDeps): Promise<boolean> => {
   const cached = gitAvailabilityCache.get(rootDir);
@@ -98,7 +97,7 @@ const getDisplayPathChangeCounts = async (
 ): Promise<Record<string, number> | null> => {
   const maxCommits = config.output.git?.sortByChangesMaxCommits;
   const countsByRoot = await Promise.all(rootDirs.map((rootDir) => getFileChangeCounts(rootDir, maxCommits, deps)));
-  if (countsByRoot.every((counts) => counts === null)) {
+  if (countsByRoot.some((counts) => counts === null)) {
     return null;
   }
 
@@ -164,15 +163,16 @@ export const prefetchSortData = async (
     getFileChangeCount,
     isGitInstalled,
   },
-): Promise<void> => {
-  if (!config.output.git?.sortByChanges) return;
+): Promise<boolean> => {
+  if (!config.output.git?.sortByChanges) return false;
   const maxCommits = config.output.git?.sortByChangesMaxCommits;
-  await Promise.all(
+  const counts = await Promise.all(
     rootDirs.map((rootDir) => {
       fileChangeCountsCache.delete(buildCacheKey(rootDir, maxCommits));
       return getFileChangeCounts(rootDir, maxCommits, deps);
     }),
   );
+  return counts.every((entry) => entry !== null);
 };
 
 const sortFilesByChangeCounts = (files: ProcessedFile[], fileChangeCounts: Record<string, number>): ProcessedFile[] => {

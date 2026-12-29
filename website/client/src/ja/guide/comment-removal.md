@@ -31,6 +31,10 @@ Repomixは以下を含む多くのプログラミング言語のコメント削�
 - CSS (`/* */`)
 - Lua (`--`, `--[[ ]]`)
 - Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile と Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - その他多数の言語
 
 ## 使用例と出力例

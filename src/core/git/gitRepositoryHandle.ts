@@ -7,10 +7,15 @@ export const getFileChangeCount = async (
   maxCommits = 100,
   deps = {
     execGitLogFilenames,
+    isGitRepository,
   },
-): Promise<Record<string, number>> => {
+): Promise<Record<string, number> | null> => {
   try {
+    // Older Git ignores safe.bareRepository. Only count changes inside a worktree.
+    if (!(await deps.isGitRepository(directory))) return Object.create(null);
+    // Missing objects must not count as zero changes.
     const filenames = await deps.execGitLogFilenames(directory, maxCommits);
+    if (!filenames) return null;
 
     // Null prototype: names like `constructor` must not read inherited members.
     const fileChangeCounts: Record<string, number> = Object.create(null);
@@ -33,8 +38,7 @@ export const isGitRepository = async (
   },
 ): Promise<boolean> => {
   try {
-    await deps.execGitRevParse(directory);
-    return true;
+    return (await deps.execGitRevParse(directory)).trim() === 'true';
   } catch {
     return false;
   }

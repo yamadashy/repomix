@@ -1,7 +1,8 @@
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { useMetric } from '@/hooks/useMetric';
 import { buildChartModel, type ChartRow, type ChartSeries, commitTicks, timeTicks } from '@/lib/chartModel';
-import { formatChange, formatDate, formatMs, shortSha } from '@/lib/format';
+import { formatChange, formatDate, shortSha } from '@/lib/format';
 import type { TimeRange } from '@/lib/period';
 import { caseDash, caseLabel, osColor } from '@/lib/series';
 import type { ShiftEvent } from '@/lib/shifts';
@@ -28,6 +29,7 @@ const TICK_SPACING = 62;
 const tickStyle = { fontSize: 12, fill: 'var(--muted-foreground)' };
 
 export const TrendChart = ({ dataset, series, range, view, events, height, label, onSelectRange, onOpen }: Props) => {
+  const { format } = useMetric();
   const panel = useId();
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
@@ -64,7 +66,7 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
       const entry = dataset.entries[index];
       const values = series.flatMap(({ data }) => {
         const point = data.points.find((p) => p.index === index);
-        return point ? [`${data.info.os} ${caseLabel(data.info)} ${formatMs(point.m.value)}`] : [];
+        return point ? [`${data.info.os} ${caseLabel(data.info)} ${format(point.m.value)}`] : [];
       });
       setSpoken(`${formatDate(entry.date)}, ${shortSha(entry.sha)}: ${values.join(', ')}`);
     } else if (event.key === 'Enter' && at !== -1) {
@@ -142,7 +144,7 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
               strokeWidth={2.25}
               strokeDasharray={caseDash(info.caseId) === '0' ? undefined : caseDash(info.caseId)}
               strokeLinejoin="round"
-              dot={false}
+              dot={model.rows.length === 1 ? { r: 5, fill: colors[info.id] } : false}
               activeDot={false}
               connectNulls
               isAnimationActive={false}

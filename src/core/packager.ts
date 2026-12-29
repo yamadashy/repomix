@@ -267,7 +267,23 @@ export const pack = async (
     // runs twice but is negligible (~1ms for 1000 files). This ordering is required by the
     // fast-path in `calculateMetrics`, which walks file contents through the output string
     // in order via `extractOutputWrapper`.
-    await sortDataPromise;
+    const sortAvailable = await sortDataPromise;
+    const git = config.output.git;
+    const skipSort = git.sortByChanges && sortAvailable === false;
+    const skipLogs = git.includeLogs && !gitLogResult;
+    const skipDiffs = git.includeDiffs && !gitDiffResult;
+    if (skipSort || skipLogs) {
+      const skipped = [skipLogs && 'logs', skipSort && 'sorting by change count'].filter(Boolean).join(' and ');
+      logger.warn(`Skipped Git ${skipped} because some objects are missing locally. On-demand fetching is disabled.`);
+    }
+    // Keep the output notes and sections accurate without changing the caller's config.
+    if (skipSort || skipLogs || skipDiffs) {
+      const available = { ...git };
+      if (skipSort) available.sortByChanges = false;
+      if (skipLogs) available.includeLogs = false;
+      if (skipDiffs) available.includeDiffs = false;
+      config = { ...config, output: { ...config.output, git: available } };
+    }
     const processedFiles = await deps.sortOutputFiles(filteredProcessedFiles, config, rootDirs);
     signal?.throwIfAborted();
 

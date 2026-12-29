@@ -1,25 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RepomixConfigMerged } from '../../../src/config/configSchema.js';
-import type { FileManipulator } from '../../../src/core/file/fileManipulate.js';
+import type { CommentRemover } from '../../../src/core/file/fileManipulate.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
 import type { parseFile as parseFileType } from '../../../src/core/treeSitter/parseFile.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 
 describe('processContent', () => {
-  const mockManipulator = {
-    removeComments: vi.fn((content) => content.replace(/\/\/.*/g, '')),
-    removeEmptyLines: vi.fn((content) => content.split('\n').filter(Boolean).join('\n')),
-  };
-
-  const getFileManipulator = vi.fn<(filePath: string) => FileManipulator | null>();
+  const removeComments = vi.fn<CommentRemover>((content) => content.replace(/\/\/.*/g, ''));
+  const getCommentRemover = vi.fn<(filePath: string) => CommentRemover | null>();
   const parseFile = vi.fn<typeof parseFileType>();
-  const deps = { getFileManipulator, parseFile };
+  const deps = { getCommentRemover, parseFile };
 
   beforeEach(() => {
     vi.resetAllMocks();
     silenceLogger();
-    getFileManipulator.mockReturnValue(mockManipulator as unknown as FileManipulator);
+    getCommentRemover.mockReturnValue(removeComments);
     parseFile.mockResolvedValue('parsed content');
   });
 
@@ -39,7 +35,7 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(result).toBe('const x = 1;\n\nconst y = 2;');
-    expect(mockManipulator.removeComments).not.toHaveBeenCalled();
+    expect(removeComments).not.toHaveBeenCalled();
   });
 
   it('should remove comments when configured', async () => {
@@ -57,7 +53,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(mockManipulator.removeComments).toHaveBeenCalledWith(rawFile.content);
+    expect(removeComments).toHaveBeenCalledWith(rawFile.content);
     expect(result).toBe('const x = 1; \nconst y = 2;');
   });
 
@@ -143,11 +139,11 @@ describe('processContent', () => {
     parseFile.mockResolvedValue(undefined);
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(mockManipulator.removeComments).toHaveBeenCalledWith(rawFile.content);
+    expect(removeComments).toHaveBeenCalledWith(rawFile.content);
     expect(result).toBe('const x = 1; \nconst y = 2;');
   });
 
-  it('should handle files without a manipulator', async () => {
+  it('should handle files without a comment remover', async () => {
     const rawFile: RawFile = {
       path: 'test.unknown',
       content: 'some content',
@@ -161,7 +157,7 @@ describe('processContent', () => {
       },
     } as RepomixConfigMerged;
 
-    getFileManipulator.mockReturnValue(null);
+    getCommentRemover.mockReturnValue(null);
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(result).toBe('some content');

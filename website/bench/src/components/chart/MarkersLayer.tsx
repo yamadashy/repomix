@@ -24,6 +24,8 @@ export const MarkersLayer = memo(({ dataset, model, events, releases }: Props) =
 
   /** The release was tagged between two benchmark runs, so commit spacing uses the first run after it. */
   const atDate = (date: number) => {
+    // Releases before memory tracking began have no position in its history.
+    if (dataset.metric === 'memory' && date < dataset.entries[0].date) return null;
     const next = dataset.entries.find((e) => e.date >= date);
     return position(next && model.xOf(next.index) === next.index ? next.index : date);
   };

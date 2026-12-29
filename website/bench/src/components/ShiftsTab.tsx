@@ -1,5 +1,6 @@
 import { ZoomIn } from 'lucide-react';
-import { formatChange, formatDate, formatMs, joinWords, plural } from '@/lib/format';
+import { useMetric } from '@/hooks/useMetric';
+import { formatChange, formatDate, joinWords, plural } from '@/lib/format';
 import type { ShiftEvent } from '@/lib/shifts';
 import type { Dataset } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,7 @@ const explain = (event: ShiftEvent): string => {
 const CONTEXT = 12;
 
 export const ShiftsTab = ({ dataset, events, total, onZoom, onOpen }: Props) => {
+  const { format, decrease, increase } = useMetric();
   if (events.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -71,7 +73,7 @@ export const ShiftsTab = ({ dataset, events, total, onZoom, onOpen }: Props) => 
                   {formatChange(event.ratio)}
                 </p>
                 <p className="text-sm">
-                  {event.ratio < 1 ? 'Faster' : 'Slower'} from {formatDate(dataset.entries[event.at].date)}
+                  {event.ratio < 1 ? decrease : increase} from {formatDate(dataset.entries[event.at].date)}
                 </p>
                 <Button
                   size="sm"
@@ -92,7 +94,7 @@ export const ShiftsTab = ({ dataset, events, total, onZoom, onOpen }: Props) => 
                       <span className="w-16">{shift.info.os}</span>
                       <span className="w-12 font-medium">{formatChange(shift.ratio)}</span>
                       <span className="text-muted-foreground">
-                        {formatMs(shift.before)} to {formatMs(shift.after)}
+                        {format(shift.before)} to {format(shift.after)}
                       </span>
                     </li>
                   ))}

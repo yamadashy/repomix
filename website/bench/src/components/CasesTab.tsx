@@ -1,5 +1,5 @@
+import { useMetric } from '@/hooks/useMetric';
 import type { UpdateView } from '@/hooks/useViewState';
-import { formatMs } from '@/lib/format';
 import type { TimeRange } from '@/lib/period';
 import { caseLabel, runtimeLabel, sortOs } from '@/lib/series';
 import { median } from '@/lib/stats';
@@ -25,6 +25,7 @@ const bunRatio = (summary: SeriesSummary) => {
 
 /** Every benchmark case next to each other, whatever the filters say. */
 export const CasesTab = ({ series, range, previous, update }: Props) => {
+  const { format } = useMetric();
   const systems = sortOs([...new Set(series.map((s) => s.info.os))]);
   const cases = [...new Map(series.map((s) => [s.info.caseId, s.info])).values()];
   const summaries = new Map(series.map((s) => [s.info.id, summarize(s, range, previous)]));
@@ -69,7 +70,7 @@ export const CasesTab = ({ series, range, previous, update }: Props) => {
                   <Td key={os} className="min-w-44">
                     {data && summary && summary.level !== null ? (
                       <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-                        <span className="font-medium">{formatMs(summary.level)}</span>
+                        <span className="font-medium">{format(summary.level)}</span>
                         <span className="row-span-2">
                           <Sparkline series={data} range={range} height={32} />
                         </span>

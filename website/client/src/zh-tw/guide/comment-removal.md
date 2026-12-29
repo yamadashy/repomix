@@ -31,6 +31,10 @@ Repomix 支援移除多種程式設計語言的註釋，包括：
 - CSS (`/* */`)
 - Lua (`--`, `--[[ ]]`)
 - Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile和Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - 以及更多語言...
 
 ## 示例
