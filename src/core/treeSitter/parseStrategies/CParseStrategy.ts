@@ -40,12 +40,35 @@ const isDeclarationScope = (node: Node): boolean => {
   return false;
 };
 
+const lastRange = new WeakMap<Tree, { start: number; end: number }>();
+
 export class CParseStrategy extends DefaultParseStrategy {
   override parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
-    processedChunks: Set<string>,
+    _processedChunks: Set<string>,
     context: ParseContext,
+  ): CaptureResult {
+    // Captures arrive in source order. Compare their final ranges, after expanding
+    // split types, so a comment or prototype sharing the last row keeps its tail.
+    const previous = lastRange.get(context.tree);
+    const result = this.captureDeclaration(capture, lines, context, previous?.end ?? -1);
+    if (!result) return null;
+    const startRow = typeof result === 'string' ? capture.node.startPosition.row : result.startRow;
+    const rows = (typeof result === 'string' ? result : result.content).split('\n');
+    const endRow = startRow + rows.length - 1;
+    if (previous && endRow <= previous.end) return null;
+    // parseFile already keeps the longer of two chunks with the same start.
+    const start = previous && startRow !== previous.start ? Math.max(startRow, previous.end + 1) : startRow;
+    lastRange.set(context.tree, { start, end: endRow });
+    return start === startRow ? result : { startRow: start, content: rows.slice(start - startRow).join('\n') };
+  }
+
+  private captureDeclaration(
+    capture: { node: Node; name: string },
+    lines: string[],
+    context: ParseContext,
+    previous: number,
   ): CaptureResult {
     const { node, name } = capture;
     if ((name === 'name.definition.export' || name === 'name.definition.enumerator') && !isDeclarationScope(node)) {
@@ -56,9 +79,11 @@ export class CParseStrategy extends DefaultParseStrategy {
       name !== 'name.definition.variable' &&
       name !== 'name.definition.aggregate'
     ) {
-      return super.parseCapture(capture, lines, processedChunks, context);
+      // Let the caller handle overlap, including partial overlap with a prior capture.
+      return super.parseCapture(capture, lines, new Set(), context);
     }
 
+    if (node.endPosition.row <= previous) return null;
     const parent = node.parent;
     const declaration = parent?.type === 'init_declarator' ? parent.parent : parent;
     if (!declaration || !isDeclarationScope(declaration) || node.hasError) return null;
@@ -82,16 +107,12 @@ export class CParseStrategy extends DefaultParseStrategy {
       return null;
     }
 
-    const result = super.parseCapture(capture, lines, processedChunks, context);
-    if (!result) return null;
-
     // Keep a split type, but never repeat a nested struct or an earlier initializer.
     let startRow = node.startPosition.row;
     if (
       startRow !== declaration.startPosition.row &&
       declaration.childForFieldName('declarator')?.id === (parent?.type === 'init_declarator' ? parent : node).id &&
-      !type?.childForFieldName('body') &&
-      !declaration.children.some((child) => child?.type === 'comment')
+      !type?.childForFieldName('body')
     ) {
       startRow = declaration.startPosition.row;
     }
@@ -104,9 +125,7 @@ export class CParseStrategy extends DefaultParseStrategy {
         return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
       }
     }
-    return startRow === node.startPosition.row
-      ? result
-      : { startRow, content: lines.slice(startRow, node.endPosition.row + 1).join('\n') };
+    return { startRow, content: lines.slice(startRow, end.row + 1).join('\n') };
   }
 }
 
