@@ -2,6 +2,7 @@ import { queryModuleStatements } from './queryJavascript.js';
 
 export const queryTypescript = `
 ${queryModuleStatements}
+(program (export_statement declaration: (ambient_declaration (lexical_declaration "const"))) @definition.constant)
 (import_alias) @definition.import
 
 (comment) @comment

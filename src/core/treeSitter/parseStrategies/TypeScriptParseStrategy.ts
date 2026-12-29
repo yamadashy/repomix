@@ -47,7 +47,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       if (node.endIndex <= completeEnd) continue;
       if (name === CaptureType.Constant) {
-        const declaration = node.childForFieldName('declaration');
+        let declaration = node.childForFieldName('declaration');
+        if (declaration?.type === 'ambient_declaration') {
+          declaration = declaration.namedChildren.find((child) => child?.type === 'lexical_declaration') ?? null;
+        }
         const bindings = declaration?.namedChildren.filter(
           (child): child is Node => child?.type === 'variable_declarator',
         );
