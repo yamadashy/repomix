@@ -59,6 +59,7 @@ test.each([
 test.each(['ts', 'js'])('prints the last comment row once for a decorated %s field', async (ext) => {
   for (const [input, output] of [
     ['x; // note', 'x; // note'],
+    ['x; m() {}', 'x; m() {}'],
     ['x =\n  1;', 'x ='],
   ]) {
     expect(await compress(`class C {\n@A\n/* doc\n*/ @B ${input}\n}`, ext)).toBe(
@@ -86,4 +87,13 @@ test.each([
 test('keeps TypeScript decorators across a recovered invocation', async () => {
   const source = 'class C {\n@A\n@((\n (): MethodDecorator => (x) => x\n)())\npublic static test() {}\n}';
   expect(await compress(source, 'ts')).toBe('class C\n⋮----\n@A\n@((\n⋮----\npublic static test()');
+});
+
+test.each([
+  ['cs', 'class C {\nvoid M() {', '[A]', 'static', 'void Local() {} // note', '}\n}'],
+  ['dart', 'void f() {', '@deprecated', 'final', 'int x = 1; // hi', '}'],
+])('keeps %s annotations when the modifier is on another row', async (ext, header, annotation, modifier, line, end) => {
+  expect(await compress([header, annotation, modifier, line, end].join('\n'), ext)).toBe(
+    [header, annotation, '⋮----', line].join('\n'),
+  );
 });
