@@ -134,6 +134,22 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
+  test('refuses link-local IPv4 addresses embedded in IPv6 remote URLs', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 0xffff }), (suffix) => {
+        const ipv4 = `169.254.${suffix >> 8}.${suffix & 0xff}`;
+        for (const host of [
+          `64:ff9b::${ipv4}`,
+          `::ffff:0:${ipv4}`,
+          `::${ipv4}`,
+          `2002:a9fe:${suffix.toString(16)}::1`,
+        ]) {
+          expect(() => parseRemoteValue(`https://[${host}]/owner/repo`)).toThrow(/metadata endpoint/);
+        }
+      }),
+    );
+  });
+
   test('rejects local paths without an explicit file scheme', () => {
     fc.assert(
       fc.property(

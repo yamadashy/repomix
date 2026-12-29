@@ -19,9 +19,10 @@ Preconditions: doctor OK; network access to github.com.
 - **Remote pack.** `VERIFY_REMOTE=1 $V cli head`: case `remote` packs `https://github.com/octocat/Hello-World` as markdown, exit 0, check `has ## File: README`.
 - **Branch.** `$V run head --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
 - **Baseline.** `VERIFY_REMOTE=1 $V cli base` then `$V compare` diffs the remote case too.
+- **Metadata host (offline).** `$V cli head`: `remote-metadata` refuses an IPv4 link-local address under `64:ff9b::/96` before cloning (exit 1, log contains `cloud instance metadata endpoint`).
 
 ## Gotchas
 
-- Needs network and `git`; offline, report the case as skipped with the clone error, not as verified.
+- The remote pack and branch checks need network and `git`. Offline, report those checks as skipped.
 - The remote repo can change between base and head runs; run both back to back before reading a `remote.out` diff.
 - Clones go to `$TMPDIR/repomix-*`, which `verify.sh` keeps inside the run directory.

@@ -82,6 +82,28 @@ describe('gitMetadataEndpoint', () => {
 
   describe('isMetadataEndpoint', () => {
     it.each([
+      '192.0.0.192', // Oracle Cloud Infrastructure Classic
+      '64:ff9b::169.254.170.2',
+      '::ffff:0:100.100.100.200',
+      '::c000:c0',
+      '2002:6464:64c8:1234::1',
+      '::ffff:a9fe:a9fe',
+    ])('blocks metadata address %s', (host) => {
+      expect(isMetadataEndpoint(host)).toBe(true);
+    });
+
+    it.each([
+      '192.0.0.193',
+      '64:ff9b::10.0.0.5',
+      '::ffff:0:8.8.8.8',
+      '::192.168.1.10',
+      '2002:6464:64c9::1',
+      '2001:db8::a9fe:a9fe',
+    ])('allows non-metadata address %s', (host) => {
+      expect(isMetadataEndpoint(host)).toBe(false);
+    });
+
+    it.each([
       ['169.254.169.254', 'AWS, GCP, Azure, DigitalOcean, Oracle'],
       ['169.254.170.2', 'ECS task metadata, same link-local block'],
       ['100.100.100.200', 'Alibaba Cloud'],
@@ -109,6 +131,10 @@ describe('gitMetadataEndpoint', () => {
   });
 
   describe('assertNotMetadataEndpoint', () => {
+    it('refuses a translated metadata address in scp-like syntax', () => {
+      expect(() => assertNotMetadataEndpoint('git@[0:0:0:0:ffff:0:a9fe:a9fe]:owner/repo.git')).toThrow(RepomixError);
+    });
+
     it('refuses a metadata endpoint and names it in the error', () => {
       expect(() => assertNotMetadataEndpoint('http://169.254.169.254/latest/meta-data')).toThrow(RepomixError);
       expect(() => assertNotMetadataEndpoint('http://169.254.169.254/latest/meta-data')).toThrow(/169\.254\.169\.254/);
