@@ -34,3 +34,24 @@ test('keeps a split default export on the enclosing statement', async () => {
 test.each(['js', 'ts', 'tsx'])('does not repeat a field named export before a decorated %s field', async (ext) => {
   expect(await compress('class C {\n  export\n  @A\n  field;\n}', ext)).toBe('class C\n⋮----\nexport\n@A\nfield');
 });
+
+test.each(['ts', 'js'])('keeps decorators when a comment prints the %s field', async (ext) => {
+  expect(await compress('class C {\n@A\nx = 1; // note\n}', ext)).toBe('class C\n⋮----\n@A\nx = 1; // note');
+});
+
+test.each(['ts', 'js'])('avoids repeating the decorated %s field ending a comment', async (ext) => {
+  expect(await compress('class C {\n@A\n/* doc\n*/ @B x = 1;\n}', ext)).toBe(
+    'class C\n⋮----\n@A\n/* doc\n*/ @B x = 1;',
+  );
+});
+
+test.each([
+  ['rs', 'enum E {\nV(\n#[cfg(unix)]\ni32,\n),', '}'],
+  ['rs', '#[cfg(unix)]\nunsafe extern "C" {\nfn f();', '}'],
+  ['java', 'class C {\nvoid f() {\n@Deprecated\nint x = 1; /* note */', '}\n}'],
+  ['rs', 'fn f() {\n#[allow(unused)]\nlet x = 1; // note', '}'],
+  ['dart', 'void f() {\n@deprecated\nvar x = 1; // note', '}'],
+  ['cs', 'class C {\nvoid M() {\n[A]\nvoid Local() {} // note', '}\n}'],
+])('keeps annotations on retained %s declarations in %s', async (ext, header, closing) => {
+  expect(await compress(`${header}\n${closing}`, ext)).toBe(header);
+});
