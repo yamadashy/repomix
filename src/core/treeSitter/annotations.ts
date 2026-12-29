@@ -61,7 +61,8 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
         const first = node.children.find(
           (child) => child && !child.isExtra && !/^(modifiers|attribute_list|annotation)$/.test(child.type),
         );
-        if (first?.startPosition.row !== startRow) return;
+        const name = node.childForFieldName('name') ?? first?.childForFieldName('name');
+        if (first?.startPosition.row !== startRow && name?.startPosition.row !== startRow) return;
       } else if (node.startPosition.row !== startRow) return;
     }
     while (capture.name !== 'comment' && node && !rule.declaration.test(node.type)) {
