@@ -63,13 +63,13 @@ export class CParseStrategy extends DefaultParseStrategy {
   override parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
-    _processedChunks: Set<string>,
+    processedChunks: Set<string>,
     context: ParseContext,
   ): CaptureResult {
     // Captures arrive in source order. Compare their final ranges, after expanding
     // split types, so a comment or prototype sharing the last row keeps its tail.
     const previous = lastRange.get(context.tree);
-    const result = this.captureDeclaration(capture, lines, context, previous?.end ?? -1);
+    const result = this.captureDeclaration(capture, lines, processedChunks, context, previous?.end ?? -1);
     if (!result) return null;
     const startRow = typeof result === 'string' ? capture.node.startPosition.row : result.startRow;
     const rows = (typeof result === 'string' ? result : result.content).split('\n');
@@ -84,6 +84,7 @@ export class CParseStrategy extends DefaultParseStrategy {
   private captureDeclaration(
     capture: { node: Node; name: string },
     lines: string[],
+    processedChunks: Set<string>,
     context: ParseContext,
     previous: number,
   ): CaptureResult {
@@ -102,8 +103,10 @@ export class CParseStrategy extends DefaultParseStrategy {
       name !== 'name.definition.variable' &&
       name !== 'name.definition.aggregate'
     ) {
-      // Let the caller handle overlap, including partial overlap with a prior capture.
-      return super.parseCapture(capture, lines, new Set(), context);
+      // Let our range check handle partial overlap, but retain the default
+      // header boundary so a list of prototypes never rescans earlier rows.
+      if (node.startPosition.row <= previous) processedChunks.delete(`default:covered-row:${node.startPosition.row}`);
+      return super.parseCapture(capture, lines, processedChunks, context);
     }
 
     if (node.endPosition.row <= previous) return null;

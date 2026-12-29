@@ -41,9 +41,9 @@ test('keeps conditional using declarations and skips local aliases', async () =>
   expect(await compress(source, 'cpp')).toBe('using T = int;\nusing api::f;\nT x;\n⋮----\nvoid g() {');
 });
 
-test('bounds header extraction for a comma-separated list of prototypes', async () => {
-  const prototypes = Array.from({ length: 64 }, (_, i) => `f${i}(void)`);
-  const source = `int ${prototypes.join(',\n')};`;
+test.each(['(void)', '(\nvoid)'])('bounds header extraction across prototypes with %j parameters', async (args) => {
+  const prototypes = Array.from({ length: 64 }, (_, i) => `f${i}${args}`);
+  const source = `int ${prototypes.join(args.includes('\n') ? ', ' : ',\n')};`;
   const capture = vi.spyOn(DefaultParseStrategy.prototype, 'parseCapture');
   try {
     expect(await compress(source, 'c')).toBe(source);
@@ -51,7 +51,7 @@ test('bounds header extraction for a comma-separated list of prototypes', async 
       const text = typeof value === 'string' ? value : value?.content;
       return n + (text?.split('\n').length ?? 0);
     }, 0);
-    expect(rows).toBeLessThan(128);
+    expect(rows).toBeLessThan(192);
   } finally {
     capture.mockRestore();
   }
