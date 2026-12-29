@@ -135,7 +135,7 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
                 activeDot={false}
               />
             ))}
-          {points && model.rows.length > 1 && <PointsLayer model={model} colors={colors} clip={clip} />}
+          {points && <PointsLayer model={model} colors={colors} clip={clip} />}
           {series.map(({ data: { info } }) => (
             <Line
               key={info.id}

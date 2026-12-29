@@ -1,5 +1,6 @@
 import type { Period } from './period';
-import type { Metric } from './types';
+import { listCpus } from './series';
+import type { Dataset, Metric } from './types';
 
 export type DatasetId = 'main' | 'auto-perf-tuning';
 export type Layout = 'overlay' | 'os' | 'case';
@@ -56,6 +57,23 @@ export const DEFAULT_VIEW: ViewState = {
 export const WINDOWS = [5, 9, 15, 25];
 const TABS: Tab[] = ['shifts', 'commits', 'compare', 'cases', 'runners'];
 const LAYOUTS: Layout[] = ['overlay', 'os', 'case'];
+
+/** A comparison must keep both commits or neither. One missing side would select an unrelated commit. */
+export const switchMetric = (view: ViewState, dataset: Dataset): ViewState => {
+  const hasCommit = (sha: string) => dataset.entries.some((entry) => entry.sha.startsWith(sha));
+  const keepComparison = [view.compareA, view.compareB].every(
+    (side) => side && (side.includes('~') || hasCommit(side)),
+  );
+  return {
+    ...view,
+    metric: dataset.metric,
+    runtimes: dataset.metric === 'memory' ? ['node'] : view.runtimes,
+    cpu: view.cpu && listCpus(dataset).includes(view.cpu) ? view.cpu : null,
+    commit: view.commit && hasCommit(view.commit) ? view.commit : null,
+    compareA: keepComparison ? view.compareA : null,
+    compareB: keepComparison ? view.compareB : null,
+  };
+};
 
 /** Exact to the millisecond, because rounding the end of a day would move it to the next date. */
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/(:00)?\.000Z$|Z$/, '');

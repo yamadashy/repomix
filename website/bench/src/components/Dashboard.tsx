@@ -47,21 +47,22 @@ export const Dashboard = ({ dataset, view, update }: Props) => {
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the filters matter, not the whole view
   const visible = useMemo(() => selectSeries(all, view), [all, os, runtimes, modes]);
 
-  // The headline and the shifts describe one mode. The other selected modes are in the chart and the table.
-  const mainCase = visible[0]?.info;
-  const main = useMemo(() => visible.filter((s) => s.info.caseId === mainCase?.caseId), [visible, mainCase]);
-  const summaries = useMemo(() => main.map((s) => summarize(s, range, previous)), [main, range, previous]);
-  const allEvents = useMemo(() => findShiftEvents(dataset, main), [dataset, main]);
-  const events = useMemo(
-    () => allEvents.filter((e) => dataset.entries[e.at].date >= range.from && dataset.entries[e.at].date <= range.to),
-    [allEvents, dataset, range],
-  );
   const chartSeries = useMemo(
     () =>
       visible
         .filter((s) => s.points.some((p) => p.date >= range.from && p.date <= range.to))
         .map((data) => ({ data, baseline: summarize(data, range, null).baseline })),
     [visible, range],
+  );
+
+  // Summarize the first mode with results in the period. Other modes may have missing samples.
+  const mainCase = chartSeries[0]?.data.info ?? visible[0]?.info;
+  const main = useMemo(() => visible.filter((s) => s.info.caseId === mainCase?.caseId), [visible, mainCase]);
+  const summaries = useMemo(() => main.map((s) => summarize(s, range, previous)), [main, range, previous]);
+  const allEvents = useMemo(() => findShiftEvents(dataset, main), [dataset, main]);
+  const events = useMemo(
+    () => allEvents.filter((e) => dataset.entries[e.at].date >= range.from && dataset.entries[e.at].date <= range.to),
+    [allEvents, dataset, range],
   );
 
   const open = useCallback(

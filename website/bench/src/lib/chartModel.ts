@@ -77,7 +77,7 @@ export const buildChartModel = (
       points.push({ index: p.index, x: row.x, y, outlier: data.outlier[i] });
       extent.push(row.median[data.info.id]);
       // Only high outliers are clipped. Lower ones cannot stretch the axis below zero.
-      const clipped = options.clip && data.outlier[i] && p.m.value > data.median[i];
+      const clipped = options.clip && entries.length > 1 && data.outlier[i] && p.m.value > data.median[i];
       if (options.points && !clipped) results.push(y);
     });
     return { id: data.info.id, points };

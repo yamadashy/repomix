@@ -4,7 +4,7 @@ import { toCsv } from '../src/lib/csv';
 import { parseExtra, toDataset } from '../src/lib/parse';
 import { resolvePeriod } from '../src/lib/period';
 import { buildSeries } from '../src/lib/series';
-import { DEFAULT_VIEW, decodeView, encodeView } from '../src/lib/viewState';
+import { DEFAULT_VIEW, decodeView, encodeView, switchMetric } from '../src/lib/viewState';
 import { HOUR } from './helpers';
 
 const node = 'Repomix Pack (Linux)';
@@ -21,6 +21,17 @@ const entry = (i: number, memory = '') => ({
 });
 
 describe('metric selection', () => {
+  test('switching metrics drops stale CPU and commit filters without substituting another comparison', () => {
+    const raw = { entries: { main: [entry(0), entry(1, peak), entry(2, peak)] } };
+    const memory = toDataset(raw, [], 'memory');
+    const view = decodeView('#tab=compare&rt=bun&cpu=Old&c=0&a=0&b=1');
+    expect(encodeView(switchMetric(view, memory))).toBe('metric=memory&tab=compare');
+    const valid = decodeView('#tab=compare&cpu=Test+CPU&c=1&a=1&b=2');
+    expect(switchMetric(valid, memory)).toEqual({ ...valid, metric: 'memory' });
+    const periods = decodeView('#tab=compare&a=2026-12-02~2026-12-03&b=2026-12-04~2026-12-05');
+    expect(switchMetric(periods, memory)).toEqual({ ...periods, metric: 'memory' });
+  });
+
   test('old links and new entries still show the same times', () => {
     expect(decodeView('#tab=commits').metric).toBe('time');
     expect(parseExtra(peak)).toMatchObject({ q1: null, q3: null, runs: [] });

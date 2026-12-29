@@ -139,7 +139,7 @@ export const Overview = ({ dataset, view, range, caseName, series, summaries, ev
           <p className="text-sm text-muted-foreground">Packing the Repomix repository, {caseName}</p>
           <h2 className="mt-2 text-balance text-3xl leading-[1.12] font-semibold tracking-[-0.022em] xl:text-4xl">
             {commits <= 2
-              ? `${commits === 1 ? 'One commit' : 'Two commits'} in this period.`
+              ? `${['No commits', 'One commit', 'Two commits'][commits]} in this period.`
               : headline(summaries, from === range.from ? days : null, from, view.metric)}
           </h2>
         </div>

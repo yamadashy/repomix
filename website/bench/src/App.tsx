@@ -8,7 +8,7 @@ import { useViewState } from './hooks/useViewState';
 import { toCsv } from './lib/csv';
 import { resolvePeriod } from './lib/period';
 import { buildSeries } from './lib/series';
-import { DEFAULT_VIEW } from './lib/viewState';
+import { DEFAULT_VIEW, switchMetric } from './lib/viewState';
 
 const Loading = () => (
   <main aria-busy="true" className="mx-auto max-w-[1400px] space-y-4 px-4 pt-4 sm:px-6">
@@ -25,7 +25,8 @@ export const App = () => {
   const [theme, setTheme] = useTheme();
   const [state, retry] = useDataset(view.dataset);
   // The previous dataset stays in state for one render after a switch.
-  const dataset = state.status === 'ready' && state.id === view.dataset ? state.datasets[view.metric] : null;
+  const datasets = state.status === 'ready' && state.id === view.dataset ? state.datasets : null;
+  const dataset = datasets?.[view.metric] ?? null;
 
   const exportCsv = () => {
     if (!dataset) return;
@@ -45,7 +46,7 @@ export const App = () => {
         dataset={dataset}
         datasetId={view.dataset}
         metric={view.metric}
-        onMetric={(metric) => update({ metric, runtimes: metric === 'memory' ? ['node'] : view.runtimes })}
+        onMetric={(metric) => update(datasets ? switchMetric(view, datasets[metric]) : { metric, runtimes: ['node'] })}
         theme={theme}
         // Filters and commits of one branch rarely exist on the other, so only the look is kept.
         onDataset={(id) => update({ ...DEFAULT_VIEW, dataset: id, metric: view.metric })}
