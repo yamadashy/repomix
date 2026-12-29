@@ -92,6 +92,7 @@ failed content check:
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
+| git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
 | no-security | `--no-security-check` | fake key included (default cases exclude it) |
 | config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
