@@ -186,7 +186,8 @@ export const runRemoteAction = async (
       skillDir,
       skillProjectName,
       skillSourceUrl,
-      // Neither archives nor stripped clones have Git history.
+      // --remote-trust-config applies only to the repository's Repomix config.
+      // Archives have no Git history, and we remove .git from clones before packing.
       skipGit: true,
       skipLocalConfig: !trustRemoteConfig,
       // --force has already done its job here: it suppressed the trust confirmation
