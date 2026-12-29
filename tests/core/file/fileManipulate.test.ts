@@ -664,6 +664,12 @@ describe('fileManipulate', () => {
 `,
     },
     {
+      name: 'Scala preserves URLs in sbt XML literals and strips trailing comments',
+      ext: '.sbt',
+      input: 'pomExtra := <url>https://github.com/x</url> // real comment',
+      expected: 'pomExtra := <url>https://github.com/x</url>',
+    },
+    {
       name: 'SCSS comment removal',
       ext: '.scss',
       input: `
@@ -694,6 +700,12 @@ describe('fileManipulate', () => {
 `,
     },
     {
+      name: 'SQL preserves dbt tags and strips trailing comments',
+      ext: '.sql',
+      input: '{#-- note --#}\nselect 1 -- real comment',
+      expected: '{#-- note --#}\nselect 1',
+    },
+    {
       name: 'Swift comment removal',
       ext: '.swift',
       input: `
@@ -712,6 +724,12 @@ describe('fileManipulate', () => {
           return true
         }
 `,
+    },
+    {
+      name: 'TOML preserves Jinja tags and strips trailing comments',
+      ext: '.toml',
+      input: '{# note #}\nname = "demo" # real comment',
+      expected: '{# note #}\nname = "demo"',
     },
     {
       name: 'TypeScript comment removal',
