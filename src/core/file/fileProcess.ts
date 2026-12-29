@@ -3,11 +3,17 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
+import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
 import { removeEmptyLines } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
+
+const defaultDeps = {
+  initTaskRunner,
+  avoidWasmWrapperCrash,
+};
 
 const BATCH_SIZE = 50;
 const MAX_BATCH_CHARS = 1_000_000;
@@ -159,11 +165,10 @@ export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
   progressCallback: RepomixProgressCallback,
-  deps = {
-    initTaskRunner,
-  },
+  overrideDeps: Partial<typeof defaultDeps> = {},
   signal?: AbortSignal,
 ): Promise<ProcessedFile[]> => {
+  const deps = { ...defaultDeps, ...overrideDeps };
   const startTime = process.hrtime.bigint();
   let files: ProcessedFile[];
 
@@ -192,6 +197,10 @@ export const processFiles = async (
   if (useWorkers) {
     // Phase 1: Heavy processing via workers (removeComments, compress)
     logger.trace(`Starting file processing for ${leveledFiles.length} files using worker pool`);
+
+    if (needsCompression) {
+      await deps.avoidWasmWrapperCrash();
+    }
 
     const taskRunner = deps.initTaskRunner<FileProcessTask, ProcessedFile[]>({
       numOfTasks: leveledFiles.length,

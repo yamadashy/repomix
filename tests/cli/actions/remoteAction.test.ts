@@ -76,6 +76,26 @@ describe('remoteAction functions', () => {
       expect(generateSummaryNotes(result.config)).not.toMatch(/Git (change count|diffs|logs)/);
     });
 
+    test('avoids the WASM wrapper crash before downloading an archive', async () => {
+      const calls: string[] = [];
+
+      await runRemoteAction('owner/repo', {}, undefined, {
+        isArchiveDownloadSupported: () => true,
+        avoidWasmWrapperCrash: async () => {
+          calls.push('avoidWasmWrapperCrash');
+        },
+        downloadGitHubArchive: async () => {
+          calls.push('downloadGitHubArchive');
+        },
+        runDefaultAction: async () => createMockDefaultActionResult(),
+        confirmRemoteConfigTrust: vi.fn(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      expect(calls).toEqual(['avoidWasmWrapperCrash', 'downloadGitHubArchive']);
+    });
+
     test('reports the clone stage and forwards the progress callback to runDefaultAction', async () => {
       const runDefaultActionMock = vi.fn(async () => createMockDefaultActionResult());
       const progressCallback = vi.fn();
