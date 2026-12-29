@@ -64,8 +64,8 @@ ${['translation_unit', 'declaration_list', 'field_declaration_list']
   )
   .join('\n')}
 
-; Later branches can be nested arbitrarily. Check their scope in CParseStrategy.
-${['preproc_elif', 'preproc_elifdef', 'preproc_else']
+; Conditional branches can be nested arbitrarily. Check their scope in CParseStrategy.
+${['preproc_if', 'preproc_ifdef', 'preproc_elif', 'preproc_elifdef', 'preproc_else']
   .map((branch) => `(${branch} [(using_declaration) (alias_declaration)] @name.definition.using)`)
   .join('\n')}
 `;
