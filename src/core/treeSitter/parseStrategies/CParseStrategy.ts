@@ -16,6 +16,7 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'preproc_ifdef':
       case 'preproc_else':
       case 'preproc_elif':
+      case 'preproc_elifdef':
       case 'enum_specifier':
       case 'enumerator_list':
       case 'field_declaration_list':
