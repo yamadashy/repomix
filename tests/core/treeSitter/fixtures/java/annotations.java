@@ -29,5 +29,11 @@ class WithComment {
         int shown = 1; // keep this line
         @Hidden
         int hidden = 2;
+        @SplitLocal
+        int
+        split = 3; // visible name
+        @CommentLocal
+        /* note
+         */ int x = 1;
     }
 }

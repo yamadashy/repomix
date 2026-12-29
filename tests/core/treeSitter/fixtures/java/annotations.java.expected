@@ -24,3 +24,10 @@ class WithComment {
 void run() {
 @Visible
 int shown = 1; // keep this line
+⋮----
+@SplitLocal
+⋮----
+split = 3; // visible name
+@CommentLocal
+/* note
+         */ int x = 1;

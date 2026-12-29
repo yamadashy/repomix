@@ -418,6 +418,10 @@ cmd_cli() {
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
     expect compress        has   '@Entity'
+    expect compress        has   '@SplitLocal'
+    expect compress        has   '@CommentLocal'
+    expect compress        has   '#[cfg(unix)]'
+    expect compress        has   '#[cfg(windows)]'
     expect compress        has   '[Api] [Route("cats")]'
     expect compress        has   '@visibleForTesting'
     expect compress        has   '#[derive(Debug)]'

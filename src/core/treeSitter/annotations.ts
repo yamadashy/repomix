@@ -49,6 +49,9 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     // A comment may be the only capture printing a local or tuple field.
     if (capture.name === 'comment') {
       rememberComment(node);
+      // A block comment can print a declaration on its final row.
+      const end = node.endPosition;
+      const onCommentRow = (row: number | undefined) => row === startRow || (end.column > 0 && row === end.row);
       const container = node.parent;
       if (!container) return;
       if (container.type === 'block' || container.type === 'ordered_field_declaration_list') {
@@ -70,8 +73,8 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
           node.childForFieldName('name') ??
           first?.childForFieldName('name') ??
           node.childForFieldName('declarator')?.childForFieldName('name');
-        if (first?.startPosition.row !== startRow && name?.startPosition.row !== startRow) return;
-      } else if (node.startPosition.row !== startRow) return;
+        if (!onCommentRow(first?.startPosition.row) && !onCommentRow(name?.startPosition.row)) return;
+      } else if (!onCommentRow(node.startPosition.row)) return;
     }
     while (capture.name !== 'comment' && node && !rule.declaration.test(node.type)) {
       // Rust tuple field captures are the types themselves.

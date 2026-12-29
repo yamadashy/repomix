@@ -28,3 +28,10 @@ fn local_enum() {
         Hidden,
     }
 }
+struct Pair(
+    #[cfg(unix)]
+    pub i32, // visible field
+    #[cfg(windows)]
+    /* note
+     */ i32,
+);
