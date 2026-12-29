@@ -10,12 +10,6 @@ const declarations = `[
 export const queryCpp = `
 (comment) @comment
 
-(field_declaration declarator: (_) @name.definition.field)
-(field_declaration type: [
-  (struct_specifier !name "struct" @name.definition.aggregate)
-  (union_specifier !name "union" @name.definition.aggregate)
-])
-
 ${queryCVariables}
 (declaration declarator: [(reference_declarator) (qualified_identifier)] @name.definition.variable)
 

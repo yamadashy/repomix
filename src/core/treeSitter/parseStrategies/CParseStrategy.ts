@@ -59,8 +59,7 @@ export class CParseStrategy extends DefaultParseStrategy {
     }
 
     const parent = node.parent;
-    const declaration =
-      parent?.type === 'init_declarator' || name === 'name.definition.aggregate' ? parent?.parent : parent;
+    const declaration = parent?.type === 'init_declarator' ? parent.parent : parent;
     if (!declaration || !isDeclarationScope(declaration) || node.hasError) return null;
 
     // After a malformed method header, Tree-sitter can read "return items[i];"
