@@ -30,6 +30,11 @@ test('bounds the output of a long chain of class registrations', async () => {
   expect(await compress(source)).toBe('class Item');
 });
 
+test('keeps the factory around a class argument on a short row', async () => {
+  const source = 'const X = register(class A {\n value = 1;\n});';
+  expect(await compress(source, 'js')).toBe('const X = register(class A\n⋮----\nvalue = 1');
+});
+
 test('keeps a factory and the class it returns on the same row', async () => {
   const source = 'function f() { return class extends B {\n x;\n} }';
   expect(await compress(source)).toBe('function f()\nreturn class extends B\n⋮----\nx');

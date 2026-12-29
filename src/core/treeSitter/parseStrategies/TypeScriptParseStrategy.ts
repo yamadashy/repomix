@@ -67,11 +67,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         const after = context.lines[node.endPosition.row].slice(node.endPosition.column);
         if (/[^\s{]/.test(before) || /[^\s}]/.test(after)) continue;
       }
-      if (node.type === 'class' && !node.childForFieldName('name')) {
+      if (node.type === 'class') {
         // Avoid walking up from every nested class in a minified bundle.
         const row = node.startPosition.row;
-        if (rows.has(row) && context.lines[row].length > lineLimit) continue;
-        if (node.parent?.type === 'export_statement') continue;
+        if (context.lines[row].length > lineLimit) {
+          if (rows.has(row)) continue;
+          if (node.parent?.type === 'arguments') capture.statements = [context.fileContent.slice(node.startIndex, end)];
+        }
+        if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }
       if (name === CaptureType.Constant) {
         let declaration = node.childForFieldName('declaration');
