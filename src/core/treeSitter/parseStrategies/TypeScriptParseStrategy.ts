@@ -148,7 +148,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           : capturesOnRow;
       const block = group.find(({ name, node }) => name === CaptureType.Comment && node.endPosition.row > row);
       if (block) commentEndRow = block.node.endPosition.row;
-      const sharedClasses = group.filter(({ name }) => name === CaptureType.Class).length > 1;
+      const classes = group.filter(({ name }) => name === CaptureType.Class);
+      const sharedClasses = classes.length > 1 || classes[0]?.node.type === 'class';
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
         result.push(...group);
         continue;
@@ -453,7 +454,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const splitExport = classNode && lines[startRow - 1]?.trim() === 'export';
     const definition = (splitExport ? 'export ' : '') + cleanedLines.join('\n').trim();
 
-    if (!this.checkAndAddToProcessed(definition, processedChunks, startRow)) {
+    if (!this.checkAndAddToProcessed(definition, processedChunks, classNode?.startIndex ?? startRow)) {
       return this.createNullResult();
     }
 
