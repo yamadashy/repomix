@@ -560,6 +560,23 @@ describe('fileProcessorRun', () => {
         expect(result).toBe('hello world');
       });
 
+      it.each(['"type {file}"', '"findstr "<hello" {file}"'])(
+        'still runs a command that is quoted as a whole: %s',
+        async (command) => {
+          const tempDir = await createTempDir('repomix-proc test-');
+          const tempFilePath = path.join(tempDir, '0-a.txt');
+
+          const result = await runProcessorCommand({
+            command,
+            content: '<hello world',
+            tempFilePath,
+            timeout: 10000,
+            cwd: tempDir,
+          });
+          expect(result.trim()).toBe('<hello world');
+        },
+      );
+
       it('runs a command that starts with a quoted executable path', async () => {
         const tempDir = await createTempDir('repomix-proc test-');
         const tempFilePath = path.join(tempDir, '0-a.txt');
