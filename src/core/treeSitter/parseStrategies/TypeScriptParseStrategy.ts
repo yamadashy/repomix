@@ -61,6 +61,12 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       if (node.type === 'class') end = node.childForFieldName('body')?.startIndex ?? end;
       if (name === CaptureType.Comment) end += context.lines[node.endPosition.row].length - node.endPosition.column;
       if (node.startIndex >= printedStart && end <= printedEnd) continue;
+      // Filter inline JSX comments before deciding whether a declaration shares a row.
+      if (name === CaptureType.Comment && node.parent?.type.startsWith('jsx_')) {
+        const before = context.lines[node.startPosition.row].slice(0, node.startPosition.column);
+        const after = context.lines[node.endPosition.row].slice(node.endPosition.column);
+        if (/[^\s{]/.test(before) || /[^\s}]/.test(after)) continue;
+      }
       if (node.type === 'class' && !node.childForFieldName('name')) {
         // Avoid walking up from every nested class in a minified bundle.
         const row = node.startPosition.row;
@@ -278,14 +284,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     // Comment capture
     if (captureTypes.has(CaptureType.Comment)) {
-      // Keep standalone JSX comments with their braces, but avoid emitting surrounding markup.
-      if (node.parent?.type.startsWith('jsx_')) {
-        const before = lines[startRow].slice(0, node.startPosition.column);
-        const after = lines[endRow].slice(node.endPosition.column);
-        if (/[^\s{]/.test(before) || /[^\s}]/.test(after)) {
-          return null;
-        }
-      }
       return lines
         .slice(startRow, endRow + 1)
         .join('\n')
