@@ -33,6 +33,8 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
         // Dart puts the type and modifiers before a top-level variable list.
         if (parent.type === 'program' && !rule.declaration.test(child.type) && child.type !== ';') continue;
         preceding.set(child.id, pending);
+        // A tuple comment can select either the visibility or the field type.
+        if (parent.type === 'ordered_field_declaration_list' && child.type === 'visibility_modifier') continue;
         pending = [];
       }
     }
@@ -50,7 +52,10 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
       const container = node.parent;
       if (!container) return;
       if (container.type === 'block' || container.type === 'ordered_field_declaration_list') {
-        const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
+        let prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
+        if (container.type === 'ordered_field_declaration_list' && prefix.endsWith(',')) {
+          prefix = prefix.slice(0, -1).trimEnd();
+        }
         const index = prefix ? node.startIndex - node.startPosition.column + prefix.length - 1 : node.endIndex;
         node = container.firstNamedChildForIndex(index);
         if (!node || node.isExtra) return;
@@ -61,7 +66,10 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
         const first = node.children.find(
           (child) => child && !child.isExtra && !/^(modifiers|attribute_list|annotation)$/.test(child.type),
         );
-        const name = node.childForFieldName('name') ?? first?.childForFieldName('name');
+        const name =
+          node.childForFieldName('name') ??
+          first?.childForFieldName('name') ??
+          node.childForFieldName('declarator')?.childForFieldName('name');
         if (first?.startPosition.row !== startRow && name?.startPosition.row !== startRow) return;
       } else if (node.startPosition.row !== startRow) return;
     }

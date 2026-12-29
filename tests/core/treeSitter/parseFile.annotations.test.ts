@@ -97,3 +97,17 @@ test.each([
     [header, annotation, '⋮----', line].join('\n'),
   );
 });
+
+test.each(['pub i32 // note', 'i32, // note', '/* note */ pub(crate) i32,'])(
+  'keeps Rust tuple field attributes on %s',
+  async (field) => {
+    const header = `struct S(\n#[cfg(unix)]\n${field}`;
+    expect(await compress(`${header}\n);`, 'rs')).toBe(header);
+  },
+);
+
+test('keeps a Java local annotation when the name follows the type on a separate row', async () => {
+  expect(await compress('class C {\nvoid f() {\n@Deprecated\nint\nx = 1; // note\n}\n}', 'java')).toBe(
+    'class C {\nvoid f() {\n@Deprecated\n⋮----\nx = 1; // note',
+  );
+});
