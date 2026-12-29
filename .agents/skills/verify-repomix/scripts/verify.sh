@@ -83,7 +83,12 @@ function makeView() { return class extends Base {
 { class Local { left; } } { class Local { right; } }
 EOF
   cat >"$s/src/headers.js" <<'EOF'
+import "setup"; const View = class {
+  run() {}
+};
 exports["x-y"] = function(x) { return x; };
+exports["default-x"] = function(
+  x = /*fallback*/ 1) { return x; };
 class List { size = /*initial*/ 1; [Symbol.iterator]() {} }
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
@@ -461,6 +466,8 @@ cmd_cli() {
     expect compress        twice 'class Local'
     expect compress        has   'exports["x-y"] = function(x)'
     expect compress        has   '[Symbol.iterator]()'
+    expect compress        has   'import "setup";'
+    expect compress        lacks '/*fallback*/ 1) { return x;'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"

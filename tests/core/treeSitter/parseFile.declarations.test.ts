@@ -74,6 +74,16 @@ test('prints a multiline class expression next to a leading comment once', async
   expect(await compress(source, 'js')).toBe('const A = class B\nextends C');
 });
 
+test('keeps a side-effect import before a class expression', async () => {
+  const source = 'import "setup"; const View = class {\n run() {}\n};';
+  expect(await compress(source, 'js')).toBe('import "setup";\nconst View = class\n⋮----\nrun()');
+});
+
+test('prints a comment nested in a default parameter once', async () => {
+  const source = 'exports["f"] = function(\n  x = /*c*/ 1) { return x; };';
+  expect(await compress(source, 'js')).toBe('exports["f"] = function(\n  x = /*c*/ 1)');
+});
+
 test('does not repeat a nested method signature from a constant type', async () => {
   const source = 'export const options: { read(): string } = create();';
   expect(await compress(source)).toBe(source);
