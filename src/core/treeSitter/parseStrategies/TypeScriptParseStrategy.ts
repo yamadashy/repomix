@@ -35,10 +35,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
   async expandCaptures(captures: ModuleCapture[], context: ParseContext): Promise<ModuleCapture[]> {
     const grouped = await groupModuleStatements(captures);
     const rows = new Map<number, ModuleCapture[]>();
+    const commentEnds = new Set<number>();
     const handled = new Set<number>();
     let completeEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
+      if (name === CaptureType.Comment) {
+        if (node.startPosition.row !== node.endPosition.row) {
+          if (node.parent?.firstChild?.type === 'decorator') commentEnds.add(node.endPosition.row);
+        } else if (commentEnds.has(node.startPosition.row)) continue;
+      }
       if (node.endIndex <= completeEnd) continue;
       if (name === CaptureType.Constant) {
         const declaration = node.childForFieldName('declaration');
@@ -113,6 +119,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       for (const capture of group) {
         const chunk = this.parseCapture(capture, context.lines, seen, context);
         if (!chunk) continue;
+        // A field already included in a preceding comment belongs to that row.
+        if (typeof chunk !== 'string' && chunk.startRow < row) continue;
         const text = typeof chunk === 'string' ? chunk : chunk.content;
         const declaration = isDeclaration(capture);
         // Existing methods and comments can include the preceding source on this row.
@@ -249,14 +257,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       return null;
     }
     // A comment between decorators can already print the entire field.
-    if (node.endPosition.row === start.startPosition.row && node.startPosition.row < start.startPosition.row) {
+    if (node.startPosition.row < start.startPosition.row) {
       const comment = node.children.find(
         (child) =>
           child?.type === 'comment' &&
           child.startPosition.row < start.startPosition.row &&
           child.endPosition.row === start.startPosition.row,
       );
-      if (comment) return { content: comment.text, startRow: comment.startPosition.row };
+      if (comment && !source.slice(start.startIndex, this.bindingEnd(node, source)).includes('\n')) {
+        return { content: comment.text, startRow: comment.startPosition.row };
+      }
     }
     const inline =
       node.firstChild?.type === 'decorator'

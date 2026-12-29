@@ -26,7 +26,7 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     indexed.add(parent.id);
     let pending: Node[] = [];
     for (const child of parent.children) {
-      if (!child || (child.isExtra && !child.isError)) continue;
+      if (!child || (child.isExtra && !(child.isError && rule.declaration.test(child.type)))) continue;
       if (rule.annotation.test(child.type)) {
         pending.push(child);
       } else if (pending.length) {
@@ -44,15 +44,25 @@ export const createAnnotationCollector = (rule: AnnotationRule, lines: string[])
     chunks: { content: string; startRow: number; endRow: number }[],
   ) => {
     let node: Node | null = capture.node;
-    // A trailing comment can be the only capture printing a local declaration.
+    // A comment may be the only capture printing a local or tuple field.
     if (capture.name === 'comment') {
       rememberComment(node);
-      if (node.parent?.type !== 'block') return;
-      const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
-      if (!prefix) return;
-      node = node.parent.firstNamedChildForIndex(node.startIndex - node.startPosition.column + prefix.length - 1);
-      if (!node || !['local_variable_declaration', 'let_declaration', 'local_function_statement'].includes(node.type))
-        return;
+      const container = node.parent;
+      if (!container) return;
+      if (container.type === 'block' || container.type === 'ordered_field_declaration_list') {
+        const prefix = lines[startRow].slice(0, node.startPosition.column).trimEnd();
+        const index = prefix ? node.startIndex - node.startPosition.column + prefix.length - 1 : node.endIndex;
+        node = container.firstNamedChildForIndex(index);
+        if (!node || node.isExtra) return;
+      } else node = container;
+      if (container.type !== 'ordered_field_declaration_list') {
+        if (!['local_variable_declaration', 'let_declaration', 'local_function_statement'].includes(node.type)) return;
+        // Do not attach metadata to a closing brace or initializer continuation.
+        const first = node.children.find(
+          (child) => child && !child.isExtra && !/^(modifiers|attribute_list|annotation)$/.test(child.type),
+        );
+        if (first?.startPosition.row !== startRow) return;
+      } else if (node.startPosition.row !== startRow) return;
     }
     while (capture.name !== 'comment' && node && !rule.declaration.test(node.type)) {
       // Rust tuple field captures are the types themselves.
