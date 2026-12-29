@@ -21,6 +21,12 @@ enum CaptureType {
 const lineLimit = 120;
 const declarationStart = (node: Node) =>
   node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
+// Include decorators on the printed row. The collector handles the ones above it.
+const fieldStart = (node: Node) => {
+  const start = declarationStart(node);
+  if (!start || node.firstChild?.type !== 'decorator') return start;
+  return node.children.find((child) => child?.type === 'decorator' && child.startPosition.row === start.startPosition.row) ?? start;
+};
 const isDeclaration = ({ name }: ModuleCapture) =>
   name === CaptureType.Constant || name === CaptureType.Property || name === CaptureType.Assignment;
 
@@ -41,7 +47,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const rows = new Map<number, ModuleCapture[]>();
     const commentEnds = new Set<number>();
     const handled = new Set<number>();
-    let completeEnd = 0;
+    let printedStart = 0;
+    let printedEnd = 0;
     for (const capture of grouped) {
       const { name, node } = capture;
       if (name === CaptureType.Comment) {
@@ -49,7 +56,11 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           if (node.parent?.firstChild?.type === 'decorator') commentEnds.add(node.endPosition.row);
         } else if (commentEnds.has(node.startPosition.row)) continue;
       }
-      if (node.endIndex <= completeEnd) continue;
+      // Class expressions print just their header. Comments include the rest of the row.
+      let end = node.endIndex;
+      if (node.type === 'class') end = node.childForFieldName('body')?.startIndex ?? end;
+      if (name === CaptureType.Comment) end += context.lines[node.endPosition.row].length - node.endPosition.column;
+      if (node.startIndex >= printedStart && end <= printedEnd) continue;
       if (node.type === 'class' && !node.childForFieldName('name')) {
         // Avoid walking up from every nested class in a minified bundle.
         const row = node.startPosition.row;
@@ -81,12 +92,26 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           }
         }
         capture.statements = this.constantText(node, bindings, context.fileContent);
-        // An intact group already contains its comments and nested definitions.
-        if (bindings.length > 1 && capture.statements.length === 1) completeEnd = node.endIndex;
       }
       if (handled.size && handled.has(node.id)) continue;
-      const start = name === CaptureType.Property ? declarationStart(node) : node;
-      const row = (start ?? node).startPosition.row;
+      const start = name === CaptureType.Property ? fieldStart(node) : node;
+      if (!start) continue;
+      if (name === CaptureType.Property || name === CaptureType.Assignment) {
+        const signatureEnd =
+          name === CaptureType.Property
+            ? this.bindingEnd(node, context.fileContent)
+            : this.findFunctionBody(node)?.startIndex;
+        if (!signatureEnd) continue;
+        capture.statements = [context.fileContent.slice(start.startIndex, signatureEnd).trimEnd()];
+        capture.statementRow = start.startPosition.row;
+      }
+      // Only the printed span covers nested captures. Decorators and function bodies
+      // can have their own comments outside that span.
+      if (isDeclaration(capture) && capture.statements?.length === 1) {
+        printedStart = start.startIndex;
+        printedEnd = printedStart + capture.statements[0].length;
+      }
+      const row = start.startPosition.row;
       const group = rows.get(row);
       if (group) group.push(capture);
       else rows.set(row, [capture]);
@@ -151,7 +176,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         const declaration = isDeclaration(capture);
         // A method or comment can start at the beginning of the row. Only collapse
         // text at the same source position, e.g. the "r" field is distinct from "Color".
-        const start = capture.name === CaptureType.Property ? declarationStart(capture.node) : capture.node;
+        const start = capture.name === CaptureType.Property ? fieldStart(capture.node) : capture.node;
         const column = declaration
           ? (start ?? capture.node).startPosition.column
           : context.lines[row].lastIndexOf(text.split('\n', 1)[0], capture.node.startPosition.column);
@@ -171,6 +196,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
   private constantText(node: Node, bindings: Node[], source: string): string[] {
     const ends = bindings.map((binding) => this.bindingEnd(binding, source));
     if (bindings.every((binding, index) => ends[index] === binding.endIndex)) return [node.text];
+    if (bindings.length === 1) return [source.slice(node.startIndex, ends[0]).trimEnd()];
     return bindings.map((binding, index) => `export const ${source.slice(binding.startIndex, ends[index]).trimEnd()}`);
   }
 
@@ -178,7 +204,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     capture: ModuleCapture,
     lines: string[],
     processedChunks: Set<string>,
-    context: ParseContext,
+    _context: ParseContext,
   ): CaptureResult {
     if (capture.statements) {
       const content = capture.statements.join('\n');
@@ -194,16 +220,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
 
     if (!this.validateLineExists(lines, startRow)) {
       return null;
-    }
-
-    if (name === CaptureType.Assignment) {
-      // Start at the assignment, never at the beginning of a bundled line.
-      const body = this.findFunctionBody(node);
-      return body ? context.fileContent.slice(node.startIndex, body.startIndex).trim() : null;
-    }
-
-    if (name === CaptureType.Property) {
-      return this.fieldCapture(node, context.fileContent);
     }
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
@@ -270,37 +286,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return null;
   }
 
-  private fieldCapture(node: Node, source: string): { content: string; startRow: number } | null {
-    // Decorators can span multiple lines before the first modifier or name.
-    const start = declarationStart(node);
-    if (!start) {
-      return null;
-    }
-    // A comment between decorators can already print the entire field.
-    if (node.startPosition.row < start.startPosition.row) {
-      const comment = node.children.find(
-        (child) =>
-          child?.type === 'comment' &&
-          child.startPosition.row < start.startPosition.row &&
-          child.endPosition.row === start.startPosition.row,
-      );
-      if (comment && !source.slice(start.startIndex, this.bindingEnd(node, source)).includes('\n')) {
-        return { content: comment.text, startRow: comment.startPosition.row };
-      }
-    }
-    const inline =
-      node.firstChild?.type === 'decorator'
-        ? node.children.find(
-            (child) => child?.type === 'decorator' && child.startPosition.row === start.startPosition.row,
-          )
-        : null;
-    // Anchor the field to its printed row so it cannot replace a comment on a decorator.
-    return {
-      content: source.slice(inline?.startIndex ?? start.startIndex, this.bindingEnd(node, source)).trim(),
-      startRow: start.startPosition.row,
-    };
-  }
-
   private bindingEnd(node: Node, source: string): number {
     const value = node.childForFieldName('value');
     if (!value) {
@@ -310,10 +295,10 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       return this.findFunctionBody(node)?.startIndex ?? value.startIndex;
     }
     // Preserve a factory call or tagged template opener without reading the entire initializer.
-    let equals = value.previousSibling;
-    while (equals?.isExtra) equals = equals.previousSibling;
-    if (equals && equals.endPosition.row < value.startPosition.row) {
-      return equals.endIndex;
+    if (node.startPosition.row < value.startPosition.row) {
+      let equals = value.previousSibling;
+      while (equals?.isExtra) equals = equals.previousSibling;
+      if (equals && equals.endPosition.row < value.startPosition.row) return equals.endIndex;
     }
     const firstLine = source
       .slice(value.startIndex, Math.min(value.endIndex, value.startIndex + lineLimit + 1))
