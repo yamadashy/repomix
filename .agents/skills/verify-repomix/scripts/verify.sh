@@ -389,6 +389,9 @@ cmd_cli() {
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
   run_case git-filtered     0 - "$repos/filtered" --include-diffs
+  # Keep Git offline even if host validation changes.
+  GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
+  expect remote-metadata has 'cloud instance metadata endpoint' log
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'

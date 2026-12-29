@@ -42,22 +42,33 @@ const defaultDeps: ValidateUrlDeps = {
 const buildBlockedRanges = (): BlockList => {
   const list = new BlockList();
 
-  // IPv4
-  list.addSubnet('0.0.0.0', 8, 'ipv4'); // "this" network / unspecified
-  list.addSubnet('10.0.0.0', 8, 'ipv4'); // RFC 1918 private
-  list.addSubnet('100.64.0.0', 10, 'ipv4'); // CGNAT
-  list.addSubnet('127.0.0.0', 8, 'ipv4'); // loopback
-  list.addSubnet('169.254.0.0', 16, 'ipv4'); // link-local (incl. 169.254.169.254 cloud metadata)
-  list.addSubnet('172.16.0.0', 12, 'ipv4'); // RFC 1918 private (incl. Docker default bridge)
-  list.addSubnet('192.0.0.0', 24, 'ipv4'); // IETF protocol assignments
-  list.addSubnet('192.0.2.0', 24, 'ipv4'); // TEST-NET-1
-  list.addSubnet('192.168.0.0', 16, 'ipv4'); // RFC 1918 private
-  list.addSubnet('198.18.0.0', 15, 'ipv4'); // benchmarking
-  list.addSubnet('198.51.100.0', 24, 'ipv4'); // TEST-NET-2
-  list.addSubnet('203.0.113.0', 24, 'ipv4'); // TEST-NET-3
-  list.addSubnet('224.0.0.0', 4, 'ipv4'); // multicast
-  list.addSubnet('240.0.0.0', 4, 'ipv4'); // reserved
-  list.addAddress('255.255.255.255', 'ipv4'); // broadcast
+  const blockedIpv4Ranges = [
+    ['0.0.0.0', 8], // "this" network / unspecified
+    ['10.0.0.0', 8], // RFC 1918 private
+    ['100.64.0.0', 10], // CGNAT
+    ['127.0.0.0', 8], // loopback
+    ['169.254.0.0', 16], // link-local (incl. 169.254.169.254 cloud metadata)
+    ['172.16.0.0', 12], // RFC 1918 private (incl. Docker default bridge)
+    ['192.0.0.0', 24], // IETF protocol assignments
+    ['192.0.2.0', 24], // TEST-NET-1
+    ['192.168.0.0', 16], // RFC 1918 private
+    ['198.18.0.0', 15], // benchmarking
+    ['198.51.100.0', 24], // TEST-NET-2
+    ['203.0.113.0', 24], // TEST-NET-3
+    ['224.0.0.0', 4], // multicast
+    ['240.0.0.0', 4], // reserved, including 255.255.255.255 (broadcast)
+  ] as const;
+
+  for (const [ip, prefix] of blockedIpv4Ranges) {
+    list.addSubnet(ip, prefix, 'ipv4');
+    list.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
+    list.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated
+    list.addSubnet(`::${ip}`, 96 + prefix, 'ipv6'); // IPv4-compatible
+
+    // 6to4 puts the IPv4 bits immediately after 2002::/16.
+    const hex = Buffer.from(ip.split('.').map(Number)).toString('hex');
+    list.addSubnet(`2002:${hex.slice(0, 4)}:${hex.slice(4)}::`, 16 + prefix, 'ipv6');
+  }
 
   // IPv6
   list.addAddress('::', 'ipv6'); // unspecified

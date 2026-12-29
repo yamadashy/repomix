@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import { RepomixError } from '../../shared/errorHandle.js';
 
 // Cloud instance metadata endpoints. These serve credentials to anything that can
@@ -15,15 +16,25 @@ import { RepomixError } from '../../shared/errorHandle.js';
 // thing to do, and breaking it would cost real users far more than this guard buys.
 // This is also not a defense against DNS rebinding or a redirect chain, which would
 // need resolution-time checks; it removes the one target that is never legitimate.
-const BLOCKED_HOSTS = new Set([
-  '100.100.100.200', // Alibaba Cloud metadata
-  'fd00:ec2::254', // AWS IMDS over IPv6
-  'metadata.google.internal', // GCP metadata, by name
-]);
+const blockedAddresses = new BlockList();
+blockedAddresses.addAddress('fd00:ec2::254', 'ipv6'); // AWS IMDS over IPv6
+const blockedIpv4Ranges = [
+  ['169.254.0.0', 16], // Link-local, including AWS, GCP, Azure, DigitalOcean and Oracle Cloud
+  ['100.100.100.200', 32], // Alibaba Cloud
+  ['192.0.0.192', 32], // Oracle Cloud Infrastructure Classic
+] as const;
 
-// 169.254.0.0/16 (IPv4 link-local) covers 169.254.169.254, used by AWS, GCP, Azure,
-// DigitalOcean, and Oracle Cloud.
-const LINK_LOCAL_IPV4_RE = /^169\.254\.\d{1,3}\.\d{1,3}$/;
+// BlockList already covers IPv4-mapped IPv6. Operator-chosen NAT64 prefixes are out of scope.
+for (const [ip, prefix] of blockedIpv4Ranges) {
+  blockedAddresses.addSubnet(ip, prefix, 'ipv4');
+  blockedAddresses.addSubnet(`64:ff9b::${ip}`, 96 + prefix, 'ipv6'); // NAT64 (RFC 6052)
+  blockedAddresses.addSubnet(`::ffff:0:${ip}`, 96 + prefix, 'ipv6'); // IPv4-translated
+  blockedAddresses.addSubnet(`::${ip}`, 96 + prefix, 'ipv6'); // IPv4-compatible
+
+  // 6to4 puts the IPv4 bits immediately after 2002::/16.
+  const hex = Buffer.from(ip.split('.').map(Number)).toString('hex');
+  blockedAddresses.addSubnet(`2002:${hex.slice(0, 4)}:${hex.slice(4)}::`, 16 + prefix, 'ipv6');
+}
 
 /**
  * Extracts the host from a git remote value. Handles scheme URLs
@@ -152,7 +163,13 @@ export const matchScpHost = (value: string): string | null => {
   return null;
 };
 
-export const isMetadataEndpoint = (host: string): boolean => BLOCKED_HOSTS.has(host) || LINK_LOCAL_IPV4_RE.test(host);
+export const isMetadataEndpoint = (host: string): boolean => {
+  const family = isIP(host);
+  if (family === 0) {
+    return host === 'metadata.google.internal';
+  }
+  return blockedAddresses.check(host, family === 6 ? 'ipv6' : 'ipv4');
+};
 
 /**
  * Throws when a remote value points at a cloud metadata endpoint.
