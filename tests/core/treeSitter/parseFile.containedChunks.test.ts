@@ -41,6 +41,24 @@ test('prints a comment inside a Flow type once', async () => {
 
 test('a field split off the class row cannot cover a field on the next row', async () => {
   expect(await compress('class A { foo = 1;\n  oo = 1;\n}', 'ts')).toBe('class A\nfoo = 1\n⋮----\noo = 1');
+  expect(await compress('class A {\n  x; max\n  max;\n}', 'js')).toBe('class A\n⋮----\nx\nmax\n⋮----\nmax');
+});
+
+test('keeps a field whose name also occurs in the printed part of its row', async () => {
+  expect(await compress('class A\n  extends Base { a; }', 'ts')).toBe('class A\nextends Base\n⋮----\na');
+});
+
+test('only removes the comment inside a printed signature, even when the body repeats it', async () => {
+  const signature = 'function read(\n  // key\n  key: string,\n)';
+  const source = `${signature} {\n  // key\n  return key;\n}`;
+  expect(await compress(source, 'ts')).toBe(`${signature}\n⋮----\n// key`);
+});
+
+test('keeps a trailing comment on a partially printed signature row', async () => {
+  const signature = 'function start(\n  port: number,\n): {close(): void}';
+  const output = await compress(`${signature} { // body\n  return server;\n}`, 'ts');
+  expect(output).toContain(signature);
+  expect(output).toContain('// body');
 });
 
 test('keeps every generated member once per interface, including identical rows in different types', async () => {

@@ -148,7 +148,7 @@ const parseWithRecovery = async (
           )
       : capturedChunks;
     const filteredChunks = filterDuplicatedChunks(chunks);
-    const mergedChunks = mergeAdjacentChunks(filteredChunks);
+    const mergedChunks = mergeAdjacentChunks(filterContainedChunks(filteredChunks, lines));
 
     const result = mergedChunks
       .map((chunk) => chunk.content)
@@ -244,6 +244,20 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
 
   // Sort filtered chunks by start row
   return filteredChunks.sort((a, b) => a.startRow - b.startRow);
+};
+
+const filterContainedChunks = (chunks: CapturedChunk[], lines: string[]): CapturedChunk[] => {
+  // Chunks are sorted by start row, so a later chunk ending within fully printed rows adds nothing.
+  let coveredUntil = -1;
+  return chunks.filter(({ content, startRow, endRow }) => {
+    if (endRow <= coveredUntil) return false;
+    let row = startRow;
+    for (const line of content.split('\n')) {
+      if (line.trim() !== lines[row]?.trim()) break;
+      coveredUntil = Math.max(coveredUntil, row++);
+    }
+    return true;
+  });
 };
 
 const mergeAdjacentChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
