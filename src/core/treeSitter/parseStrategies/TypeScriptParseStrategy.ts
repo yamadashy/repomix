@@ -88,9 +88,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }
       if (name === CaptureType.Constant) {
-        // A declaration omitted on a long shared row cannot cover its trailing comment.
-        const row = node.startPosition.row;
-        if (rows.has(row) && context.lines[row].length > lineLimit) continue;
         let declaration = node.childForFieldName('declaration');
         if (declaration?.type === 'ambient_declaration') {
           declaration = declaration.namedChildren.find((child) => child?.type === 'lexical_declaration') ?? null;
@@ -104,9 +101,11 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         ) {
           continue;
         }
+        // A declaration omitted on a long shared row cannot cover its trailing comment.
+        const row = node.startPosition.row;
+        if (context.lines[row].length > lineLimit && (rows.has(row) || bindings.length > 1)) continue;
         // Mixed declarations already emit the arrow and its name as part of the constant.
         if (bindings.length > 1 && declaration) {
-          if (context.lines[node.startPosition.row].length > lineLimit) continue;
           handled.add(declaration.id);
           for (const binding of bindings) {
             handled.add(binding.id);
@@ -139,10 +138,17 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       if (trailing) {
         // Keep only the continuation. For grouped imports, only the last can span several rows.
         const chunk = capture.statements?.at(-1) ?? this.parseCapture(capture, context.lines, new Set(), context);
-        const text = typeof chunk === 'string' ? chunk : chunk?.content;
-        const lineBreak = text?.indexOf('\n') ?? -1;
-        if (text && lineBreak >= 0) trailing[0] += text.slice(lineBreak);
-        continue;
+        if (chunk && typeof chunk !== 'string' && chunk.startRow > row) {
+          // The decorator collector prints this whole row before the declaration.
+          trailing[0] = trailing[0].slice(0, trailing[0].lastIndexOf('\n'));
+        } else {
+          const text = typeof chunk === 'string' ? chunk : chunk?.content;
+          if (!text?.includes('\n')) continue;
+          const rest = text.slice(text.indexOf('\n'));
+          trailing[0] += rest;
+          if (!isDeclaration(capture)) printedEnd += rest.length;
+          continue;
+        }
       }
       const group = rows.get(row);
       if (group) group.push(capture);
