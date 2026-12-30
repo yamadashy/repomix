@@ -4,13 +4,14 @@ import type { CommentRemover } from '../../../src/core/file/fileManipulate.js';
 import { getCommentRemover as realGetCommentRemover } from '../../../src/core/file/fileManipulate.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
-import type { parseFile as parseFileType } from '../../../src/core/treeSitter/parseFile.js';
+import { parseFile as realParseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
 describe('processContent', () => {
   const removeComments = vi.fn<CommentRemover>((content) => content.replace(/\/\/.*/g, ''));
   const getCommentRemover = vi.fn<(filePath: string) => CommentRemover | null>();
-  const parseFile = vi.fn<typeof parseFileType>();
+  const parseFile = vi.fn<typeof realParseFile>();
   const deps = { getCommentRemover, parseFile };
 
   beforeEach(() => {
@@ -75,6 +76,22 @@ describe('processContent', () => {
     const result = await processContent(rawFile, config, undefined, deps);
     expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
     expect(result).toBe('parsed content');
+  });
+
+  it('compresses a long declaration before truncating its base64 string', async () => {
+    const blob = 'AbcDef0123456789'.repeat(16);
+    const rawFile = { path: 'blob.ts', content: `export const blob = '${blob}';` };
+    const config = createMockConfig({ output: { compress: true, truncateBase64: true } });
+
+    // Truncating first would make the declaration short enough to keep the initializer.
+    expect(await processContent(rawFile, config, 'compress', { parseFile: realParseFile })).toBe('export const blob =');
+  });
+
+  it('keeps trailing spaces when the comment remover returns null and empty lines are kept', async () => {
+    const rawFile = { path: 'map.mm', content: '<map>  \n</map>' };
+    const config = createMockConfig({ output: { removeComments: true, removeEmptyLines: false } });
+
+    expect(await processContent(rawFile, config)).toBe(rawFile.content);
   });
 
   it('passes blank lines to base64 truncation before dropping them and numbering the result', async () => {

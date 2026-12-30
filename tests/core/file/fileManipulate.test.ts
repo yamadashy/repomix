@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getCommentRemover as lookup, removeEmptyLines, tidyLines } from '../../../src/core/file/fileManipulate.js';
+import { getCommentRemover as lookup, removeEmptyLines, rtrimLines } from '../../../src/core/file/fileManipulate.js';
 import { getFixtureRemover as getCommentRemover } from '../../testing/commentRemoval.js';
 
 describe('fileManipulate', () => {
@@ -1931,7 +1931,7 @@ const url = 'http://example.com';
     });
   });
 
-  describe('tidyLines', () => {
+  describe('removeEmptyLines', () => {
     test.each([
       ['', '', ''],
       ['\t \n\r\n\uFEFF', '', ''],
@@ -1939,12 +1939,10 @@ const url = 'http://example.com';
       ['a\r\n\r\nb\r\n', 'a\nb', 'a\r\nb\r'],
       ['a\u2028b\u00A0\n\u3000\nc\t', 'a\u2028b\nc', 'a\u2028b\u00A0\nc\t'],
     ])('drops blank lines in %j with or without trimming line ends', (input, trimmed, preserved) => {
-      expect(tidyLines(input, { trimEnds: true, dropEmptyLines: true })).toBe(trimmed);
-      expect(tidyLines(input, { trimEnds: false, dropEmptyLines: true })).toBe(preserved);
+      expect(removeEmptyLines(rtrimLines(input))).toBe(trimmed);
+      expect(removeEmptyLines(input)).toBe(preserved);
     });
-  });
 
-  describe('removeEmptyLines', () => {
     test('drops empty lines and whitespace-only lines', () => {
       const input = 'const a = 1;\n\n   \nconst b = 2;\n\nconst c = 3;\n';
       expect(removeEmptyLines(input)).toBe('const a = 1;\nconst b = 2;\nconst c = 3;');

@@ -30,13 +30,12 @@ export const processContent = async (
   const compress = (level ?? resolveFileLevel(rawFile.path, output)) === 'compress';
   let content = rawFile.content;
 
-  // Only combine the line passes when neither compression nor base64 truncation
-  // needs to see the blank lines left by comment removal.
-  const remove = output.removeComments ? (deps.getCommentRemover ?? getCommentRemover)(rawFile.path) : null;
-  const stripped = remove?.(content);
-  const dropEmptyLinesWithComments = stripped != null && output.removeEmptyLines && !compress && !output.truncateBase64;
-  if (stripped != null) {
-    content = rtrimLines(stripped, dropEmptyLinesWithComments);
+  if (output.removeComments) {
+    const remove = (deps.getCommentRemover ?? getCommentRemover)(rawFile.path);
+    const stripped = remove?.(content);
+    if (stripped != null) {
+      content = rtrimLines(stripped);
+    }
   }
 
   if (compress) {
@@ -59,7 +58,7 @@ export const processContent = async (
   if (output.truncateBase64) {
     content = (deps.truncateBase64Content ?? truncateBase64Content)(content);
   }
-  if (output.removeEmptyLines && !dropEmptyLinesWithComments) {
+  if (output.removeEmptyLines) {
     content = removeEmptyLines(content);
   }
 

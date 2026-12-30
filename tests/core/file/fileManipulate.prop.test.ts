@@ -5,7 +5,6 @@ import {
   rtrimLines,
   supportedCommentExtensions,
   supportedCommentFileNames,
-  tidyLines,
 } from '../../../src/core/file/fileManipulate.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import { getFixtureRemover } from '../../testing/commentRemoval.js';
@@ -95,17 +94,20 @@ describe('line transforms', () => {
     );
   });
 
-  test.each([true, false])('tidyLines matches separate passes with trimEnds=%s', async (trimEnds) => {
-    await fc.assert(
-      fc.property(lines, (content) => {
-        const expected = (trimEnds ? trimLineEnds(content) : content)
-          .split('\n')
-          .filter((line) => line.trim() !== '')
-          .join('\n');
-        expect(tidyLines(content, { trimEnds, dropEmptyLines: true })).toBe(expected);
-      }),
-    );
-  });
+  test.each([true, false])(
+    'removeEmptyLines matches filtering LF-delimited lines with trimEnds=%s',
+    async (trimEnds) => {
+      await fc.assert(
+        fc.property(lines, (content) => {
+          const expected = (trimEnds ? trimLineEnds(content) : content)
+            .split('\n')
+            .filter((line) => line.trim() !== '')
+            .join('\n');
+          expect(removeEmptyLines(trimEnds ? rtrimLines(content) : content)).toBe(expected);
+        }),
+      );
+    },
+  );
 });
 
 describe('removeComments (property)', () => {

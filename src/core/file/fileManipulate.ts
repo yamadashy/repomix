@@ -6,10 +6,7 @@ export type CommentRemover = (content: string) => string | null;
 
 // Copy unchanged runs together. A line is blank exactly when trimEnd() leaves nothing,
 // even when we need to keep trailing whitespace (including CR) on nonblank lines.
-export const tidyLines = (
-  content: string,
-  { trimEnds, dropEmptyLines }: { trimEnds: boolean; dropEmptyLines: boolean },
-): string => {
+const tidyLines = (content: string, operation: 'trimEnds' | 'removeEmpty') => {
   let result = '';
   let copyFrom = 0;
   let start = 0;
@@ -18,10 +15,10 @@ export const tidyLines = (
     const end = newline === -1 ? content.length : newline;
     const line = content.slice(start, end);
     const body = line.trimEnd();
-    if (dropEmptyLines && body === '') {
+    if (operation === 'removeEmpty' && body === '') {
       result += content.slice(copyFrom, start);
       copyFrom = end + 1;
-    } else if (trimEnds && body.length !== line.length) {
+    } else if (operation === 'trimEnds' && body.length !== line.length) {
       result += content.slice(copyFrom, start) + body;
       copyFrom = end;
     }
@@ -29,16 +26,14 @@ export const tidyLines = (
   }
   result += content.slice(copyFrom);
   // A final LF belongs to the last kept line, even if blank lines followed it.
-  return dropEmptyLines && result.endsWith('\n') ? result.slice(0, -1) : result;
+  return operation === 'removeEmpty' && result.endsWith('\n') ? result.slice(0, -1) : result;
 };
 
-export const rtrimLines = (content: string, dropEmptyLines = false): string =>
-  tidyLines(content, { trimEnds: true, dropEmptyLines });
+export const rtrimLines = (content: string): string => tidyLines(content, 'trimEnds');
 
 // Language-agnostic, so output.removeEmptyLines also applies to files that have no
 // comment remover (Markdown, JSON, plain text, ...).
-export const removeEmptyLines = (content: string): string =>
-  tidyLines(content, { trimEnds: false, dropEmptyLines: true });
+export const removeEmptyLines = (content: string): string => tidyLines(content, 'removeEmpty');
 
 const stripWith =
   (language: string): CommentRemover =>
