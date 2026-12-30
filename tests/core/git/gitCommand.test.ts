@@ -15,11 +15,13 @@ import {
   execLsRemoteHead,
 } from '../../../src/core/git/gitCommand.js';
 import { logger } from '../../../src/shared/logger.js';
+import { stubGitEnv } from '../../testing/gitEnv.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
 const expectGitRemoteOpts = expect.objectContaining({
   timeout: 30000,
+  maxBuffer: 64 * 1024 * 1024,
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0' }),
 });
 
@@ -86,6 +88,7 @@ file2.ts
         'git command failed',
       );
       expect(logger.trace).toHaveBeenCalledWith('Failed to execute git diff:', 'git command failed');
+      expect(logger.warn).not.toHaveBeenCalled();
     });
   });
 
@@ -560,9 +563,11 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 
     beforeAll(async () => {
       workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-untrusted-'));
+      stubGitEnv(workDir);
     });
 
     afterAll(async () => {
+      vi.unstubAllEnvs();
       await fs.rm(workDir, { recursive: true, force: true });
     });
 
@@ -694,6 +699,7 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 
     beforeAll(async () => {
       repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-quotepath-'));
+      stubGitEnv(repoDir);
       const git = (...args: string[]) => execFileSync('git', ['-C', repoDir, ...args], { stdio: 'pipe' });
       git('init', '-q');
       git('config', 'user.email', 'a@b.c');
@@ -708,6 +714,7 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
     });
 
     afterAll(async () => {
+      vi.unstubAllEnvs();
       await fs.rm(repoDir, { recursive: true, force: true });
     });
 
@@ -744,6 +751,7 @@ describe('gitCommand — output larger than the default execFile buffer', () => 
 
   beforeAll(async () => {
     repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-large-'));
+    stubGitEnv(repoDir);
     const git = (args: string[], input?: string) =>
       execFileSync('git', ['-C', repoDir, ...args], { input, stdio: 'pipe' })
         .toString()
@@ -770,6 +778,7 @@ describe('gitCommand — output larger than the default execFile buffer', () => 
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await fs.rm(repoDir, { recursive: true, force: true });
   });
 
