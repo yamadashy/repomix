@@ -64,7 +64,15 @@ Follow these steps in order. Use [contextual commits](../contextual-commit/SKILL
 6. **Write the PR.** Follow `.github/pull_request_template.md`. In Verification, include
    the commands, trimmed before/after output and comparison results. In the PR body, name the source
    (e.g. `Found-by: fuzzing`) and add `Regressed-by: #N` when `git log` or `git blame` identifies
-   the causing PR. For a linked issue, thank the reporter and include `Fixes #N`.
+   the causing PR. For a linked issue, include only `Fixes #N`.
+7. **Handle review findings.** For human and bot reviews, fix a finding if the input pattern
+   occurs in real source files or the fix takes one or two lines and adds no new state.
+   Otherwise leave the code unchanged and explain why in a one-sentence reply.
+   For crashes, leaked secrets, sandbox escapes or data loss beyond that pattern, always
+   fix the issue or raise it with the maintainer, however rare the input.
+
+   You can always reproduce a constructed case, so reproduction alone gives no stopping point.
+   #2261 grew to 51 commits this way. Its later fixes changed no output on the real files tested.
 
 ## Gotchas
 
