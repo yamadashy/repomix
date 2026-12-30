@@ -473,6 +473,26 @@ describe('remoteAction functions', () => {
       expect(logger.warn).not.toHaveBeenCalledWith(expect.stringMatching(/secret|user|token|private/));
     });
 
+    test('reports an ignored page to a quiet caller after a successful archive download', async () => {
+      const onRemoteWarning = vi.fn();
+      await runRemoteAction(
+        'https://example-token@github.com/o/r/issues/42?token=private',
+        { quiet: true, onRemoteWarning },
+        undefined,
+        {
+          isArchiveDownloadSupported: () => true,
+          downloadGitHubArchive: vi.fn(),
+          runDefaultAction: async () => createMockDefaultActionResult(),
+          copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+          Spinner: MockSpinner,
+        },
+      );
+
+      expect(onRemoteWarning).toHaveBeenCalledExactlyOnceWith(
+        'The page in the remote URL is ignored, and the default branch will be packed.',
+      );
+    });
+
     test('warns that a path in a /tree/ URL is ignored and clones the branch', async () => {
       const execGitShallowCloneMock = vi.fn(async () => {});
 
@@ -497,6 +517,26 @@ describe('remoteAction functions', () => {
         undefined,
       );
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('--include "clients/client-ses/**"'));
+    });
+
+    test.each([
+      ['src/**', false],
+      ['src/*.ts', true],
+    ])('warns about a /tree/ path with --include %s only if the pattern differs', async (include, shouldWarn) => {
+      await runRemoteAction('https://gitlab.com/o/r/-/tree/main/src', { include }, undefined, {
+        isGitInstalled: async () => true,
+        execGitShallowClone: vi.fn(),
+        getRemoteRefs: async () => ['main'],
+        runDefaultAction: async () => createMockDefaultActionResult(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      if (shouldWarn) {
+        expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('--include "src/**"'));
+      } else {
+        expect(logger.warn).not.toHaveBeenCalled();
+      }
     });
 
     test('warns about a path in the URL when the archive download succeeds', async () => {

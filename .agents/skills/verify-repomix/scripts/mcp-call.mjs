@@ -108,9 +108,37 @@ if (!sandbox && process.env.VERIFY_MCP_REMOTE) {
   const result = remote.structuredContent;
   check(
     'pack_remote_repository accepts the prompt parameters',
-    !remote.isError && result?.totalFiles === 1 && result.directoryStructure.includes('README.md'),
+    !remote.isError &&
+      result?.totalFiles === 1 &&
+      result.directoryStructure.includes('README.md') &&
+      !result.description.includes('is ignored'),
     { args, result: remote.isError ? remote.content : result?.directoryStructure },
   );
+
+  const repo = args.remote.replace(/\.git$/, '');
+  const raw = 'raw/tag/release%2Fv1/README.md';
+  for (const [page, includePatterns, expected] of [
+    ['issues/1', args.includePatterns, 'the default branch'],
+    ['tags', args.includePatterns, 'the default branch'],
+    [raw, undefined, 'set includePatterns to "README.md"'],
+    [raw, 'README.md', undefined],
+  ]) {
+    const response = await callTool(name, { ...args, remote: `${repo}/${page}?token=verify-value`, includePatterns });
+    const { description = '', totalFiles, directoryStructure } = response.structuredContent ?? {};
+    check(
+      expected
+        ? `pack_remote_repository reports the ignored part of /${page}`
+        : 'pack_remote_repository skips the hint when the suggested includePatterns is set',
+      !response.isError &&
+        (expected
+          ? description.includes(expected)
+          : !description.includes('is ignored') && totalFiles === 1 && directoryStructure.includes('README.md')) &&
+        !description.includes('--include') &&
+        JSON.parse(response.content[0].text).description === description &&
+        !JSON.stringify(response).includes('verify-value'),
+      description.trim().split('\n').slice(0, 2),
+    );
+  }
 }
 
 if (!sandbox) {
