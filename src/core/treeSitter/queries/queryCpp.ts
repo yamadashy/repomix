@@ -10,14 +10,9 @@ const declarations = `[
 export const queryCpp = `
 (comment) @comment
 
-(field_declaration declarator: (_) @name.definition.field)
-(field_declaration type: [
-  (struct_specifier !name "struct" @name.definition.aggregate)
-  (union_specifier !name "union" @name.definition.aggregate)
-])
-
 ${queryCVariables}
-(declaration declarator: [(reference_declarator) (qualified_identifier)] @name.definition.variable)
+; The prototype can continue past its parameters with noexcept or a trailing return type.
+(declaration declarator: [(reference_declarator) (qualified_identifier) (function_declarator)] @name.definition.variable)
 
 ; Export macros can leave a pointer result with a type_identifier as the function name.
 (function_declarator declarator: (type_identifier) @name.definition.export)
@@ -25,9 +20,10 @@ ${queryCVariables}
 (template_declaration (requires_clause) @name.definition.constraint)
 (function_declarator (requires_clause) @name.definition.constraint)
 
-(struct_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
+; A nested definition or specialization can have a qualified or template name.
+(struct_specifier name: (_) @name.definition.class body:(_)) @definition.class
 
-(union_specifier name: (type_identifier) @name.definition.class body:(_)) @definition.class
+(union_specifier name: (_) @name.definition.class body:(_)) @definition.class
 
 (function_declarator declarator: (identifier) @name.definition.function) @definition.function
 
@@ -41,9 +37,11 @@ ${queryCVariables}
 (type_definition declarator: (type_identifier) @name.definition.type) @definition.type
 
 (enum_specifier name: (type_identifier) @name.definition.type) @definition.type
+(enum_specifier name: (qualified_identifier) @name.definition.type body:(_))
 (enumerator) @name.definition.member
 
 (class_specifier name: (type_identifier) @name.definition.class) @definition.class
+(class_specifier name: [(qualified_identifier) (template_type)] @name.definition.class body:(_))
 
 (type_definition "typedef" @name.definition.type) @definition.type
 
@@ -64,5 +62,10 @@ ${['translation_unit', 'declaration_list', 'field_declaration_list']
 (${scope} (preproc_if ${declarations}))
 (${scope} (preproc_ifdef ${declarations}))`,
   )
+  .join('\n')}
+
+; Conditional branches can be nested arbitrarily. Check their scope in CParseStrategy.
+${['preproc_if', 'preproc_ifdef', 'preproc_elif', 'preproc_elifdef', 'preproc_else']
+  .map((branch) => `(${branch} [(using_declaration) (alias_declaration)] @name.definition.using)`)
   .join('\n')}
 `;

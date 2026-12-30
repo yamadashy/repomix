@@ -2,6 +2,8 @@ import type { Node } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, getNodeEndRow } from './BaseParseStrategy.js';
 
+export const getCoveredRowKey = (row: number): string => `default:covered-row:${row}`;
+
 export class DefaultParseStrategy extends BaseParseStrategy {
   parseCapture(
     capture: { node: Node; name: string },
@@ -55,7 +57,7 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     // A capture starting inside a multi-line chunk already emitted (e.g. a
     // comment inside a multi-line field declaration, or code the grammar found
     // inside an extended Ruby comment) would repeat those lines
-    if (processedChunks.has(`default:covered-row:${startRow}`)) {
+    if (processedChunks.has(getCoveredRowKey(startRow))) {
       return null;
     }
 
@@ -89,7 +91,7 @@ export class DefaultParseStrategy extends BaseParseStrategy {
     // Captures are processed in start-row order, so marking the rows after the
     // first one suppresses later captures that start inside this chunk
     for (let row = startRow + 1; row <= endRow; row++) {
-      processedChunks.add(`default:covered-row:${row}`);
+      processedChunks.add(getCoveredRowKey(row));
     }
     for (let row = startRow; row <= endRow; row++) {
       processedChunks.add(`default:emitted-row:${row}`);
