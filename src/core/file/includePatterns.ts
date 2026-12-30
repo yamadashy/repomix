@@ -99,14 +99,14 @@ export const searchByBase = async <T extends string | { path: string }>(
   });
   const groups = new Set(bases);
   groups.delete(undefined);
-  if (groups.size === 0 || (groups.size === 1 && !patterns.some((pattern) => pattern.startsWith('!/'))))
-    return search(patterns);
+  if (groups.size === 0) groups.add(''); // Only exclusions imply a search from the root.
+  if (groups.size === 1 && !patterns.some((pattern) => pattern.startsWith('!/'))) return search(patterns);
 
   const results = await Promise.all(
     Array.from(groups, (base) => {
       const group = patterns.filter((_, i) => bases[i] === undefined || bases[i] === base);
       if (base === '/') return search(group);
-      // Globby strips one slash from negations after a relative positive.
+      // Globby strips one slash from negations in relative searches, including the implicit one.
       // Keep absolute exclusions too, including a parent shared by two searches.
       return search(
         group.flatMap((pattern) =>
