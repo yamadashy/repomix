@@ -274,7 +274,7 @@ Los patrones personalizados siguen las [reglas de `.gitignore`](https://git-scm.
 
 Este enfoque permite una configuración flexible de exclusión de archivos basada en las necesidades de su proyecto. Ayuda a optimizar el tamaño del archivo empaquetado generado asegurando la exclusión de archivos sensibles a la seguridad y archivos binarios grandes, mientras previene la fuga de información confidencial.
 
-**Nota:** Los archivos binarios no se incluyen en la salida empaquetada por defecto, pero, al empaquetar una carpeta local, sus rutas se listan en la sección "Estructura del Repositorio" del archivo de salida. Esto proporciona una visión completa de la estructura del repositorio mientras mantiene el archivo empaquetado eficiente y basado en texto. Consulte [Manejo de archivos binarios](#manejo-de-archivos-binarios) para más detalles.
+**Nota:** Los archivos binarios no se incluyen en la salida empaquetada por defecto, pero, al empaquetar una carpeta local, sus rutas se listan en la sección "Estructura de Directorios" del archivo de salida. Esto proporciona una visión completa de la estructura del repositorio mientras mantiene el archivo empaquetado eficiente y basado en texto. Consulte [Manejo de archivos binarios](#manejo-de-archivos-binarios) para más detalles.
 
 Ejemplo de `.repomixignore`:
 ```text

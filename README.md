@@ -1618,7 +1618,7 @@ of the generated pack file by ensuring the exclusion of security-sensitive files
 preventing the leakage of confidential information.
 
 Note: Binary files are not included in the packed output by default, but when you pack a local folder, their paths are
-listed in the "Repository Structure" section of the output file. This provides a complete overview of the repository
+listed in the "Directory Structure" section of the output file. This provides a complete overview of the repository
 structure while keeping the packed file efficient and text-based.
 
 ### Custom Instruction

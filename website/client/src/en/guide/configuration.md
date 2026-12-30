@@ -274,7 +274,7 @@ Custom patterns follow the [`.gitignore` rules](https://git-scm.com/docs/gitigno
 
 This approach allows for flexible file exclusion configuration based on your project's needs. It helps optimize the size of the generated pack file by ensuring the exclusion of security-sensitive files and large binary files, while preventing the leakage of confidential information.
 
-**Note:** Binary files are not included in the packed output by default, but when you pack a local folder, their paths are listed in the "Repository Structure" section of the output file. This provides a complete overview of the repository structure while keeping the packed file efficient and text-based. See [Binary Files Handling](#binary-files-handling) for more details.
+**Note:** Binary files are not included in the packed output by default, but when you pack a local folder, their paths are listed in the "Directory Structure" section of the output file. This provides a complete overview of the repository structure while keeping the packed file efficient and text-based. See [Binary Files Handling](#binary-files-handling) for more details.
 
 Example of `.repomixignore`:
 ```text

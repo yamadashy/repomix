@@ -274,7 +274,7 @@ I pattern personalizzati seguono le [regole di `.gitignore`](https://git-scm.com
 
 Questo approccio permette una configurazione flessibile dell'esclusione dei file in base alle esigenze del progetto. Aiuta a ottimizzare la dimensione del file impacchettato generato garantendo l'esclusione di file sensibili alla sicurezza e grandi file binari, mentre previene la fuga di informazioni confidenziali.
 
-**Nota:** I file binari non sono inclusi nell'output impacchettato per impostazione predefinita, ma, quando impacchetti una cartella locale, i loro percorsi sono elencati nella sezione "Struttura del Repository" del file di output. Questo fornisce una panoramica completa della struttura del repository mantenendo il file impacchettato efficiente e basato su testo. Vedi [Gestione File Binari](#gestione-file-binari) per dettagli.
+**Nota:** I file binari non sono inclusi nell'output impacchettato per impostazione predefinita, ma, quando impacchetti una cartella locale, i loro percorsi sono elencati nella sezione "Struttura Directory" del file di output. Questo fornisce una panoramica completa della struttura del repository mantenendo il file impacchettato efficiente e basato su testo. Vedi [Gestione File Binari](#gestione-file-binari) per dettagli.
 
 Esempio di `.repomixignore`:
 ```text

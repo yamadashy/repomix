@@ -274,7 +274,7 @@ Les motifs personnalisés suivent les [règles de `.gitignore`](https://git-scm.
 
 Cette approche permet une configuration flexible de l'exclusion de fichiers en fonction des besoins de votre projet. Elle aide à optimiser la taille du fichier empaqueté généré en garantissant l'exclusion des fichiers sensibles à la sécurité et des gros fichiers binaires, tout en empêchant la fuite d'informations confidentielles.
 
-**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais, lorsque vous empaquetez un dossier local, leurs chemins sont listés dans la section "Structure du dépôt" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
+**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais, lorsque vous empaquetez un dossier local, leurs chemins sont listés dans la section "Structure des répertoires" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
 
 Exemple de `.repomixignore` :
 ```text
