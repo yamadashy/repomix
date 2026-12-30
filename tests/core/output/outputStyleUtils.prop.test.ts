@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { extensionToLanguageMap, getLanguageFromFilePath } from '../../../src/core/output/outputStyleUtils.js';
 
@@ -24,8 +24,8 @@ const filePathArb = fc
   .map((parts) => parts.map(([separator, segment]) => separator + segment).join(''));
 
 describe('getLanguageFromFilePath (property)', () => {
-  test('returns an empty string or a language from the map', () => {
-    fc.assert(
+  test('returns an empty string or a language from the map', async () => {
+    await fc.assert(
       fc.property(filePathArb, (filePath) => {
         const language = getLanguageFromFilePath(filePath);
         expect(language === '' || languages.has(language)).toBe(true);

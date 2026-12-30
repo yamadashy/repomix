@@ -36,7 +36,7 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
               text: `Please analyze the GitHub repository at ${repository}.
 
 First, use the pack_remote_repository tool with these parameters:
-- repository: "${repository}"
+- remote: "${repository}"
 ${includePatterns ? `- includePatterns: "${includePatterns}"` : ''}
 ${ignorePatterns ? `- ignorePatterns: "${ignorePatterns}"` : ''}
 

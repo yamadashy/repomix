@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { CHUNK_SEPARATOR, parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -500,9 +500,26 @@ const compress = async (source: Source, content = source.content): Promise<strin
 };
 
 describe('parseFile (property)', () => {
+  test('keeps exactly the function expression signature across parameter layouts', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom('js', 'jsx', 'ts', 'tsx'),
+        fc.constantFrom('const', 'let', 'var', 'export const', 'export let', 'export var'),
+        fc.constantFrom('function', 'async function', 'function*', 'async function*'),
+        fc.constantFrom('', ' load'),
+        uniqueParams(fc.constantFrom('id', '{ name }', 'options = {}', 'cb = () => 1')),
+        layoutArb,
+        async (ext, binding, kind, name, params, layout) => {
+          const signature = `${binding} read = ${kind}${name}(${joinParams(params, layout, '  ')})`;
+          expect(await parseFile(`${signature} { return hidden(); };`, `a.${ext}`, config)).toBe(signature);
+        },
+      ),
+    );
+  });
+
   test('compressing CRLF input gives the LF output with CRs', async () => {
     await fc.assert(
-      fc.asyncProperty(sourceArb, crlfArb, async (source, crlfLines) => {
+      fc.property(sourceArb, crlfArb, async (source, crlfLines) => {
         const lfOutput = await compress(source);
         const crlfOutput = await compress(source, withCrlf(source.content, crlfLines));
         expect(crlfOutput.replaceAll('\r', '')).toBe(lfOutput);
@@ -512,7 +529,7 @@ describe('parseFile (property)', () => {
 
   test('every emitted line is taken from a line of the input', async () => {
     await fc.assert(
-      fc.asyncProperty(sourceArb, async (source) => {
+      fc.property(sourceArb, async (source) => {
         const inputLines = source.content.split('\n');
         for (const line of (await compress(source)).split('\n')) {
           if (line !== CHUNK_SEPARATOR) {
@@ -523,14 +540,41 @@ describe('parseFile (property)', () => {
     );
   });
 
-  test('signatures keep their name, parameters, type parameters and return type', async () => {
+  test('signatures keep their name, parameters and types without returning the body', async () => {
     await fc.assert(
-      fc.asyncProperty(generatedSourceArb, async (source) => {
+      fc.property(generatedSourceArb, async (source) => {
         const output = await compress(source);
         for (const fragment of source.mustKeep) {
           expect(output).toContain(fragment);
         }
+        // A pass-through would satisfy both the fragment and line-origin checks.
+        // In these generated functions a return statement only occurs in a body.
+        expect(output).not.toMatch(/^\s*return\b/m);
       }),
+    );
+  });
+
+  test('keeps the same method under every declaring class in source order', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom('py', 'ts', 'js', 'tsx'),
+        fc.uniqueArray(tsNameArb, { minLength: 2, maxLength: 4 }),
+        pythonNameArb,
+        crlfArb,
+        async (ext, classes, name, crlfLines) => {
+          const signature = ext === 'py' ? `def ${name}(self)` : `${name}()`;
+          const source = classes
+            .map((owner, i) =>
+              ext === 'py'
+                ? `class ${owner}:\n    ${signature}:\n        return ${i}`
+                : `class ${owner} {\n  ${signature} {\n    return ${i};\n  }\n}`,
+            )
+            .join('\n');
+          const result = await parseFile(withCrlf(source, crlfLines), `classes.${ext}`, config);
+          const headers = result?.split(/\r?\n/).filter((line) => line !== CHUNK_SEPARATOR);
+          expect(headers).toEqual(classes.flatMap((owner) => [`class ${owner}`, signature]));
+        },
+      ),
     );
   });
 });

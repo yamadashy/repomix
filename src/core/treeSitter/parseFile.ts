@@ -18,9 +18,11 @@
  * The performance overhead of WASM is acceptable for the compress feature's use case.
  */
 
-import type { Tree } from 'web-tree-sitter';
+import type { Parser, Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
+import { createAnnotationCollector } from './annotations.js';
+import { getLanguageConfigByName } from './languageConfig.js';
 import { LanguageParser } from './languageParser.js';
 import { getNodeEndRow, type ParseContext } from './parseStrategies/BaseParseStrategy.js';
 
@@ -33,6 +35,19 @@ interface CapturedChunk {
 let languageParserSingleton: LanguageParser | null = null;
 
 export const CHUNK_SEPARATOR = '⋮----';
+
+// TSX recovery can swallow the rest of a file after a Flow function type like
+// (T => mixed). Give the parser equivalent declaration shapes at the same offsets.
+const parseFlow = (parser: Parser, source: string) => {
+  let input = source
+    .replace(/(?<=\(|[\w$?]: ?)[\w$]+ => (?=[\w$])/g, (arg) => '()=>'.padEnd(arg.length))
+    .replace(/\bcomponent(?= [\w$]+[<(])/g, 'function ');
+  if (input === source) return parser.parse(source);
+  const tree = parser.parse((index) => input.slice(index));
+  // Tree-sitter reuses the callback for node.text. Always print the original spelling.
+  input = source;
+  return tree;
+};
 
 // Compression is best-effort: this function never throws. On any failure it
 // returns undefined so callers can fall back to the uncompressed content. This
@@ -47,7 +62,9 @@ export const parseFile = async (
   deps = {
     createLanguageParser: (): LanguageParser => new LanguageParser(),
   },
-): Promise<string | undefined> => parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser);
+  originalContent?: string,
+): Promise<string | undefined> =>
+  parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser, undefined, originalContent);
 
 const parseWithRecovery = async (
   fileContent: string,
@@ -55,6 +72,7 @@ const parseWithRecovery = async (
   config: RepomixConfigMerged,
   createLanguageParser: () => LanguageParser,
   cppChunks?: CapturedChunk[],
+  originalContent?: string,
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
   const lines = fileContent.split('\n');
@@ -64,7 +82,7 @@ const parseWithRecovery = async (
   try {
     const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent);
+    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent, originalContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
@@ -76,7 +94,7 @@ const parseWithRecovery = async (
     const capturedChunks: CapturedChunk[] = [];
 
     // Parse the file content into an Abstract Syntax Tree (AST)
-    tree = parser.parse(fileContent);
+    tree = lang === 'flow' ? parseFlow(parser, fileContent) : parser.parse(fileContent);
     if (!tree) {
       logger.debug(`Failed to parse file: ${filePath}`);
       return undefined;
@@ -102,11 +120,14 @@ const parseWithRecovery = async (
     // Sort captures by their start position
     captures.sort((a, b) => a.node.startPosition.row - b.node.startPosition.row);
 
+    const rule = getLanguageConfigByName(lang)?.annotations;
+    const collectAnnotations = rule && createAnnotationCollector(rule, lines);
     for (const capture of captures) {
       const captureResult = parseStrategy.parseCapture(capture, lines, processedChunks, context);
       if (captureResult !== null) {
         const content = (typeof captureResult === 'string' ? captureResult : captureResult.content).trim();
         const startRow = typeof captureResult === 'string' ? capture.node.startPosition.row : captureResult.startRow;
+        collectAnnotations?.(capture, startRow, capturedChunks);
         capturedChunks.push({
           content,
           startRow,
@@ -127,7 +148,7 @@ const parseWithRecovery = async (
           )
       : capturedChunks;
     const filteredChunks = filterDuplicatedChunks(chunks);
-    const mergedChunks = mergeAdjacentChunks(filteredChunks);
+    const mergedChunks = mergeAdjacentChunks(filterContainedChunks(filteredChunks, lines));
 
     const result = mergedChunks
       .map((chunk) => chunk.content)
@@ -223,6 +244,20 @@ const filterDuplicatedChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {
 
   // Sort filtered chunks by start row
   return filteredChunks.sort((a, b) => a.startRow - b.startRow);
+};
+
+const filterContainedChunks = (chunks: CapturedChunk[], lines: string[]): CapturedChunk[] => {
+  // Chunks are sorted by start row, so a later chunk ending within fully printed rows adds nothing.
+  let coveredUntil = -1;
+  return chunks.filter(({ content, startRow, endRow }) => {
+    if (endRow <= coveredUntil) return false;
+    let row = startRow;
+    for (const line of content.split('\n')) {
+      if (line.trim() !== lines[row]?.trim()) break;
+      coveredUntil = Math.max(coveredUntil, row++);
+    }
+    return true;
+  });
 };
 
 const mergeAdjacentChunks = (chunks: CapturedChunk[]): CapturedChunk[] => {

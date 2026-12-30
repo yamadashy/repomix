@@ -50,6 +50,8 @@ Der Watch-Modus funktioniert nur mit lokalen Verzeichnissen und kann daher nicht
 
 Wenn Sie eine dieser Optionen mit `--watch` kombinieren, beendet sich Repomix mit einem Fehler, der den Konflikt erklärt.
 
+Wird `--token-budget` beim ersten Packen oder bei einer Aktualisierung überschritten, schreibt Repomix die Ausgabe, meldet den Fehler und setzt die Überwachung fort.
+
 ## Verwandte Ressourcen
 
 - [Kommandozeilenoptionen](/de/guide/command-line-options) - Vollständige CLI-Referenz, einschließlich `--watch`

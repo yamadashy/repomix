@@ -10,9 +10,9 @@ description: 了解 Repomix 如何使用 Secretlint 和安全检查，在打包�
 Repomix 使用 [Secretlint](https://github.com/secretlint/secretlint) 检测文件中的敏感信息：
 - API 密钥
 - 访问令牌
-- 认证凭证
+- AWS 凭证
 - 私钥
-- 环境变量
+- 包含凭据的数据库连接字符串
 
 ## 配置
 

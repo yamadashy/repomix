@@ -104,7 +104,7 @@ export const TrendPanel = ({ dataset, series, range, view, events, update, onOpe
   const { unit, title, memory } = useMetric();
   const groups = groupSeries(series, view.layout);
   const eventCase = events[0]?.shifts[0]?.info.caseId;
-  const commits = inRange(dataset.entries, range).length;
+  const commits = new Set(series.flatMap(({ data }) => inRange(data.points, range).map((p) => p.index))).size;
   const zoomed = view.period.kind === 'range';
 
   const onSelectRange = (from: number, to: number) => {

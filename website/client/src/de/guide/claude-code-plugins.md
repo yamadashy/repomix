@@ -56,7 +56,7 @@ Basis-Plugin, das KI-gestützte Codebase-Analyse durch MCP-Server-Integration be
 - Lokale und entfernte Repositories verpacken
 - Verpackte Ausgaben durchsuchen
 - Generierte Ausgabedateien lesen
-- Automatische Tree-sitter-Kompression (ca. 70% Token-Reduktion)
+- Optionale Tree-sitter-Komprimierung (bis zu 70% weniger Tokens)
 
 ### 2. repomix-commands (Slash-Befehls-Plugin)
 

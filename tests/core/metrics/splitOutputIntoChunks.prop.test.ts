@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { splitOutputIntoChunks } from '../../../src/core/metrics/calculateOutputMetrics.js';
 
@@ -18,8 +18,8 @@ const contentArb = fc
   .map((parts) => parts.join(''));
 
 describe('splitOutputIntoChunks (property)', () => {
-  test('chunks concatenate to the input and never split a surrogate pair', () => {
-    fc.assert(
+  test('chunks concatenate to the input and never split a surrogate pair', async () => {
+    await fc.assert(
       fc.property(contentArb, fc.integer({ min: 1, max: 8 }), (content, chunkSize) => {
         const chunks = splitOutputIntoChunks(content, chunkSize);
 

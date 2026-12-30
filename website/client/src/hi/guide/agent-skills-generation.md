@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > Project Skills जनरेट करते समय, बड़ी फाइलों को कमिट करने से बचने के लिए उन्हें `.gitignore` में जोड़ने पर विचार करें:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate` ऑप्शन इनके साथ उपयोग नहीं किया जा सकता:
 - `--stdout` - Skills आउटपुट को फाइलसिस्टम में लिखना आवश्यक है
 - `--copy` - Skills आउटपुट एक डायरेक्टरी है, क्लिपबोर्ड में कॉपी नहीं किया जा सकता
+- `--split-output` - Skills एक डायरेक्टरी में लिखी जाती हैं
+- `--watch` - वॉच मोड में Skills नहीं बनाई जा सकतीं
 
 ## जनरेटेड Skills का उपयोग
 

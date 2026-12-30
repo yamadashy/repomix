@@ -10,9 +10,9 @@ description: "Découvrez comment Repomix utilise Secretlint et des contrôles de
 Repomix utilise [Secretlint](https://github.com/secretlint/secretlint) pour détecter les informations sensibles dans vos fichiers:
 - Clés d'API
 - Jetons d'accès
-- Identifiants
+- Identifiants AWS
 - Clés privées
-- Variables d'environnement
+- Chaînes de connexion à des bases de données contenant des identifiants
 
 ## Configuration
 

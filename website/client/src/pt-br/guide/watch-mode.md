@@ -50,6 +50,8 @@ O modo de observação funciona apenas com diretórios locais, portanto não pod
 
 Se você combinar uma dessas opções com `--watch`, o Repomix encerra com um erro explicando o conflito.
 
+Se o limite de `--token-budget` for excedido no primeiro empacotamento ou em uma atualização, o Repomix grava a saída, informa o erro e continua monitorando as alterações.
+
 ## Recursos relacionados
 
 - [Opções de linha de comando](/pt-br/guide/command-line-options) - Referência completa da CLI, incluindo `--watch`

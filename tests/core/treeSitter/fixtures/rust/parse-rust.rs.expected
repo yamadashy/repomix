@@ -6,7 +6,7 @@ pub trait Greeter {
 fn greet(&self, name: &str) -> String;
 ⋮----
 // Struct definition
-⋮----
+#[derive(Debug)]
 pub struct SimpleGreeter {
 prefix: String
 ⋮----
@@ -15,7 +15,7 @@ impl Greeter for SimpleGreeter {
 fn greet(&self, name: &str) -> String {
 ⋮----
 // Enum definition
-⋮----
+#[derive(Debug)]
 pub enum Language {
 English,
 Japanese,

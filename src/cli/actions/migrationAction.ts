@@ -2,7 +2,9 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import pc from 'picocolors';
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
+import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { prompt } from '../prompts/prompt.js';
 
 interface MigrationPaths {
   oldConfigPath: string;
@@ -26,18 +28,33 @@ interface MigrationResult {
   error?: Error;
 }
 
+type MigrationPrompts = Pick<typeof import('@clack/prompts'), 'confirm' | 'isCancel'>;
+
 // Lazy-load @clack/prompts (~16ms): only needed when old Repopack files
 // are detected, which is rare after initial migration.
-const loadClack = async () => {
-  const p = await import('@clack/prompts');
-  return { confirm: p.confirm, isCancel: p.isCancel };
-};
+const loadClack = (): Promise<MigrationPrompts> => import('@clack/prompts');
 
 interface MigrationDeps {
   getGlobalDirectory: typeof getGlobalDirectory;
   loadClack: typeof loadClack;
   env: NodeJS.ProcessEnv;
 }
+
+const confirmMigration = async (message: string, deps: MigrationDeps): Promise<boolean> => {
+  const { confirm, isCancel } = await deps.loadClack();
+  const ask = async (options: Parameters<typeof confirm>[0]) => {
+    const answer = await confirm(options);
+    if (!isCancel(answer)) return answer;
+
+    // Only closed input aborts the signal. Escape and Ctrl+C still
+    // decline this step and let the pack continue.
+    if (options.signal?.aborted) throw new OperationCancelledError('Migration cancelled.');
+    return false;
+  };
+  // Keep the question visible while waiting on a pipe and leave --stdout for the pack.
+  const output = process.stdin.isTTY ? process.stdout : process.stderr;
+  return prompt(ask, { message, output });
+};
 
 /**
  * Check if a file exists at the given path
@@ -121,12 +138,12 @@ const migrateFile = async (
 
   const exists = await fileExists(newPath);
   if (exists) {
-    const p = await deps.loadClack();
-    const shouldOverwrite = await p.confirm({
-      message: `${description} already exists at ${newPath}. Do you want to overwrite it?`,
-    });
+    const shouldOverwrite = await confirmMigration(
+      `${description} already exists at ${newPath}. Do you want to overwrite it?`,
+      deps,
+    );
 
-    if (p.isCancel(shouldOverwrite) || !shouldOverwrite) {
+    if (!shouldOverwrite) {
       logger.info(`Skipping migration of ${description}`);
       return false;
     }
@@ -184,12 +201,10 @@ const updateIgnoreFiles = async (rootDir: string): Promise<void> => {
   }
 };
 
-/**
- * Get all migration related file paths
- */
+const legacyGlobalConfig = path.join('.config', 'repopack', 'repopack.config.json');
+
 const getMigrationPaths = (rootDir: string, deps: MigrationDeps): MigrationPaths => {
   const { oldPaths: oldOutputPaths, newPaths: newOutputPaths } = getOutputFilePaths(rootDir);
-  const oldGlobalDirectory = path.join(deps.env.HOME || '', '.config', 'repopack');
   const newGlobalDirectory = deps.getGlobalDirectory();
 
   return {
@@ -201,7 +216,7 @@ const getMigrationPaths = (rootDir: string, deps: MigrationDeps): MigrationPaths
     newInstructionPath: path.join(rootDir, 'repomix-instruction.md'),
     oldOutputPaths,
     newOutputPaths,
-    oldGlobalConfigPath: path.join(oldGlobalDirectory, 'repopack.config.json'),
+    oldGlobalConfigPath: path.join(deps.env.HOME || '', legacyGlobalConfig),
     newGlobalConfigPath: path.join(newGlobalDirectory, 'repomix.config.json'),
   };
 };
@@ -225,8 +240,31 @@ const migrateOutputFiles = async (oldPaths: string[], newPaths: string[], deps: 
   return migratedFiles;
 };
 
+const findLegacyFiles = async (paths: MigrationPaths) => {
+  const candidates = [
+    paths.oldConfigPath,
+    paths.oldIgnorePath,
+    paths.oldInstructionPath,
+    ...paths.oldOutputPaths,
+    paths.oldGlobalConfigPath,
+  ];
+  const exists = await Promise.all(candidates.map(fileExists));
+  return candidates.filter((_, index) => exists[index]);
+};
+
+const migrationRequiresTerminal = (paths: MigrationPaths, files: string[]) => {
+  const names = files.map((file) =>
+    file === paths.oldGlobalConfigPath ? path.join('~', legacyGlobalConfig) : path.basename(file),
+  );
+  return new RepomixError(
+    `Found Repopack files (${names.join(', ')}). Cannot confirm migration without a terminal.\n` +
+      'Run repomix once in a terminal without --stdin, or rename or remove these files.',
+  );
+};
+
 export const runMigrationAction = async (
   rootDir: string,
+  mode: 'prompt' | 'reject',
   deps: MigrationDeps = {
     getGlobalDirectory,
     loadClack,
@@ -241,22 +279,21 @@ export const runMigrationAction = async (
     globalConfigMigrated: false,
   };
 
+  const paths = getMigrationPaths(rootDir, deps);
+  const files = await findLegacyFiles(paths);
+  if (files.length === 0) {
+    logger.debug('No Repopack files found to migrate.');
+    return result;
+  }
+  // File lists and MCP requests own stdin. Never let their data answer a question.
+  if (mode === 'reject') throw migrationRequiresTerminal(paths, files);
+
   try {
-    const paths = getMigrationPaths(rootDir, deps);
-
-    // Check if migration is needed
-    const hasOldConfig = await fileExists(paths.oldConfigPath);
-    const hasOldIgnore = await fileExists(paths.oldIgnorePath);
-    const hasOldInstruction = await fileExists(paths.oldInstructionPath);
-    const hasOldGlobalConfig = await fileExists(paths.oldGlobalConfigPath);
-    const hasOldOutput = await Promise.all(paths.oldOutputPaths.map(fileExists)).then((results) =>
-      results.some((exists) => exists),
-    );
-
-    if (!hasOldConfig && !hasOldIgnore && !hasOldInstruction && !hasOldOutput && !hasOldGlobalConfig) {
-      logger.debug('No Repopack files found to migrate.');
-      return result;
-    }
+    const hasOldConfig = files.includes(paths.oldConfigPath);
+    const hasOldIgnore = files.includes(paths.oldIgnorePath);
+    const hasOldInstruction = files.includes(paths.oldInstructionPath);
+    const hasOldGlobalConfig = files.includes(paths.oldGlobalConfigPath);
+    const hasOldOutput = paths.oldOutputPaths.some((file) => files.includes(file));
 
     // Show migration notice based on what needs to be migrated
     let migrationMessage = `Found ${pc.green('Repopack')} `;
@@ -265,14 +302,7 @@ export const runMigrationAction = async (
     if (hasOldGlobalConfig) items.push('global configuration');
     migrationMessage += `${items.join(' and ')}. Would you like to migrate to ${pc.green('Repomix')}?`;
 
-    const p = await deps.loadClack();
-
-    // Confirm migration with user
-    const shouldMigrate = await p.confirm({
-      message: migrationMessage,
-    });
-
-    if (p.isCancel(shouldMigrate) || !shouldMigrate) {
+    if (!(await confirmMigration(migrationMessage, deps))) {
       logger.info('Migration cancelled.');
       return result;
     }
@@ -346,6 +376,12 @@ export const runMigrationAction = async (
 
     return result;
   } catch (error) {
+    if (error instanceof OperationCancelledError) {
+      // An earlier answer may already have migrated some of the files.
+      if (!process.stdin.isTTY) throw migrationRequiresTerminal(paths, await findLegacyFiles(paths));
+      logger.info(error.message);
+      throw error;
+    }
     if (error instanceof Error) {
       result.error = error;
     } else {

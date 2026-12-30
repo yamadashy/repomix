@@ -1,12 +1,12 @@
 import os from 'node:os';
+import pc from 'picocolors';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  applyLightweightTransforms,
   getFileProcessMaxWorkerThreads,
   getFileProcessWorkerThreadFloor,
   processFiles,
 } from '../../../src/core/file/fileProcess.js';
-import type { ProcessedFile, RawFile } from '../../../src/core/file/fileTypes.js';
+import type { RawFile } from '../../../src/core/file/fileTypes.js';
 import fileProcessWorker, { type FileProcessTask } from '../../../src/core/file/workers/fileProcessWorker.js';
 import { getWorkerThreadCount, type WorkerOptions } from '../../../src/shared/processConcurrency.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -157,6 +157,30 @@ describe('fileProcess', () => {
       expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(compressed));
     });
 
+    it.each([
+      ['compress', ['avoidWasmWrapperCrash', 'initTaskRunner']],
+      ['full', ['initTaskRunner']],
+    ] as const)(
+      'avoids the WASM wrapper crash before starting workers only when compressing (%s)',
+      async (level, expected) => {
+        const config = createMockConfig({ output: { removeComments: true } });
+        const calls: string[] = [];
+
+        await processFiles([{ path: 'a.txt', content: 'abc', level }], config, () => {}, {
+          avoidWasmWrapperCrash: async () => {
+            await new Promise((resolve) => setImmediate(resolve)); // the caller has to wait for the flag
+            calls.push('avoidWasmWrapperCrash');
+          },
+          initTaskRunner: (options) => {
+            calls.push('initTaskRunner');
+            return mockInitTaskRunner(options);
+          },
+        });
+
+        expect(calls).toEqual(expected);
+      },
+    );
+
     it('sets the worker floor for compress without removeComments', async () => {
       vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
       const config = createMockConfig({ output: { compress: true, removeComments: false } });
@@ -190,6 +214,18 @@ describe('fileProcess', () => {
       expect(result).toEqual(files);
     });
 
+    it('reports the count and last path every 50 files and at completion without workers', async () => {
+      const files = Array.from({ length: 53 }, (_, i) => ({ path: `${i}.txt`, content: 'text' }));
+      const progress: string[] = [];
+      await processFiles(files, createMockConfig(), (message) => {
+        progress.push(message);
+      });
+      expect(progress).toEqual([
+        `Processing file... (50/53) ${pc.dim('49.txt')}`,
+        `Processing file... (53/53) ${pc.dim('52.txt')}`,
+      ]);
+    });
+
     it('reports completed files and preserves input order when the last batch finishes first', async () => {
       const config = createMockConfig({ output: { removeComments: true } });
       const files = Array.from({ length: 53 }, (_, i) => ({ path: `${i}.js`, content: `const n = ${i}; // note` }));
@@ -210,7 +246,10 @@ describe('fileProcess', () => {
       );
 
       expect(sizes).toEqual([50, 3]);
-      expect(progress).toEqual([expect.stringContaining('(3/53)'), expect.stringContaining('(53/53)')]);
+      expect(progress).toEqual([
+        `Processing file... (3/53) ${pc.dim('52.js')}`,
+        `Processing file... (53/53) ${pc.dim('49.js')}`,
+      ]);
       expect(result).toEqual(files.map(({ path }, i) => ({ path, content: `const n = ${i};` })));
     });
 
@@ -271,6 +310,95 @@ describe('fileProcess', () => {
       ]);
     });
 
+    it('returns the worker output without removing blank lines or numbering a second time', async () => {
+      const config = createMockConfig({
+        output: { removeComments: true, removeEmptyLines: true, showLineNumbers: true },
+      });
+      const files = [{ path: 'a.ts', content: '  first  // note\n\n// comment\nsecond\n' }];
+      const initTaskRunner = inlineInitTaskRunner(async (task: FileProcessTask) => {
+        const [file] = await fileProcessWorker(task);
+        expect(file.content).toBe('1:   first\n2: second');
+        // A second pass would silently remove this extra blank line.
+        return [{ ...file, content: '1:   first\n\n2: second' }];
+      });
+
+      const [result] = await processFiles(files, config, () => {}, { initTaskRunner });
+      expect(result.content).toBe('1:   first\n\n2: second');
+    });
+
+    it('trims line ends only when the selected comment remover would trim them', async () => {
+      const config = createMockConfig({ output: { removeComments: true, removeEmptyLines: true } });
+      const files = [
+        { path: 'a.md', content: 'title  \n\nbody' },
+        { path: 'map.mm', content: '<map>  \n\n</map>' },
+        { path: 'a.php', content: '<html>  \n\n</html>' },
+        { path: 'a.rb', content: 'first  # note\n\nsecond' },
+      ];
+
+      const result = await processFiles(files, config, () => {}, { initTaskRunner: mockInitTaskRunner });
+      expect(result.map((file) => file.content)).toEqual([
+        'title  \nbody',
+        '<map>  \n</map>',
+        '<html>\n</html>',
+        'first\nsecond',
+      ]);
+    });
+
+    it('truncates base64 and removes blank lines before leaving the worker', async () => {
+      const config = createMockConfig({
+        output: { removeComments: true, removeEmptyLines: true, truncateBase64: true },
+      });
+      const data = 'data:image/png;base64,';
+      const rawFile = { path: 'a.ts', content: `first  // note\n\nsecond = "${data}${'a'.repeat(40)}"` };
+      const [result] = await fileProcessWorker({ files: [{ rawFile, level: 'full' }], config });
+      expect(result.content).toBe(`first\nsecond = "${data}${'a'.repeat(32)}..."`);
+    });
+
+    it('rejects with the abort reason when pool teardown rejects a running batch', async () => {
+      const logger = silenceLogger();
+      const controller = new AbortController();
+      const reason = new Error('Cancelled');
+      const config = createMockConfig({ output: { removeComments: true } });
+      const cleanup = vi.fn(async () => {});
+      const run = async () => {
+        controller.abort(reason);
+        throw new Error('Terminating worker thread');
+      };
+      const deps = { initTaskRunner: () => ({ run, cleanup }) };
+
+      const processing = processFiles([{ path: 'a.js', content: 'a' }], config, vi.fn(), deps, controller.signal);
+
+      await expect(processing).rejects.toBe(reason);
+      expect(logger.error).not.toHaveBeenCalled();
+      expect(cleanup).toHaveBeenCalledOnce();
+    });
+
+    it('rejects if the signal is aborted during worker cleanup', async () => {
+      const controller = new AbortController();
+      const reason = new Error('Cancelled');
+      const files = [{ path: 'a.js', content: 'a' }];
+      const config = createMockConfig({ output: { removeComments: true } });
+      const run = vi.fn().mockResolvedValue(files);
+      const cleanup = async () => controller.abort(reason);
+      const deps = { initTaskRunner: () => ({ run, cleanup }) };
+
+      await expect(processFiles(files, config, vi.fn(), deps, controller.signal)).rejects.toBe(reason);
+    });
+
+    it.each([false, true])('rejects before reporting progress if aborted mid-task (workers=%s)', async (workers) => {
+      const files = Array.from({ length: 51 }, (_, i) => ({ path: `${i}.txt`, content: 'text' }));
+      const config = createMockConfig({ output: { removeComments: workers } });
+      const progress = vi.fn();
+      const controller = new AbortController();
+      const deps = { initTaskRunner: mockInitTaskRunner };
+
+      const processing = processFiles(files, config, progress, deps, controller.signal);
+      controller.abort(new Error('Cancelled'));
+
+      await expect(processing).rejects.toBe(controller.signal.reason);
+      expect(progress).not.toHaveBeenCalled();
+    });
+
     it('keeps deps as the fourth positional parameter and takes the abort signal after it', async () => {
       const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
       const rawFiles: RawFile[] = [{ path: 'file1.js', content: '// comment\nconst a = 1;' }];
@@ -287,7 +415,7 @@ describe('fileProcess', () => {
       expect(seenOptions[1].signal).toBe(signal);
     });
 
-    it('should apply all transforms in combined worker + lightweight pipeline', async () => {
+    it('should apply all transforms in the worker', async () => {
       const base64 =
         'DTJXfKHG6xA1Wn+kye4TOF2Cp8zxFjtgharP9Bk+Y4it0vccQWaLsNX6H0RpjrPY/SJHbJG22wAlSm+Uud4DKE1yl7zhBitQdZq/5AkuU3idwucMMVZ7oMXqDzRZfqPI7RI3XIGmy/AVOl+Eqc7zGD1ih6zR9htAZYqv1PkeQ2iNstf8IUZrkLXa/yRJbpO43QInTHGWu+AFKk90mb7jCC1Sd5zB5gswVXqfxOkOM1h9osfsETZbgKXK7xQ5XoOozfIXPGGGq9D1Gj9kia7T+B1CZ4yx1vsgRWqPtNn+I0htkrfcASZLcJW63wQpTnOYveIHLFF2m8DlCi9UeZ7D6A==';
       const mockRawFiles: RawFile[] = [
@@ -309,7 +437,7 @@ describe('fileProcess', () => {
         initTaskRunner: mockInitTaskRunner,
       });
 
-      // removeComments removes comment, removeEmptyLines cleans up, truncateBase64 truncates, showLineNumbers adds numbers
+      // Comment removal and base64 truncation precede blank-line removal and numbering.
       expect(result.length).toBe(1);
       expect(result[0].content).toContain('1:');
       expect(result[0].content).toContain('2:');
@@ -341,39 +469,39 @@ describe('fileProcess', () => {
     });
   });
 
-  describe('applyLightweightTransforms', () => {
-    it('should truncate base64 when configured', () => {
+  describe('file content transforms', () => {
+    it('should truncate base64 when configured', async () => {
       const base64 =
         'DTJXfKHG6xA1Wn+kye4TOF2Cp8zxFjtgharP9Bk+Y4it0vccQWaLsNX6H0RpjrPY/SJHbJG22wAlSm+Uud4DKE1yl7zhBitQdZq/5AkuU3idwucMMVZ7oMXqDzRZfqPI7RI3XIGmy/AVOl+Eqc7zGD1ih6zR9htAZYqv1PkeQ2iNstf8IUZrkLXa/yRJbpO43QInTHGWu+AFKk90mb7jCC1Sd5zB5gswVXqfxOkOM1h9osfsETZbgKXK7xQ5XoOozfIXPGGGq9D1Gj9kia7T+B1CZ4yx1vsgRWqPtNn+I0htkrfcASZLcJW63wQpTnOYveIHLFF2m8DlCi9UeZ7D6A==';
-      const files: ProcessedFile[] = [{ path: 'test.js', content: `const img = "${base64}";` }];
+      const files: RawFile[] = [{ path: 'test.js', content: `const img = "${base64}";` }];
       const config = createMockConfig({
         output: {
           truncateBase64: true,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toContain('...');
       expect(result[0].content.length).toBeLessThan(files[0].content.length);
     });
 
-    it('should remove empty lines when configured', () => {
-      const files: ProcessedFile[] = [{ path: 'test.js', content: 'line1\n\nline2\n\nline3' }];
+    it('should remove empty lines when configured', async () => {
+      const files: RawFile[] = [{ path: 'test.js', content: 'line1\n\nline2\n\nline3' }];
       const config = createMockConfig({
         output: {
           removeEmptyLines: true,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'test.js', content: 'line1\nline2\nline3' }]);
     });
 
-    it('should remove empty lines regardless of comment support', () => {
+    it('should remove empty lines regardless of comment support', async () => {
       // removeEmptyLines applies to all files, not only those with a comment remover.
-      const files: ProcessedFile[] = [
+      const files: RawFile[] = [
         { path: 'README.md', content: '# Title\n\n  \nBody\n' },
         { path: 'Makefile', content: 'all:\n\n\techo hi' },
       ];
@@ -383,7 +511,7 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([
         { path: 'README.md', content: '# Title\nBody' },
@@ -391,80 +519,80 @@ describe('fileProcess', () => {
       ]);
     });
 
-    it.each(['unknown.m', 'facts.pl', 'Dockerfile.py'])('still removes empty lines in %s', (path) => {
+    it.each(['unknown.m', 'facts.pl', 'Dockerfile.py'])('still removes empty lines in %s', async (path) => {
       const files = [{ path, content: 'one\n \t\ntwo' }];
       const config = createMockConfig({ output: { removeEmptyLines: true } });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
       expect(result[0].content).toBe('one\ntwo');
     });
 
-    it('removes empty lines in single-file components (.vue)', () => {
+    it('removes empty lines in single-file components (.vue)', async () => {
       const files = [{ path: 'test.vue', content: 'a\n\nb' }];
       const config = createMockConfig({ output: { removeEmptyLines: true } });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
       expect(result[0].content).toBe('a\nb');
     });
 
-    it('should trim content', () => {
-      const files: ProcessedFile[] = [{ path: 'test.js', content: '  hello  \n' }];
+    it('should trim content', async () => {
+      const files: RawFile[] = [{ path: 'test.js', content: '  hello  \n' }];
       const config = createMockConfig();
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'test.js', content: 'hello' }]);
     });
 
-    it('should add line numbers when showLineNumbers is true', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }];
+    it('should add line numbers when showLineNumbers is true', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'test.txt', content: '1: Line 1\n2: Line 2\n3: Line 3' }]);
     });
 
-    it('should not add line numbers when showLineNumbers is false', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }];
+    it('should not add line numbers when showLineNumbers is false', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: false,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'test.txt', content: 'Line 1\nLine 2\nLine 3' }]);
     });
 
-    it('should handle empty content when showLineNumbers is true', () => {
-      const files: ProcessedFile[] = [{ path: 'empty.txt', content: '' }];
+    it('should handle empty content when showLineNumbers is true', async () => {
+      const files: RawFile[] = [{ path: 'empty.txt', content: '' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'empty.txt', content: '1: ' }]);
     });
 
-    it('should pad line numbers correctly for files with many lines', () => {
+    it('should pad line numbers correctly for files with many lines', async () => {
       const content = Array(100).fill('Line').join('\n');
-      const files: ProcessedFile[] = [{ path: 'long.txt', content }];
+      const files: RawFile[] = [{ path: 'long.txt', content }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       const lines = result[0].content.split('\n');
       expect(lines[0]).toBe('  1: Line');
@@ -472,8 +600,8 @@ describe('fileProcess', () => {
       expect(lines[99]).toBe('100: Line');
     });
 
-    it('should not add line numbers when compress is enabled', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2' }];
+    it('should not add line numbers when compress is enabled', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: 'Line 1\nLine 2' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
@@ -481,19 +609,13 @@ describe('fileProcess', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'test.txt', content: 'Line 1\nLine 2' }]);
     });
   });
 
   describe('transform ordering invariants', () => {
-    // These tests pin the documented order:
-    //   [removeComments → compress] (worker) → truncateBase64 → removeEmptyLines → trim → showLineNumbers
-    //
-    // Reordering bugs are the most likely regression in this pipeline. Each test below
-    // would FAIL if its specific ordering invariant got reversed.
-
     it('removeEmptyLines collapses blank lines created by removeComments', async () => {
       // @repomix/strip-comments leaves a blank line where the comment was.
       // removeEmptyLines must run after it to clean up that line.
@@ -536,106 +658,91 @@ describe('fileProcess', () => {
       expect(result[0].content).not.toContain('// comment');
     });
 
-    it('worker and lightweight paths produce identical output for the same input', async () => {
-      // Same config except useWorkers is forced on/off via the removeComments switch.
-      // The lightweight path runs when removeComments=false, the worker path when true.
-      // For input that has no comments to strip, both paths must produce byte-equal output.
-      const rawFiles: RawFile[] = [{ path: 'plain.js', content: 'line1\n\nline2\nline3\n' }];
-      const baseConfig = (overrides: Record<string, unknown>) =>
-        createMockConfig({
-          output: {
-            removeEmptyLines: true,
-            truncateBase64: false,
-            ...overrides,
-          },
+    it('produces identical output with and without workers for comment-free input', async () => {
+      const files = [{ path: 'plain.js', content: 'line1\n\nline2\nline3\n' }];
+      const run = (removeComments: boolean) =>
+        processFiles(files, createMockConfig({ output: { removeComments, removeEmptyLines: true } }), vi.fn(), {
+          initTaskRunner: mockInitTaskRunner,
         });
-
-      // Lightweight path (removeComments=false → main thread)
-      const lightweightResult = await processFiles(rawFiles, baseConfig({ removeComments: false }), () => {}, {
-        initTaskRunner: mockInitTaskRunner,
-      });
-
-      // Worker path (removeComments=true → worker, but no comments in input → no change)
-      const workerResult = await processFiles(rawFiles, baseConfig({ removeComments: true }), () => {}, {
-        initTaskRunner: mockInitTaskRunner,
-      });
-
-      expect(workerResult[0].content).toBe(lightweightResult[0].content);
+      expect(await run(true)).toEqual(await run(false));
     });
+  });
 
+  describe.each([false, true])('transform order with removeComments=%s', (removeComments) => {
     it('applies truncateBase64 and removeEmptyLines together (base64 replaced and surrounding blanks cleaned up)', async () => {
       // truncateBase64Content matches a single contiguous run of base64 chars (its regex does
       // not span newlines), so this asserts combined behavior — base64 collapsed to a placeholder
       // and the blank lines around it tidied — rather than a strict ordering invariant.
       const longBase64 =
         'DTJXfKHG6xA1Wn+kye4TOF2Cp8zxFjtgharP9Bk+Y4it0vccQWaLsNX6H0RpjrPY/SJHbJG22wAlSm+Uud4DKE1yl7zhBitQdZq/5AkuU3idwucMMVZ7oMXqDzRZfqPI7RI3XIGmy/AVOl+Eqc7zGD1ih6zR9htAZYqv1PkeQ2iNstf8IUZrkLXa/yRJbpO43QInTHGWu+AFKk90mb7jCC1Sd5zB5gswVXqfxOkOM1h9osfsETZbgKXK7xQ5XoOozfIXPGGGq9D1Gj9kia7T+B1CZ4yx1vsgRWqPtNn+I0htkrfcASZLcJW63wQpTnOYveIHLFF2m8DlCi9UeZ7D6A==';
-      const files: ProcessedFile[] = [
+      const files: RawFile[] = [
         { path: 'test.js', content: `const a = 1;\n\nconst img = "${longBase64}";\n\nconst b = 2;` },
       ];
       const config = createMockConfig({
-        output: { truncateBase64: true, removeEmptyLines: true },
+        output: { removeComments, truncateBase64: true, removeEmptyLines: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       // The base64 should be truncated AND the blank lines around it should be cleaned up.
       expect(result[0].content).toContain('...');
       expect(result[0].content).not.toContain(longBase64);
       expect(result[0].content).not.toMatch(/\n\n/);
+      expect(result[0].content).toBe(`const a = 1;\nconst img = "${longBase64.slice(0, 32)}...";\nconst b = 2;`);
     });
 
-    it('showLineNumbers drops surrounding blank lines but labels lines with their source line numbers', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n\nfoo\nbar\n\n' }];
+    it('showLineNumbers drops surrounding blank lines but labels lines with their source line numbers', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: '\n\nfoo\nbar\n\n' }];
       const config = createMockConfig({
-        output: { showLineNumbers: true },
+        output: { removeComments, showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toBe('3: foo\n4: bar');
     });
 
-    it('showLineNumbers keeps the indentation of the first line', () => {
-      const files: ProcessedFile[] = [{ path: 'test.py', content: '\n\n    def f():\n        pass\n' }];
+    it('showLineNumbers keeps the indentation of the first line', async () => {
+      const files: RawFile[] = [{ path: 'test.py', content: '\n\n    def f():\n        pass\n' }];
       const config = createMockConfig({
-        output: { showLineNumbers: true },
+        output: { removeComments, showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toBe('3:     def f():\n4:         pass');
     });
 
-    it('showLineNumbers drops leading lines that trim() treats as blank', () => {
+    it('showLineNumbers drops leading lines that trim() treats as blank', async () => {
       // Ideographic space, CRLF and form feed are whitespace to trim().
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\u3000\r\n\f\nfoo' }];
+      const files: RawFile[] = [{ path: 'test.txt', content: '\u3000\r\n\f\nfoo' }];
       const config = createMockConfig({
-        output: { showLineNumbers: true },
+        output: { removeComments, showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toBe('3: foo');
     });
 
-    it('showLineNumbers pads to the width of the last source line number', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: `${'\n'.repeat(8)}a\nb` }];
+    it('showLineNumbers pads to the width of the last source line number', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: `${'\n'.repeat(8)}a\nb` }];
       const config = createMockConfig({
-        output: { showLineNumbers: true },
+        output: { removeComments, showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toBe(' 9: a\n10: b');
     });
 
-    it('showLineNumbers labels whitespace-only content as line 1', () => {
-      const files: ProcessedFile[] = [{ path: 'test.txt', content: '\n  \n' }];
+    it('showLineNumbers labels whitespace-only content as line 1', async () => {
+      const files: RawFile[] = [{ path: 'test.txt', content: '\n  \n' }];
       const config = createMockConfig({
-        output: { showLineNumbers: true },
+        output: { removeComments, showLineNumbers: true },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {});
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result[0].content).toBe('1: ');
     });

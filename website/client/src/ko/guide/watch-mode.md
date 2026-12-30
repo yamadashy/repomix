@@ -50,6 +50,8 @@ repomix --watch -o output.md --style markdown
 
 이러한 옵션 중 하나를 `--watch`와 함께 사용하면, Repomix는 충돌 내용을 설명하는 오류와 함께 종료됩니다.
 
+최초 패키징이나 재빌드 시 `--token-budget` 한도를 초과해도 Repomix는 출력을 기록하고 오류를 표시한 뒤 감시를 계속합니다.
+
 ## 관련 자료
 
 - [명령줄 옵션](/ko/guide/command-line-options) - `--watch`를 포함한 전체 CLI 참조

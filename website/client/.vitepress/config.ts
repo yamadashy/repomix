@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitepress';
+import type { DefaultTheme, UserConfigFn } from 'vitepress';
 import { configDe } from './config/configDe';
 
 // Cloudflare production deploys must inject a real Turnstile site key.
@@ -36,9 +36,11 @@ import { configTr } from './config/configTr';
 import { configVi } from './config/configVi';
 import { configZhCn } from './config/configZhCn';
 import { configZhTw } from './config/configZhTw';
+import { prepareLastUpdated } from './config/lastUpdated';
 
-export default defineConfig({
+const config: UserConfigFn<DefaultTheme.Config> = ({ command }) => ({
   ...configShard,
+  lastUpdated: prepareLastUpdated(command),
   locales: {
     root: { label: 'English', ...configEnUs },
     'zh-cn': { label: '简体中文', ...configZhCn },
@@ -57,3 +59,5 @@ export default defineConfig({
     tr: { label: 'Türkçe', ...configTr },
   },
 });
+
+export default config;

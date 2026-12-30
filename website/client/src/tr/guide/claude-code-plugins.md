@@ -56,7 +56,7 @@ MCP sunucu entegrasyonu aracılığıyla AI destekli kod tabanı analizini sağl
 - Yerel ve uzak depoları paketleme
 - Paketlenmiş çıktılarda arama
 - Oluşturulan çıktı dosyalarını okuma
-- Otomatik Tree-sitter sıkıştırması (~%70 token azaltması)
+- İsteğe bağlı Tree-sitter sıkıştırması (%70'e varan oranda daha az token)
 
 ### 2. repomix-commands (Eğik Çizgi Komutları Eklentisi)
 

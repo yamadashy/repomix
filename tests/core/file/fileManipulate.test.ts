@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { getCommentRemover, removeEmptyLines } from '../../../src/core/file/fileManipulate.js';
+import { getCommentRemover as lookup, removeEmptyLines, rtrimLines } from '../../../src/core/file/fileManipulate.js';
+import { getFixtureRemover as getCommentRemover } from '../../testing/commentRemoval.js';
 
 describe('fileManipulate', () => {
+  test('registered removers leave line handling to the caller', () => {
+    expect(lookup('script.js')?.('a  // note\nb')).toBe('a  \nb');
+    expect(lookup('page.php')?.('a  \nb')).toBe('a  \nb');
+    expect(lookup('map.mm')?.('<map>  \n</map>')).toBeNull();
+  });
+
   const testCases = [
     {
       name: 'C comment removal',
@@ -664,6 +671,12 @@ describe('fileManipulate', () => {
 `,
     },
     {
+      name: 'Scala preserves URLs in sbt XML literals and strips trailing comments',
+      ext: '.sbt',
+      input: 'pomExtra := <url>https://github.com/x</url> // real comment',
+      expected: 'pomExtra := <url>https://github.com/x</url>',
+    },
+    {
       name: 'SCSS comment removal',
       ext: '.scss',
       input: `
@@ -694,6 +707,12 @@ describe('fileManipulate', () => {
 `,
     },
     {
+      name: 'SQL preserves dbt tags and strips trailing comments',
+      ext: '.sql',
+      input: '{#-- note --#}\nselect 1 -- real comment',
+      expected: '{#-- note --#}\nselect 1',
+    },
+    {
       name: 'Swift comment removal',
       ext: '.swift',
       input: `
@@ -712,6 +731,12 @@ describe('fileManipulate', () => {
           return true
         }
 `,
+    },
+    {
+      name: 'TOML preserves Jinja tags and strips trailing comments',
+      ext: '.toml',
+      input: '{# note #}\nname = "demo" # real comment',
+      expected: '{# note #}\nname = "demo"',
     },
     {
       name: 'TypeScript comment removal',
@@ -1736,7 +1761,7 @@ const url = 'http://example.com';
         '.rb',
       ]),
     ])('matches %s by basename', (name, extension) => {
-      expect(getCommentRemover(name)).toBe(getCommentRemover(`example${extension}`));
+      expect(lookup(name)).toBe(lookup(`example${extension}`));
     });
 
     test.each([
@@ -1907,7 +1932,17 @@ const url = 'http://example.com';
   });
 
   describe('removeEmptyLines', () => {
-    // removeEmptyLines runs after comment stripping in fileProcess to clean up the blanks left behind.
+    test.each([
+      ['', '', ''],
+      ['\t \n\r\n\uFEFF', '', ''],
+      ['\n  a   \n\n \tb\t\n  ', '  a\n \tb', '  a   \n \tb\t'],
+      ['a\r\n\r\nb\r\n', 'a\nb', 'a\r\nb\r'],
+      ['a\u2028b\u00A0\n\u3000\nc\t', 'a\u2028b\nc', 'a\u2028b\u00A0\nc\t'],
+    ])('drops blank lines in %j with or without trimming line ends', (input, trimmed, preserved) => {
+      expect(removeEmptyLines(rtrimLines(input))).toBe(trimmed);
+      expect(removeEmptyLines(input)).toBe(preserved);
+    });
+
     test('drops empty lines and whitespace-only lines', () => {
       const input = 'const a = 1;\n\n   \nconst b = 2;\n\nconst c = 3;\n';
       expect(removeEmptyLines(input)).toBe('const a = 1;\nconst b = 2;\nconst c = 3;');

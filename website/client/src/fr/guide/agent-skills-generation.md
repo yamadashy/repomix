@@ -43,7 +43,7 @@ Si le répertoire Skills existe déjà, on vous demandera de confirmer l'écrase
 
 > [!TIP]
 > Lors de la génération de Project Skills, envisagez de les ajouter à `.gitignore` pour éviter de commiter de gros fichiers :
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 L'option `--skill-generate` ne peut pas être utilisée avec :
 - `--stdout` - La sortie Skills nécessite l'écriture sur le système de fichiers
 - `--copy` - La sortie Skills est un répertoire, non copiable dans le presse-papiers
+- `--split-output` - Les Skills sont enregistrées dans un répertoire
+- `--watch` - Le mode surveillance ne permet pas de générer des Skills
 
 ## Utilisation des Skills Générés
 

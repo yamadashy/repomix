@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # ショートハンド形式を使用
 npx repomix --remote yamadashy/repomix
 
-# 完全なURL（ブランチや特定のパスをサポート）
+# リポジトリまたはブランチの完全なURL
+# URL内のサブフォルダは無視され、CLIは警告を表示してリポジトリ全体をパックします。対象を絞るには --include "path/**" を使います。
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomixは高度な用途向けの強力な機能を提供します。パワー�
 
 - **[MCPサーバー](./guide/mcp-server)** - AIアシスタント向けModel Context Protocol統合
 - **[GitHub Actions](./guide/github-actions)** - CI/CDワークフローでのコードベース自動パッケージング
-- **[コード圧縮](./guide/code-compress)** - Tree-sitterベースのインテリジェント圧縮（約70%のトークン削減）
+- **[コード圧縮](./guide/code-compress)** - コードの構造を残し、実装の大部分を省略（トークン数を最大70%削減）
 - **[ライブラリとして使用](./guide/development/using-repomix-as-a-library)** - Node.jsアプリケーションへのRepomix統合
 - **[カスタム指示](./guide/custom-instructions)** - 出力にカスタムプロンプトと指示を追加
 - **[セキュリティ機能](./guide/security)** - 組み込みSecretlint統合と安全性チェック

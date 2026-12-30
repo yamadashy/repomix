@@ -56,7 +56,7 @@ Repomix 为 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overvie
 - 打包本地和远程仓库
 - 搜索打包输出
 - 读取生成的输出文件
-- 自动 Tree-sitter 压缩（减少约 70% 的 token）
+- 可选的 Tree-sitter 压缩（最多可减少 70% 的 token）
 
 ### 2. repomix-commands（斜杠命令插件）
 

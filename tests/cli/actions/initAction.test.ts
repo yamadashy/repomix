@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import type * as prompts from '@clack/prompts';
-import { group as realGroup } from '@clack/prompts';
+import { confirm, isCancel, group as realGroup, text } from '@clack/prompts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createConfigFile, createIgnoreFile, runInitAction } from '../../../src/cli/actions/initAction.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -13,7 +14,9 @@ const createMockPrompts = () => ({
   confirm: vi.fn(),
   group: vi.fn(),
   select: vi.fn(),
-  text: vi.fn<(options: { message: string; initialValue?: string; validate: (value: string) => unknown }) => unknown>(),
+  text: vi.fn<
+    (options: { message: string; initialValue?: string; validate: (value: string | undefined) => unknown }) => unknown
+  >(),
   isCancel: vi.fn().mockReturnValue(false),
   cancel: vi.fn(),
   log: { info: vi.fn(), success: vi.fn() },
@@ -194,11 +197,52 @@ describe('initAction', () => {
 
       const { validate } = mockPrompts.text.mock.calls[0][0];
       expect(validate('')).toBe('Output file path is required');
+      expect(validate(undefined)).toBe('Output file path is required');
       expect(validate('out.json')).toBeUndefined();
     });
   });
 
   describe('runInitAction', () => {
+    const endedPipe = () => {
+      const input = new PassThrough();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      input.end();
+      return { input, output: new PassThrough() };
+    };
+
+    it('reports the unanswered config question when a pipe closes', async () => {
+      const pipe = endedPipe();
+      deps.prompts = { ...deps.prompts, isCancel, confirm: (options) => confirm({ ...options, ...pipe }) };
+
+      await expect(runInitAction(rootDir, false, deps)).rejects.toThrow(/repomix\.config\.json.*\n.*--init.*terminal/);
+      expect(await fs.readdir(rootDir)).toEqual([]);
+      expect(mockPrompts.cancel).not.toHaveBeenCalled();
+    });
+
+    it('does not write a config when the pipe ends inside the prompt group', async () => {
+      const pipe = endedPipe();
+      mockPrompts.confirm.mockResolvedValue(true);
+      mockPrompts.select.mockResolvedValue('xml');
+      deps.prompts = { ...deps.prompts, group: realGroup, text: (options) => text({ ...options, ...pipe }) };
+
+      await expect(runInitAction(rootDir, false, deps)).rejects.toThrow(/Output file path.*\n.*--init.*terminal/);
+      expect(await fs.readdir(rootDir)).toEqual([]);
+    });
+
+    it('keeps the completed config and existing ignore file on EOF at overwrite', async () => {
+      const pipe = endedPipe();
+      const ignore = path.join(rootDir, '.repomixignore');
+      await fs.writeFile(ignore, 'keep');
+      mockPrompts.group.mockResolvedValue({ outputFilePath: 'out.xml', outputStyle: 'xml' });
+      mockPrompts.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+      mockPrompts.confirm.mockImplementation((options) => confirm({ ...options, ...pipe }));
+
+      await expect(runInitAction(rootDir, false, deps)).rejects.toThrow(/\.repomixignore.*overwrite.*\n.*--init/);
+      const config = JSON.parse(await fs.readFile(path.join(rootDir, 'repomix.config.json'), 'utf8'));
+      expect(config.output.filePath).toBe('out.xml');
+      expect(await fs.readFile(ignore, 'utf8')).toBe('keep');
+    });
+
     it('should create both files and report completion', async () => {
       mockPrompts.confirm.mockResolvedValue(true);
       mockPrompts.group.mockResolvedValue({ outputFilePath: 'out.xml', outputStyle: 'xml' });

@@ -50,6 +50,8 @@ repomix --watch -o output.md --style markdown
 
 Bunlardan birini `--watch` ile birleştirirseniz, Repomix çakışmayı açıklayan bir hatayla çıkar.
 
+İlk paketlemede veya yeniden paketleme sırasında `--token-budget` sınırı aşılırsa Repomix çıktıyı yazar, hatayı bildirir ve izlemeye devam eder.
+
 ## İlgili Kaynaklar
 
 - [Komut Satırı Seçenekleri](/tr/guide/command-line-options) - `--watch` dahil tam CLI referansı

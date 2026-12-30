@@ -1,63 +1,68 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
-import { parseFile } from '../treeSitter/parseFile.js';
+import type { parseFile } from '../treeSitter/parseFile.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { getCommentRemover } from './fileManipulate.js';
+import { getCommentRemover, removeEmptyLines, rtrimLines } from './fileManipulate.js';
 import type { RawFile } from './fileTypes.js';
+import { truncateBase64Content } from './truncateBase64.js';
 
-/**
- * Process the content of a file for CPU-intensive operations.
- * Only handles heavy transformations that benefit from worker threads:
- * - Remove comments (language-specific AST manipulation)
- * - Compress content using Tree-sitter
- *
- * Lightweight transforms (truncateBase64, removeEmptyLines, trim, showLineNumbers)
- * are applied separately on the main thread by processFiles().
- */
+const showLineNumbers = (content: string): string => {
+  // Skip leading blank lines but keep the first line's indentation and source number.
+  const leadingBlankLines = content.match(/^(?:[^\S\n]*\n)*/)?.[0] ?? '';
+  const body = content.slice(leadingBlankLines.length).trimEnd();
+  const firstLineNumber = body === '' ? 1 : leadingBlankLines.split('\n').length;
+  const lines = body.split('\n');
+  const padding = (firstLineNumber + lines.length - 1).toString().length;
+  return lines.map((line, idx) => `${(firstLineNumber + idx).toString().padStart(padding)}: ${line}`).join('\n');
+};
+
 export const processContent = async (
   rawFile: RawFile,
   config: RepomixConfigMerged,
   level?: FileInclusionLevel,
-  deps = {
-    getCommentRemover,
-    parseFile,
-  },
+  deps: {
+    getCommentRemover?: typeof getCommentRemover;
+    parseFile?: typeof parseFile;
+    truncateBase64Content?: typeof truncateBase64Content;
+  } = {},
 ): Promise<string> => {
-  const processStartAt = process.hrtime.bigint();
-  let processedContent = rawFile.content;
-  const removeComments = deps.getCommentRemover(rawFile.path);
+  const { output } = config;
+  const compress = (level ?? resolveFileLevel(rawFile.path, output)) === 'compress';
+  let content = rawFile.content;
 
-  logger.trace(`Processing file: ${rawFile.path}`);
-
-  if (removeComments && config.output.removeComments) {
-    processedContent = removeComments(processedContent);
+  if (output.removeComments) {
+    const remove = (deps.getCommentRemover ?? getCommentRemover)(rawFile.path);
+    const stripped = remove?.(content);
+    if (stripped != null) {
+      content = rtrimLines(stripped);
+    }
   }
 
-  // Compress when this file resolves to the 'compress' level. The level is
-  // normally precomputed in the main thread and threaded through; fall back to
-  // resolving it here when it is not supplied. This honors per-file
-  // output.patterns overrides and the global output.compress setting.
-  const effectiveLevel = level ?? resolveFileLevel(rawFile.path, config.output);
-  if (effectiveLevel === 'compress') {
-    // Compression is best-effort. parseFile returns undefined when it cannot
-    // compress a file (unsupported language, parse failure, or a tree-sitter
-    // WASM abort on a pathological file); in that case we keep the uncompressed
-    // content so a single file's failure never aborts the entire pack. The
-    // catch is a safety net: parseFile is designed not to throw.
+  if (compress) {
+    // Only the worker imports tree-sitter, keeping it out of the main thread's startup path.
+    if (!deps.parseFile) throw new Error('Compression requires a parser');
+    // parseFile returns undefined for unsupported files or parse failures.
+    // Even if it throws, keep the uncompressed content and finish processing it.
     try {
-      const parsedContent = await deps.parseFile(processedContent, rawFile.path, config);
+      // A leading language pragma may have been stripped with the comments.
+      const parsedContent = await deps.parseFile(content, rawFile.path, config, undefined, rawFile.content);
       if (parsedContent === undefined) {
         logger.trace(`Could not compress ${rawFile.path}. Using uncompressed content.`);
       }
-      processedContent = parsedContent ?? processedContent;
+      content = parsedContent ?? content;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       logger.warn(`Failed to compress ${rawFile.path}, using uncompressed content: ${message}`);
     }
   }
 
-  const processEndAt = process.hrtime.bigint();
-  logger.trace(`Processed file: ${rawFile.path}. Took: ${(Number(processEndAt - processStartAt) / 1e6).toFixed(2)}ms`);
+  if (output.truncateBase64) {
+    content = (deps.truncateBase64Content ?? truncateBase64Content)(content);
+  }
+  if (output.removeEmptyLines) {
+    content = removeEmptyLines(content);
+  }
 
-  return processedContent;
+  // Compressed signatures no longer correspond to source line numbers.
+  return output.showLineNumbers && !compress ? showLineNumbers(content) : content.trim();
 };

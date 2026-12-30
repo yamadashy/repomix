@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RepomixConfigMerged } from '../../../src/config/configSchema.js';
 import type { CommentRemover } from '../../../src/core/file/fileManipulate.js';
+import { getCommentRemover as realGetCommentRemover } from '../../../src/core/file/fileManipulate.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
-import type { parseFile as parseFileType } from '../../../src/core/treeSitter/parseFile.js';
+import { parseFile as realParseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
 describe('processContent', () => {
   const removeComments = vi.fn<CommentRemover>((content) => content.replace(/\/\/.*/g, ''));
   const getCommentRemover = vi.fn<(filePath: string) => CommentRemover | null>();
-  const parseFile = vi.fn<typeof parseFileType>();
+  const parseFile = vi.fn<typeof realParseFile>();
   const deps = { getCommentRemover, parseFile };
 
   beforeEach(() => {
@@ -54,7 +56,7 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(removeComments).toHaveBeenCalledWith(rawFile.content);
-    expect(result).toBe('const x = 1; \nconst y = 2;');
+    expect(result).toBe('const x = 1;\nconst y = 2;');
   });
 
   it('should compress content using Tree-sitter when configured', async () => {
@@ -72,8 +74,68 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
+  });
+
+  it('compresses a long declaration before truncating its base64 string', async () => {
+    const blob = 'AbcDef0123456789'.repeat(16);
+    const rawFile = { path: 'blob.ts', content: `export const blob = '${blob}';` };
+    const config = createMockConfig({ output: { compress: true, truncateBase64: true } });
+
+    // Truncating first would make the declaration short enough to keep the initializer.
+    expect(await processContent(rawFile, config, 'compress', { parseFile: realParseFile })).toBe('export const blob =');
+  });
+
+  it('recognizes Flow before stripping comments and compresses the stripped source', async () => {
+    const file = { path: 'value.js', content: '// @flow\nexport type Id = string; // public ID\nconst hidden = 1;' };
+    const config = createMockConfig({ output: { removeComments: true, compress: true } });
+
+    expect(await processContent(file, config, undefined, { parseFile: realParseFile })).toBe(
+      'export type Id = string;',
+    );
+  });
+
+  it('keeps trailing spaces when the comment remover returns null and empty lines are kept', async () => {
+    const rawFile = { path: 'map.mm', content: '<map>  \n</map>' };
+    const config = createMockConfig({ output: { removeComments: true, removeEmptyLines: false } });
+
+    expect(await processContent(rawFile, config)).toBe(rawFile.content);
+  });
+
+  it('passes blank lines to base64 truncation before dropping them and numbering the result', async () => {
+    const rawFile = { path: 'a.ts', content: 'first  // note\n\nsecond' };
+    const config = {
+      output: { removeComments: true, removeEmptyLines: true, truncateBase64: true, showLineNumbers: true },
+    } as RepomixConfigMerged;
+    const truncateBase64Content = vi.fn(() => 'short  \n\nsecond');
+
+    const result = await processContent(rawFile, config, 'full', { ...deps, truncateBase64Content });
+    expect(truncateBase64Content).toHaveBeenCalledWith('first\n\nsecond');
+    expect(result).toBe('1: short  \n2: second');
+  });
+
+  it('drops empty lines only after per-file compression, including when it falls back', async () => {
+    const rawFile = { path: 'a.ts', content: 'first  // note\n\nsecond' };
+    const config = { output: { removeComments: true, removeEmptyLines: true, compress: false } } as RepomixConfigMerged;
+    getCommentRemover.mockImplementation(realGetCommentRemover);
+    parseFile.mockResolvedValueOnce('signature  \n\nnext').mockResolvedValueOnce(undefined);
+
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('signature  \nnext');
+    expect(parseFile).toHaveBeenCalledWith('first\n\nsecond', rawFile.path, config, undefined, rawFile.content);
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
+
+    parseFile.mockRejectedValueOnce(new Error('Parse error'));
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
+  });
+
+  it('drops empty lines from a file that cannot be compressed when comments are kept', async () => {
+    const rawFile = { path: 'a.txt', content: 'first\n\nsecond' };
+    const config = { output: { removeComments: false, removeEmptyLines: true, compress: true } } as RepomixConfigMerged;
+    parseFile.mockResolvedValueOnce(undefined);
+
+    expect(await processContent(rawFile, config, undefined, deps)).toBe('first\nsecond');
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
   });
 
   it('should handle Tree-sitter parse failure gracefully', async () => {
@@ -140,7 +202,14 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(removeComments).toHaveBeenCalledWith(rawFile.content);
-    expect(result).toBe('const x = 1; \nconst y = 2;');
+    expect(parseFile).toHaveBeenCalledWith(
+      'const x = 1;\nconst y = 2;',
+      rawFile.path,
+      config,
+      undefined,
+      rawFile.content,
+    );
+    expect(result).toBe('const x = 1;\nconst y = 2;');
   });
 
   it('should handle files without a comment remover', async () => {
@@ -178,7 +247,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, 'compress', deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
   });
 
@@ -216,7 +285,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
   });
 });

@@ -6,6 +6,7 @@ import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.
 import { isPathWithin } from '../../shared/pathUtils.js';
 import { writeStderrLine as writeErr } from '../../shared/stderrWrite.js';
 import { redactUrl } from '../../shared/urlRedact.js';
+import { prompt } from './prompt.js';
 import { isRemoteConfigTrusted, markRemoteConfigTrusted, sha256 } from './remoteConfigTrustStore.js';
 
 // Cap how much of the config we echo so a huge file cannot bury the interesting
@@ -69,10 +70,9 @@ export const isInteractive = (): boolean => Boolean(process.stdin.isTTY && proce
 // interactive, so we would silently block on a keypress for a prompt nobody can see.
 export const isPromptRenderable = (): boolean => Boolean(process.stdout.isTTY);
 
-const loadClack = async () => {
-  const p = await import('@clack/prompts');
-  return { select: p.select, isCancel: p.isCancel, cancel: p.cancel };
-};
+type TrustPrompts = Pick<typeof import('@clack/prompts'), 'select' | 'isCancel' | 'cancel'>;
+
+const loadClack = (): Promise<TrustPrompts> => import('@clack/prompts');
 
 export interface ConfirmRemoteConfigTrustOptions {
   repoDir: string;
@@ -290,7 +290,7 @@ export const confirmRemoteConfigTrust = async (
   ];
 
   const clack = await deps.loadClack();
-  const choice = await clack.select({
+  const choice = await prompt(clack.select, {
     // Restate the risk and the source here: this line renders last and stays on
     // screen with the options, so it survives a config that scrolled the banner away.
     message: `Trust and run this config from ${sanitizeForDisplay(redactUrl(repoUrl))}? It can run arbitrary commands on your machine.`,

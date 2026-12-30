@@ -5,6 +5,89 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['js', 'jsx', 'ts', 'tsx'])('function expressions and default exports in .%s', (ext) => {
+    const file = `a.${ext}`;
+
+    test('keeps a nested binding with a multiline signature and its leading comment', async () => {
+      const source = `function setup() {
+  // Load a record
+  const read = async function load(
+    { id },
+    options = {}
+  ) { return fetch(id, options); };
+}`;
+      expect(await compress(source, file)).toBe(
+        'function setup()\n⋮----\n// Load a record\nconst read = async function load(\n    { id },\n    options = {}\n  )',
+      );
+    });
+
+    test('keeps a later function declarator', async () => {
+      const source = 'let ready = false,\n  start = function ({ item }) { return item; };';
+      expect(await compress(source, file)).toMatch(/start = function \(\{ item \}\)$/);
+    });
+
+    test('stops at each body when two functions share a declaration', async () => {
+      const source = 'let f = function (x) { return x; },\n\n  g = function ({ y }) { return y; };';
+      expect(await compress(source, file)).toBe('let f = function (x)\n⋮----\ng = function ({ y })');
+    });
+
+    test.each(['export const\n  read = function (x)', 'var read =\n  function* items(x)'])(
+      'prints a split binding once in %s',
+      async (signature) => {
+        expect(await compress(`${signature} { return x; };`, file)).toBe(signature);
+      },
+    );
+
+    test.each([
+      'var next = function* (items)',
+      'export let read = function (id)',
+      'export default function (id)',
+      'export default async function* (items)',
+      'export default ({ value }) =>',
+    ])('stops at the body of %s', async (signature) => {
+      expect(await compress(`${signature} { return hidden(); }`, file)).toBe(signature);
+    });
+
+    test('keeps a decorated anonymous default class above its members', async () => {
+      const source = '// View\n@register()\nexport default class extends Base {\n  render() { return hidden(); }\n}';
+      expect(await compress(source, file)).toBe(
+        '// View\n@register()\nexport default class extends Base\n⋮----\nrender()',
+      );
+    });
+
+    test('keeps an empty anonymous default class', async () => {
+      expect(await compress('export default class {}', file)).toBe('export default class');
+    });
+
+    test('keeps a default export on a shared row without pulling in the preceding body', async () => {
+      const source = 'function f() { return hidden(); } export default () => 2;';
+      expect(await compress(source, file)).toBe('function f()\nexport default () =>');
+    });
+
+    test('omits a binding inside a single-line default export', async () => {
+      const source = 'export default () => { hidden(); const f = function() {}; return f; }';
+      expect(await compress(source, file)).toBe('export default () =>');
+    });
+
+    test('keeps a decorator between the default export and its class', async () => {
+      expect(await compress('export default\n@register()\nclass {}', file)).toBe('export default @register()\nclass');
+    });
+  });
+
+  test.each(['js', 'ts'])(
+    'does not pull in a long prefix or displace a nested signature in a .%s bundle',
+    async (ext) => {
+      const prefix = `init("${'x'.repeat(120)}");var a=1,b=function()`;
+      expect(await compress(`${prefix}{return 1;};`, `bundle.${ext}`)).toBe('');
+      expect(await compress(`${prefix}{function keep(){}}`, `bundle.${ext}`)).toBe(`${prefix}{function keep()`);
+    },
+  );
+
+  test('keeps a multiline typed default arrow without its expression body', async () => {
+    const signature = 'export default async (\n  { id }: { id: number },\n): Promise<Item> =>';
+    expect(await compress(`${signature} fetchItem(id);`, 'a.ts')).toBe(signature);
+  });
+
   describe.each(['ts', 'js'])('same-line functions in .%s', (extension) => {
     test.each(['const outer = () =>', 'function outer()', 'export const outer = () =>'])(
       'omits inner statements from %s',
@@ -39,6 +122,11 @@ second = (y: number) => {
   return y;
 };`;
     expect(await compress(source, 'a.ts')).toBe('const first = (x: number) =>\n⋮----\nsecond = (y: number) =>');
+  });
+
+  test('does not include an earlier arrow body in a later function expression', async () => {
+    const source = 'const a = () => {\n  return hidden();\n},\n  b = function (x) { return x; };';
+    expect(await compress(source, 'a.ts')).toBe('const a = () =>\n⋮----\nb = function (x)');
   });
 
   test('keeps an overload name on the line after function', async () => {
@@ -90,10 +178,13 @@ second = (y: number) => {
       expect(await compress('class D extends mixin({ a: 1 }) {}\n', 'a.js')).toBe('class D extends mixin({ a: 1 })');
     });
 
-    test('does not include an earlier class body on the same line', async () => {
-      // parseFile keeps one chunk per start row, so only the first header remains
-      expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe('export class A');
-      expect(await compress('class A { x = 42; } class B\n  extends Base {}\n', 'a.ts')).toBe('class B\nextends Base');
+    test('keeps adjacent class headers separate from the preceding class body', async () => {
+      expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe(
+        'export class A\nprivate x = 42\nexport class B',
+      );
+      expect(await compress('class A { x = 42; } class B\n  extends Base {}\n', 'a.ts')).toBe(
+        'class A\nx = 42\nclass B\nextends Base',
+      );
       expect(await compress('switch (x) {\n  case 1: class A {}\n}\n', 'a.ts')).toBe('class A');
     });
 

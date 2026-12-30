@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import nodeFs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildWatchIgnoreFilter } from '../../../src/cli/actions/watch/watchIgnore.js';
@@ -30,6 +32,11 @@ const FILES = [
   '#notes#',
   'secret.txt',
   'sub/secret.txt',
+  // A directory-only rule must keep regular files of the same name.
+  'x',
+  'a/x',
+  'b/x/child',
+  'bin/(auth)',
 ];
 
 const listWithGit = (cwd: string, patterns: string[]): string[] =>
@@ -83,6 +90,22 @@ describe('custom ignore patterns', () => {
     [['*.note']],
     [['**/*.note']],
     [['src/']],
+    [['x/']],
+    [['/x/']],
+    [['a/x/']],
+    [['src/./lib/']],
+    [['src/../lib/']],
+    [['**/x/']],
+    [['x/**']],
+    [['**/x/**']],
+    [['**/x/**', '!absent']],
+    [['**/x/**', '!b/x/child']],
+    [['**/x/**', 'x']],
+    [['x*/']],
+    [['(auth)/']],
+    [['x/', '!absent']],
+    [['x/', '!b/x/']],
+    [['/*/**/(x)/', '!x']],
     [['src/*']],
     [['src/**']],
     [['lib']],
@@ -116,6 +139,126 @@ describe('custom ignore patterns', () => {
     [['external/', 'missing/']],
   ])('matches Git for %j', async (patterns) => {
     expect(await list(patterns)).toEqual(listWithGit(tmpDir, patterns));
+  });
+
+  it.each([[['x/']], [['**/x/**']], [['**/x/**', '!absent']], [['**/x/**', '!b/x/child']]])(
+    'keeps files named x and omits even empty x directories for %j',
+    async (patterns) => {
+      await fs.mkdir(path.join(tmpDir, 'empty', 'x'), { recursive: true });
+      const config = createConfig(patterns, { output: { includeEmptyDirectories: true } });
+      const expected = listWithGit(tmpDir, patterns);
+      const { filePaths, emptyDirPaths } = await searchFiles(tmpDir, config);
+
+      expect(filePaths.sort()).toEqual(expected);
+      expect((await listFiles(tmpDir, config)).sort()).toEqual(expected);
+      expect(emptyDirPaths).not.toContain('empty/x');
+      expect((await listDirectories(tmpDir, config)).filter((dir) => dir.endsWith('/x'))).toEqual([]);
+    },
+  );
+
+  it('keeps regular files named like default directories, unless another rule names the file', async () => {
+    const names = [
+      'build',
+      'dist',
+      'target',
+      'vendor',
+      'coverage',
+      'tmp',
+      'logs',
+      'out',
+      'pkg/target',
+      'pkg/node_modules',
+    ];
+    await writeFixture(tmpDir, Object.fromEntries(names.map((name) => [name, 'keep'])));
+    await writeFixture(tmpDir, { 'node_modules/lib/index.js': 'skip', 'crate/target/debug/bin': 'skip' });
+    const expected = [...FILES, ...names].sort();
+    expect(await list([])).toEqual(expected);
+    expect(await list(['build', '**/target'])).toEqual(
+      expected.filter((file) => file !== 'build' && !file.endsWith('target')),
+    );
+  });
+
+  it('checks the type for an absolute directory rule below the root', async () => {
+    const root = toPosixPath(tmpDir);
+    expect(await list([`${root}/a/x/`, `${root}/b/x/`])).toEqual(listWithGit(tmpDir, ['a/x/', 'b/x/']));
+  });
+
+  it('skips reading ignored directories during both ignore-file discovery and file search', async () => {
+    await writeFixture(tmpDir, { 'pkg/node_modules/lib/index.js': 'skip', 'pkg/target/debug/bin': 'skip' });
+    const read = vi.spyOn(nodeFs, 'readdir');
+    await list(['**/x/**']);
+    const directories = read.mock.calls.map(([dir]) => toPosixPath(path.relative(tmpDir, String(dir))));
+    expect(directories).toContain('pkg');
+    expect(directories).not.toContain('b/x');
+    expect(directories).not.toContain('pkg/node_modules');
+    expect(directories).not.toContain('pkg/target');
+  });
+
+  it('applies default directory patterns below the root for absolute includes', async () => {
+    const root = path.join(tmpDir, 'target');
+    await writeFixture(root, { build: 'keep', 'vendor/test': 'skip', 'pkg/target': 'keep' });
+    const prefix = toPosixPath(root);
+    for (const include of [[`${prefix}/**`], [`${prefix}/build`, `${prefix}/vendor/test`, `${prefix}/pkg/target`]]) {
+      expect(await list([], { include }, root)).toEqual(['build', 'pkg/target']);
+    }
+  });
+
+  it('keeps any-depth default exclusions for absolute includes outside the root', async () => {
+    const root = path.join(tmpDir, 'target');
+    await fs.mkdir(root);
+    await writeFixture(tmpDir, { 'pkg/target': 'keep', 'pkg/crate/target/debug/bin': 'skip' });
+    const prefix = toPosixPath(tmpDir);
+    const include = [`${prefix}/pkg/**`, `${prefix}/pkg/crate/target/debug/bin`];
+    expect(await list([], { include }, root)).toEqual(['../pkg/target']);
+  });
+
+  it('ignores target inside a sibling include without matching an ancestor named target', async () => {
+    const parent = path.join(tmpDir, 'target');
+    const root = path.join(parent, 'src');
+    await fs.mkdir(root, { recursive: true });
+    await writeFixture(parent, { 'pkg/keep.ts': 'keep', 'pkg/target/debug/bin': 'skip' });
+
+    for (const prefix of ['../pkg', `${toPosixPath(parent)}/pkg`]) {
+      for (const include of [`${prefix}/**`, `${prefix}/keep.ts`]) {
+        expect(await list([], { include: [include] }, root)).toEqual(['../pkg/keep.ts']);
+      }
+    }
+  });
+
+  it.skipIf(process.platform === 'win32')('keeps absolute dot segments at the filesystem root', async () => {
+    expect(await list(['/../'])).toEqual([]);
+    expect(await list(['/./', '!absent'])).toEqual([]);
+  });
+
+  it('reads ignore files when the root is reached through a symlink', async () => {
+    const root = path.join(tmpDir, 'real');
+    const link = path.join(tmpDir, 'link');
+    await writeFixture(root, {
+      '.repomixignore': 'secret.txt\n',
+      'src/.gitignore': 'nested.txt\n',
+      'src/secret.txt': 'ignored',
+      'src/nested.txt': 'ignored',
+      'src/ok.ts': 'keep',
+    });
+    await fs.symlink(root, link, 'junction');
+
+    for (const patterns of [['/*', '!/src/'], ['real/']]) {
+      const files = await list(patterns, {}, link);
+      expect(files.filter((file) => file.startsWith('src/'))).toEqual(['src/.gitignore', 'src/ok.ts']);
+    }
+  });
+
+  it('applies an absolute directory rule to includes outside the root', async () => {
+    const root = path.join(tmpDir, 'src');
+    const other = `${toPosixPath(tmpDir)}/b`;
+    await writeFixture(tmpDir, { 'b/keep.ts': 'keep' });
+
+    for (const include of ['../b/**', `${other}/**`]) {
+      for (const patterns of [[`${other}/x/`], [`${other}/x/`, '!absent']]) {
+        const files = await list(patterns, { include: [include] }, root);
+        expect(files.map((file) => path.resolve(root, file))).toEqual([path.join(tmpDir, 'b/keep.ts')]);
+      }
+    }
   });
 
   // `:` is not allowed in file names on Windows
@@ -156,21 +299,21 @@ describe('custom ignore patterns', () => {
 
   describe('`!` patterns', () => {
     it.each([
-      [['.env.*', '!.env.example'], ['.env.local']],
-      [['.env*', '!.env.example'], ['.env.local']],
-      [['.env*', '!*.env.example'], ['.env.local']],
+      [['.env.*', '!.env.example'], ['.env.production']],
+      [['.env*', '!.env.example'], ['.env.production']],
+      [['.env*', '!*.env.example'], ['.env.production']],
       [
         ['.env*', '!/.env.example'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
-      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.local']],
-      [['**/.env.*', '!.env.example'], ['.env.local']],
+      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.production']],
+      [['**/.env.*', '!.env.example'], ['.env.production']],
       [
         ['.env.*', '!.env.example', 'server/'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
     ])('leaves out only the right .env files for %j', async (patterns, expected) => {
-      const envFiles = ['.env.example', '.env.local', 'server/.env.example'];
+      const envFiles = ['.env.example', '.env.production', 'server/.env.example'];
       await writeFixture(tmpDir, Object.fromEntries(envFiles.map((file) => [file, 'x\n'])));
 
       const filePaths = await list(patterns);
@@ -348,6 +491,34 @@ describe('custom ignore patterns', () => {
 
   it('keeps alternatives in parentheses', async () => {
     expect(await removedBy('*.(note|ts)')).toEqual(await removedBy('*.{note,ts}'));
+    expect(await removedBy('(cache|src)/*/')).toEqual(await removedBy('src/lib/'));
+  });
+
+  it('keeps files named by converted directory-only groups and literal exclamations', async () => {
+    await writeFixture(tmpDir, { '!lit': 'keep' });
+    for (const patterns of [
+      ['/!lit/', '/(x|src)/'],
+      ['/!lit/', '/(x|src)/', '!absent'],
+    ]) {
+      const files = await list(patterns);
+      expect(files).toEqual(expect.arrayContaining(['!lit', 'x']));
+      expect(files).not.toContain('src/main.ts');
+    }
+  });
+
+  it.each([
+    ['/!lit/', ['!lit/a.txt']],
+    ['/(cache|src)/', ['cache/a.txt', 'src/a.txt', 'src/lib/a.ts']],
+    ['/a\\ b/', ['a b/a.txt']],
+    ['src/./lib/', []],
+  ] as const)('applies %s consistently in pack and watch mode', async (pattern, excluded) => {
+    const files = ['!lit/a.txt', 'cache/a.txt', 'src/a.txt', 'a b/a.txt', 'src/lib/a.ts', 'ok.txt'];
+    await writeFixture(tmpDir, Object.fromEntries(files.map((file) => [file, 'x\n'])));
+    const packed = await list([pattern]);
+    const isIgnored = await buildWatchIgnoreFilter([tmpDir], createConfig([pattern]));
+
+    expect(files.filter((file) => !packed.includes(file))).toEqual(excluded);
+    expect(files.filter((file) => isIgnored(path.join(tmpDir, file)))).toEqual(excluded);
   });
 
   it('does not slow down on a long run of parentheses', async () => {
@@ -410,28 +581,36 @@ describe('custom ignore patterns', () => {
   it('gives the same files for an absolute include as for a relative one', async () => {
     const rootDir = path.join(tmpDir, 'tests');
     const root = toPosixPath(rootDir);
-    await writeFixture(rootDir, { 'a.txt': 'x\n', 'b.md': 'x\n', 'sub/a.txt': 'x\n', 'sub/tests/y.md': 'x\n' });
+    await writeFixture(rootDir, {
+      'a.txt': 'x\n',
+      'b.md': 'x\n',
+      'sub/a.txt': 'x\n',
+      'sub/tests/y.md': 'x\n',
+      'bin/tests': 'x\n',
+    });
 
-    for (const patterns of [['tests'], ['/a.txt'], ['*.txt', '!/a.txt'], ['sub/a.txt'], []]) {
+    for (const patterns of [
+      ['tests'],
+      ['tests/'],
+      ['**/tests/**'],
+      ['/a.txt'],
+      ['*.txt', '!/a.txt'],
+      ['sub/a.txt'],
+      [],
+    ]) {
       const filePaths = await list(patterns, { include: [`${root}/**`] }, rootDir);
 
-      expect(filePaths.map((file) => toPosixPath(path.relative(rootDir, file)))).toEqual(
-        await list(patterns, { include: ['**'] }, rootDir),
-      );
+      expect(filePaths).toEqual(await list(patterns, { include: ['**'] }, rootDir));
     }
   });
 
-  it('leaves absolute includes as they are when some are outside the root', async () => {
+  it('rewrites both includes and applies a parent negation to both paths', async () => {
     const root = toPosixPath(tmpDir);
     const include = [`${root}/src/**`, `${root}/nested/**`, `!${root}/nested/README.md`, `!${root}/**/util.ts`];
 
     const filePaths = await list([], { include }, path.join(tmpDir, 'src'));
 
-    expect(filePaths.map((file) => toPosixPath(path.relative(tmpDir, file))).sort()).toEqual([
-      'nested/deep.note',
-      'src/lib/README.md',
-      'src/main.ts',
-    ]);
+    expect(filePaths).toEqual(['../nested/deep.note', 'lib/README.md', 'main.ts'].sort());
   });
 
   it('reads a leading slash as the root when the absolute path covers the root', async () => {
@@ -479,6 +658,12 @@ describe('custom ignore patterns', () => {
     await writeFixture(tmpDir, { '.gitignore': '*.ts\n' });
 
     expect(await list(['/lib', 'util.ts'], {}, path.join(tmpDir, 'src'))).toEqual([]);
+  });
+
+  it.each(['.[!.]*/', '?*/', '??/', '..*/'])('reads the parent .gitignore when %s can match ../', async (pattern) => {
+    await writeFixture(tmpDir, { '.gitignore': 'secret.txt\n', 'pkg/secret.txt': 'ignored', 'pkg/a.ts': 'keep' });
+
+    expect(await list([pattern], {}, path.join(tmpDir, 'pkg'))).toEqual(['a.ts']);
   });
 
   it('applies to the full directory structure', async () => {

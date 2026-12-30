@@ -88,7 +88,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node-version: [22.x, 24.x, 26.x]
+        node-version: [22.18.0, 24.x, 26.x]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -160,7 +160,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node-version: [22.x, 24.x, 26.x]
+        node-version: [22.18.0, 24.x, 26.x]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -171,7 +171,12 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - run: npm ci
-      - run: node --run build -- --sourceMap --declaration
+      - run: node --run build -- --sourceMap
+      - name: Check that only declarations retain JSDoc
+        shell: bash
+        run: |
+          grep -qF '@param progressCallback' lib/cli/cliRun.d.ts
+          ! grep -qF '@param progressCallback' lib/cli/cliRun.js
       - name: Remove dev dependencies
         run: npm prune --omit=dev
       - run: node bin/repomix.cjs

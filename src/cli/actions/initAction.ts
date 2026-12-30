@@ -9,7 +9,9 @@ import {
   type RepomixOutputStyle,
 } from '../../config/configSchema.js';
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
+import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { PromptInputClosedError, prompt } from '../prompts/prompt.js';
 
 const onCancelOperation = (clack: typeof prompts) => {
   clack.cancel('Initialization cancelled.');
@@ -42,6 +44,9 @@ export const runInitAction = async (
       prompts.outro(pc.green('Initialization complete! You can now use Repomix with your specified settings.'));
     }
   } catch (error) {
+    if (error instanceof PromptInputClosedError) {
+      throw new RepomixError(`${error.message}\nRun repomix --init${isGlobal ? ' --global' : ''} in a terminal.`);
+    }
     logger.error('An error occurred during initialization:', error);
   }
 };
@@ -57,7 +62,7 @@ export const createConfigFile = async (
   const { prompts } = deps;
   const configPath = path.resolve(isGlobal ? deps.getGlobalDirectory() : rootDir, 'repomix.config.json');
 
-  const isCreateConfig = await prompts.confirm({
+  const isCreateConfig = await prompt(prompts.confirm, {
     message: `Do you want to create a ${isGlobal ? 'global ' : ''}${pc.green('repomix.config.json')} file?`,
   });
   if (!isCreateConfig) {
@@ -78,7 +83,7 @@ export const createConfigFile = async (
   }
 
   if (isConfigFileExists) {
-    const isOverwrite = await prompts.confirm({
+    const isOverwrite = await prompt(prompts.confirm, {
       message: `A ${isGlobal ? 'global ' : ''}${pc.green('repomix.config.json')} file already exists. Do you want to overwrite it?`,
     });
     if (!isOverwrite) {
@@ -94,7 +99,7 @@ export const createConfigFile = async (
   const options = await prompts.group(
     {
       outputStyle: () => {
-        return prompts.select({
+        return prompt(prompts.select, {
           message: 'Output style:',
           options: [
             { value: 'xml', label: 'XML', hint: 'Structured XML format' },
@@ -107,10 +112,10 @@ export const createConfigFile = async (
       },
       outputFilePath: ({ results }) => {
         const defaultFilePath = defaultFilePathMap[results.outputStyle as RepomixOutputStyle];
-        return prompts.text({
+        return prompt(prompts.text, {
           message: 'Output file path:',
           initialValue: defaultFilePath,
-          validate: (value) => (value.length === 0 ? 'Output file path is required' : undefined),
+          validate: (value) => (value ? undefined : 'Output file path is required'),
         });
       },
     },
@@ -155,7 +160,7 @@ export const createIgnoreFile = async (
   }
 
   const ignorePath = path.resolve(rootDir, '.repomixignore');
-  const createIgnore = await prompts.confirm({
+  const createIgnore = await prompt(prompts.confirm, {
     message: `Do you want to create a ${pc.green('.repomixignore')} file?`,
   });
   if (!createIgnore) {
@@ -176,7 +181,7 @@ export const createIgnoreFile = async (
   }
 
   if (isIgnoreFileExists) {
-    const overwrite = await prompts.confirm({
+    const overwrite = await prompt(prompts.confirm, {
       message: `A ${pc.green('.repomixignore')} file already exists. Do you want to overwrite it?`,
     });
 

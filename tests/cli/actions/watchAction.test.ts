@@ -762,6 +762,22 @@ describe('watchAction', () => {
     expect(mockWatch).not.toHaveBeenCalled();
   });
 
+  it('propagates unexpected cleanup errors when aborted during setup', async () => {
+    const controller = new AbortController();
+    const failure = new Error('logging failed');
+    mockWatcher.close.mockRejectedValue(new Error('close failed'));
+    vi.mocked(logger.error).mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+    const deps = { ...flowDeps, watch: createMockWatch(mockWatcher), signal: controller.signal };
+    const action = runWatchAction(['.'], process.cwd(), {}, deps);
+    // Abort after the initial guard, before the listener is attached.
+    controller.abort();
+    await expect(action).rejects.toBe(failure);
+  });
+
   it('cancels a pending rebuild and ignores later changes once shutting down', async () => {
     const controller = new AbortController();
     const mockWatch = createMockWatch(mockWatcher);

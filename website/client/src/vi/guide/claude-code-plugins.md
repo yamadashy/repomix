@@ -56,7 +56,7 @@ Plugin cơ sở cung cấp phân tích codebase được hỗ trợ bởi AI th�
 - Đóng gói repository cục bộ và từ xa
 - Tìm kiếm đầu ra đã đóng gói
 - Đọc file đầu ra đã tạo
-- Nén Tree-sitter tự động (giảm khoảng 70% token)
+- Nén Tree-sitter tùy chọn (giảm tới 70% token)
 
 ### 2. repomix-commands (Plugin Lệnh Slash)
 

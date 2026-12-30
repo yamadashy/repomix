@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > 生成 Project Skills 時，建議將其新增到 `.gitignore` 以避免提交大型檔案：
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate` 選項不能與以下選項一起使用：
 - `--stdout` - Skills 輸出需要寫入檔案系統
 - `--copy` - Skills 輸出是目錄，無法複製到剪貼簿
+- `--split-output` - Skills 會寫入目錄
+- `--watch` - 監看模式不支援產生 Skills
 
 ## 使用生成的 Skills
 

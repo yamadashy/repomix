@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # Sử dụng định dạng rút gọn
 npx repomix --remote yamadashy/repomix
 
-# Sử dụng URL đầy đủ (hỗ trợ nhánh và đường dẫn cụ thể)
+# URL đầy đủ của kho lưu trữ hoặc nhánh
+# CLI đưa ra cảnh báo, bỏ qua đường dẫn thư mục con trong URL và đóng gói toàn bộ kho lưu trữ. Để chọn thư mục, dùng --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix cung cấp các tính năng mạnh mẽ cho các trường hợp sử d�
 
 - **[Máy chủ MCP](./guide/mcp-server)** - Tích hợp Model Context Protocol cho trợ lý AI
 - **[GitHub Actions](./guide/github-actions)** - Tự động hóa đóng gói codebase trong quy trình CI/CD
-- **[Nén Mã](./guide/code-compress)** - Nén thông minh dựa trên Tree-sitter (~70% giảm token)
+- **[Nén Mã](./guide/code-compress)** - Giữ lại cấu trúc mã và lược bỏ phần lớn mã triển khai (giảm tới 70% token)
 - **[Sử dụng như Thư viện](./guide/development/using-repomix-as-a-library)** - Tích hợp Repomix vào ứng dụng Node.js của bạn
 - **[Hướng dẫn Tùy chỉnh](./guide/custom-instructions)** - Thêm prompt và hướng dẫn tùy chỉnh vào đầu ra
 - **[Tính năng Bảo mật](./guide/security)** - Tích hợp Secretlint tích hợp sẵn và kiểm tra an toàn

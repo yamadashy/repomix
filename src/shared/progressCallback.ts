@@ -1,19 +1,31 @@
 import { logger } from './logger.js';
 import type { RepomixProgressCallback } from './types.js';
 
-/**
- * Wrap an optional progress callback so a throwing or rejecting listener can never break
- * the action that reports progress. Progress is best effort: failures are only traced.
- */
-export const createSafeProgressCallback =
-  (progressCallback?: RepomixProgressCallback) =>
-  (message: string): void => {
-    if (!progressCallback) return;
-    try {
-      Promise.resolve(progressCallback(message)).catch((error) => {
-        logger.trace('progressCallback error:', error);
-      });
-    } catch (error) {
-      logger.trace('progressCallback error:', error);
+const traceProgressError = (error: unknown) => {
+  logger.trace('progressCallback error:', error);
+};
+
+export type WrappedProgressCallback = (message: string) => void;
+
+/** Core callers can stop work by throwing synchronously. Never wait for a progress update. */
+export const wrapProgressCallback =
+  (callback: RepomixProgressCallback): WrappedProgressCallback =>
+  (message): void => {
+    const result = callback(message);
+    if (result !== undefined) {
+      Promise.resolve(result).catch(traceProgressError);
     }
   };
+
+/** Actions also isolate synchronous listener errors. */
+export const createSafeProgressCallback = (callback?: RepomixProgressCallback) => {
+  if (!callback) return () => {};
+  const report = wrapProgressCallback(callback);
+  return (message: string): void => {
+    try {
+      report(message);
+    } catch (error) {
+      traceProgressError(error);
+    }
+  };
+};

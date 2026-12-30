@@ -56,7 +56,7 @@ Plugin di base che fornisce analisi del codice alimentata dall'IA tramite l'inte
 - Impacchettare repository locali e remoti
 - Cercare negli output impacchettati
 - Leggere i file di output generati
-- Compressione Tree-sitter automatica (riduzione di circa il 70% dei token)
+- Compressione Tree-sitter opzionale (fino al 70% di token in meno)
 
 ### 2. repomix-commands (Plugin Comandi Slash)
 

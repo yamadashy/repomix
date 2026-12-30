@@ -46,6 +46,17 @@ cmd_sample() {
   local s="$VERIFY_RUN/sample"
   rm -rf "$s"
   mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
+  mkdir -p "$VERIFY_RUN/dotenv/pkg"
+  local file
+  for file in .env .env.local .env.test.local .env.keys; do
+    printf 'verify-marker: env-skip\n' >"$VERIFY_RUN/dotenv/pkg/$file"
+  done
+  printf 'verify-marker: env-mode\n' >"$VERIFY_RUN/dotenv/pkg/.env.test"
+  mkdir -p "$VERIFY_RUN/outside"
+  printf 'verify-marker: outside-include\n' >"$VERIFY_RUN/outside/a.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -70,6 +81,61 @@ export const defaults = Object.freeze({
   initial: 0,
 });
 export const main = () => greet('repomix'); // trailing comment
+EOF
+  cat >"$s/src/payload.ts" <<'EOF'
+export const label = "sample"; // payload comment
+
+// Embedded text
+export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBmb3IgUmVwb21peC4=";
+EOF
+  cat >"$s/src/headers.ts" <<'EOF'
+export declare const version: string;
+export interface Store<T> {
+  /** Reads one value */
+  get(id: string): T;
+}
+const View = class extends Base {
+  run = () => 1;
+};
+class First { firstId = 1; } class Second { size = 2; }
+function makeView() { return class extends Base {
+  item = 1;
+} }
+{ class Local { left; } } { class Local { right; } }
+const double = function (n: number) { return n * 2; };
+export default (n: number) => double(n);
+EOF
+  cat >"$s/src/flow.js" <<'EOF'
+/* @flow strict-local */
+export type RecordId = string;
+export function lookup(id: RecordId): ?string {
+  return cache.get(id);
+}
+EOF
+  cat >"$s/src/headers.js" <<'EOF'
+import "setup"; const View = class {
+  run() {}
+};
+exports["x-y"] = function(x) { return x; };
+exports["default-x"] = function(
+  x = /*fallback*/ 1) { return x; };
+class List { size = /*initial*/ 1; [Symbol.iterator]() {} }
+class Suite {
+  'test implements'() {}
+}
+const Mixed = class extends mixin({
+  enabled: true
+}) { enabled; };
+export const start = 1,
+end = 2; /* range
+*/ export const count = 3;
+export const
+  a = 1; /* tail */ export const b = {
+  value: 1
+}, c = 2;
+import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
+K=class Kept { retainedField; };
+export default class extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -126,6 +192,12 @@ function closePanel(): void {
 EOF
   printf '# Sample\n\nA disposable repo for verify-repomix.\n' >"$s/README.md"
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
+  # #2237: a directory-only pattern must keep a file with the same name.
+  printf 'verify-marker: docs-file\n' >"$s/src/docs"
+  printf 'verify-marker: root-cache\n' >"$s/state.cache"
+  printf 'verify-marker: nested-cache\n' >"$s/src/state.cache"
+  printf 'verify-marker: root-plain\n' >"$s/.hgignore"
+  printf 'verify-marker: nested-plain\n' >"$s/src/.hgignore"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
   # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
@@ -144,13 +216,54 @@ EOF
   printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # A JavaScript class keeps its constructor in --compress output, as a TypeScript class does.
+  cat >"$s/src/Gauge.js" <<'EOF'
+export class Gauge {
+  constructor(label) {
+    this.label = label;
+  }
+}
+EOF
   # Keep the enclosing declarations as well as their methods.
   cat > "$s/src/counter.h" <<'EOF'
 namespace metrics {
 class Counter {
  public:
   int value() const;
+  struct State;
 };
+struct Counter::State {
+  int samples[
+    2]; /* kept
+    across rows */
+  union
+  alignas(8) {
+    long total;
+  };
+};
+extern const
+class Counter
+*current;
+auto read_total()
+  -> long;
+template<class T> struct Reading;
+template<>
+struct Reading<int> {
+  [[nodiscard]]
+  int read()
+    const;
+};
+static union {
+  int raw;
+} measurement;
+#if ENABLED
+int enabled;
+#elifdef LEGACY
+using LegacyCount = int;
+extern int legacy [[deprecated]];
+#else
+int disabled;
+#endif
 }
 EOF
   cat > "$s/src/counter.cc" <<'EOF'
@@ -160,6 +273,13 @@ int metrics::Counter::value() const {
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
+  cp "$fixtures/java/annotations.java" "$s/src/"
+  cp "$fixtures/c_sharp/annotations.cs" "$s/src/"
+  cp "$fixtures/dart/annotations.dart" "$s/src/"
+  cp "$fixtures/rust/annotations.rs" "$s/src/"
+  cp "$fixtures/php/annotations.php" "$s/src/"
+  cp "$fixtures/javascript/annotations.js" "$s/src/"
+  cp "$fixtures/typescript/annotations.ts" "$s/src/"
   cp "$fixtures/dart/declarations.dart" "$s/src/"
   cp "$fixtures/c/members.c" "$fixtures/cpp/members.cpp" "$s/src/"
   cp "$fixtures/java/declarations.java" "$s/src/Color.java"
@@ -214,6 +334,8 @@ category: <%= "Category #{i}" %>
 %>
 title: <%= title %> # comment after ERB
 EOF
+  printf '%s\n' 'pomExtra := <url>https://github.com/x</url> // Scala comment' >"$s/build.sbt"
+  printf '%s\n' '{#-- note --#}' 'select 1 -- SQL comment' >"$s/src/model.sql"
   cat >"$s/src/message.lua" <<'EOF'
 local message = [[ -- keep ]] -- Lua comment
 EOF
@@ -283,6 +405,36 @@ cmd_baseline() {
   echo "baseline $(cat "$b/.verify-ref") built at $b"
 }
 
+check_case_table() {
+  # Read the script so the optional remote case counts even when VERIFY_REMOTE is unset.
+  awk '
+    function fail(message) { print "cases:    " message; failed = 1 }
+    NR == FNR {
+      # Each case is on its own line, optionally after environment assignments.
+      if (match($0, /^ *([A-Z_]+=[^ ]* +)*run_case +[a-z0-9-]+/)) {
+        n = split(substr($0, RSTART, RLENGTH), words, / +/)
+        cases[words[n]] = 1
+      }
+      next
+    }
+    /^ *\| *Case *\|/ { table = 1; next }
+    table && !/^ *\|/ { exit }
+    table && $2 !~ /^ *:?-+:? *$/ {
+      n = split($2, names, /[[:space:]\/]+/)
+      for (i = 1; i <= n; i++) if (names[i] != "") listed[names[i]] = 1
+    }
+    END {
+      if (!length(cases)) fail("no run_case calls found in verify.sh")
+      if (!length(listed)) fail("no case rows found in SKILL.md")
+      if (failed) exit 1
+      for (name in cases) if (!(name in listed)) fail("add " name " to the SKILL.md table")
+      for (name in listed) if (!(name in cases)) fail("remove " name " from the SKILL.md table")
+      if (!failed) print "cases:    " length(cases) " listed in SKILL.md"
+      exit failed
+    }
+  ' "$SCRIPT_DIR/verify.sh" FS='|' "$SCRIPT_DIR/../SKILL.md" | LC_ALL=C sort
+}
+
 cmd_doctor() {
   need_run
   local ok=1 v want
@@ -309,6 +461,7 @@ cmd_doctor() {
   else
     echo "sample:   MISSING. Run: VERIFY_RUN=$VERIFY_RUN $0 sample"; ok=0
   fi
+  check_case_table || ok=0
   if [ "$ok" = 1 ]; then echo "doctor:   OK"; else echo "doctor:   FAIL"; return 1; fi
 }
 
@@ -334,19 +487,22 @@ run_case() {
   printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
 }
 
-# Content check: expect <case> has|lacks|twice <fixed string> [out|log].
+# Content check: expect <case> has|lacks|once|twice <fixed string> [out|log].
 expect() {
   local f="$EVID/$1.${4:-out}" hit=0
   # A missing or empty output must not satisfy a `lacks` check.
   if [ ! -s "$f" ]; then
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
   fi
-  if [ "$2" = twice ]; then
+  if [ "$2" = once ]; then
+    hit=$(grep -F -o -- "$3" "$f" | grep -c "^" || true)
+  elif [ "$2" = twice ]; then
     hit=$(grep -Fxc -- "$3" "$f" || true)
   else
     grep -qF -- "$3" "$f" && hit=1
   fi
-  if { [ "$2" = twice ] && [ "$hit" = 2 ]; } || { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
+  if { [ "$2" = twice ] && [ "$hit" = 2 ]; } || { [ "$2" = once ] && [ "$hit" = 1 ]; } ||
+     { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
     printf '  check %-16s %-5s %s\n' "$1" "$2" "$3"
   else
     printf '  CHECK FAILED %-9s %-5s %s\n' "$1" "$2" "$3"; FAILS=$((FAILS + 1))
@@ -369,15 +525,31 @@ cmd_cli() {
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case compress         0 - --compress
+  run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
+  # Comment removal sends the other transforms through the file processing worker.
+  run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
+    --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case default-env      0 - "$VERIFY_RUN/dotenv"
+  run_case include-through-file 0 - --include 'src/docs/**,docs/guide.md'
+  run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
+  run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
+  run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
+  run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case git-large-diff   0 - ../large-diff --include small.txt --include-diffs
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
+  # A relative config stops remote mode after the options trace and before any clone.
+  run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
+  expect remote-redact has   '%74oken=***&ref=main' log
+  expect remote-redact lacks 'verify-value' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-directory 0 - --ignore 'docs/'
+  run_case ignore-contents 0 - --ignore '**/docs/**'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
@@ -392,6 +564,9 @@ cmd_cli() {
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
   run_case git-filtered     0 - "$repos/filtered" --include-diffs
+  # Keep Git offline even if host validation changes.
+  GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
+  expect remote-metadata has 'cloud instance metadata endpoint' log
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
@@ -410,12 +585,59 @@ cmd_cli() {
   expect no-security     has   'MIIBOgIBAAJBAKj34'
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
+    expect compress        has   '@Entity'
+    expect compress        has   '@SplitLocal'
+    expect compress        has   '@CommentLocal'
+    expect compress        has   '#[cfg(unix)]'
+    expect compress        has   '#[cfg(windows)]'
+    expect compress        has   '[Api] [Route("cats")]'
+    expect compress        has   '@visibleForTesting'
+    expect compress        has   '#[derive(Debug)]'
+    expect compress        has   '#[Route("/cats")]'
+    expect compress        has   '@JsKey()'
+    expect compress        has   '@Key()'
+    expect compress        lacks 'export @Key()'
+    if [ "$(grep -Fxc 'export' "$EVID/compress.out" || true)" -ne 1 ]; then
+      echo '  CHECK FAILED compress expected one standalone field named export'
+      FAILS=$((FAILS + 1))
+    fi
     expect compress        has   '@F() // init'
     expect compress        has   'export const defaults = Object.freeze({'
     expect compress        has   'private count = 0'
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
+    expect compress        has   'constructor(label)'
     expect compress        has   'export const LIMIT = 10'
+    expect compress        has   'export declare const version: string;'
+    expect compress        once  '/** Reads one value */'
+    expect compress        once  'get(id: string): T;'
+    expect compress        has   'const View = class extends Base'
+    expect compress        has   'firstId = 1'
+    expect compress        has   'function makeView()'
+    expect compress        twice 'class Local'
+    expect compress        has   'exports["x-y"] = function(x)'
+    expect compress        has   '[Symbol.iterator]()'
+    expect compress        has   "'test implements'()"
+    expect compress        has   'const Mixed = class extends mixin({'
+    expect compress        has   'import "setup";'
+    expect compress        lacks '/*fallback*/ 1) { return x;'
+    expect compress        once  'end = 2; /* range'
+    expect compress        once  '*/ export const count = 3;'
+    expect compress        once  'a = 1; /* tail */ export const b = {'
+    expect compress        once  'export const c = 2'
+    expect compress        has   'K=class Kept'
+    expect compress        has   'retainedField'
+    expect compress        has   'export type RecordId = string;'
+    expect compress        has   'export function lookup(id: RecordId): ?string'
+    expect compress        lacks 'return cache.get(id)'
+    expect flow-stripped   has   'export type RecordId = string;'
+    expect flow-stripped   has   'export function lookup(id: RecordId): ?string'
+    expect flow-stripped   lacks 'return cache.get(id)'
+    expect compress        once  'const double = function (n: number)'
+    expect compress        once  'export default (n: number) =>'
+    expect compress        once  'export default class extends Base'
+    expect compress        lacks 'return n * 2;'
+    expect compress        lacks '=> double(n)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
@@ -425,8 +647,29 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect xml             has   'b3IgUmVwb21peC4='
+  expect transform-lines has   '1: export const label = "sample";'
+  expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
+  expect transform-lines lacks 'payload comment'
+  expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
+  expect default-env     has   'verify-marker: env-mode'
+  expect default-env     lacks 'verify-marker: env-skip'
+  expect include-through-file has   'verify-marker: guide'
+  expect include-through-file lacks 'verify-marker: docs-file'
+  expect include-outside has   '<file path="src/app.ts">'
+  expect include-outside has   '<file path="../outside/a.ts">'
+  expect include-outside has   'verify-marker: outside-include'
+  expect include-parent-relative has   'verify-marker: outside-include'
+  expect include-parent-relative lacks 'verify-marker: outside-drop'
+  expect include-absolute lacks 'verify-marker: root-plain'
+  expect include-absolute lacks 'verify-marker: root-cache'
+  expect include-absolute has   '<file path="src/state.cache">'
+  expect include-absolute has   'verify-marker: nested-plain'
+  expect include-absolute has   'verify-marker: nested-cache'
+  expect exclude-absolute has   '<file path="README.md">'
+  expect exclude-absolute lacks 'verify-marker: nested-cache'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'
@@ -450,9 +693,14 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect ignore-directory has   'verify-marker: docs-file'
+  expect ignore-directory lacks 'verify-marker: guide'
+  expect ignore-contents  has   'verify-marker: docs-file'
+  expect ignore-contents  lacks 'verify-marker: guide'
   expect ignore-negation has   'verify-marker: exclude-file'
   expect ignore-negation lacks 'verify-marker: exclude-folder'
   expect ignore-negation lacks '<file path="src/app.ts">'
+  expect ignore-negation has   'Custom ignore patterns (! marks exceptions): gen-*, app.ts, !gen-notes.txt, !gen-out/'
   expect nested-gitignore has  '<file path="pkg/index.ts">'
   expect nested-gitignore lacks 'verify-marker: nested-draft'
   expect stdin-literal   has   '<file path="literal/{a,b}.ts">'
@@ -491,7 +739,7 @@ cmd_cli() {
   expect compress        has   'uint256 x;'
   expect compress        has   'uint256 public constant LIMIT ='
   expect compress        lacks '1000 ether;'
-  expect compress        has   'constructor('
+  expect compress        has   'uint256 initial) {'
   expect compress        has   'template <Number T>'
   if [ "$label" = head ]; then
     expect compress        has   'PACKET_READ = 1 << 0,'
@@ -506,10 +754,21 @@ cmd_cli() {
     expect compress        has   'Iterator* NewEmptyIterator();'
     expect compress        lacks 'result_ = {};'
     expect compress        has   'namespace metrics {'
+    expect compress        has   'struct Counter::State {'
+    expect compress        has   'across rows */'
+    expect compress        has   'alignas(8) {'
+    expect compress        has   'extern const'
+    expect compress        has   '-> long;'
+    expect compress        has   'using LegacyCount = int;'
+    expect compress        has   'struct Reading<int> {'
+    expect compress        has   'static union {'
+    expect compress        has   'extern int legacy [[deprecated]];'
+    expect compress        has   'int disabled;'
     expect compress        has   'int metrics::Counter::value() const'
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'
+  expect compress        lacks 'this.label = label'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
   expect compress        has   'const props = defineProps<{ title: string }>()'
@@ -541,6 +800,10 @@ cmd_cli() {
   expect remove-comments has   'title = "Title #{i}"'
   expect remove-comments has   'title: <%= title %>'
   expect remove-comments lacks 'comment after ERB'
+  expect remove-comments has   '<url>https://github.com/x</url>'
+  expect remove-comments lacks 'Scala comment'
+  expect remove-comments has   '{#-- note --#}'
+  expect remove-comments lacks 'SQL comment'
   expect remove-comments has   'local message = [[ -- keep ]]'
   expect remove-comments lacks 'Lua comment'
   expect remove-comments has   'IO.puts(~S|# keep|)'
@@ -615,6 +878,10 @@ cmd_mcp() {
   root="$(root_for "$label")"
   [ "${2:-}" = --sandbox ] && sandbox=(--sandbox)
   mkdir -p "$VERIFY_RUN/evidence"
+  # Route the prompt's remote to the sample and forbid network access even if the rewrite stops matching.
+  export VERIFY_MCP_REMOTE=https://example.invalid/verify/sample.git
+  export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0="url.file://$VERIFY_RUN/sample.insteadOf" GIT_CONFIG_VALUE_0="$VERIFY_MCP_REMOTE"
   (cd "$VERIFY_RUN/sample" && node "$SCRIPT_DIR/mcp-call.mjs" "$root/bin/repomix.cjs" ${sandbox[@]+"${sandbox[@]}"}) \
     | tee "$VERIFY_RUN/evidence/mcp-$label${sandbox[*]:+-sandbox}.json"
 }

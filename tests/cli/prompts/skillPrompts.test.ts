@@ -1,5 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
+import { CANCEL_SYMBOL, confirm, isCancel, select } from '@clack/prompts';
 import { describe, expect, test, vi } from 'vitest';
 import {
   prepareSkillDir,
@@ -9,15 +11,10 @@ import {
 import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
 
 // Helper to create mock deps with proper typing
-const createMockDeps = (overrides: {
-  selectValue: unknown;
-  confirmValue?: unknown;
-  isCancelFn: (value: unknown) => boolean;
-  accessRejects: boolean;
-}) => ({
+const createMockDeps = (overrides: { selectValue: unknown; confirmValue?: unknown; accessRejects: boolean }) => ({
   select: vi.fn().mockResolvedValue(overrides.selectValue),
   confirm: vi.fn().mockResolvedValue(overrides.confirmValue),
-  isCancel: overrides.isCancelFn as (value: unknown) => value is symbol,
+  isCancel,
   cancel: vi.fn(),
   access: overrides.accessRejects
     ? vi.fn().mockRejectedValue(new Error('ENOENT'))
@@ -27,10 +24,38 @@ const createMockDeps = (overrides: {
 
 describe('skillPrompts', () => {
   describe('promptSkillLocation', () => {
+    test.each([
+      ['location', /save the skill.*\n.*--skill-output/],
+      ['overwrite', /overwrite.*\n.*--skill-output.*--force/],
+    ] as const)('reports how to bypass the %s question when the pipe ends', async (question, message) => {
+      const input = new PassThrough();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      const pipe = { input, output: new PassThrough() };
+      const deps = createMockDeps({ selectValue: 'project', accessRejects: false });
+      if (question === 'location') deps.select.mockImplementation((options) => select({ ...options, ...pipe }));
+      deps.confirm.mockImplementation((options) => confirm({ ...options, ...pipe }));
+      input.end();
+
+      await expect(promptSkillLocation('test-skill', '/test/project', deps)).rejects.toThrow(message);
+      expect(deps.cancel).not.toHaveBeenCalled();
+      expect(deps.rm).not.toHaveBeenCalled();
+    });
+
+    test('keeps a piped location when EOF immediately follows the answer', async () => {
+      const input = new PassThrough();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      const deps = createMockDeps({ selectValue: 'personal', accessRejects: true });
+      deps.select.mockImplementation((options) => select({ ...options, input, output: new PassThrough() }));
+      input.end('\r');
+
+      await expect(promptSkillLocation('test-skill', '/test/project', deps)).resolves.toMatchObject({
+        location: 'personal',
+      });
+    });
+
     test('should return personal location when selected', async () => {
       const mockDeps = createMockDeps({
         selectValue: 'personal',
-        isCancelFn: () => false,
         accessRejects: true,
       });
 
@@ -45,7 +70,6 @@ describe('skillPrompts', () => {
     test('should return project location when selected', async () => {
       const mockDeps = createMockDeps({
         selectValue: 'project',
-        isCancelFn: () => false,
         accessRejects: true,
       });
 
@@ -59,7 +83,6 @@ describe('skillPrompts', () => {
       const mockDeps = createMockDeps({
         selectValue: 'personal',
         confirmValue: true,
-        isCancelFn: () => false,
         accessRejects: false, // Directory exists
       });
 
@@ -72,8 +95,7 @@ describe('skillPrompts', () => {
 
     test('should throw OperationCancelledError when select is cancelled', async () => {
       const mockDeps = createMockDeps({
-        selectValue: Symbol('cancel'),
-        isCancelFn: () => true,
+        selectValue: CANCEL_SYMBOL,
         accessRejects: true,
       });
 
@@ -87,7 +109,6 @@ describe('skillPrompts', () => {
       const mockDeps = createMockDeps({
         selectValue: 'personal',
         confirmValue: false,
-        isCancelFn: () => false,
         accessRejects: false, // Directory exists
       });
 
@@ -98,15 +119,9 @@ describe('skillPrompts', () => {
     });
 
     test('should throw OperationCancelledError when confirm is cancelled', async () => {
-      let callCount = 0;
       const mockDeps = createMockDeps({
         selectValue: 'personal',
-        confirmValue: Symbol('cancel'),
-        isCancelFn: () => {
-          callCount++;
-          // First call for select returns false, second call for confirm returns true (cancelled)
-          return callCount > 1;
-        },
+        confirmValue: CANCEL_SYMBOL,
         accessRejects: false, // Directory exists
       });
 
@@ -114,6 +129,7 @@ describe('skillPrompts', () => {
         OperationCancelledError,
       );
       expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.');
+      expect(mockDeps.rm).not.toHaveBeenCalled();
     });
   });
 

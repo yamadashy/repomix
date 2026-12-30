@@ -23,10 +23,17 @@ explicit file list on stdin, or a config file that sets all of it.
 Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src/util.py`, and the boundary files listed below.
 
 - **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
+- **Default dotenv patterns.** Case `default-env` packs `$VERIFY_RUN/dotenv`. It keeps `pkg/.env.test` and skips `.env`, `.env.local`, `.env.test.local` and `.env.keys` in the same folder.
+- **File in place of a directory.** Case `include-through-file` searches `src/docs/**,docs/guide.md`. The regular file `src/docs` has no children, and the pack still contains the guide.
+- **Outside includes.** Case `include-outside` combines `**` with `$VERIFY_RUN/outside/**`. It packs both `src/app.ts` and `../outside/a.ts` and checks the outside file for `verify-marker: outside-include`. Case `include-parent-relative` uses `../outside/**` and checks that a default ignore, `--ignore` and an include negation each exclude a sibling file.
+- **Inside includes.** Case `include-absolute` searches `$VERIFY_RUN/sample/**`. Default patterns that are plain names or globs skip root matches. Nested markers remain, with paths such as `src/state.cache`.
+- **Absolute exclusions.** Case `exclude-absolute` uses only `!$VERIFY_RUN/sample/src/**` and checks that `README.md` remains while the marker from `src/state.cache` is absent.
 - **gitignore.** Same run, check `xml lacks ignored by .gitignore` (the `dist/bundle.js` body).
 - **stdin.** Case `stdin` feeds `src/app.ts` and `README.md`: `has <file path="README.md">`, `lacks <file path="src/greet.ts">`.
 - **.git/info/exclude.** Same run, the sample's exclude file has `/gen-*/`: `xml lacks verify-marker: exclude-folder` (`gen-out/a.txt`) and `has verify-marker: exclude-file` (`gen-notes.txt`), as Git does.
 - **Wildcard ignores (#1963).** Case `ignore-wildcard` (`--ignore '**/.*'`): `lacks verify-marker: env-example`; the default `xml` case checks the built-ins drop `npm-debug.log.1` and `repomix-output.1.xml`.
+- **Directory-only ignores (#2237).** Case `ignore-directory` runs `--ignore 'docs/'`. It keeps `src/docs` (`verify-marker: docs-file`) and drops `docs/guide.md` (`verify-marker: guide`).
+- **Directory contents.** Case `ignore-contents` runs `--ignore '**/docs/**'`. It also keeps the file `src/docs` and drops `docs/guide.md`.
 - **Negated ignore (#400, #1975).** Case `ignore-negation` (`--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'`): `has verify-marker: exclude-file`, which an earlier pattern excludes, `lacks verify-marker: exclude-folder`, which `.git/info/exclude` excludes too, and `lacks <file path="src/app.ts">`, because `app.ts` applies at every level.
 - **Nested .gitignore (#1622).** Case `nested-gitignore` (`--ignore '**/.gitignore'`): `has <file path="pkg/index.ts">`, `lacks verify-marker: nested-draft`; `xml` checks the same rule without the flag.
 - **Literal stdin paths (#2124).** Case `stdin-literal` feeds `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]`: each is packed, `literal/a.ts`, `literal/b.ts` and `literal/qa.ts` are not, and the run does not crash.

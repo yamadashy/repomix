@@ -166,6 +166,41 @@ describe('runSecurityCheck', () => {
     expect(logger.error).toHaveBeenCalledWith('Error during security check:', mockError);
   });
 
+  it.each(['rejects', 'resolves'])('preserves the abort reason when a running batch %s', async (outcome) => {
+    const controller = new AbortController();
+    const progress = vi.fn();
+    const run = vi.fn().mockResolvedValue([null, null]);
+    if (outcome === 'rejects') run.mockRejectedValue(new Error('Terminating worker thread'));
+    const cleanup = vi.fn(async () => {});
+    const deps = { initTaskRunner: () => ({ run, cleanup }), getProcessConcurrency: mockGetProcessConcurrency };
+
+    const checking = runSecurityCheck(mockFiles, progress, undefined, undefined, deps, controller.signal);
+    expect(run).toHaveBeenCalledOnce();
+    controller.abort(new Error('Cancelled'));
+
+    await expect(checking).rejects.toBe(controller.signal.reason);
+    expect(progress).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(cleanup).toHaveBeenCalledOnce();
+  });
+
+  it('rejects if the signal is aborted during security worker cleanup', async () => {
+    const controller = new AbortController();
+    const reason = new Error('Cancelled');
+    const run = vi.fn().mockResolvedValue([null, null]);
+    const cleanup = async () => controller.abort(reason);
+    const deps = { initTaskRunner: () => ({ run, cleanup }), getProcessConcurrency: mockGetProcessConcurrency };
+
+    await expect(runSecurityCheck(mockFiles, vi.fn(), undefined, undefined, deps, controller.signal)).rejects.toBe(
+      reason,
+    );
+  });
+
+  it('preserves a pre-existing abort reason even with nothing to scan', async () => {
+    const signal = AbortSignal.abort(new Error('Cancelled'));
+    await expect(runSecurityCheck([], undefined, undefined, undefined, undefined, signal)).rejects.toBe(signal.reason);
+  });
+
   it('should handle empty file list', async () => {
     const result = await runSecurityCheck([], () => {}, undefined, undefined, {
       initTaskRunner: mockInitTaskRunner,

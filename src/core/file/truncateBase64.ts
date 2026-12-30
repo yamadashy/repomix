@@ -18,8 +18,8 @@ const standaloneBase64Pattern = new RegExp(`([A-Za-z0-9+/]{${MIN_BASE64_LENGTH_S
  * the regex can match. When this returns false, the regex provably has zero
  * matches, so we can skip the much more expensive backtracking scan over the
  * whole content. The hot loop avoids regex engine overhead and runs ~4x faster
- * than the original `replace`, which dominated `applyLightweightTransforms`
- * CPU on profiles of repos with `truncateBase64: true`.
+ * than the original `replace`, which dominated CPU time for text cleanup
+ * on profiles of repos with `truncateBase64: true`.
  *
  * Exported only so a property test can check it against the regex.
  */

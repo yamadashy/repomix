@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -7,7 +7,7 @@ test.each(['js', 'jsx', 'ts', 'tsx'])(
   'keeps declarations without long values or handler bodies in .%s',
   async (ext) => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 121, max: 1024 }), fc.constantFrom('λ', 'item', '$x'), async (size, name) => {
+      fc.property(fc.integer({ min: 121, max: 1024 }), fc.constantFrom('λ', 'item', '$x'), async (size, name) => {
         const value = 'x'.repeat(size);
         const source = `export const data = "${value}";
 class View {
@@ -129,7 +129,7 @@ exports.foo = function* (a) { yield a; };`;
 });
 
 test.each(['', '@Dec()\n'])('keeps export on its own line after %s', async (prefix) => {
-  expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe('export class A');
+  expect(await parseFile(`${prefix}export\nclass A {}`, 'a.ts', createMockConfig())).toBe(`${prefix}export class A`);
 });
 
 test('keeps distinct fields even when one name is a suffix of the other', async () => {
@@ -138,7 +138,7 @@ test('keeps distinct fields even when one name is a suffix of the other', async 
 
 test('groups a decorated field with the other fields on its printed row', async () => {
   const source = 'class C {\n @D()\n x = 1; y = 2; z = 3;\n}';
-  expect(await parseFile(source, 'c.ts', createMockConfig())).toBe('class C\n⋮----\nx = 1\ny = 2\nz = 3');
+  expect(await parseFile(source, 'c.ts', createMockConfig())).toBe('class C\n⋮----\n@D()\nx = 1\ny = 2\nz = 3');
 });
 
 test('keeps a header-row field before a semicolon-free field on another row', async () => {
@@ -190,4 +190,20 @@ test.each([
 test('keeps declarations that extend beyond a multiline comment', async () => {
   const source = '/* a\n b */ export const x = 1,\n y = 2;';
   expect(await parseFile(source, 'a.ts', createMockConfig())).toContain('y = 2;');
+});
+
+test.each(['js', 'jsx', 'mjs', 'cjs'])('keeps the constructor signature of a class in .%s', async (ext) => {
+  const source = `export class Client extends Base {
+  constructor(url, { retries = 3 } = {}) {
+    super();
+    this.url = url;
+  }
+
+  send() {
+    return this.url;
+  }
+}`;
+  expect(await parseFile(source, `client.${ext}`, createMockConfig())).toBe(
+    'export class Client extends Base\n⋮----\nconstructor(url, { retries = 3 } = {})\n⋮----\nsend()',
+  );
 });

@@ -13,6 +13,38 @@ description: 解答 Repomix 关于私有仓库、C# 和 Python 支持、MCP 兼�
 
 Repomix 将仓库打包成一个 AI 友好的文件。你可以把完整代码库上下文交给 ChatGPT、Claude、Gemini 等助手，用于代码审查、缺陷排查、重构、文档和入门培训。
 
+### 有了 Claude Code、Grok Build（原 Cursor）或 GitHub 连接器，还需要 Repomix 吗？
+
+很多时候不需要。Claude Code 和 Grok Build（原 Cursor）等编程 agent 会在工作过程中自行搜索和读取项目文件，日常编辑和调试无需事先打包。如果代码在 GitHub 上，而你使用的 AI 聊天工具可以连接 GitHub，那么连接器可能也够用。
+
+以下情况适合使用 Repomix：
+
+- **AI 无法访问代码。** 例如，你使用的是没有连接器的聊天工具或本地模型，或者代码不在 GitHub 上。
+- **你想精确决定模型读取哪些内容**，或者把同样的输入交给多个模型或多个人。
+- **问题涉及整个代码库**，例如它的架构，并且打包后的文件能放进上下文窗口。
+
+打包后的文件只反映打包时的代码，代码更改后请重新打包。
+
+两者也可以一起使用：借助 [MCP 服务器](/zh-cn/guide/mcp-server)或 [Claude Code 插件](/zh-cn/guide/claude-code-plugins)，agent 可以自行运行 Repomix，例如读取你没有克隆的 GitHub 仓库。
+
+### Repomix 和 gitingest 有什么区别？
+
+两者都能把仓库或本地文件夹转换成供 LLM 使用的文本，区别在于运行方式和其他功能。如果只是快速查看一个公开的 GitHub 仓库，用哪个都可以。
+
+以下情况更适合使用 [Gitingest](https://github.com/coderamp-labs/gitingest)：
+
+- 想把 GitHub URL 中的 `hub` 改成 `ingest` 来打开仓库
+- 想通过 GitHub 文件夹的 URL 只打包该文件夹（Repomix 会忽略 URL 中的文件夹，需要使用 `--include`）
+- 想用 GitHub token 在浏览器中读取私有仓库（repomix.com 只接受公开仓库的 URL）
+- 想从 Python 或 Jupyter Notebook 中调用
+
+以下情况更适合使用 Repomix：
+
+- 想用 [`--compress`](/zh-cn/guide/code-compress) 只保留代码的结构，或把输出拆分成多个文件
+- 想在运行命令时检查文件中是否有[敏感信息](/zh-cn/guide/security)
+- 想在 XML、Markdown、JSON 和纯文本之间选择
+- 想让 AI agent 通过 [MCP 服务器](/zh-cn/guide/mcp-server)打包和搜索代码
+
 ### Repomix 支持私有仓库吗？
 
 支持。在本机已有访问权限的 checkout 中运行 Repomix：
@@ -32,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHub URL 可以指定分支、标签或提交。如果 URL 包含子文件夹路径，CLI 会发出警告，忽略该路径并打包整个仓库。要选择文件夹，请使用 `--include "path/**"`。
+
 ### 应该选择哪种输出格式？
 
 不确定时先使用默认 XML。Markdown 适合可读对话，JSON 适合自动化，纯文本适合最大兼容性。
@@ -43,24 +77,46 @@ repomix --style json
 
 参见[输出格式](/zh-cn/guide/output)。
 
+### 如何更改输出格式？
+
+使用 `--style` 选项：
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+详细比较请参见[输出格式](/zh-cn/guide/output)。
+
+### 可以为 AI 助手添加自定义指令吗？
+
+可以。在 `repomix.config.json` 中使用 `output.instructionFilePath`，或提供头部文本，即可在输出中加入项目专属的说明。它适合用来说明编码规范、架构、审查目标和回答要求。
+
+示例请参见[自定义指令](/zh-cn/guide/custom-instructions)。
+
 ## 减少 token 使用量
 
 ### 生成文件太大怎么办？
 
-缩小上下文范围：
+只打包与你的问题相关的文件夹，然后再缩小剩下的内容。如果 AI 工具提示 token 过多，或者文件放不进上下文窗口，请按顺序执行以下步骤，放得下就可以停止。
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-对于大型仓库，建议组合使用 include/ignore 模式和代码压缩。
+1. **测量。** `repomix --token-count-tree 1000` 会显示 token 数不少于 1,000 的文件夹和文件。总数显示在 **Pack Summary** 中。Repomix 默认使用 OpenAI 的编码（`o200k_base`）计算 token。对于 Claude、Gemini 等其他模型，这个数字只是估算值，请留出一些余量。
+2. **缩小范围。** 保留问题所需的内容，去掉测试、自动生成的文件和数据：`repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
+3. **压缩。** `--compress` 会保留代码的结构，省略大部分函数体。它最多可将代码的 token 数量减少 70%，但打包整个仓库时，大多数仓库的降幅都低于 70%。使用不受支持语言编写的文件不会被压缩。如果模型需要阅读具体逻辑，例如查找缺陷或重写函数，请不要使用。你也可以[只压缩部分文件夹](/zh-cn/guide/configuration#按文件设置包含级别)。
+4. **移除注释。** 如果注释中没有模型需要的信息，请加上 `--remove-comments`。
+5. **拆分。** 当工具因为文件大小（MB）而拒绝文件时，可以使用 `--split-output 1mb`。把所有部分一起发送并不能节省 token。
+6. **设置上限。** 使用 `--token-budget 100000` 时，Repomix 会先写入输出，如果总数超过 100,000 个 token，则以错误结束。可以在脚本和 CI 中使用，以便及时发现输出过大。
 
 ### `--compress` 做什么？
 
 `--compress` 会保留 import、export、类、函数、接口等重要结构，同时移除许多实现细节。它适合让模型理解架构和整体关系。
+
+### 应该移除注释吗？
+
+如果注释造成干扰或占用过多 token，请使用 `--remove-comments`。如果注释包含领域知识、API 约定、警告或重要的实现原因，请保留。
+
+支持的行为请参见[注释移除](/zh-cn/guide/comment-removal)。
 
 ## 安全和隐私
 
@@ -72,11 +128,25 @@ Repomix CLI 在本地运行，并在你的机器上写入输出文件。网站�
 
 Repomix 使用基于 Secretlint 的安全检查。请把它视为额外防护，并始终人工检查输出。
 
+### 应该把整个私有代码库发送给 AI 助手吗？
+
+只发送你所在组织允许与该 AI 提供商共享的代码。对于敏感项目，请使用范围更小的 include 模式，移除不必要的文件，并检查生成的输出。如有可能，请使用企业级管控功能或团队批准的本地模型。
+
 ## 故障排除
 
 ### 为什么输出中缺少文件？
 
-Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式。请检查 `repomix.config.json`、`--ignore` 和 git ignore 设置。
+Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式。请检查 `repomix.config.json`、`--ignore` 和 git ignore 设置。常见的锁文件默认会被忽略。Repomix 也不会输出二进制文件、超过 50 MB（默认上限，可通过 `input.maxFileSize` 设置）的文件以及安全检查发现敏感信息的文件的内容。
+
+### 为什么 Repomix 包含了我不想要的文件？
+
+添加 ignore 模式：
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+如果希望每次都生效，请把 ignore 模式保存到 `repomix.config.json`。
 
 ### 如何让团队得到可复现的输出？
 
@@ -86,11 +156,17 @@ Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式�
 repomix --init
 ```
 
+### 如何在 CI 中使用 Repomix？
+
+使用 GitHub Actions 集成，可以在工作流中生成打包后的输出。它适合自动审查、创建构件，或在受控流水线中进行 AI 分析。官方 Action 默认会压缩代码，因此大部分函数体会被省略。如需关闭压缩，请设置 `compress: false`，并确认配置文件中的 `output.compress` 和 `output.patterns` 没有重新启用压缩。
+
+参见[在 GitHub Actions 中使用 Repomix](/zh-cn/guide/github-actions)。
+
 ## 其他常见问题
 
 ### Repomix 支持 C#、Python、Java、Go、Rust 或其他语言的仓库吗？
 
-支持。Repomix 会读取项目文件并将其格式化为适合 AI 工具使用的内容，因此可以打包任何编程语言编写的仓库。CLI 需要 Node.js 22 或更高版本。一些高级功能，例如基于 Tree-sitter 的代码压缩，会取决于对应语言的 parser 支持情况。
+支持。Repomix 会读取项目文件并将其格式化为适合 AI 工具使用的内容，因此可以打包任何编程语言编写的仓库。CLI 需要 Node.js 22.18.0 或更高版本。一些高级功能，例如基于 Tree-sitter 的代码压缩，会取决于对应语言的 parser 支持情况。
 
 ### 可以将 Repomix 与 Hermes Agent、OpenClaw 或其他 MCP 兼容 agent 一起使用吗？
 
@@ -110,6 +186,15 @@ mcp_servers:
 ```
 
 对于 OpenClaw 或其他 MCP 兼容 agent，请在其配置外部 stdio MCP server 的位置使用相同的 command 和 args。如果你的助手支持 Agent Skills，也可以使用 [Repomix Explorer Skill](/zh-cn/guide/repomix-explorer-skill)。
+
+对于 Claude Code，请改用专用的 Repomix Explorer 插件：
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+该插件提供 `/repomix-explorer:explore-local` 等斜杠命令。请参阅 [Claude Code 插件](/zh-cn/guide/claude-code-plugins)。
 
 ### 如何用 Repomix 帮助 AI 助手理解新的库或框架？
 

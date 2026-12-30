@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -6,7 +6,7 @@ import { createMockConfig } from '../../testing/testUtils.js';
 test('keep Dart declarations without the contents of multiline initializers or local variables', async () => {
   const config = createMockConfig();
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.constantFrom('const', 'final', 'late final', 'var', 'List<int>'),
       fc.array(fc.nat(), { minLength: 1 }),
       async (prefix, values) => {

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { sortPaths } from '../../../src/core/file/filePathSort.js';
 import { generateTreeString } from '../../../src/core/file/fileTreeGenerate.js';
@@ -123,8 +123,8 @@ const filesInTreeOrder = (tree: string): string[] => {
 };
 
 describe('sortPaths (property)', () => {
-  test('output is a permutation of the input', () => {
-    fc.assert(
+  test('output is a permutation of the input', async () => {
+    await fc.assert(
       fc.property(anyPathsArb, (input) => {
         const output = sortPaths([...input]);
         expect([...output].sort()).toEqual([...input].sort());
@@ -132,8 +132,8 @@ describe('sortPaths (property)', () => {
     );
   });
 
-  test('every pair follows the rule: directories before files, then localeCompare, then shorter first', () => {
-    fc.assert(
+  test('every pair follows the rule: directories before files, then localeCompare, then shorter first', async () => {
+    await fc.assert(
       fc.property(prefixFreePathsArb, (input) => {
         fc.pre(!hasLocaleTie(input));
         const output = sortPaths(input).map(splitPath);
@@ -148,8 +148,8 @@ describe('sortPaths (property)', () => {
     );
   });
 
-  test('generateTreeString lists files in the same order as sortPaths', () => {
-    fc.assert(
+  test('generateTreeString lists files in the same order as sortPaths', async () => {
+    await fc.assert(
       fc.property(treeFilesArb, (files) => {
         fc.pre(!hasLocaleTie(files));
         expect(filesInTreeOrder(generateTreeString(files))).toEqual(sortPaths(files));

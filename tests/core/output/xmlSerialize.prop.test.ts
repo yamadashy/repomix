@@ -1,7 +1,8 @@
 import { DOMParser } from '@xmldom/xmldom';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { serializeXml } from '../../../src/core/output/xmlSerialize.js';
+import { generateOutput } from '../../../src/core/output/outputGenerate.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
 // Fails on any well-formedness error; warnings (such as one for U+FFFD) are not errors.
 const parseStrict = (xml: string) =>
@@ -44,32 +45,44 @@ const xmlStringArb = fc
 // keeps raw CR on purpose, for byte compatibility with fast-xml-builder's output.
 const normalizeLineEndings = (value: string): string => value.replace(/\r\n?/g, '\n');
 
-describe('serializeXml (property)', () => {
-  test('a parser reads back every file path exactly and its content up to line endings', () => {
-    fc.assert(
-      fc.property(
-        xmlStringArb,
-        fc.array(fc.record({ path: xmlStringArb, content: xmlStringArb }), { maxLength: 4 }),
-        (header, files) => {
-          const xml = serializeXml({
-            repomix: {
-              file_summary: { purpose: header },
-              files: {
-                '#text': header,
-                file: files.map((file) => ({ '#text': file.content, '@_path': file.path })),
-              },
-            },
-          });
+// XML stores each path in an attribute, JSON uses it as an object key. Generate
+// unique paths so both formats can represent the same input without collisions.
+const filesArb = fc.uniqueArray(
+  fc.record({
+    path: fc.oneof(xmlStringArb, fc.constantFrom('__proto__', 'constructor', 'toString', 'true', '0', 'src/😀.ts')),
+    content: xmlStringArb,
+  }),
+  { maxLength: 6, selector: (file) => file.path },
+);
 
-          const root = parseStrict(xml).documentElement;
-          expect(root?.getElementsByTagName('purpose')[0]?.textContent).toBe(normalizeLineEndings(header));
-          const fileElements = Array.from(root?.getElementsByTagName('file') ?? []);
-          expect(fileElements.map((element) => element.getAttribute('path'))).toEqual(files.map((file) => file.path));
-          expect(fileElements.map((element) => element.textContent)).toEqual(
-            files.map((file) => normalizeLineEndings(file.content)),
-          );
-        },
-      ),
+describe('parsable output (property)', () => {
+  test('XML and JSON parsers recover the header, paths and contents of the same files', async () => {
+    await fc.assert(
+      fc.property(xmlStringArb, filesArb, async (headerText, files) => {
+        const paths = files.map((file) => file.path);
+        const render = (style: 'xml' | 'json') => {
+          const config = createMockConfig({
+            output: { style, headerText, parsableStyle: true, git: { sortByChanges: false } },
+          });
+          return generateOutput([config.cwd], config, files, paths);
+        };
+
+        const root = parseStrict(await render('xml')).documentElement;
+        expect(root?.getElementsByTagName('user_provided_header')[0]?.textContent).toBe(
+          normalizeLineEndings(headerText),
+        );
+        const elements = Array.from(root?.getElementsByTagName('file') ?? []);
+        expect(elements.map((element) => element.getAttribute('path'))).toEqual(paths);
+        expect(elements.map((element) => element.textContent)).toEqual(
+          files.map((file) => normalizeLineEndings(file.content)),
+        );
+
+        const json = JSON.parse(await render('json'));
+        expect(json.userProvidedHeader).toBe(headerText || undefined);
+        // Numeric keys can change enumeration order. Check own keys and values independently.
+        expect(Object.keys(json.files).sort()).toEqual([...paths].sort());
+        for (const file of files) expect(json.files[file.path]).toBe(file.content);
+      }),
     );
   });
 });

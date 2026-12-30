@@ -1,6 +1,6 @@
 ---
 title: Repomix 入門指南
-description: 開始使用 Repomix，將儲存庫打包為適用於 ChatGPT、Claude、Gemini、Grok、DeepSeek、Perplexity 等 LLM 的 AI 友善上下文。
+description: 用 Repomix 將程式碼庫打包成一個檔案，附加到 ChatGPT、Claude 或 Gemini，然後提出第一個問題。本文也說明檔案太大時該怎麼辦。
 ---
 
 # Repomix 入門指南
@@ -30,12 +30,34 @@ npx repomix@latest
 
 就這麼簡單！你會在當前目錄中找到一個 `repomix-output.xml` 文件，其中包含了以 AI 友好格式整理的整個程式碼庫。
 
-然後，你可以將此文件傳送給 AI 助手，並附上類似這樣的提示：
+## 將程式碼庫交給 ChatGPT、Claude 或 Gemini {#give-your-codebase-to-an-ai}
 
+任何支援附加檔案的 AI 聊天工具，步驟都相同。
+
+1. **打包程式碼。** 在專案中執行 `npx repomix@latest`。對於 GitHub 上的儲存庫，你也可以[使用 repomix.com 或儲存庫 URL](remote-repository-processing.md)。
+2. **附加檔案。** 開始一個新對話，附加從 repomix.com 下載的檔案或 `repomix-output.xml`。不要貼上它的內容，因為整個程式碼庫通常太長，訊息框放不下。
+3. **說明你的需求。** 寫明任務，並要求列出檔案路徑，方便你核對回答：
+
+   ```text
+   附件是打包成單一檔案的整個儲存庫。
+   我想加入透過電子郵件重設密碼的功能。
+   需要修改哪些檔案？為什麼？請列出檔案路徑。
+   先不要寫程式碼。
+   ```
+
+如果工具不接受 `.xml` 檔案，可以用 `--style plain -o repomix-output.txt` 產生 `.txt` 檔案，或用 `--style markdown -o repomix-output.md` 產生 `.md` 檔案。
+
+**如果只是幾個小檔案**，也可以改用貼上。`--copy` 還會將結果複製到剪貼簿：
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
-這個文件包含了倉庫中所有文件的合併內容。
-我想重構程式碼，請先幫我審查一下。
-```
+
+**如果檔案太大**，請用 `--include` 只打包與你的問題相關的資料夾。其他方法請見[產生的檔案太大](faq.md#產生的檔案太大怎麼辦)。
+
+支援的檔案類型和大小限制取決於所用工具和訂閱方案。請查看 [ChatGPT](https://help.openai.com/zh-hant/articles/8555545-uploading-files-audio-and-videos-to-chatgpt)、[Claude](https://support.claude.com/zh-TW/articles/8241126) 和 [Gemini](https://support.google.com/gemini/answer/14903178?hl=zh-TW) 的官方說明。
+
+附加檔案會將其內容傳送給相應的服務。`repomix` 命令會排除其中發現已知類型敏感資訊的檔案，但無法找出所有敏感資訊，因此在分享私有程式碼之前請先檢查該檔案。請參閱[安全性](security.md)。
 
 AI 將分析你的整個程式碼庫並提供全面的見解：
 
@@ -44,8 +66,6 @@ AI 將分析你的整個程式碼庫並提供全面的見解：
 在討論具體修改時，AI 可以幫助生成程式碼。透過像 Claude 的 Artifacts 這樣的功能，你甚至可以一次性接收多個相互依賴的文件：
 
 ![Repomix 使用示例2](/images/docs/repomix-file-usage-2.png)
-
-祝你編碼愉快！🚀
 
 ## 為什麼選擇 Repomix？
 

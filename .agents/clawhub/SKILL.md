@@ -64,7 +64,7 @@ npx repomix@latest [directory] --output /tmp/<name>-analysis.xml
 | Option | Description |
 |--------|-------------|
 | `--style <format>` | Output format: `xml` (default, recommended), `markdown`, `plain`, `json` |
-| `--compress` | Tree-sitter compression (~70% token reduction) — use for large repos |
+| `--compress` | Tree-sitter compression (up to 70% fewer tokens), use for large repos |
 | `--include <patterns>` | Include only matching patterns (e.g., `"src/**/*.ts,**/*.md"`) |
 | `--ignore <patterns>` | Additional ignore patterns |
 | `--output <path>` | Custom output path (default: `repomix-output.xml`) |
@@ -132,7 +132,7 @@ grep -iE "model|schema|database|query" <output-file>
 
 ## Best Practices
 
-1. **Use `--compress` for large repos** (>100k lines) to reduce token usage by ~70%
+1. **Use `--compress` for large repos** (>100k lines) to reduce token usage by up to 70%
 2. **Use pattern search first** before reading entire output files
 3. **Use a temporary directory for output** (`/tmp` on Unix, `%TEMP%` on Windows) to keep the user's workspace clean
 4. **Use `--include` to focus** on specific parts of a codebase
@@ -156,4 +156,4 @@ grep -iE "model|schema|database|query" <output-file>
 
 ## Security
 
-Repomix automatically excludes potentially sensitive files (API keys, credentials, `.env` files) through built-in security checks. Trust its security defaults unless the user explicitly requests otherwise.
+The default ignore list skips `.env`, `.env.local`, `.env.*.local`, and `.env.keys` in every directory. The security check excludes files where it detects known credential formats. Neither catches every secret, so review the output before sharing it.

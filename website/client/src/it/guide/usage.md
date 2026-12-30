@@ -51,7 +51,7 @@ Questo genera file numerati come:
 La dimensione può essere specificata con unità: `500kb`, `1mb`, `2mb`, `1.5mb`, ecc. Sono supportati valori decimali.
 
 > [!NOTE]
-> I file sono raggruppati per directory di primo livello per mantenere il contesto. Un singolo file o directory non verrà mai diviso tra più file di output.
+> I file sono raggruppati per directory di primo livello per mantenere il contesto. Un singolo file non viene mai diviso tra più file di output, ma una directory troppo grande per un solo file di output viene divisa a un livello inferiore. Se l'output di un singolo file supera già la dimensione di divisione, Repomix si ferma con un errore e non scrive alcuna parte.
 
 ### Repository Remoti
 
@@ -144,7 +144,7 @@ repomix --include-diffs --include-logs
 ```
 
 Questo aggiunge contesto prezioso su:
-- **Modifiche recenti**: I diff Git mostrano le modifiche non committate
+- **Modifiche recenti**: I diff di Git mostrano le modifiche non ancora incluse in un commit, comprese quelle ai file esclusi da `--include` o `--ignore`.
 - **Pattern di sviluppo**: I log Git rivelano quali file vengono tipicamente modificati insieme
 - **Cronologia dei commit**: I messaggi dei commit recenti danno un'idea del focus di sviluppo
 - **Relazioni tra file**: Comprendere quali file vengono modificati negli stessi commit

@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > При генерации проектных Skills рассмотрите добавление их в `.gitignore`, чтобы избежать коммита больших файлов:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 Опция `--skill-generate` не может использоваться с:
 - `--stdout` — Вывод Skills требует записи в файловую систему
 - `--copy` — Вывод Skills — это директория, которую нельзя скопировать в буфер обмена
+- `--split-output` — Навыки сохраняются в каталог
+- `--watch` — В режиме наблюдения нельзя создавать навыки
 
 ## Использование сгенерированных Skills
 

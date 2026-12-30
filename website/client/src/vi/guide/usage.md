@@ -46,7 +46,7 @@ Lệnh này tạo ra các tệp được đánh số như:
 Kích thước có thể được chỉ định kèm đơn vị: `500kb`, `1mb`, `2mb`, `1.5mb`, v.v. Các giá trị thập phân được hỗ trợ.
 
 > [!NOTE]
-> Các tệp được nhóm theo thư mục cấp cao nhất để duy trì ngữ cảnh. Một tệp hoặc thư mục đơn lẻ sẽ không bao giờ bị chia tách qua nhiều tệp đầu ra.
+> Các tệp được nhóm theo thư mục cấp cao nhất để duy trì ngữ cảnh. Một tệp không bao giờ bị chia ra nhiều tệp đầu ra, nhưng thư mục quá lớn so với một tệp đầu ra sẽ được chia ở cấp thấp hơn. Nếu đầu ra của chỉ riêng một tệp đã lớn hơn kích thước chia, Repomix dừng với lỗi và không ghi phần nào.
 
 ### Kho lưu trữ từ xa
 ```bash
@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Điều này bổ sung ngữ cảnh có giá trị về:
-- **Các thay đổi gần đây**: Git diff hiển thị các sửa đổi chưa được commit
+- **Các thay đổi gần đây**: Bản diff của Git hiển thị các thay đổi chưa được commit, kể cả những thay đổi trong các tệp bị loại bởi `--include` hoặc `--ignore`.
 - **Các mẫu phát triển**: Nhật ký git tiết lộ những tệp nào thường được thay đổi cùng nhau
 - **Lịch sử commit**: Các thông điệp commit gần đây cung cấp cái nhìn sâu sắc về trọng tâm phát triển
 - **Mối quan hệ giữa các tệp**: Hiểu rõ những tệp nào được sửa đổi trong cùng các commit

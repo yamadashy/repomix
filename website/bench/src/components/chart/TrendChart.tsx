@@ -122,7 +122,9 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
             width={48}
           />
           {relative && <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="6 4" strokeWidth={1.5} />}
+          {/* With a single row Recharts draws the band's upper quartile as a second result. */}
           {band &&
+            model.rows.length > 1 &&
             series.map(({ data: { info } }) => (
               <Area
                 key={info.id}
@@ -136,7 +138,7 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
               />
             ))}
           {points && <PointsLayer model={model} colors={colors} clip={clip} />}
-          {series.map(({ data: { info } }) => (
+          {series.map(({ data: { info } }, i) => (
             <Line
               key={info.id}
               dataKey={(row: ChartRow) => row.median[info.id]}
@@ -144,7 +146,7 @@ export const TrendChart = ({ dataset, series, range, view, events, height, label
               strokeWidth={2.25}
               strokeDasharray={caseDash(info.caseId) === '0' ? undefined : caseDash(info.caseId)}
               strokeLinejoin="round"
-              dot={model.rows.length === 1 ? { r: 5, fill: colors[info.id] } : false}
+              dot={model.series[i].points.length === 1 ? { r: 5, fill: colors[info.id], stroke: 'none' } : false}
               activeDot={false}
               connectNulls
               isAnimationActive={false}

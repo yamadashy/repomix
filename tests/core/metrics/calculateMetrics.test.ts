@@ -5,8 +5,10 @@ import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
 import type { GitDiffResult } from '../../../src/core/git/gitDiffHandle.js';
 import { calculateMetrics, createMetricsTaskRunner } from '../../../src/core/metrics/calculateMetrics.js';
 import { __setTokenCountCacheEnvForTests, getRepoSeenMarkerPath } from '../../../src/core/metrics/tokenCountCache.js';
+import type { MetricsWorkerTask } from '../../../src/core/metrics/workers/calculateMetricsWorker.js';
 import { getWorkerThreadCount } from '../../../src/shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../../src/shared/types.js';
+import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig } from '../../testing/testUtils.js';
 
@@ -85,6 +87,84 @@ describe('calculateMetrics', () => {
       }),
     );
     expect(result).toEqual(aggregatedResult);
+  });
+});
+
+describe('calculateMetrics cancellation', () => {
+  const config = createMockConfig();
+
+  it('handles a rejected output promise without starting workers when already aborted', async () => {
+    const signal = AbortSignal.abort(new Error('Cancelled'));
+    const output = Promise.reject(new Error('Output failed'));
+    const initTaskRunner = createMockInitTaskRunner();
+
+    await expect(
+      calculateMetrics([], output, vi.fn(), config, undefined, undefined, { initTaskRunner }, signal),
+    ).rejects.toBe(signal.reason);
+    expect(initTaskRunner).not.toHaveBeenCalled();
+  });
+
+  it.each(['rejects', 'resolves'])('preserves the abort reason when a running task %s', async (outcome) => {
+    const logger = silenceLogger();
+    const controller = new AbortController();
+    const progress = vi.fn();
+    const gitConfig = createMockConfig({
+      output: { parsableStyle: true, git: { includeDiffs: true, includeLogs: true } },
+    });
+    const aborted = new Promise<void>((resolve) => {
+      controller.signal.addEventListener('abort', () => resolve(), { once: true });
+    });
+    const run = vi.fn(async (task: MetricsWorkerTask) => {
+      await aborted;
+      if (outcome === 'rejects') throw new Error('Terminating worker thread');
+      return 'items' in task ? [1] : 1;
+    });
+    const cleanup = vi.fn(async () => {});
+    const initTaskRunner = vi.fn().mockReturnValue({ run, cleanup });
+
+    const counting = calculateMetrics(
+      [{ path: 'a.js', content: 'a' }],
+      Promise.resolve('output'),
+      progress,
+      gitConfig,
+      { workTreeDiffContent: 'diff', stagedDiffContent: '' },
+      { logContent: 'log', commits: [] },
+      { initTaskRunner },
+      controller.signal,
+    );
+    await Promise.resolve(); // Start output tokenization alongside the file, diff and log tasks.
+    expect(run).toHaveBeenCalledTimes(4);
+    controller.abort(new Error('Cancelled'));
+
+    await expect(counting).rejects.toBe(controller.signal.reason);
+    expect(progress).toHaveBeenCalledExactlyOnceWith('Calculating metrics...');
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(cleanup).toHaveBeenCalledOnce();
+  });
+
+  it('rejects if the signal is aborted during metrics worker cleanup', async () => {
+    const controller = new AbortController();
+    const reason = new Error('Cancelled');
+    const run = vi.fn().mockResolvedValue(1);
+    const cleanup = async () => controller.abort(reason);
+    const deps = { initTaskRunner: () => ({ run, cleanup }) };
+
+    await expect(
+      calculateMetrics([], Promise.resolve('a'), vi.fn(), config, undefined, undefined, deps, controller.signal),
+    ).rejects.toBe(reason);
+  });
+
+  it('leaves cancellation and cleanup of an injected runner to its caller', async () => {
+    const signal = AbortSignal.abort(new Error('Unrelated cancellation'));
+    const taskRunner = { run: vi.fn().mockResolvedValue(1), cleanup: vi.fn() };
+    const count = () =>
+      calculateMetrics([], Promise.resolve('a'), vi.fn(), config, undefined, undefined, { taskRunner }, signal);
+
+    await expect(count()).resolves.toMatchObject({ totalTokens: 1 });
+    const error = new Error('Worker failed');
+    taskRunner.run.mockRejectedValueOnce(error);
+    await expect(count()).rejects.toBe(error);
+    expect(taskRunner.cleanup).not.toHaveBeenCalled();
   });
 });
 
@@ -260,6 +340,9 @@ describe('calculateMetrics fast/slow path equivalence', () => {
     ).rejects.toThrow('file metrics failed');
 
     expect(initTaskRunner).toHaveBeenCalledTimes(1);
+    expect(initTaskRunner).toHaveBeenCalledWith(
+      expect.objectContaining({ runtime: 'worker_threads', maxYoungGenerationSizeMb: 8 }),
+    );
     expect(failingTaskRunner.cleanup).toHaveBeenCalledTimes(1);
   });
 });
@@ -279,6 +362,15 @@ describe('createMetricsTaskRunner', () => {
     // so assert that there is at least one task and that every task returned the mocked 0
     const warmupResults = await result.warmupPromise;
     expect(new Set(warmupResults as number[])).toEqual(new Set([0]));
+  });
+
+  it('should limit the young generation of the token counting workers', async () => {
+    const initTaskRunner = createMockInitTaskRunner();
+    await createMetricsTaskRunner([], 100, 'o200k_base', undefined, { initTaskRunner }).warmupPromise;
+
+    expect(initTaskRunner).toHaveBeenCalledWith(
+      expect.objectContaining({ runtime: 'worker_threads', maxYoungGenerationSizeMb: 8 }),
+    );
   });
 
   it('should fire a warmup task with empty content', async () => {

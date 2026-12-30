@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # 단축형 사용
 npx repomix --remote yamadashy/repomix
 
-# 전체 URL 사용 (브랜치 및 특정 경로 지원)
+# 저장소 또는 브랜치의 전체 URL
+# CLI는 경고를 표시하고 URL의 하위 폴더 경로를 무시한 채 저장소 전체를 패키징합니다. 특정 폴더만 선택하려면 --include "path/**"를 사용하세요.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix는 고급 사용 사례를 위한 강력한 기능들을 제공합니다
 
 - **[MCP 서버](./guide/mcp-server)** - AI 어시스턴트를 위한 Model Context Protocol 통합
 - **[GitHub Actions](./guide/github-actions)** - CI/CD 워크플로우에서 코드베이스 패키징 자동화
-- **[코드 압축](./guide/code-compress)** - Tree-sitter 기반 인텔리전트 압축 (~70% 토큰 감소)
+- **[코드 압축](./guide/code-compress)** - 코드 구조를 남기고 구현의 대부분을 생략 (토큰 최대 70% 감소)
 - **[라이브러리로 사용하기](./guide/development/using-repomix-as-a-library)** - Node.js 애플리케이션에 Repomix 통합
 - **[커스텀 지시사항](./guide/custom-instructions)** - 출력에 커스텀 프롬프트와 지시사항 추가
 - **[보안 기능](./guide/security)** - 내장된 Secretlint 통합 및 안전성 검사

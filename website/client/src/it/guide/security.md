@@ -10,9 +10,9 @@ description: "Scopri come Repomix usa Secretlint e controlli di sicurezza per ri
 Repomix utilizza [Secretlint](https://github.com/secretlint/secretlint) per rilevare informazioni sensibili nei tuoi file:
 - Chiavi API
 - Token di accesso
-- Credenziali
+- Credenziali AWS
 - Chiavi private
-- Variabili d'ambiente
+- Stringhe di connessione a database con credenziali
 
 ## Configurazione
 

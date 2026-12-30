@@ -46,7 +46,7 @@ Ini menghasilkan file bernomor seperti:
 Ukuran dapat ditentukan dengan satuan: `500kb`, `1mb`, `2mb`, `1.5mb`, dll. Nilai desimal didukung.
 
 > [!NOTE]
-> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file atau direktori tidak akan pernah dibagi ke beberapa file output.
+> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file tidak pernah dibagi ke beberapa file output, tetapi direktori yang terlalu besar untuk satu file output dibagi di tingkat yang lebih rendah. Jika output untuk satu file saja sudah lebih besar dari ukuran pembagian, Repomix berhenti dengan error dan tidak menulis satu bagian pun.
 
 ### Repositori Remote
 ```bash
@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Ini menambahkan konteks berharga tentang:
-- **Perubahan terbaru**: Git diff menunjukkan modifikasi yang belum di-commit
+- **Perubahan terbaru**: Diff Git menampilkan perubahan yang belum di-commit, termasuk perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`.
 - **Pola pengembangan**: Git log mengungkapkan file mana yang biasanya diubah bersama
 - **Riwayat commit**: Pesan commit terbaru memberikan wawasan tentang fokus pengembangan
 - **Hubungan file**: Memahami file mana yang dimodifikasi dalam commit yang sama

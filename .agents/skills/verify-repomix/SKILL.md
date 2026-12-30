@@ -67,6 +67,26 @@ repo exists, and which baseline SHA is built. A stale `lib/` is the most common 
 code you did not run. The staleness check is a heuristic (newer `.ts` files only; it misses
 deleted sources and non-TS inputs), so rebuild when in doubt.
 
+Doctor also checks that the table below lists every `run_case` name and no others.
+
+## Compare compression on real files
+
+Run this for any change to `src/core/treeSitter/`, queries or grammars. After Launch with a
+baseline, reuse the exported `VERIFY_RUN`. The script runs `doctor` and both CLIs via `verify.sh`.
+
+```sh
+C=.agents/skills/verify-repomix/scripts/compress.mjs
+node "$C" javascript typescript tsx  # focus on named languages while iterating
+node "$C"                            # all pinned languages before merge
+```
+
+Git downloads [pinned public sources](scripts/repositories.txt) once per run directory.
+Review `evidence/compress-*/changes.jsonl` starting with possible losses. The `repeated`
+count includes only extra copies beyond both the source and base counts. Differences do
+not fail the command. This is a sample. Both builds can share a bug, and line counts cannot
+tell which class owns a member. Use hand-made inputs for rare forms and check the
+[full outputs](features/content-transforms.md#compare-real-files) in context.
+
 ## Drive
 
 ```sh
@@ -85,22 +105,42 @@ failed content check:
 
 | Case | Args | Content check |
 |---|---|---|
-| xml / markdown / json / plain | `--style <s>` | file blocks present, JSON parses |
-| parsable-lines | `--parsable-style --output-show-line-numbers` | diffed only |
-| compress | `--compress` | `⋮----` separators; multi-line Rust signature and CSS selector list kept whole, their bodies dropped |
+| xml | `--style xml` | `src/app.ts`, `gen-notes.txt` and the base64 suffix kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and fake key dropped |
+| markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
+| parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | nonempty output |
+| compress | `--compress` | `⋮----`, imports, signatures and CSS selectors kept, bodies dropped. Extra annotation, JS/TS and C/C++ checks on head |
+| flow-stripped | `--include src/flow.js --remove-comments --compress` | keeps the `RecordId` type and the `lookup` signature, drops the `lookup` body |
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
+| transform-lines | `--include src/payload.ts --remove-comments --remove-empty-lines --truncate-base64 --output-show-line-numbers` | label on line 1, truncated data URI on line 2, comment and payload suffix gone |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
-| stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
+| default-env | `"$VERIFY_RUN/dotenv"` | keeps `pkg/.env.test` and skips `.env`, `.env.local`, `.env.test.local` and `.env.keys` in `pkg/` |
+| include-through-file | `--include 'src/docs/**,docs/guide.md'` | skips the search below the file `src/docs` and packs `docs/guide.md` |
+| include-outside | `--include "**,$VERIFY_RUN/outside/**"` | packs `src/app.ts` and `../outside/a.ts` with the outside marker |
+| include-parent-relative | `--include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'` | applies defaults, custom ignores and exclusions to the sibling too |
+| include-absolute | `--include "$VERIFY_RUN/sample/**"` | skips root matches for default patterns that are plain names or globs and prints nested paths relative to the root |
+| exclude-absolute | `--include "!$VERIFY_RUN/sample/src/**"` | keeps `README.md` and skips `src/` with only an absolute exclusion |
+| stdin | `--stdin` with `src/app.ts`, `README.md` | `README.md` packed, `src/greet.ts` absent |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
-| no-security | `--no-security-check` | fake key included (default cases exclude it) |
-| config | `-c $VERIFY_RUN/verify.config.json` | header text, markdown style, custom ignore |
+| no-security | `--no-security-check` | fake key included |
+| config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
-| ignore-wildcard | `--ignore '**/.*'` | `.env.example` dropped (xml also checks built-in `npm-debug.log.1`, `repomix-output.1.xml` dropped) |
-| ignore-negation | `--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'` | `gen-notes.txt` packed, `src/app.ts` and `gen-out/a.txt` not |
-| nested-gitignore | `--ignore '**/.gitignore'` | `pkg/.gitignore` rules still drop `pkg/noisy.draft` |
-| stdin-literal | `--stdin` with `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]` | exactly those files, no glob expansion, no crash |
+| remote-redact | `--verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json` | exit 1, log contains `%74oken=***&ref=main` and omits `verify-value` |
+| ignore-wildcard | `--ignore '**/.*'` | `src/app.ts` kept, `.env.example` dropped |
+| ignore-directory | `--ignore 'docs/'` | `src/docs` kept, `docs/guide.md` dropped |
+| ignore-contents | `--ignore '**/docs/**'` | `src/docs` kept, `docs/guide.md` dropped |
+| ignore-negation | `--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'` | `gen-notes.txt` kept, `src/app.ts` and `gen-out/a.txt` dropped, summary lists `!` exceptions |
+| nested-gitignore | `--ignore '**/.gitignore'` | `pkg/index.ts` kept, `pkg/noisy.draft` still ignored |
+| stdin-literal | `--stdin` with `literal/{a,b}.ts`, `literal/q?.ts`, `literal/x[1]` | all three packed, no `a.ts`, `b.ts` or `qa.ts` under `literal/` |
 | markdown-diffs | `--style markdown --include-diffs` | diff fence longer than the 4-backtick lines that exist only in the `docs/code.md` diff |
+| git-partial | `"$repos/partial" --include-logs --include-diffs` | `src/greet.ts` diff kept. Head warns of missing objects and omits Git logs and change-count sorting notes |
+| git-filtered | `"$repos/filtered" --include-diffs` | keeps the `src/greet.ts` edit and `+new` from `docs/code.md`. Head omits the `src/greet.ts` diff |
+| remote-metadata | `--remote 'http://[64:ff9b::169.254.169.254]/owner/repo'` | exit 1, log contains `cloud instance metadata endpoint` |
+| remote | `--remote https://github.com/octocat/Hello-World --style markdown` (only with `VERIFY_REMOTE=1`) | `## File: README` present |
+
+| MCP check | Command | Content check |
+|---|---|---|
+| Remote prompt | `$V mcp head` | Calling `pack_remote_repository` with the parameters from `prompts/get` packs only the sample's `README.md` offline |
 
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
 an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.
@@ -118,7 +158,7 @@ VERIFY_RUN=<dir> $V run head --stdout --style markdown --include 'docs/**'
 ```
 
 When the change needs a new permanent case, add a `run_case` line and an `expect` line to
-`cmd_cli` in `scripts/verify.sh`, and update the feature file it belongs to.
+`cmd_cli` in `scripts/verify.sh`, and update the table above and the relevant feature file.
 
 ## Evidence
 

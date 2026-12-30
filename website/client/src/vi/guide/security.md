@@ -47,7 +47,7 @@ Hoặc trong tệp cấu hình:
 ```json
 {
   "security": {
-    "check": false
+    "enableSecurityCheck": false
   }
 }
 ```
@@ -74,12 +74,11 @@ Hoặc trong tệp cấu hình:
 
 Repomix có thể phát hiện nhiều loại thông tin nhạy cảm, bao gồm:
 
-- **Khóa API**: AWS, Google Cloud, Azure, GitHub, Stripe, v.v.
-- **Mật khẩu**: Mật khẩu được mã hóa cứng trong mã
-- **Khóa bí mật**: Khóa SSH, khóa JWT, v.v.
-- **Token truy cập**: OAuth, token truy cập cá nhân, v.v.
-- **Thông tin xác thực cơ sở dữ liệu**: Chuỗi kết nối, thông tin đăng nhập, v.v.
-- **Thông tin cá nhân**: Số điện thoại, địa chỉ email, v.v.
+- **Khóa API**: OpenAI, Stripe
+- **Thông tin xác thực**: AWS, HTTP Basic Auth
+- **Khóa riêng tư**: Khóa riêng ở định dạng PEM
+- **Token truy cập**: GitHub, GitLab
+- **Chuỗi kết nối cơ sở dữ liệu**: Chuỗi kết nối MongoDB, MySQL hoặc PostgreSQL chứa thông tin đăng nhập
 
 ## Thực hành tốt nhất về bảo mật
 

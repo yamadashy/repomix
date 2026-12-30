@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { runMigrationAction } from '../../cli/actions/migrationAction.js';
 import type { CliOptions } from '../../cli/types.js';
 import { generateDefaultSkillName, getSkillBaseDir, validateSkillName } from '../../core/skill/skillUtils.js';
 import { withMcpProgress } from './mcpProgress.js';
@@ -45,7 +46,10 @@ const generateSkillOutputSchema = z.object({
   description: z.string().describe('Human-readable description of the skill generation results'),
 });
 
-export const registerGenerateSkillTool = (mcpServer: McpServer, deps = { runCliPreservingLogLevel }) => {
+export const registerGenerateSkillTool = (
+  mcpServer: McpServer,
+  deps = { runCliPreservingLogLevel, runMigrationAction },
+) => {
   mcpServer.registerTool(
     'generate_skill',
     {
@@ -112,6 +116,9 @@ Example Path:
         const actualSkillName = skillName ? validateSkillName(skillName) : generateDefaultSkillName([directory]);
         const skillDir = path.join(getSkillBaseDir(directory, 'project'), actualSkillName);
 
+        // Reject before creating any directories. Stdin carries JSON-RPC.
+        await deps.runMigrationAction(directory, 'reject');
+
         // Claim the skill directory atomically (MCP cannot prompt for overwrite): a
         // non-recursive mkdir fails with EEXIST if it already exists, so of two
         // concurrent same-name calls only one owns the directory.
@@ -135,6 +142,7 @@ Example Path:
           ignore: withoutNegations(ignorePatterns),
           securityCheck: true,
           quiet: true,
+          skipMigration: true,
           signal,
         };
 

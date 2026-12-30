@@ -4,6 +4,7 @@ import {
   getProcessConcurrency as defaultGetProcessConcurrency,
   initTaskRunner,
 } from '../../shared/processConcurrency.js';
+import { wrapProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import type { RawFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
@@ -62,7 +63,7 @@ export const getSecurityCheckMaxWorkerThreads = (
 
 export const runSecurityCheck = async (
   rawFiles: RawFile[],
-  progressCallback: RepomixProgressCallback = () => {},
+  onProgress: RepomixProgressCallback = () => {},
   gitDiffResult?: GitDiffResult,
   gitLogResult?: GitLogResult,
   deps = {
@@ -71,6 +72,8 @@ export const runSecurityCheck = async (
   },
   signal?: AbortSignal,
 ): Promise<SuspiciousFileResult[]> => {
+  signal?.throwIfAborted();
+  const progressCallback = wrapProgressCallback(onProgress);
   const gitDiffItems: SecurityCheckItem[] = [];
   const gitLogItems: SecurityCheckItem[] = [];
 
@@ -146,6 +149,7 @@ export const runSecurityCheck = async (
     const batchResults = await Promise.all(
       batches.map(async (batch) => {
         const results = await taskRunner.run({ items: batch });
+        signal?.throwIfAborted();
 
         completedItems += batch.length;
         const lastItem = batch[batch.length - 1];
@@ -162,9 +166,11 @@ export const runSecurityCheck = async (
 
     return batchResults.flat().filter((result): result is SuspiciousFileResult => result !== null);
   } catch (error) {
+    signal?.throwIfAborted();
     logger.error('Error during security check:', error);
     throw error;
   } finally {
     await taskRunner.cleanup();
+    signal?.throwIfAborted();
   }
 };

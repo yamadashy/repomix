@@ -74,8 +74,8 @@ Obtenha acesso instantâneo ao Repomix diretamente de qualquer repositório GitH
 
 ## Requisitos de Sistema
 
-- Node.js: ≥ 22.0.0
-- Git: Necessário para processamento de repositório remoto
+- Node.js: ≥ 22.18.0
+- Git: Necessário apenas para [alguns repositórios remotos](/pt-br/guide/remote-repository-processing#requisitos) e, em um repositório local, para incluir diffs ou logs e ordenar os arquivos por frequência de alterações
 
 ## Verificação
 
