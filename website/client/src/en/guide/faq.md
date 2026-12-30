@@ -163,8 +163,8 @@ Pack only the folders your question is about, then shrink what is left. If your 
 2. **Narrow.** Keep what the question needs, and leave out tests, generated files and data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Compress.** `--compress` keeps the structure of the code and leaves out most function bodies. It can cut the tokens of your code by up to 70%, but most whole repositories save less. Do not use it when the model has to read the logic, for example to find a bug or rewrite a function. You can also [compress only some folders](/guide/configuration#per-file-inclusion-levels).
 4. **Remove comments.** Add `--remove-comments` if the comments do not tell the model anything it needs.
-5. **Split.** `--split-output 1mb` helps when the tool rejects the file because of its size in MB. It does not reduce the tokens, so sending every part fills the context window just the same.
-6. **Set a limit.** With `--token-budget 100000`, Repomix still writes the file but ends with an error if it has more than 100,000 tokens. Use it in scripts and CI to notice when the output grows too large.
+5. **Split.** `--split-output 1mb` helps when the tool rejects the file because of its size in MB. Sending all parts together does not save tokens.
+6. **Set a limit.** With `--token-budget 100000`, Repomix writes the output and then ends with an error if the total exceeds 100,000 tokens. Use it in scripts and CI to notice when the output grows too large.
 
 ### How do I exclude CSS, tests, build output, or other noisy files?
 

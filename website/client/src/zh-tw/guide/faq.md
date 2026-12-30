@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHub URL 可以指定分支、標籤或提交。如果 URL 包含子資料夾路徑，CLI 會發出警告，忽略該路徑並打包整個儲存庫。若要選擇資料夾，請使用 `--include "path/**"`。
+
 ### 應該選擇哪種輸出格式？
 
 不確定時先使用預設 XML。Markdown 適合可讀對話，JSON 適合自動化，純文字適合最大相容性。
@@ -103,8 +105,8 @@ repomix --style plain
 2. **縮小範圍。** 保留問題所需的內容，去掉測試、自動產生的檔案和資料：`repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
 3. **壓縮。** `--compress` 會保留程式碼的結構，省略大部分函式主體。它最多可將程式碼的 token 數量減少 70%，但打包整個儲存庫時，大多數儲存庫的降幅都低於 70%。如果模型需要閱讀具體邏輯，例如尋找錯誤或重寫函式，請不要使用。你也可以[只壓縮部分資料夾](/zh-tw/guide/configuration#每個檔案的包含層級)。
 4. **移除註解。** 如果註解中沒有模型需要的資訊，請加上 `--remove-comments`。
-5. **拆分。** 當工具因為檔案大小（MB）而拒絕檔案時，可以使用 `--split-output 1mb`。它不會減少 token，因此傳送所有部分時，占用的上下文視窗並不會變少。
-6. **設定上限。** 使用 `--token-budget 100000` 時，如果超過 100,000 個 token，Repomix 仍會寫入檔案，但會以錯誤結束。可以在腳本和 CI 中使用，以便及早發現輸出過大。
+5. **拆分。** 當工具因為檔案大小（MB）而拒絕檔案時，可以使用 `--split-output 1mb`。將所有部分一起傳送並不會節省 token。
+6. **設定上限。** 使用 `--token-budget 100000` 時，Repomix 會先寫入輸出，如果總數超過 100,000 個 token，則以錯誤結束。可以在腳本和 CI 中使用，以便及早發現輸出過大。
 
 ### `--compress` 做什麼？
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 對於 OpenClaw 或其他 MCP 相容 agent，請在其設定外部 stdio MCP server 的位置使用相同的 command 和 args。如果你的助理支援 Agent Skills，也可以使用 [Repomix Explorer Skill](/zh-tw/guide/repomix-explorer-skill)。
+
+對於 Claude Code，請改用專用的 Repomix Explorer 外掛：
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+此外掛提供 `/repomix-explorer:explore-local` 等斜線命令。請參閱 [Claude Code 外掛](/zh-tw/guide/claude-code-plugins)。
 
 ### 如何用 Repomix 幫助 AI 助理理解新的 library 或 framework？
 

@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHub URL में ब्रांच, टैग या कमिट बताया जा सकता है। अगर URL में सबफ़ोल्डर का पाथ है, तो CLI चेतावनी देता है, उस पाथ को अनदेखा करता है और पूरी रिपॉजिटरी पैक करता है। फ़ोल्डर चुनने के लिए `--include "path/**"` का उपयोग करें।
+
 ### कौन सा output format चुनना चाहिए?
 
 अगर निश्चित न हों तो default XML से शुरू करें। Readable conversations के लिए Markdown, automation के लिए JSON और maximum compatibility के लिए plain text उपयोग करें।
@@ -103,8 +105,8 @@ repomix --style plain
 2. **दायरा छोटा करें।** सवाल के लिए ज़रूरी चीज़ें रखें, और टेस्ट, जनरेट की गई फ़ाइलें और डेटा छोड़ दें: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
 3. **कम्प्रेस करें।** `--compress` कोड की संरचना रखता है और अधिकांश फंक्शन के अंदर का कोड छोड़ देता है। यह आपके कोड के टोकन 70% तक कम कर सकता है, लेकिन पूरी रिपॉजिटरी पैक करने पर बचत आमतौर पर इससे कम होती है। जब मॉडल को लॉजिक पढ़ना हो, जैसे बग ढूँढने या फंक्शन दोबारा लिखने के लिए, तब इसका उपयोग न करें। आप [सिर्फ़ कुछ फ़ोल्डर भी कम्प्रेस कर सकते हैं](/hi/guide/configuration#प्रति-फ़ाइल-समावेशन-स्तर)।
 4. **टिप्पणियाँ हटाएँ।** अगर टिप्पणियों में मॉडल के काम की कोई बात नहीं है, तो `--remove-comments` जोड़ें।
-5. **बाँटें।** `--split-output 1mb` तब मदद करता है जब टूल MB में फ़ाइल के आकार की वजह से उसे स्वीकार नहीं करता। इससे टोकन कम नहीं होते, इसलिए सभी हिस्से भेजने पर कॉन्टेक्स्ट विंडो उतनी ही भरती है।
-6. **सीमा तय करें।** `--token-budget 100000` के साथ Repomix फ़ाइल फिर भी लिखता है, लेकिन उसमें 100,000 से ज़्यादा टोकन होने पर त्रुटि के साथ बंद होता है। स्क्रिप्ट और CI में इसका उपयोग करें, ताकि आउटपुट बहुत बड़ा होने पर पता चल जाए।
+5. **बाँटें।** `--split-output 1mb` तब मदद करता है जब टूल MB में फ़ाइल के आकार की वजह से उसे स्वीकार नहीं करता। सभी हिस्से एक साथ भेजने से टोकन की बचत नहीं होती।
+6. **सीमा तय करें।** `--token-budget 100000` के साथ Repomix पहले आउटपुट लिखता है और फिर कुल टोकन 100,000 से ज़्यादा होने पर त्रुटि के साथ बंद होता है। स्क्रिप्ट और CI में इसका उपयोग करें, ताकि आउटपुट बहुत बड़ा होने पर पता चल जाए।
 
 ### `--compress` क्या करता है?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 OpenClaw या अन्य MCP-compatible agents में, जहाँ external stdio MCP server configure किया जाता है वहाँ यही command और args इस्तेमाल करें। अगर आपका assistant Agent Skills format support करता है, तो [Repomix Explorer Skill](/hi/guide/repomix-explorer-skill) भी उपयोग कर सकते हैं।
+
+Claude Code के लिए, इसकी जगह समर्पित Repomix Explorer प्लगइन का उपयोग करें:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+इससे `/repomix-explorer:explore-local` जैसे स्लैश कमांड मिलते हैं। [Claude Code प्लगइन्स](/hi/guide/claude-code-plugins) देखें।
 
 ### AI assistant को नई library या framework समझाने के लिए Repomix कैसे उपयोग करें?
 

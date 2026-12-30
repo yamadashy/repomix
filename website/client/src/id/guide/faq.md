@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+URL GitHub dapat menentukan branch, tag, atau commit. Jika URL berisi path subfolder, CLI menampilkan peringatan, mengabaikan path itu, dan mengemas seluruh repositori. Gunakan `--include "path/**"` untuk memilih folder.
+
 ### Format output mana yang sebaiknya dipilih?
 
 Mulai dari XML default jika ragu. Gunakan Markdown untuk percakapan yang mudah dibaca, JSON untuk automation, dan plain text untuk kompatibilitas maksimum.
@@ -103,8 +105,8 @@ Kemas hanya folder yang berkaitan dengan pertanyaan Anda, lalu perkecil sisanya.
 2. **Persempit.** Pertahankan yang diperlukan untuk pertanyaan Anda, dan tinggalkan test, file hasil generate, dan data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Kompres.** `--compress` mempertahankan struktur kode dan menghilangkan sebagian besar isi fungsi. Opsi ini dapat mengurangi token kode Anda hingga 70%, tetapi kebanyakan repositori yang dikemas secara utuh menghemat lebih sedikit. Jangan gunakan ketika model harus membaca logikanya, misalnya untuk mencari bug atau menulis ulang fungsi. Anda juga dapat [mengompresi beberapa folder saja](/id/guide/configuration#level-penyertaan-per-file).
 4. **Hapus komentar.** Tambahkan `--remove-comments` jika komentar tidak memuat hal yang diperlukan model.
-5. **Bagi.** `--split-output 1mb` membantu ketika alat menolak file karena ukurannya dalam MB. Jumlah token tidak berkurang, jadi mengirim semua bagian tetap mengisi jendela konteks sama banyaknya.
-6. **Tetapkan batas.** Dengan `--token-budget 100000`, Repomix tetap menulis file, tetapi berakhir dengan error jika isinya lebih dari 100.000 token. Gunakan di skrip dan CI agar Anda tahu ketika output menjadi terlalu besar.
+5. **Bagi.** `--split-output 1mb` membantu ketika alat menolak file karena ukurannya dalam MB. Mengirim semua bagian sekaligus tidak menghemat token.
+6. **Tetapkan batas.** Dengan `--token-budget 100000`, Repomix menulis output, lalu berakhir dengan error jika totalnya melebihi 100.000 token. Gunakan di skrip dan CI agar Anda tahu ketika output menjadi terlalu besar.
 
 ### Apa fungsi `--compress`?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 Untuk OpenClaw atau agent lain yang kompatibel dengan MCP, gunakan command dan args yang sama di tempat agent tersebut mengizinkan konfigurasi external stdio MCP server. Jika assistant Anda mendukung Agent Skills, Anda juga dapat memakai [Repomix Explorer Skill](/id/guide/repomix-explorer-skill).
+
+Untuk Claude Code, gunakan plugin khusus Repomix Explorer sebagai gantinya:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Plugin ini menyediakan slash command seperti `/repomix-explorer:explore-local`. Lihat [Plugin Claude Code](/id/guide/claude-code-plugins).
 
 ### Bagaimana memakai Repomix agar AI assistant memahami library atau framework baru?
 

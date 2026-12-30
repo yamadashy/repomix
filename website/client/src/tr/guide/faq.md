@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+Bir GitHub URL'si dal, etiket veya commit belirtebilir. URL bir alt klasör yolu içeriyorsa CLI uyarı verir, yolu yok sayar ve deponun tamamını paketler. Klasör seçmek için `--include "path/**"` kullanın.
+
 ### Hangi çıktı formatını seçmeliyim?
 
 Emin değilseniz varsayılan XML ile başlayın. Okunabilir sohbetler için Markdown, otomasyon için JSON, maksimum uyumluluk için plain text kullanın.
@@ -103,8 +105,8 @@ Yalnızca sorunuzla ilgili klasörleri paketleyin, ardından kalanı küçültü
 2. **Daraltın.** Sorunun gerektirdiklerini tutun; testleri, üretilen dosyaları ve verileri dışarıda bırakın: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Sıkıştırın.** `--compress` kodun yapısını korur ve fonksiyon gövdelerinin çoğunu çıkarır. Kodunuzun token sayısını %70'e varan oranda azaltabilir, ancak bütün olarak paketlenen depoların çoğu daha az tasarruf sağlar. Modelin mantığı okuması gerektiğinde, örneğin bir hatayı bulmak veya bir fonksiyonu yeniden yazmak için kullanmayın. [Yalnızca bazı klasörleri sıkıştırabilirsiniz](/tr/guide/configuration#dosya-bazında-dahil-etme-duzeyleri).
 4. **Yorumları kaldırın.** Yorumlar modele gereken bir şey anlatmıyorsa `--remove-comments` ekleyin.
-5. **Bölün.** `--split-output 1mb`, araç dosyayı MB cinsinden boyutu yüzünden reddettiğinde işe yarar. Token sayısını azaltmaz, bu yüzden tüm parçaları göndermek bağlam penceresini aynı şekilde doldurur.
-6. **Sınır koyun.** `--token-budget 100000` ile Repomix dosyayı yine yazar, ancak dosyada 100.000'den fazla token varsa hatayla sonlanır. Çıktının fazla büyüdüğünü fark etmek için betiklerde ve CI'da kullanın.
+5. **Bölün.** `--split-output 1mb`, araç dosyayı MB cinsinden boyutu yüzünden reddettiğinde işe yarar. Tüm parçaları birlikte göndermek token tasarrufu sağlamaz.
+6. **Sınır koyun.** `--token-budget 100000` ile Repomix çıktıyı yazar, ardından toplam 100.000 token'ı aşıyorsa hatayla sonlanır. Çıktının fazla büyüdüğünü fark etmek için betiklerde ve CI'da kullanın.
 
 ### `--compress` ne yapar?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 OpenClaw veya diğer MCP uyumlu agent'larda, external stdio MCP server yapılandırılan yerde aynı command ve args değerlerini kullanın. Assistant Agent Skills formatını destekliyorsa [Repomix Explorer Skill](/tr/guide/repomix-explorer-skill) de kullanılabilir.
+
+Claude Code için bunun yerine özel Repomix Explorer eklentisini kullanın:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Eklenti, `/repomix-explorer:explore-local` gibi slash komutları sunar. Bkz. [Claude Code Eklentileri](/tr/guide/claude-code-plugins).
 
 ### Bir AI assistant'ın yeni bir library veya framework'ü anlaması için Repomix'i nasıl kullanırım?
 

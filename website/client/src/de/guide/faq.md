@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+Eine GitHub-URL kann einen Branch, ein Tag oder einen Commit angeben. Enthält sie einen Unterordnerpfad, gibt die CLI eine Warnung aus, ignoriert den Pfad und packt das gesamte Repository. Wählen Sie einen Ordner mit `--include "path/**"` aus.
+
 ### Welches Ausgabeformat sollte ich wählen?
 
 Nutzen Sie standardmäßig XML. Verwenden Sie Markdown für gut lesbare Gespräche, JSON für Automatisierung und Plain Text für maximale Kompatibilität. Sie können das Format mit `--style` ändern:
@@ -103,8 +105,8 @@ Packen Sie nur die Ordner, um die es in Ihrer Frage geht, und verkleinern Sie da
 2. **Eingrenzen.** Behalten Sie, was für die Frage nötig ist, und lassen Sie Tests, generierte Dateien und Daten weg: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Komprimieren.** `--compress` behält die Struktur des Codes und lässt die meisten Funktionsrümpfe weg. Das kann die Token-Anzahl Ihres Codes um bis zu 70% senken, die meisten vollständig gepackten Repositories sparen aber weniger. Verwenden Sie es nicht, wenn das Modell die Logik lesen muss, zum Beispiel um einen Fehler zu finden oder eine Funktion umzuschreiben. Sie können auch [nur einige Ordner komprimieren](/de/guide/configuration#inklusionsstufen-pro-datei).
 4. **Kommentare entfernen.** Fügen Sie `--remove-comments` hinzu, wenn die Kommentare dem Modell nichts Wichtiges sagen.
-5. **Aufteilen.** `--split-output 1mb` hilft, wenn das Tool die Datei wegen ihrer Größe in MB ablehnt. Die Token-Anzahl sinkt dadurch nicht. Wenn Sie alle Teile senden, füllen sie das Kontextfenster genauso.
-6. **Ein Limit setzen.** Mit `--token-budget 100000` schreibt Repomix die Datei trotzdem, endet aber mit einem Fehler, wenn sie mehr als 100.000 Tokens enthält. In Skripten und CI merken Sie so, wenn die Ausgabe zu groß wird.
+5. **Aufteilen.** `--split-output 1mb` hilft, wenn das Tool die Datei wegen ihrer Größe in MB ablehnt. Alle Teile zusammen zu senden spart keine Tokens.
+6. **Ein Limit setzen.** Mit `--token-budget 100000` schreibt Repomix die Ausgabe und endet danach mit einem Fehler, wenn die Gesamtzahl 100.000 Tokens überschreitet. In Skripten und CI merken Sie so, wenn die Ausgabe zu groß wird.
 
 ### Was macht `--compress`?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 Für OpenClaw oder andere MCP-kompatible Agenten verwenden Sie denselben Befehl und dieselben Argumente dort, wo der Agent externe stdio-MCP-Server konfiguriert. Wenn Ihr Assistent Agent Skills unterstützt, können Sie auch den [Repomix Explorer Skill](/de/guide/repomix-explorer-skill) verwenden.
+
+Für Claude Code verwenden Sie stattdessen das eigene Repomix-Explorer-Plugin:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Es bietet Slash-Befehle wie `/repomix-explorer:explore-local`. Mehr dazu unter [Claude Code Plugins](/de/guide/claude-code-plugins).
 
 ### Wie helfe ich einem KI-Assistenten, eine neue Library oder ein Framework zu verstehen?
 

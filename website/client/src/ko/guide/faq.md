@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHub URL로 브랜치, 태그 또는 커밋을 지정할 수 있습니다. URL에 하위 폴더 경로가 있으면 CLI가 경고를 표시하고, 그 경로를 무시한 채 저장소 전체를 패킹합니다. 폴더를 선택하려면 `--include "path/**"`를 사용하세요.
+
 ### 어떤 출력 형식을 선택해야 하나요?
 
 기본값인 XML부터 시작하세요. 읽기 쉬운 대화에는 Markdown, 자동화에는 JSON, 최대 호환성에는 plain text가 적합합니다.
@@ -103,8 +105,8 @@ repomix --style plain
 2. **범위 좁히기**: 질문에 필요한 것만 남기고 테스트, 생성된 파일, 데이터는 제외합니다. 예: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
 3. **압축하기**: `--compress`는 코드의 구조를 남기고 함수 본문은 대부분 생략합니다. 코드의 토큰 수를 최대 70% 줄일 수 있지만, 저장소 전체를 패키징하면 대부분 이보다 적게 줄어듭니다. 버그를 찾거나 함수를 다시 작성할 때처럼 모델이 로직을 읽어야 한다면 사용하지 마세요. [일부 폴더만 압축](/ko/guide/configuration#파일별-포함-수준)할 수도 있습니다.
 4. **주석 제거하기**: 주석에 모델이 필요로 하는 내용이 없다면 `--remove-comments`를 추가합니다.
-5. **나누기**: `--split-output 1mb`는 파일 크기(MB) 때문에 도구가 파일을 거부할 때 도움이 됩니다. 토큰은 줄지 않으므로 모든 파일을 보내면 컨텍스트 윈도우를 똑같이 차지합니다.
-6. **한도 정하기**: `--token-budget 100000`을 사용하면 토큰이 100,000개를 넘을 때 파일은 그대로 쓰지만 오류로 종료합니다. 스크립트와 CI에서 출력이 너무 커졌는지 알아차릴 수 있습니다.
+5. **나누기**: `--split-output 1mb`는 파일 크기(MB) 때문에 도구가 파일을 거부할 때 도움이 됩니다. 모든 파일을 함께 보내면 토큰이 절약되지 않습니다.
+6. **한도 정하기**: `--token-budget 100000`을 사용하면 Repomix는 출력을 쓴 다음, 합계가 100,000토큰을 넘으면 오류로 종료합니다. 스크립트와 CI에서 출력이 너무 커졌는지 알아차릴 수 있습니다.
 
 ### `--compress`는 무엇을 하나요?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 OpenClaw 또는 다른 MCP 호환 에이전트에서는 외부 stdio MCP 서버를 설정하는 위치에 동일한 command와 args를 사용합니다. Assistant가 Agent Skills를 지원한다면 [Repomix Explorer Skill](/ko/guide/repomix-explorer-skill)도 사용할 수 있습니다.
+
+Claude Code에서는 대신 전용 Repomix Explorer 플러그인을 사용하세요.
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+`/repomix-explorer:explore-local` 같은 슬래시 명령을 사용할 수 있습니다. [Claude Code 플러그인](/ko/guide/claude-code-plugins)을 참고하세요.
 
 ### AI 어시스턴트가 새 라이브러리나 프레임워크를 이해하도록 Repomix를 어떻게 사용하나요?
 

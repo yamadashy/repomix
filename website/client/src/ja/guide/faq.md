@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHubのURLでは、ブランチ、タグ、コミットを指定できます。URLにサブフォルダのパスが含まれている場合、CLIは警告を出してそのパスを無視し、リポジトリ全体をパックします。フォルダを選ぶには `--include "path/**"` を使ってください。
+
 ### どの出力形式を選べばよいですか？
 
 迷ったらデフォルトのXMLを使ってください。読みやすさを重視する会話ではMarkdown、自動処理ではJSON、最大限の互換性が必要な場合はプレーンテキストが向いています。
@@ -103,8 +105,8 @@ repomix --style plain
 2. **絞る**：質問に必要なものだけを残し、テスト、自動生成されたファイル、データを外します。例：`repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
 3. **圧縮する**：`--compress` は、コードの構造を残し、関数の中身をほとんど省きます。コードのトークン数を最大70%削減できますが、リポジトリ全体ではこれより小さくなることがほとんどです。バグ探しや関数の書き直しなど、モデルが処理の中身を読む必要があるときは使わないでください。[一部のフォルダだけを圧縮する](/ja/guide/configuration#ファイルごとのインクルードレベル)こともできます。
 4. **コメントを削除する**：モデルに必要な情報がコメントになければ、`--remove-comments` を付けます。
-5. **分割する**：`--split-output 1mb` は、ファイルのサイズ（MB）が理由でツールに受け付けられないときに使います。トークン数は減らないので、すべて送ればコンテキストウィンドウの消費は変わりません。
-6. **上限を決める**：`--token-budget 100000` を付けると、10万トークンを超えたときに、ファイルを書き出したうえでエラー終了します。スクリプトやCIで、出力が大きくなりすぎたことに気づけます。
+5. **分割する**：`--split-output 1mb` は、ファイルのサイズ（MB）が理由でツールに受け付けられないときに使います。すべてまとめて送る場合、トークンの節約にはなりません。
+6. **上限を決める**：`--token-budget 100000` を付けると、Repomixは出力を書き出したあと、合計が10万トークンを超えていればエラーで終了します。スクリプトやCIで、出力が大きくなりすぎたことに気づけます。
 
 ### `--compress` は何をしますか？
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 OpenClawなどのMCP対応エージェントでは、外部stdio MCPサーバーを設定できる箇所で同じcommand/argsを使います。Agent Skills形式に対応している場合は、[Repomix Explorer Skill](/ja/guide/repomix-explorer-skill)も利用できます。
+
+Claude Codeでは、代わりに専用のRepomix Explorerプラグインを使います。
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+`/repomix-explorer:explore-local` のようなスラッシュコマンドを使えます。詳しくは[Claude Codeプラグイン](/ja/guide/claude-code-plugins)をご覧ください。
 
 ### 新しいライブラリやフレームワークをAIアシスタントに理解させるには？
 

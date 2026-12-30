@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+Una URL de GitHub puede indicar una rama, una etiqueta o un commit. Si incluye la ruta de una subcarpeta, la CLI muestra una advertencia, ignora la ruta y empaqueta todo el repositorio. Usa `--include "path/**"` para seleccionar una carpeta.
+
 ### ¿Qué formato de salida debería usar?
 
 Usa XML por defecto. Usa Markdown para conversaciones legibles, JSON para automatización y texto plano para máxima compatibilidad. Cambia el formato con `--style`:
@@ -103,8 +105,8 @@ Empaqueta solo las carpetas sobre las que trata tu pregunta y luego reduce lo qu
 2. **Acota.** Conserva lo que la pregunta necesita y deja fuera las pruebas, los archivos generados y los datos: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Comprime.** `--compress` conserva la estructura del código y omite el cuerpo de la mayoría de las funciones. Puede reducir los tokens de tu código hasta un 70%, pero la mayoría de los repositorios completos ahorran menos. No lo uses cuando el modelo tenga que leer la lógica, por ejemplo para encontrar un error o reescribir una función. También puedes [comprimir solo algunas carpetas](/es/guide/configuration#niveles-de-inclusion-por-archivo).
 4. **Elimina los comentarios.** Añade `--remove-comments` si los comentarios no le aportan al modelo nada que necesite.
-5. **Divide.** `--split-output 1mb` ayuda cuando la herramienta rechaza el archivo por su tamaño en MB. No reduce los tokens, así que enviar todas las partes llena la ventana de contexto igualmente.
-6. **Pon un límite.** Con `--token-budget 100000`, Repomix escribe el archivo de todos modos, pero termina con un error si tiene más de 100 000 tokens. Úsalo en scripts y en CI para detectar cuándo la salida crece demasiado.
+5. **Divide.** `--split-output 1mb` ayuda cuando la herramienta rechaza el archivo por su tamaño en MB. Enviar todas las partes juntas no ahorra tokens.
+6. **Pon un límite.** Con `--token-budget 100000`, Repomix escribe la salida y después termina con un error si el total supera los 100 000 tokens. Úsalo en scripts y en CI para detectar cuándo la salida crece demasiado.
 
 ### ¿Qué hace `--compress`?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 En OpenClaw u otros agentes compatibles con MCP, usa el mismo command y args donde el agente permita configurar un servidor MCP stdio externo. Si tu asistente soporta Agent Skills, también puedes usar [Repomix Explorer Skill](/es/guide/repomix-explorer-skill).
+
+Para Claude Code, usa en su lugar el plugin específico Repomix Explorer:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Ofrece comandos de barra como `/repomix-explorer:explore-local`. Consulta [Plugins de Claude Code](/es/guide/claude-code-plugins).
 
 ### ¿Cómo uso Repomix para ayudar a un asistente de IA a entender una nueva librería o framework?
 

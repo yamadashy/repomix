@@ -64,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+URL GitHub có thể chỉ định nhánh, tag hoặc commit. Nếu URL chứa đường dẫn thư mục con, CLI hiển thị cảnh báo, bỏ qua đường dẫn đó và đóng gói toàn bộ kho lưu trữ. Dùng `--include "path/**"` để chọn thư mục.
+
 ### Nên chọn định dạng output nào?
 
 Nếu chưa chắc, hãy bắt đầu với XML mặc định. Dùng Markdown cho hội thoại dễ đọc, JSON cho automation và plain text để tương thích tối đa.
@@ -103,8 +105,8 @@ Chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn, r
 2. **Thu hẹp.** Giữ những gì câu hỏi cần và bỏ các tệp kiểm thử, tệp được sinh tự động và dữ liệu: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Nén.** `--compress` giữ lại cấu trúc của mã và lược bỏ phần thân của hầu hết các hàm. Tùy chọn này có thể giảm tới 70% số token trong mã của bạn, nhưng khi đóng gói toàn bộ thì phần lớn các kho lưu trữ giảm ít hơn. Đừng dùng khi mô hình cần đọc logic, ví dụ để tìm lỗi hoặc viết lại một hàm. Bạn cũng có thể [chỉ nén một số thư mục](/vi/guide/configuration#muc-đo-bao-gom-theo-tung-file).
 4. **Xóa bình luận.** Thêm `--remove-comments` nếu các bình luận không cho mô hình biết điều gì cần thiết.
-5. **Chia nhỏ.** `--split-output 1mb` có ích khi công cụ từ chối tệp vì dung lượng tính bằng MB. Cách này không giảm số token, nên gửi tất cả các phần vẫn chiếm cửa sổ ngữ cảnh như cũ.
-6. **Đặt giới hạn.** Với `--token-budget 100000`, Repomix vẫn ghi tệp nhưng kết thúc với lỗi nếu tệp có hơn 100.000 token. Hãy dùng trong script và CI để nhận ra khi đầu ra trở nên quá lớn.
+5. **Chia nhỏ.** `--split-output 1mb` có ích khi công cụ từ chối tệp vì dung lượng tính bằng MB. Gửi tất cả các phần cùng nhau không tiết kiệm token.
+6. **Đặt giới hạn.** Với `--token-budget 100000`, Repomix ghi đầu ra rồi kết thúc với lỗi nếu tổng số vượt quá 100.000 token. Hãy dùng trong script và CI để nhận ra khi đầu ra trở nên quá lớn.
 
 ### `--compress` làm gì?
 
@@ -184,6 +186,15 @@ mcp_servers:
 ```
 
 Với OpenClaw hoặc các agent tương thích MCP khác, dùng cùng command và args ở nơi agent cho phép cấu hình external stdio MCP server. Nếu assistant hỗ trợ Agent Skills, bạn cũng có thể dùng [Repomix Explorer Skill](/vi/guide/repomix-explorer-skill).
+
+Với Claude Code, hãy dùng plugin Repomix Explorer chuyên dụng thay thế:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Plugin này cung cấp các lệnh slash như `/repomix-explorer:explore-local`. Xem [Plugin Claude Code](/vi/guide/claude-code-plugins).
 
 ### Làm thế nào dùng Repomix để giúp AI assistant hiểu một library hoặc framework mới?
 
