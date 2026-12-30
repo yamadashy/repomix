@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { LanguageParser } from '../../../src/core/treeSitter/languageParser.js';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
@@ -136,7 +136,7 @@ ${plain}`,
 
   test('ignores C++ keywords in identifiers, comments and strings', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.constantFrom('class', 'template', 'namespace', 'new', 'using'),
         fc.constantFrom('class Box {', 'namespace api {', 'template <typename T>', 'public:', 'using Size = int;'),
         async (identifier, text) => {
@@ -158,7 +158,7 @@ ${plain}`;
 describe('C and C++ member scope', () => {
   test.each(['c', 'cpp'])('keeps only the outer fields in .%s', async (ext) => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 0, max: 5 }), fc.boolean(), async (depth, broken) => {
+      fc.property(fc.integer({ min: 0, max: 5 }), fc.boolean(), async (depth, broken) => {
         const fields = (name: string) => `${'#ifdef FLAG\n'.repeat(depth)}int ${name};\n${'#endif\n'.repeat(depth)}`;
         const source = `struct Outer {
 ${fields('visible')}};

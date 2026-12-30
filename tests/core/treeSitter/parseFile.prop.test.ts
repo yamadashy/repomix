@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { CHUNK_SEPARATOR, parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -502,7 +502,7 @@ const compress = async (source: Source, content = source.content): Promise<strin
 describe('parseFile (property)', () => {
   test('compressing CRLF input gives the LF output with CRs', async () => {
     await fc.assert(
-      fc.asyncProperty(sourceArb, crlfArb, async (source, crlfLines) => {
+      fc.property(sourceArb, crlfArb, async (source, crlfLines) => {
         const lfOutput = await compress(source);
         const crlfOutput = await compress(source, withCrlf(source.content, crlfLines));
         expect(crlfOutput.replaceAll('\r', '')).toBe(lfOutput);
@@ -512,7 +512,7 @@ describe('parseFile (property)', () => {
 
   test('every emitted line is taken from a line of the input', async () => {
     await fc.assert(
-      fc.asyncProperty(sourceArb, async (source) => {
+      fc.property(sourceArb, async (source) => {
         const inputLines = source.content.split('\n');
         for (const line of (await compress(source)).split('\n')) {
           if (line !== CHUNK_SEPARATOR) {
@@ -525,7 +525,7 @@ describe('parseFile (property)', () => {
 
   test('signatures keep their name, parameters, type parameters and return type', async () => {
     await fc.assert(
-      fc.asyncProperty(generatedSourceArb, async (source) => {
+      fc.property(generatedSourceArb, async (source) => {
         const output = await compress(source);
         for (const fragment of source.mustKeep) {
           expect(output).toContain(fragment);

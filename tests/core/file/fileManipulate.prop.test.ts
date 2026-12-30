@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import {
   type CommentRemover,
@@ -59,7 +59,7 @@ const contentArb = fc
 const countLf = (s: string): number => s.split('\n').length - 1;
 const toLf = (s: string): string => s.replace(/\r\n/g, '\n');
 
-test('rtrimLines matches trimming each LF-delimited line independently', () => {
+test('rtrimLines matches trimming each LF-delimited line independently', async () => {
   const whitespace = fc.constantFrom(
     ' ',
     '\t',
@@ -76,7 +76,7 @@ test('rtrimLines matches trimming each LF-delimited line independently', () => {
     '\u2003',
   );
   const part = fc.oneof(whitespace, whitespace, fc.string({ unit: 'binary', maxLength: 6 }));
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(part), (parts) => {
       const content = parts.join('');
       expect(rtrimLines(content)).toBe(
@@ -93,16 +93,16 @@ describe('removeComments (property)', () => {
   describe.each(supportedCommentExtensions)('%s', (ext) => {
     const removeComments = removerFor(ext);
 
-    test('never throws and preserves the newline count', () => {
-      fc.assert(
+    test('never throws and preserves the newline count', async () => {
+      await fc.assert(
         fc.property(fc.oneof(contentArb, fc.string({ unit: 'binary', maxLength: 40 })), (content) => {
           expect(countLf(removeComments(content))).toBe(countLf(content));
         }),
       );
     });
 
-    test('gives the same result for CRLF input as for LF input', () => {
-      fc.assert(
+    test('gives the same result for CRLF input as for LF input', async () => {
+      await fc.assert(
         fc.property(contentArb, (content) => {
           // Lone CRs are dropped so the LF and CRLF variants differ only in line breaks.
           const lf = toLf(content).replace(/\r/g, '');

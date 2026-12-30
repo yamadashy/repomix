@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { trimAndTerminateOutput } from '../../../src/core/output/outputGenerate.js';
 
@@ -45,8 +45,8 @@ const inputArb = fc.oneof(
 );
 
 describe('trimAndTerminateOutput (property)', () => {
-  test('equals s.trim() + "\\n" for any string', () => {
-    fc.assert(
+  test('equals s.trim() + "\\n" for any string', async () => {
+    await fc.assert(
       fc.property(inputArb, (s) => {
         expect(trimAndTerminateOutput(s)).toBe(`${s.trim()}\n`);
       }),

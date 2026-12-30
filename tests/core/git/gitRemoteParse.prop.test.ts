@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { parseGitHubRepoInfo, parseRemoteValue } from '../../../src/core/git/gitRemoteParse.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -121,8 +121,8 @@ describe('parseRemoteValue (property)', () => {
     silenceLogger();
   });
 
-  test('accepts the same shorthand names with an encoded ref for clones and archives', () => {
-    fc.assert(
+  test('accepts the same shorthand names with an encoded ref for clones and archives', async () => {
+    await fc.assert(
       fc.property(nameArb, nameArb, refArb, (owner, repo, ref) => {
         const shorthand = `${owner}/${repo}#${encodeURIComponent(ref)}`;
         expect(parseRemoteValue(shorthand)).toEqual({
@@ -134,8 +134,8 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
-  test('refuses link-local IPv4 addresses embedded in IPv6 remote URLs', () => {
-    fc.assert(
+  test('refuses link-local IPv4 addresses embedded in IPv6 remote URLs', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 0xffff }), (suffix) => {
         const ipv4 = `169.254.${suffix >> 8}.${suffix & 0xff}`;
         for (const host of [
@@ -150,8 +150,8 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
-  test('rejects local paths without an explicit file scheme', () => {
-    fc.assert(
+  test('rejects local paths without an explicit file scheme', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom('/', './', '../', '~/'),
         fc.array(nameArb, { minLength: 1, maxLength: 5 }),
@@ -162,8 +162,8 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
-  test('recovers the ref and the path of a GitHub tree or blob URL when the ref is known', () => {
-    fc.assert(
+  test('recovers the ref and the path of a GitHub tree or blob URL when the ref is known', async () => {
+    await fc.assert(
       fc.property(githubUrlArb, ({ owner, repo, kind, ref, path, raw, encodeSlashes, otherRefs }) => {
         const refAndPath = path ? `${ref}/${path}` : ref;
         // A ref that is also a leading part of ref/path makes the URL ambiguous (`a/b/c` with
@@ -181,8 +181,8 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
-  test('keeps the SHA of a permalink when known refs are named like parts of its path', () => {
-    fc.assert(
+  test('keeps the SHA of a permalink when known refs are named like parts of its path', async () => {
+    await fc.assert(
       fc.property(githubUrlArb, shaArb, ({ owner, repo, kind, path, raw, otherRefs }, sha) => {
         const refAndPath = path ? `${sha}/${path}` : sha;
         const refs = [...otherRefs, ...path.split('/'), owner, repo, kind].filter(
@@ -198,8 +198,8 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
-  test('recovers the SHA of a GitHub commit URL', () => {
-    fc.assert(
+  test('recovers the SHA of a GitHub commit URL', async () => {
+    await fc.assert(
       fc.property(nameArb, nameArb, shaArb, (owner, repo, sha) => {
         const parsed = parseRemoteValue(`https://github.com/${owner}/${repo}/commit/${sha}`);
         expect(parsed.remoteBranch).toBe(sha);
@@ -216,8 +216,8 @@ describe('parseGitHubRepoInfo (property)', () => {
 
   // Without the repository's refs the archive download cannot split ref from path, so it
   // tries everything after the kind as the ref and falls back to a clone when that fails.
-  test('reads the ref of a tree or blob URL as everything after the kind, decoded', () => {
-    fc.assert(
+  test('reads the ref of a tree or blob URL as everything after the kind, decoded', async () => {
+    await fc.assert(
       fc.property(githubUrlArb, ({ owner, repo, kind, ref, path, raw }) => {
         const refAndPath = path ? `${ref}/${path}` : ref;
         const url = `https://github.com/${owner}/${repo}/${kind}/${spellSegments(refAndPath, raw)}`;
@@ -231,8 +231,8 @@ describe('parseGitHubRepoInfo (property)', () => {
     );
   });
 
-  test('reads the SHA of a commit URL as the ref', () => {
-    fc.assert(
+  test('reads the SHA of a commit URL as the ref', async () => {
+    await fc.assert(
       fc.property(nameArb, nameArb, shaArb, (owner, repo, sha) => {
         const url = `https://github.com/${owner}/${repo}/commit/${sha}`;
         expect(parseGitHubRepoInfo(url)).toEqual({ owner, repo, ref: sha });

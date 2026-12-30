@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { hasLongBase64Run } from '../../../src/core/file/truncateBase64.js';
 
@@ -33,8 +33,8 @@ const contentArb = fc.oneof(
 );
 
 describe('hasLongBase64Run (property)', () => {
-  test('agrees with the regex it prechecks', () => {
-    fc.assert(
+  test('agrees with the regex it prechecks', async () => {
+    await fc.assert(
       fc.property(contentArb, (content) => {
         expect(hasLongBase64Run(content)).toBe(reference.test(content));
       }),

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { generateTreeString } from '../../../src/core/file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
@@ -112,8 +112,8 @@ describe('extractOutputWrapper (property)', () => {
   // "output minus each file's content once": output tokens are approximated as the
   // sum of per-file tokens plus the wrapper's tokens. null means "fall back to full
   // tokenization", which must not happen for the template styles.
-  test('removes each file content once from xml, markdown and plain output', () => {
-    fc.assert(
+  test('removes each file content once from xml, markdown and plain output', async () => {
+    await fc.assert(
       fc.property(filesArb, optionsArb, (files, options) => {
         const output = render(files, options);
         const wrapper = extractOutputWrapper(output, files);

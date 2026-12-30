@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 // Disable the token-count disk cache by default for the entire test suite so
 // that (a) test runs do not read or write the developer's real cache file in

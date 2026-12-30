@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { createRenderContext } from '../../../src/core/output/outputGenerate.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -20,8 +20,8 @@ const longestBacktickRun = (content: string | undefined): number =>
 const config = createMockConfig({ output: { style: 'markdown' } });
 
 describe('markdownCodeBlockDelimiter (property)', () => {
-  test('is a backtick fence longer than any backtick run in the fenced contents', () => {
-    fc.assert(
+  test('is a backtick fence longer than any backtick run in the fenced contents', async () => {
+    await fc.assert(
       fc.property(
         fc.array(contentArb, { maxLength: 5 }),
         contentArb,
