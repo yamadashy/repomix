@@ -90,6 +90,10 @@ export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBmb
 EOF
   cat >"$s/src/headers.ts" <<'EOF'
 export declare const version: string;
+export interface Store<T> {
+  /** Reads one value */
+  get(id: string): T;
+}
 const View = class extends Base {
   run = () => 1;
 };
@@ -593,6 +597,8 @@ cmd_cli() {
     expect compress        has   'constructor(label)'
     expect compress        has   'export const LIMIT = 10'
     expect compress        has   'export declare const version: string;'
+    expect compress        once  '/** Reads one value */'
+    expect compress        once  'get(id: string): T;'
     expect compress        has   'const View = class extends Base'
     expect compress        has   'firstId = 1'
     expect compress        has   'function makeView()'
