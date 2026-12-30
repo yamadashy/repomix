@@ -196,7 +196,7 @@ Bu araç, bir GitHub deposunu getirir, klonlar ve AI analizine uygun birleşik b
 
 ### attach_packed_output
 
-Bu araç, Repomix'in daha önce oluşturduğu bir çıktı dosyasını açar; böylece asistan yeniden paketlemeden dosyayı okuyabilir ve içinde arama yapabilir. Metrikleri, dizin yapısını ve `read_repomix_output` ile `grep_repomix_output` için bir `outputId` döndürür. [Sandbox modunda](#sandbox-modu) kullanılamaz.
+Bu araç, Repomix'in daha önce oluşturduğu bir çıktı dosyasını açar; böylece asistan yeniden paketlemeden dosyayı okuyabilir ve içinde arama yapabilir. Metrikleri, dizin yapısını ve `read_repomix_output` ile `grep_repomix_output` için bir `outputId` döndürür. Dizin yapısı çıktıdaki dosyalardan yeniden oluşturulur, bu nedenle çıktı `--no-files` ile oluşturulduysa boştur. [Sandbox modunda](#sandbox-modu) kullanılamaz.
 
 **Parametreler:**
 

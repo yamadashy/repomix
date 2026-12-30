@@ -37,7 +37,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Impacchettare Solo l'Albero delle Directory
 
-Usa `--no-files` per mostrare all'IA com'è organizzato un progetto senza inviare codice:
+Usa `--no-files` per mostrare all'IA com'è organizzato un progetto senza inviare il contenuto dei file:
 
 ```bash
 repomix --no-files
@@ -48,6 +48,8 @@ repomix --no-files --no-file-summary
 # Un repository GitHub che non hai clonato
 repomix --remote user/repo --no-files
 ```
+
+Se `output.git.includeDiffs` è `true` nel tuo file di configurazione, un'esecuzione locale aggiunge comunque le modifiche non committate come diff. Impostalo su `false` per ometterle.
 
 ### Impacchettare File Selezionati con l'Albero Completo
 
@@ -68,10 +70,12 @@ Esegui questi comandi dalla radice del repository:
 repomix --no-files --include-diffs
 
 # Contenuto completo dei file che differiscono dal branch main
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Nessuno dei due comandi include il contenuto dei nuovi file finché non esegui `git add` su di essi.
+
+Il secondo comando impacchetta anche i file che corrispondono a `include` nel tuo file di configurazione. Per impacchettare solo i file modificati, usa una configurazione senza `include`.
 
 ### Dividere l'Output in Più File
 

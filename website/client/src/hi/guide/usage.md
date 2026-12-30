@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### केवल डायरेक्टरी ट्री पैक करें
 
-कोई कोड भेजे बिना AI को प्रोजेक्ट की संरचना दिखाने के लिए `--no-files` का उपयोग करें:
+फ़ाइलों की सामग्री भेजे बिना AI को प्रोजेक्ट की संरचना दिखाने के लिए `--no-files` का उपयोग करें:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # ऐसी GitHub रिपॉजिटरी जिसे आपने क्लोन नहीं किया है
 repomix --remote user/repo --no-files
 ```
+
+अगर आपकी कॉन्फ़िगरेशन फ़ाइल में `output.git.includeDiffs` `true` है, तो लोकल रन में कमिट न किए गए बदलाव फिर भी diff के रूप में जुड़ते हैं। उन्हें हटाने के लिए इसे `false` करें।
 
 ### चुनी हुई फ़ाइलें पूरे डायरेक्टरी ट्री के साथ पैक करें
 
@@ -63,10 +65,12 @@ repomix --include "src/auth/**" --include-full-directory-structure
 repomix --no-files --include-diffs
 
 # main ब्रांच से अलग फ़ाइलों की पूरी सामग्री
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 नई फ़ाइलों की सामग्री दोनों में से किसी भी कमांड में तब तक शामिल नहीं होती, जब तक आप उन पर `git add` नहीं चलाते।
+
+दूसरी कमांड उन फ़ाइलों को भी पैक करती है जो आपकी कॉन्फ़िगरेशन फ़ाइल के `include` से मेल खाती हैं। केवल बदली हुई फ़ाइलें पैक करने के लिए बिना `include` वाला कॉन्फ़िगरेशन इस्तेमाल करें।
 
 ### आउटपुट को कई फ़ाइलों में विभाजित करें
 

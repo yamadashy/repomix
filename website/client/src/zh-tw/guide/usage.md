@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### 僅打包目錄樹
 
-使用 `--no-files`，無需傳送任何程式碼即可讓 AI 了解專案的組織方式：
+使用 `--no-files`，無需傳送檔案內容即可讓 AI 了解專案的組織方式：
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # 尚未複製的 GitHub 儲存庫
 repomix --remote user/repo --no-files
 ```
+
+如果設定檔中的 `output.git.includeDiffs` 為 `true`，在本機執行時仍會以差異形式加入未提交的變更。將其設為 `false` 即可省略。
 
 ### 打包所選檔案並附上完整目錄樹
 
@@ -63,10 +65,12 @@ repomix --include "src/auth/**" --include-full-directory-structure
 repomix --no-files --include-diffs
 
 # 與 main 分支不同的檔案的完整內容
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 在對新檔案執行 `git add` 之前，這兩個命令都不會包含其內容。
+
+第二個命令也會打包符合設定檔中 `include` 的檔案。如果只想打包變更過的檔案，請使用不含 `include` 的設定。
 
 ### 將輸出拆分為多個檔案
 

@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Mengemas Pohon Direktori Saja
 
-Gunakan `--no-files` untuk menunjukkan susunan proyek kepada AI tanpa mengirim kode apa pun:
+Gunakan `--no-files` untuk menunjukkan susunan proyek kepada AI tanpa mengirim isi file:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # Repositori GitHub yang belum Anda kloning
 repomix --remote user/repo --no-files
 ```
+
+Jika `output.git.includeDiffs` bernilai `true` di file konfigurasi Anda, eksekusi lokal tetap menambahkan perubahan yang belum di-commit sebagai diff. Ubah menjadi `false` agar tidak disertakan.
 
 ### Mengemas File Pilihan dengan Pohon Direktori Lengkap
 
@@ -63,10 +65,12 @@ Jalankan perintah ini dari root repositori:
 repomix --no-files --include-diffs
 
 # Isi lengkap file yang berbeda dari branch main
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Kedua perintah ini tidak menyertakan isi file baru sampai Anda menjalankan `git add` untuk file tersebut.
+
+Perintah kedua juga mengemas file yang cocok dengan `include` di file konfigurasi Anda. Untuk mengemas file yang berubah saja, gunakan konfigurasi tanpa `include`.
 
 ### Membagi Output Menjadi Beberapa File
 

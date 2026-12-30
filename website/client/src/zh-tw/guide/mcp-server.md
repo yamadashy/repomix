@@ -196,7 +196,7 @@ claude mcp add repomix -- npx -y repomix --mcp
 
 ### attach_packed_output
 
-此工具會開啟 Repomix 已產生的輸出檔案，讓助手無需重新打包即可讀取和搜尋。它會返回指標、目錄結構，以及供 `read_repomix_output` 和 `grep_repomix_output` 使用的 `outputId`。此工具在[沙箱模式](#沙箱模式)下無法使用。
+此工具會開啟 Repomix 已產生的輸出檔案，讓助手無需重新打包即可讀取和搜尋。它會返回指標、目錄結構，以及供 `read_repomix_output` 和 `grep_repomix_output` 使用的 `outputId`。目錄結構是根據輸出中的檔案重建的，因此如果該輸出是以 `--no-files` 產生的，目錄結構會是空的。此工具在[沙箱模式](#沙箱模式)下無法使用。
 
 **參數：**
 

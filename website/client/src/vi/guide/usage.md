@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Chỉ đóng gói cây thư mục
 
-Dùng `--no-files` để cho AI thấy cách tổ chức của dự án mà không gửi mã nguồn:
+Dùng `--no-files` để cho AI thấy cách tổ chức của dự án mà không gửi nội dung tệp:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # Một kho lưu trữ GitHub bạn chưa nhân bản
 repomix --remote user/repo --no-files
 ```
+
+Nếu `output.git.includeDiffs` là `true` trong tệp cấu hình của bạn, khi chạy cục bộ, các thay đổi chưa commit vẫn được thêm vào dưới dạng diff. Đặt thành `false` để bỏ chúng.
 
 ### Đóng gói các tệp đã chọn cùng cây thư mục đầy đủ
 
@@ -63,10 +65,12 @@ Chạy các lệnh này từ thư mục gốc của kho lưu trữ:
 repomix --no-files --include-diffs
 
 # Nội dung đầy đủ của các tệp khác với nhánh main
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Cả hai lệnh đều không bao gồm nội dung của tệp mới cho đến khi bạn chạy `git add` cho các tệp đó.
+
+Lệnh thứ hai cũng đóng gói các tệp khớp với `include` trong tệp cấu hình của bạn. Để chỉ đóng gói các tệp đã thay đổi, hãy dùng cấu hình không có `include`.
 
 ### Chia đầu ra thành nhiều tệp
 

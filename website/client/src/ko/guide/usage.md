@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### 디렉토리 트리만 패키징
 
-`--no-files`를 사용하면 코드를 보내지 않고 AI에 프로젝트 구성을 보여줄 수 있습니다:
+`--no-files`를 사용하면 파일 내용을 보내지 않고 AI에 프로젝트 구성을 보여줄 수 있습니다:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # 복제하지 않은 GitHub 저장소
 repomix --remote user/repo --no-files
 ```
+
+설정 파일에서 `output.git.includeDiffs`가 `true`이면 로컬에서 실행할 때 커밋되지 않은 변경 사항이 diff로 추가됩니다. 제외하려면 `false`로 설정하세요.
 
 ### 선택한 파일을 전체 디렉토리 트리와 함께 패키징
 
@@ -63,10 +65,12 @@ repomix --include "src/auth/**" --include-full-directory-structure
 repomix --no-files --include-diffs
 
 # main 브랜치와 다른 파일의 전체 내용
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 두 명령 모두 새 파일의 내용은 `git add`를 실행한 후에만 포함합니다.
+
+두 번째 명령은 설정 파일의 `include`와 일치하는 파일도 패키징합니다. 변경된 파일만 패키징하려면 `include`가 없는 설정을 사용하세요.
 
 ### 출력을 여러 파일로 분할
 

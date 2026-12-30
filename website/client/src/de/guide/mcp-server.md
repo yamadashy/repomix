@@ -196,7 +196,7 @@ Dieses Tool holt, klont und verpackt ein GitHub-Repository in eine XML-Datei fü
 
 ### attach_packed_output
 
-Dieses Tool öffnet eine Ausgabedatei, die Repomix bereits erstellt hat. Der Assistent kann sie lesen und durchsuchen, ohne erneut zu packen. Es gibt die Metriken, die Verzeichnisstruktur und eine `outputId` für `read_repomix_output` und `grep_repomix_output` zurück. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
+Dieses Tool öffnet eine Ausgabedatei, die Repomix bereits erstellt hat. Der Assistent kann sie lesen und durchsuchen, ohne erneut zu packen. Es gibt die Metriken, die Verzeichnisstruktur und eine `outputId` für `read_repomix_output` und `grep_repomix_output` zurück. Die Struktur wird aus den Dateien in der Ausgabe aufgebaut und ist daher leer, wenn die Ausgabe mit `--no-files` erstellt wurde. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
 
 **Parameter:**
 

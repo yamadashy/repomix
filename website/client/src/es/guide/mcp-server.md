@@ -196,7 +196,7 @@ Esta herramienta obtiene, clona y empaqueta un repositorio de GitHub en un archi
 
 ### attach_packed_output
 
-Esta herramienta abre un archivo de salida que Repomix ya ha creado, para que el asistente pueda leerlo y buscar en él sin volver a empaquetar. Devuelve las métricas, la estructura de directorios y un `outputId` para `read_repomix_output` y `grep_repomix_output`. No está disponible en [modo sandbox](#modo-sandbox).
+Esta herramienta abre un archivo de salida que Repomix ya ha creado, para que el asistente pueda leerlo y buscar en él sin volver a empaquetar. Devuelve las métricas, la estructura de directorios y un `outputId` para `read_repomix_output` y `grep_repomix_output`. La estructura se reconstruye a partir de los archivos de la salida, así que está vacía si esa salida se creó con `--no-files`. No está disponible en [modo sandbox](#modo-sandbox).
 
 **Parámetros:**
 

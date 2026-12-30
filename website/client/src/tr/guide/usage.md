@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Yalnızca Dizin Ağacını Paketleme
 
-Hiç kod göndermeden yapay zekaya projenin nasıl düzenlendiğini göstermek için `--no-files` kullanın:
+Dosya içeriklerini göndermeden yapay zekaya projenin nasıl düzenlendiğini göstermek için `--no-files` kullanın:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # Klonlamadığınız bir GitHub deposu
 repomix --remote user/repo --no-files
 ```
+
+Yapılandırma dosyanızda `output.git.includeDiffs` değeri `true` ise yerel çalıştırmada commit edilmemiş değişiklikleriniz yine de diff olarak eklenir. Bunları çıkarmak için değeri `false` yapın.
 
 ### Seçili Dosyaları Tam Dizin Ağacıyla Paketleme
 
@@ -63,10 +65,12 @@ Bu komutları deponun kök dizininde çalıştırın:
 repomix --no-files --include-diffs
 
 # main dalından farklı olan dosyaların tam içeriği
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Yeni dosyaların içeriği, bu dosyalar için `git add` çalıştırana kadar iki komutun çıktısında da yer almaz.
+
+İkinci komut, yapılandırma dosyanızdaki `include` ile eşleşen dosyaları da paketler. Yalnızca değişen dosyaları paketlemek için `include` içermeyen bir yapılandırma kullanın.
 
 ### Çıktıyı Birden Fazla Dosyaya Bölme
 

@@ -196,7 +196,7 @@ Công cụ này lấy, clone và đóng gói một repository GitHub thành mộ
 
 ### attach_packed_output
 
-Công cụ này mở một file đầu ra mà Repomix đã tạo, để trợ lý có thể đọc và tìm kiếm trong đó mà không cần đóng gói lại. Nó trả về các metrics, cấu trúc thư mục và một `outputId` để dùng với `read_repomix_output` và `grep_repomix_output`. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
+Công cụ này mở một file đầu ra mà Repomix đã tạo, để trợ lý có thể đọc và tìm kiếm trong đó mà không cần đóng gói lại. Nó trả về các metrics, cấu trúc thư mục và một `outputId` để dùng với `read_repomix_output` và `grep_repomix_output`. Cấu trúc thư mục được dựng lại từ các file có trong đầu ra, nên sẽ trống nếu đầu ra đó được tạo với `--no-files`. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
 
 **Tham số:**
 

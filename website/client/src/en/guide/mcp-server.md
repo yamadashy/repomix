@@ -196,7 +196,7 @@ This tool fetches, clones, and packages a GitHub repository into a consolidated 
 
 ### attach_packed_output
 
-This tool opens an output file that Repomix has already created, so the assistant can read and search it without packing again. It returns the metrics, the directory structure and an `outputId` for `read_repomix_output` and `grep_repomix_output`. It is not available in [sandbox mode](#sandbox-mode).
+This tool opens an output file that Repomix has already created, so the assistant can read and search it without packing again. It returns the metrics, the directory structure and an `outputId` for `read_repomix_output` and `grep_repomix_output`. The structure is rebuilt from the files in the output, so it is empty if that output was made with `--no-files`. It is not available in [sandbox mode](#sandbox-mode).
 
 **Parameters:**
 

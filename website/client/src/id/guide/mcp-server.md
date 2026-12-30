@@ -196,7 +196,7 @@ Tool ini mengambil, mengkloning, dan mengemas repository GitHub ke dalam file XM
 
 ### attach_packed_output
 
-Tool ini membuka file output yang sudah dibuat oleh Repomix, sehingga asisten dapat membaca dan mencari di dalamnya tanpa mengemas ulang. Tool ini mengembalikan metrik, struktur direktori, dan `outputId` untuk `read_repomix_output` dan `grep_repomix_output`. Tool ini tidak tersedia dalam [mode sandbox](#mode-sandbox).
+Tool ini membuka file output yang sudah dibuat oleh Repomix, sehingga asisten dapat membaca dan mencari di dalamnya tanpa mengemas ulang. Tool ini mengembalikan metrik, struktur direktori, dan `outputId` untuk `read_repomix_output` dan `grep_repomix_output`. Struktur direktori disusun dari file yang ada di dalam output, sehingga kosong jika output tersebut dibuat dengan `--no-files`. Tool ini tidak tersedia dalam [mode sandbox](#mode-sandbox).
 
 **Parameter:**
 

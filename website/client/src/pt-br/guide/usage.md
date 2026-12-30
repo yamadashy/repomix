@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Empacotar Apenas a Árvore de Diretórios
 
-Use `--no-files` para mostrar à IA como um projeto está organizado sem enviar nenhum código:
+Use `--no-files` para mostrar à IA como um projeto está organizado sem enviar o conteúdo dos arquivos:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # Um repositório GitHub que você não clonou
 repomix --remote user/repo --no-files
 ```
+
+Se `output.git.includeDiffs` for `true` no seu arquivo de configuração, uma execução local ainda adiciona suas alterações não commitadas como diffs. Defina-o como `false` para omiti-las.
 
 ### Empacotar Arquivos Selecionados com a Árvore de Diretórios Completa
 
@@ -63,10 +65,12 @@ Execute estes comandos na raiz do repositório:
 repomix --no-files --include-diffs
 
 # Conteúdo completo dos arquivos que diferem da branch main
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Nenhum dos dois comandos inclui o conteúdo de arquivos novos até que você execute `git add` neles.
+
+O segundo comando também empacota os arquivos que correspondem a `include` no seu arquivo de configuração. Para empacotar apenas os arquivos alterados, use uma configuração sem `include`.
 
 ### Dividir Saída em Múltiplos Arquivos
 

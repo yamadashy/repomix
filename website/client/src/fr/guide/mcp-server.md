@@ -194,7 +194,7 @@ Cet outil récupère, clone et package un dépôt GitHub dans un fichier XML pou
 
 ### attach_packed_output
 
-Cet outil ouvre un fichier de sortie que Repomix a déjà créé, afin que l'assistant puisse le lire et y effectuer des recherches sans empaqueter à nouveau. Il renvoie les métriques, la structure des répertoires et un `outputId` pour `read_repomix_output` et `grep_repomix_output`. Il n'est pas disponible en [mode bac à sable](#mode-bac-a-sable).
+Cet outil ouvre un fichier de sortie que Repomix a déjà créé, afin que l'assistant puisse le lire et y effectuer des recherches sans empaqueter à nouveau. Il renvoie les métriques, la structure des répertoires et un `outputId` pour `read_repomix_output` et `grep_repomix_output`. La structure est reconstituée à partir des fichiers présents dans la sortie, elle est donc vide si cette sortie a été créée avec `--no-files`. Il n'est pas disponible en [mode bac à sable](#mode-bac-a-sable).
 
 **Paramètres :**
 

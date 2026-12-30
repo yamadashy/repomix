@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### ディレクトリ構造だけを出力
 
-`--no-files`を使うと、コードを渡さずに、プロジェクトの構成だけをAIに見せられます。
+`--no-files`を使うと、ファイルの内容を渡さずに、プロジェクトの構成だけをAIに見せられます。
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # クローンしていないGitHubリポジトリ
 repomix --remote user/repo --no-files
 ```
+
+設定ファイルで`output.git.includeDiffs`が`true`になっていると、ローカルでの実行時には未コミットの変更が差分として出力されます。含めたくない場合は`false`にしてください。
 
 ### 選んだファイルと全体のディレクトリ構造を出力
 
@@ -63,10 +65,12 @@ repomix --include "src/auth/**" --include-full-directory-structure
 repomix --no-files --include-diffs
 
 # mainブランチと異なるファイルの内容全体
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 新しいファイルの内容は、`git add`するまでどちらのコマンドでも出力されません。
+
+2つ目のコマンドでは、設定ファイルの`include`に一致するファイルも出力されます。変更したファイルだけを出力するには、`include`のない設定を使ってください。
 
 ### 出力を複数ファイルに分割
 

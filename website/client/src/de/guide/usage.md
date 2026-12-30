@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Nur den Verzeichnisbaum packen
 
-Mit `--no-files` zeigen Sie der KI, wie ein Projekt aufgebaut ist, ohne Code zu senden:
+Mit `--no-files` zeigen Sie der KI, wie ein Projekt aufgebaut ist, ohne Dateiinhalte zu senden:
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # Ein GitHub-Repository, das Sie nicht geklont haben
 repomix --remote user/repo --no-files
 ```
+
+Wenn `output.git.includeDiffs` in Ihrer Konfigurationsdatei auf `true` steht, fügt eine lokale Ausführung trotzdem Ihre nicht committeten Änderungen als Diffs hinzu. Setzen Sie den Wert auf `false`, um sie wegzulassen.
 
 ### Ausgewählte Dateien mit dem vollständigen Verzeichnisbaum packen
 
@@ -63,10 +65,12 @@ Führen Sie diese Befehle im Stammverzeichnis des Repositorys aus:
 repomix --no-files --include-diffs
 
 # Vollständiger Inhalt der Dateien, die sich vom Branch main unterscheiden
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Beide Befehle enthalten den Inhalt neuer Dateien erst, nachdem Sie diese mit `git add` hinzugefügt haben.
+
+Der zweite Befehl packt auch Dateien, die zu `include` in Ihrer Konfigurationsdatei passen. Um nur die geänderten Dateien zu packen, verwenden Sie eine Konfiguration ohne `include`.
 
 ### Ausgabe in mehrere Dateien aufteilen
 

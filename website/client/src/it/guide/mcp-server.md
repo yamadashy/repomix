@@ -194,7 +194,7 @@ Questo strumento recupera, clona e impacchetta un repository GitHub in un file X
 
 ### attach_packed_output
 
-Questo strumento apre un file di output già creato da Repomix, così l'assistente può leggerlo e cercarvi senza impacchettare di nuovo. Restituisce le metriche, la struttura delle directory e un `outputId` per `read_repomix_output` e `grep_repomix_output`. Non è disponibile in [modalità sandbox](#modalita-sandbox).
+Questo strumento apre un file di output già creato da Repomix, così l'assistente può leggerlo e cercarvi senza impacchettare di nuovo. Restituisce le metriche, la struttura delle directory e un `outputId` per `read_repomix_output` e `grep_repomix_output`. La struttura viene ricostruita dai file presenti nell'output, quindi è vuota se quell'output è stato creato con `--no-files`. Non è disponibile in [modalità sandbox](#modalita-sandbox).
 
 **Parametri:**
 

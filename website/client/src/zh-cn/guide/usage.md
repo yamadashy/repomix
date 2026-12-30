@@ -32,7 +32,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### 仅打包目录树
 
-使用 `--no-files`，无需发送任何代码即可让 AI 了解项目的组织方式：
+使用 `--no-files`，无需发送文件内容即可让 AI 了解项目的组织方式：
 
 ```bash
 repomix --no-files
@@ -43,6 +43,8 @@ repomix --no-files --no-file-summary
 # 尚未克隆的 GitHub 仓库
 repomix --remote user/repo --no-files
 ```
+
+如果配置文件中的 `output.git.includeDiffs` 为 `true`，在本地运行时仍会以差异形式加入未提交的更改。将其设为 `false` 即可省略。
 
 ### 打包所选文件并附上完整目录树
 
@@ -63,10 +65,12 @@ repomix --include "src/auth/**" --include-full-directory-structure
 repomix --no-files --include-diffs
 
 # 与 main 分支不同的文件的完整内容
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 在对新文件运行 `git add` 之前，这两个命令都不会包含其内容。
+
+第二个命令还会打包与配置文件中 `include` 匹配的文件。如果只想打包更改过的文件，请使用不含 `include` 的配置。
 
 ### 将输出拆分为多个文件
 

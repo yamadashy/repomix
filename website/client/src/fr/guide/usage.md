@@ -37,7 +37,7 @@ repomix --ignore "**/*.log,tmp/"
 
 ### Empaqueter uniquement l'arborescence des répertoires
 
-Utilisez `--no-files` pour montrer à l'IA comment un projet est organisé sans envoyer de code :
+Utilisez `--no-files` pour montrer à l'IA comment un projet est organisé sans envoyer le contenu des fichiers :
 
 ```bash
 repomix --no-files
@@ -48,6 +48,8 @@ repomix --no-files --no-file-summary
 # Un dépôt GitHub que vous n'avez pas cloné
 repomix --remote user/repo --no-files
 ```
+
+Si `output.git.includeDiffs` vaut `true` dans votre fichier de configuration, une exécution locale ajoute quand même vos modifications non commitées sous forme de diffs. Définissez-le sur `false` pour les omettre.
 
 ### Empaqueter des fichiers choisis avec l'arborescence complète
 
@@ -68,10 +70,12 @@ Exécutez ces commandes depuis la racine du dépôt :
 repomix --no-files --include-diffs
 
 # Contenu complet des fichiers qui diffèrent de la branche main
-git diff --name-only --diff-filter=d main | repomix --stdin
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
 ```
 
 Aucune de ces commandes n'inclut le contenu des nouveaux fichiers tant que vous ne les avez pas ajoutés avec `git add`.
+
+La seconde commande empaquette aussi les fichiers qui correspondent à `include` dans votre fichier de configuration. Pour empaqueter uniquement les fichiers modifiés, utilisez une configuration sans `include`.
 
 ### Diviser la Sortie en Plusieurs Fichiers
 
