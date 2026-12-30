@@ -156,4 +156,4 @@ grep -iE "model|schema|database|query" <output-file>
 
 ## Security
 
-Repomix automatically excludes potentially sensitive files (API keys, credentials, `.env` files) through built-in security checks. Trust its security defaults unless the user explicitly requests otherwise.
+The default ignore list skips `.env`, `.env.local`, `.env.*.local`, and `.env.keys` in every directory. The security check excludes files where it detects known credential formats. Neither catches every secret, so review the output before sharing it.

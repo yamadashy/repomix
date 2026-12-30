@@ -210,6 +210,31 @@ describe('fileSearch', () => {
     });
   });
 
+  test('ignores dotenv files, local overrides and keys at every depth while keeping mode files and examples', async () => {
+    const cwd = await createTempDir('repomix-dotenv-');
+    const atBothLevels = (names: string[]) => names.flatMap((name) => [name, `pkg/${name}`]);
+    const ignored = atBothLevels(['.env', '.env.local', '.env.production.local', '.env.keys']);
+    const kept = atBothLevels([
+      '.env.example',
+      '.env.sample',
+      '.env.template',
+      '.env.production',
+      '.env.development',
+      '.env.test',
+      '.env.vault',
+      '.env.d.ts',
+      '.envrc',
+      'prod.env',
+    ]);
+    const files = [...ignored, ...kept, 'tools/.env/child.ts'];
+    await writeFixture(cwd, Object.fromEntries(files.map((file) => [file, 'x'])));
+
+    const defaults = await searchFiles(cwd, createMockConfig({ cwd }));
+    expect(defaults.filePaths.sort()).toEqual(kept.sort());
+    const all = await searchFiles(cwd, createMockConfig({ cwd, ignore: { useDefaultPatterns: false } }));
+    expect(all.filePaths.sort()).toEqual(files.sort());
+  });
+
   describe('default ignore patterns with absolute includes', () => {
     test('matches the relative include at the root and below it for every default pattern', async () => {
       const root = await createTempDir('repomix-defaults-', { realpath: true });

@@ -299,21 +299,21 @@ describe('custom ignore patterns', () => {
 
   describe('`!` patterns', () => {
     it.each([
-      [['.env.*', '!.env.example'], ['.env.local']],
-      [['.env*', '!.env.example'], ['.env.local']],
-      [['.env*', '!*.env.example'], ['.env.local']],
+      [['.env.*', '!.env.example'], ['.env.production']],
+      [['.env*', '!.env.example'], ['.env.production']],
+      [['.env*', '!*.env.example'], ['.env.production']],
       [
         ['.env*', '!/.env.example'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
-      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.local']],
-      [['**/.env.*', '!.env.example'], ['.env.local']],
+      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.production']],
+      [['**/.env.*', '!.env.example'], ['.env.production']],
       [
         ['.env.*', '!.env.example', 'server/'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
     ])('leaves out only the right .env files for %j', async (patterns, expected) => {
-      const envFiles = ['.env.example', '.env.local', 'server/.env.example'];
+      const envFiles = ['.env.example', '.env.production', 'server/.env.example'];
       await writeFixture(tmpDir, Object.fromEntries(envFiles.map((file) => [file, 'x\n'])));
 
       const filePaths = await list(patterns);

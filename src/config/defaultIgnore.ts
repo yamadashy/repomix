@@ -71,8 +71,11 @@ export const defaultIgnoreList = [
   // Yarn Integrity file
   '**/.yarn-integrity',
 
-  // dotenv environment variables file
-  '.env',
+  // dotenv files, local overrides and keys
+  '**/.env',
+  '**/.env.local',
+  '**/.env.*.local',
+  '**/.env.keys',
 
   // next.js build output
   '.next/**',

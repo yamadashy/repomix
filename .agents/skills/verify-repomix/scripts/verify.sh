@@ -46,6 +46,12 @@ cmd_sample() {
   local s="$VERIFY_RUN/sample"
   rm -rf "$s"
   mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
+  mkdir -p "$VERIFY_RUN/dotenv/pkg"
+  local file
+  for file in .env .env.local .env.test.local .env.keys; do
+    printf 'verify-marker: env-skip\n' >"$VERIFY_RUN/dotenv/pkg/$file"
+  done
+  printf 'verify-marker: env-mode\n' >"$VERIFY_RUN/dotenv/pkg/.env.test"
   mkdir -p "$VERIFY_RUN/outside"
   printf 'verify-marker: outside-include\n' >"$VERIFY_RUN/outside/a.ts"
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
@@ -479,6 +485,7 @@ cmd_cli() {
   run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
     --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case default-env      0 - "$VERIFY_RUN/dotenv"
   run_case include-through-file 0 - --include 'src/docs/**,docs/guide.md'
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
   run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
@@ -598,6 +605,8 @@ cmd_cli() {
   expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
+  expect default-env     has   'verify-marker: env-mode'
+  expect default-env     lacks 'verify-marker: env-skip'
   expect include-through-file has   'verify-marker: guide'
   expect include-through-file lacks 'verify-marker: docs-file'
   expect include-outside has   '<file path="src/app.ts">'
