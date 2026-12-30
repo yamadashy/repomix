@@ -62,7 +62,7 @@ describe('packager', () => {
     const onProgress = vi.fn();
     const result = await pack(['root'], mockConfig, onProgress, mockDeps);
 
-    expect(mockDeps.searchFiles).toHaveBeenCalledWith('root', mockConfig, undefined, undefined);
+    expect(mockDeps.searchFiles).toHaveBeenCalledWith('root', mockConfig, undefined, undefined, undefined, ['root']);
     expect(mockDeps.collectFiles).toHaveBeenCalledWith(mockFilePaths, 'root', mockConfig, expect.any(Function));
     const progressCallback = mockDeps.collectFiles.mock.calls[0][3];
     progressCallback('File collected');

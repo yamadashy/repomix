@@ -2,11 +2,11 @@ import { spawn } from 'node:child_process';
 import * as clipboard from 'tinyclip';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 
 export const copyToClipboardIfEnabled = async (
   output: string,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   config: RepomixConfigMerged,
   deps = {
     spawn,

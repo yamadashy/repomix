@@ -171,7 +171,12 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - run: npm ci
-      - run: node --run build -- --sourceMap --declaration
+      - run: node --run build -- --sourceMap
+      - name: Check that only declarations retain JSDoc
+        shell: bash
+        run: |
+          grep -qF '@param progressCallback' lib/cli/cliRun.d.ts
+          ! grep -qF '@param progressCallback' lib/cli/cliRun.js
       - name: Remove dev dependencies
         run: npm prune --omit=dev
       - run: node bin/repomix.cjs

@@ -1,60 +1,39 @@
 # Repomix server monitoring
 
-Cloud Monitoring dashboard definition for `repomix-server-us`.
+[Terraform](../../terraform/gcp/) manages the Cloud Monitoring dashboard and
+all 12 log-based metrics for `repomix-server-us`. Edit [dashboard.json](dashboard.json)
+for the dashboard, the [YAML files](metrics/) for the two Turnstile metrics,
+or [metrics.tf](../../terraform/gcp/metrics.tf) for the other ten metrics,
+including `oom_terminations` and `container_killed`.
 
-Log-based metrics used by the dashboard are managed directly in the GCP Console
-(`logging.googleapis.com/user/oom_terminations` and `container_killed`). They
-persist on the project and do not need to be redefined here.
+Follow the [Terraform workflow](../../terraform/README.md#review-and-apply-a-change)
+to review and apply changes. Direct edits in the Google Cloud console or with
+gcloud cause drift.
+
+The [Google provider](https://registry.terraform.io/providers/hashicorp/google/7.46.2/docs/resources/monitoring_dashboard#argument-reference)
+ignores keys missing from `dashboard.json` when comparing it with the live
+dashboard. Removing only a `thresholds` key gives `No changes` and leaves the
+thresholds in place. Change a widget title in the same edit so Terraform
+plans the removal too.
+
+Each key in `local.metrics` is also the metric name. Renaming a key makes
+Terraform plan to delete the existing metric and create a new one. The new
+metric starts without the old metric's history. Update `dashboard.json` in
+the same change because it references metrics by name.
 
 ## Turnstile siteverify metrics
 
-The dashboard's "Turnstile siteverify latency" and "Turnstile siteverify
-outcomes" widgets depend on two log-based metrics. Definitions live in
-`metrics/` and are applied once per project:
+The "Turnstile siteverify latency" and "Turnstile siteverify outcomes" widgets
+use `turnstile_siteverify_duration` and `turnstile_siteverify_outcomes`.
+Both metrics filter on the presence of `siteverifyDurationMs` to capture
+successful and failed calls. The counter's `outcome` and `reason` labels drive
+the breakdown in the outcomes widget.
 
-```bash
-gcloud logging metrics create turnstile_siteverify_duration \
-  --config-from-file=metrics/turnstile_siteverify_duration.yaml \
-  --project=repomix
+Pre-network rejections (`secret_missing`, `missing_token`, `token_too_long`)
+happen before the timer starts, so they have no `siteverifyDurationMs` and
+are excluded from both metrics. The `pack_requests` metric still counts
+these requests under `outcome=turnstile_failed`.
 
-gcloud logging metrics create turnstile_siteverify_outcomes \
-  --config-from-file=metrics/turnstile_siteverify_outcomes.yaml \
-  --project=repomix
-```
-
-To update an existing metric (e.g. after editing the filter or buckets),
-swap `create` for `update`. Both metrics filter on `siteverifyDurationMs`
-field presence so success and failure paths are captured uniformly; the
-`outcome` and `reason` labels on the counter metric drive the breakdown
-in the "outcomes" widget.
-
-Pre-network rejections (`secret_missing`, `missing_token`,
-`token_too_long`) intentionally don't carry `siteverifyDurationMs` —
-they short-circuit before the timer starts, so they're excluded from
-both metrics. Those reject reasons still appear in the existing
-`pack_requests` metric (under `outcome=turnstile_failed`) for
-operational counting, just not in the latency distribution.
-
-The metric filter pins `service_name="repomix-server-us"`, so requests
-served from any future region (`-eu`, `-asia`) silently drop out of the
-distribution until either the filter is broadened or per-region
-counterparts are applied. Surface this in the migration plan when
-adding the next region.
-
-To verify a YAML edit was actually applied to the live metric (gcloud
-update is silent on no-op vs effective change):
-
-```bash
-gcloud logging metrics describe turnstile_siteverify_duration --project=repomix
-```
-
-## Apply the dashboard
-
-```bash
-# Create
-gcloud monitoring dashboards create --config-from-file=dashboard.json --project=repomix
-
-# Update (use the dashboard ID from `gcloud monitoring dashboards list`)
-gcloud monitoring dashboards update projects/repomix/dashboards/<ID> \
-  --config-from-file=dashboard.json --project=repomix
-```
+Both filters pin `service_name="repomix-server-us"`. When adding another
+region, broaden the filters or define separate metrics for the new service
+so its requests also appear in monitoring.

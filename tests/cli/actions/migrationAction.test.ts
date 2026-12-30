@@ -4,11 +4,11 @@ import { PassThrough } from 'node:stream';
 import { confirm, isCancel } from '@clack/prompts';
 import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 import { runMigrationAction } from '../../../src/cli/actions/migrationAction.js';
-import { OperationCancelledError } from '../../../src/shared/errorHandle.js';
+import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
-type MigrationDeps = NonNullable<Parameters<typeof runMigrationAction>[1]>;
+type MigrationDeps = NonNullable<Parameters<typeof runMigrationAction>[2]>;
 
 const pathExists = async (filePath: string) =>
   fs.access(filePath).then(
@@ -24,6 +24,8 @@ describe('migrationAction', () => {
   let logger: ReturnType<typeof silenceLogger>;
   let mockConfirm: Mock<typeof confirm>;
   let deps: MigrationDeps;
+
+  const migrate = () => runMigrationAction(rootDir, 'prompt', deps);
 
   const paths = () => ({
     oldConfigPath: path.join(rootDir, 'repopack.config.json'),
@@ -82,6 +84,13 @@ describe('migrationAction', () => {
     }
   };
 
+  const usePipe = (data: string) => {
+    const input = new PassThrough();
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+    mockConfirm.mockImplementation((options) => confirm({ ...options, input, output: new PassThrough() }));
+    input.end(data);
+  };
+
   test('should migrate all files when they exist', async () => {
     const p = paths();
     await writeFiles({
@@ -101,7 +110,7 @@ describe('migrationAction', () => {
     mockConfirm.mockResolvedValue(true);
 
     // Run migration
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     // Verify results
     expect(result.configMigrated).toBe(true);
@@ -148,7 +157,7 @@ describe('migrationAction', () => {
     mockConfirm.mockResolvedValue(true);
 
     // Run migration
-    await runMigrationAction(rootDir, deps);
+    await migrate();
 
     // Verify gitignore was updated
     expect(await fs.readFile(p.gitignorePath, 'utf8')).toBe('node_modules/\nrepomix-output.txt');
@@ -167,7 +176,7 @@ describe('migrationAction', () => {
     mockConfirm.mockResolvedValue(true);
 
     // Run migration
-    await runMigrationAction(rootDir, deps);
+    await migrate();
 
     // Verify gitignore was left as-is
     expect(await fs.readFile(p.gitignorePath, 'utf8')).toBe('node_modules/\n*.log');
@@ -178,7 +187,7 @@ describe('migrationAction', () => {
 
   test('should skip migration when no old files exist', async () => {
     // Run migration
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     // Verify no migration occurred
     expect(result.configMigrated).toBe(false);
@@ -194,7 +203,7 @@ describe('migrationAction', () => {
     await writeFiles({ [p.oldConfigPath]: '{}' });
     mockConfirm.mockResolvedValue(false);
 
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     expect(result.configMigrated).toBe(false);
     expect(logger.info).toHaveBeenCalledWith('Migration cancelled.');
@@ -207,12 +216,51 @@ describe('migrationAction', () => {
     await writeFiles({ [p.oldConfigPath]: '{}' });
     useTerminal('end');
 
-    await expect(runMigrationAction(rootDir, deps)).rejects.toThrow(OperationCancelledError);
+    await expect(migrate()).rejects.toThrow(OperationCancelledError);
 
     expect(logger.info).toHaveBeenCalledWith('Migration cancelled.');
     expect(logger.error).not.toHaveBeenCalled();
     expect(await fs.readFile(p.oldConfigPath, 'utf8')).toBe('{}');
     expect(await pathExists(p.newConfigPath)).toBe(false);
+  });
+
+  test.each(['', 'z'])('reports the legacy files when piped input ends without an answer (%j)', async (data) => {
+    const p = paths();
+    await writeFiles({ [p.oldIgnorePath]: 'private/', [p.oldMd]: 'old', [p.oldGlobalConfigPath]: '{}' });
+    usePipe(data);
+
+    const result = migrate();
+    await expect(result).rejects.toThrow(RepomixError);
+    const globalConfig = path.join('~', '.config', 'repopack', 'repopack.config.json');
+    await expect(result).rejects.toThrow(`.repopackignore, repopack-output.md, ${globalConfig}`);
+    await expect(result).rejects.toThrow(/repomix.*terminal.*without --stdin.*rename or remove/);
+    expect(await fs.readFile(p.oldIgnorePath, 'utf8')).toBe('private/');
+    expect(await pathExists(p.newIgnorePath)).toBe(false);
+    expect(await pathExists(p.newGlobalConfigPath)).toBe(false);
+  });
+
+  test.each(['y', 'n'])('accepts a piped %s even when EOF follows immediately', async (answer) => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}' });
+    usePipe(`${answer}\n`);
+
+    const result = await migrate();
+
+    expect(result.configMigrated).toBe(answer === 'y');
+    expect(result.error).toBeUndefined();
+    expect(await pathExists(p.oldConfigPath)).toBe(answer === 'n');
+  });
+
+  test('fails at an unanswered piped overwrite and keeps completed migrations', async () => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}', [p.oldIgnorePath]: 'old', [p.newIgnorePath]: 'new' });
+    usePipe('y\n');
+
+    await expect(migrate()).rejects.toThrow('Found Repopack files (.repopackignore)');
+
+    expect(await fs.readFile(p.newConfigPath, 'utf8')).toBe('{}');
+    expect(await fs.readFile(p.oldIgnorePath, 'utf8')).toBe('old');
+    expect(await fs.readFile(p.newIgnorePath, 'utf8')).toBe('new');
   });
 
   test('keeps completed migrations and their messages when input closes during an overwrite', async () => {
@@ -228,7 +276,7 @@ describe('migrationAction', () => {
     logger.info.mockImplementation(messages);
     useTerminal('y', 'close');
 
-    await expect(runMigrationAction(rootDir, deps)).rejects.toThrow(OperationCancelledError);
+    await expect(migrate()).rejects.toThrow(OperationCancelledError);
 
     expect(messages.mock.calls.flat().slice(-2)).toEqual([
       expect.stringContaining('Renamed Configuration file'),
@@ -247,7 +295,7 @@ describe('migrationAction', () => {
     await writeFiles({ [p.oldConfigPath]: '{}' });
     useTerminal('\x03');
 
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     expect(result.configMigrated).toBe(false);
     expect(result.error).toBeUndefined();
@@ -259,7 +307,7 @@ describe('migrationAction', () => {
     await writeFiles({ [p.oldConfigPath]: '{ "output": { "filePath": "repopack-output.txt" ' });
     mockConfirm.mockResolvedValue(true);
 
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     expect(result.configMigrated).toBe(true);
     expect(await fs.readFile(p.newConfigPath, 'utf8')).toBe('{ "output": { "filePath": "repomix-output.txt" ');
@@ -273,7 +321,7 @@ describe('migrationAction', () => {
       throw error;
     };
 
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     expect(result.error).toBe(error);
     expect(logger.error).toHaveBeenCalledWith('An error occurred during migration:', error);
@@ -307,7 +355,7 @@ describe('migrationAction', () => {
       .mockResolvedValue(false); // All overwrite confirmations
 
     // Run migration
-    const result = await runMigrationAction(rootDir, deps);
+    const result = await migrate();
 
     // Verify nothing was migrated
     expect(result.configMigrated).toBe(false);

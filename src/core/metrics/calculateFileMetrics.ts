@@ -1,8 +1,8 @@
 import pc from 'picocolors';
 import { logger } from '../../shared/logger.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
-import { type MetricsTaskRunner, runBatchTokenCount } from './metricsWorkerRunner.js';
+import { type MetricsWorkerDeps, runBatchTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
 import { contentCacheKey, getCached, setCached } from './tokenCountCache.js';
 import type { FileMetrics } from './workers/types.js';
@@ -20,8 +20,8 @@ export const calculateFileMetrics = async (
   processedFiles: ProcessedFile[],
   targetFilePaths: string[],
   tokenCounterEncoding: TokenEncoding,
-  progressCallback: RepomixProgressCallback,
-  deps: { taskRunner: MetricsTaskRunner },
+  progressCallback: WrappedProgressCallback,
+  deps: MetricsWorkerDeps,
 ): Promise<FileMetrics[]> => {
   const targetFileSet = new Set(targetFilePaths);
   const filesToProcess = processedFiles.filter((file) => targetFileSet.has(file.path));
@@ -83,6 +83,7 @@ export const calculateFileMetrics = async (
           items: batch.map(({ file }) => ({ content: file.content, path: file.path })),
           encoding: tokenCounterEncoding,
         });
+        deps.signal?.throwIfAborted();
 
         batch.forEach(({ file, key, index }, i) => {
           const tokenCount = tokenCounts[i];
@@ -106,6 +107,7 @@ export const calculateFileMetrics = async (
 
     return allResults;
   } catch (error) {
+    deps.signal?.throwIfAborted();
     logger.error('Error during file metrics calculation:', error);
     throw error;
   }

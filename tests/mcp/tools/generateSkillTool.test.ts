@@ -34,6 +34,7 @@ describe('GenerateSkillTool', () => {
   let projectDir: string;
   const skillDirOf = (name: string) => path.join(projectDir, '.claude', 'skills', name);
   let runCli: ReturnType<typeof vi.fn<typeof runCliPreservingLogLevel>>;
+  const runMigrationAction = vi.fn();
 
   const defaultPackResult = {
     totalFiles: 10,
@@ -58,7 +59,7 @@ describe('GenerateSkillTool', () => {
 
     runCli = vi.fn<typeof runCliPreservingLogLevel>();
     mockServer = createMcpServerDouble();
-    registerGenerateSkillTool(mockServer.server, { runCliPreservingLogLevel: runCli });
+    registerGenerateSkillTool(mockServer.server, { runCliPreservingLogLevel: runCli, runMigrationAction });
     toolHandler = mockServer.toolHandler();
 
     // Default runCli behavior
@@ -80,6 +81,18 @@ describe('GenerateSkillTool', () => {
       }),
       expect.any(Function),
     );
+  });
+
+  test('returns a tool error for a pending migration before creating skill directories', async () => {
+    runMigrationAction.mockRejectedValueOnce(new Error('Found Repopack files'));
+
+    const result = await toolHandler({ directory: projectDir });
+
+    expect(runMigrationAction).toHaveBeenCalledWith(projectDir, 'reject');
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toMatchObject({ text: expect.stringContaining('Found Repopack files') });
+    expect(await fs.readdir(projectDir)).toEqual([]);
+    expect(runCli).not.toHaveBeenCalled();
   });
 
   test('should reject relative paths', async () => {
@@ -211,6 +224,7 @@ describe('GenerateSkillTool', () => {
       ['.'],
       projectDir,
       expect.objectContaining({
+        skipMigration: true,
         skillGenerate: 'my-custom-skill',
         skillName: 'my-custom-skill',
         skillDir: skillDirOf('my-custom-skill'),

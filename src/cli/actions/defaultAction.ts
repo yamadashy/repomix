@@ -54,7 +54,7 @@ export const buildMergedConfig = async (
   // skipLocalConfig is kept in the condition as a backstop: any caller that opts out
   // of reading a directory's config has no business rewriting files in it either.
   if (!cliOptions.skipMigration && !cliOptions.skipLocalConfig) {
-    await deps.runMigrationAction(cwd);
+    await deps.runMigrationAction(cwd, cliOptions.stdin ? 'reject' : 'prompt');
   }
 
   // Load the merged repomix.config.* — but callers that don't trust the config

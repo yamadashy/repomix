@@ -7,6 +7,7 @@ import { expect, test } from 'vitest';
 import { buildCliConfig } from '../../../src/cli/actions/defaultAction.js';
 import { mergeConfigs } from '../../../src/config/configLoad.js';
 import { searchFiles } from '../../../src/core/file/fileSearch.js';
+import { toPosixPath } from '../../../src/shared/pathUtils.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { writeFixture } from '../../testing/testUtils.js';
 
@@ -37,6 +38,8 @@ const files = [
   'draft/sub/keep.ts',
   '#comment.ts',
   'outside.md',
+  'state.cache',
+  'pkg/state.cache',
 ];
 
 const ignoreFiles = ['.gitignore', '.ignore', '.repomixignore', '.git/info/exclude'] as const;
@@ -47,6 +50,8 @@ const rulesArb = fc
     source: sourceArb,
     crlf: fc.boolean(),
     include: fc.constantFrom('', '**/*.ts', '**/*.{ts,md},files/**', 'src/**,pkg/**'),
+    absolute: fc.boolean(),
+    absoluteInside: fc.boolean(),
     // Excluding the parent blocks !draft/keep.ts. Excluding just its contents permits it.
     parent: fc.constantFrom('draft/', 'draft/*', 'draft/**'),
     ordered: fc.boolean(),
@@ -97,6 +102,8 @@ const rulesArb = fc
       source,
       crlf: input.crlf,
       include: input.include,
+      absolute: input.absolute,
+      absoluteInside: input.absoluteInside,
       patterns: combine([...common, ...(custom && spelling !== 'separate' ? [group] : alternatives)]),
       gitPatterns: combine([...common, ...alternatives]),
     };
@@ -134,7 +141,10 @@ const included = (file: string, include: string) => {
 const timeout = Math.max(60_000, (fc.readConfigureGlobal().numRuns ?? 100) * 100);
 
 test('searchFiles agrees with Git on ordered ignores intersected with includes (property)', { timeout }, async () => {
-  const cwd = await createTempDir('repomix-ignore-', { realpath: true });
+  const parent = await createTempDir('repomix-ignore-', { realpath: true });
+  const cwd = path.join(parent, 'repo');
+  await fs.mkdir(cwd);
+  await writeFixture(parent, { 'outside/keep.txt': 'x' });
   const run = promisify(execFile);
   const git = (...args: string[]) => run('git', args, { cwd, encoding: 'utf8' });
   await git('init', '--quiet', '--template=');
@@ -153,6 +163,14 @@ test('searchFiles agrees with Git on ordered ignores intersected with includes (
           source === 'config' ? { ignore: { customPatterns: patterns } } : {},
           buildCliConfig({ include, ignore: source === 'cli' ? patterns.join(', ') : undefined }),
         );
+        if (input.absoluteInside) {
+          const globs = config.include.length ? config.include : ['**/*'];
+          config.include = globs.map((glob) => `${toPosixPath(cwd)}/${glob}`);
+        }
+        if (input.absolute) {
+          if (config.include.length === 0) config.include.push('**');
+          config.include.push(`${toPosixPath(parent)}/outside/**`);
+        }
         // globby treats standalone ignore files as case-insensitive even when
         // the repository sets core.ignoreCase=false for Git's own files.
         const foldCase = source === '.ignore' || source === '.repomixignore';
@@ -164,11 +182,13 @@ test('searchFiles agrees with Git on ordered ignores intersected with includes (
             'ls-files',
             '--others',
             '-z',
+            '--exclude=/*.cache', // The default glob applies at the root only.
             ...(custom ? gitPatterns.map((rule) => `--exclude=${rule}`) : [`--exclude-from=${source}`]),
           ),
           searchFiles(cwd, config),
         ]);
         const expected = stdout.split('\0').filter((file) => file && included(file, include));
+        if (input.absolute) expected.push('../outside/keep.txt');
         expect(filePaths.sort(), patterns.join('\n')).toEqual(expected.sort());
       } finally {
         if (!custom) await fs.unlink(path.join(cwd, source));

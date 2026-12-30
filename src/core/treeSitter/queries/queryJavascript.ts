@@ -1,3 +1,5 @@
+export const functionExpressions = '[(arrow_function) (function_expression) (generator_function)]';
+
 export const queryModuleStatements = `
 (import_statement) @definition.import
 (program (export_statement declaration: (lexical_declaration "const")) @definition.constant)
@@ -5,11 +7,11 @@ export const queryModuleStatements = `
 (export_statement (namespace_export)) @definition.import
 (export_statement (export_clause)) @definition.import
 (export_statement "default" value: (identifier)) @definition.import
+(export_statement "default" value: ${functionExpressions}) @definition.assignment
+(export_statement "default" value: (class !name) @definition.class)
 `;
 
-export const queryJavascript = `
-${queryModuleStatements}
-
+const queryRequire = `
 ; Only direct top-level calls.
 (
   (program
@@ -22,6 +24,11 @@ ${queryModuleStatements}
     ] @definition.require)
   (#eq? @callee "require")
 )
+`;
+
+const queryJavascriptBase = `
+${queryModuleStatements}
+${queryRequire}
 
 (comment) @comment
 
@@ -47,16 +54,12 @@ ${queryModuleStatements}
     name: (identifier) @name.definition.function)
 ] @definition.function
 
-(lexical_declaration
-  (variable_declarator
-    name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
+(variable_declarator
+  name: (identifier)
+  value: ${functionExpressions}) @definition.function
+`;
 
-(variable_declaration
-  (variable_declarator
-    name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
-
+const queryAssignments = `
 (program
   (expression_statement
     (assignment_expression
@@ -75,4 +78,16 @@ ${queryModuleStatements}
 (pair
   key: (property_identifier) @name.definition.function
   value: [(arrow_function) (function_declaration)]) @definition.function
+`;
+
+export const queryJavascript = queryJavascriptBase + queryAssignments;
+
+export const queryFlowExtras = `
+${queryRequire}
+${queryAssignments}
+; TSX can leave intact exported aliases inside an error after unsupported Flow syntax.
+(ERROR "export" . "type" . (identifier) @name.definition.type . "=")
+(generator_function_declaration) @definition.function
+(generator_function name: (identifier)) @definition.function
+(object_assignment_pattern right: (arrow_function)) @definition.assignment
 `;

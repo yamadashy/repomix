@@ -43,6 +43,7 @@ describe('PackCodebaseTool', () => {
   beforeEach(() => {
     runCli = vi.fn<typeof runCliPreservingLogLevel>();
     deps = {
+      runMigrationAction: vi.fn(),
       createToolWorkspace: vi.fn().mockResolvedValue('/temp/dir'),
       formatPackToolResponse: vi.fn().mockResolvedValue({
         content: [{ type: 'text', text: 'Success response' }],
@@ -108,6 +109,18 @@ describe('PackCodebaseTool', () => {
     );
   });
 
+  test('returns a tool error for a pending migration before creating a workspace', async () => {
+    deps.runMigrationAction.mockRejectedValueOnce(new Error('Found Repopack files'));
+
+    const result = await toolHandler({ directory: '/test/project' });
+
+    expect(deps.runMigrationAction).toHaveBeenCalledWith('/test/project', 'reject');
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toMatchObject({ text: expect.stringContaining('Found Repopack files') });
+    expect(deps.createToolWorkspace).not.toHaveBeenCalled();
+    expect(runCli).not.toHaveBeenCalled();
+  });
+
   test('should handle custom options', async () => {
     const testDir = '/test/project';
     const options = {
@@ -124,6 +137,7 @@ describe('PackCodebaseTool', () => {
       ['.'],
       testDir,
       expect.objectContaining({
+        skipMigration: true,
         compress: false,
         include: '**/*.js',
         ignore: 'test/**',

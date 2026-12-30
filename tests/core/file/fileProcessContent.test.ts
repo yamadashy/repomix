@@ -74,7 +74,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
   });
 
@@ -85,6 +85,15 @@ describe('processContent', () => {
 
     // Truncating first would make the declaration short enough to keep the initializer.
     expect(await processContent(rawFile, config, 'compress', { parseFile: realParseFile })).toBe('export const blob =');
+  });
+
+  it('recognizes Flow before stripping comments and compresses the stripped source', async () => {
+    const file = { path: 'value.js', content: '// @flow\nexport type Id = string; // public ID\nconst hidden = 1;' };
+    const config = createMockConfig({ output: { removeComments: true, compress: true } });
+
+    expect(await processContent(file, config, undefined, { parseFile: realParseFile })).toBe(
+      'export type Id = string;',
+    );
   });
 
   it('keeps trailing spaces when the comment remover returns null and empty lines are kept', async () => {
@@ -113,7 +122,7 @@ describe('processContent', () => {
     parseFile.mockResolvedValueOnce('signature  \n\nnext').mockResolvedValueOnce(undefined);
 
     expect(await processContent(rawFile, config, 'compress', deps)).toBe('signature  \nnext');
-    expect(parseFile).toHaveBeenCalledWith('first\n\nsecond', rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith('first\n\nsecond', rawFile.path, config, undefined, rawFile.content);
     expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
 
     parseFile.mockRejectedValueOnce(new Error('Parse error'));
@@ -126,7 +135,7 @@ describe('processContent', () => {
     parseFile.mockResolvedValueOnce(undefined);
 
     expect(await processContent(rawFile, config, undefined, deps)).toBe('first\nsecond');
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
   });
 
   it('should handle Tree-sitter parse failure gracefully', async () => {
@@ -193,7 +202,13 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(removeComments).toHaveBeenCalledWith(rawFile.content);
-    expect(parseFile).toHaveBeenCalledWith('const x = 1;\nconst y = 2;', rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(
+      'const x = 1;\nconst y = 2;',
+      rawFile.path,
+      config,
+      undefined,
+      rawFile.content,
+    );
     expect(result).toBe('const x = 1;\nconst y = 2;');
   });
 
@@ -232,7 +247,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, 'compress', deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
   });
 
@@ -270,7 +285,7 @@ describe('processContent', () => {
     } as RepomixConfigMerged;
 
     const result = await processContent(rawFile, config, undefined, deps);
-    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config, undefined, rawFile.content);
     expect(result).toBe('parsed content');
   });
 });
