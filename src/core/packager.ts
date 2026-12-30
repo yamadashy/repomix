@@ -78,9 +78,10 @@ export interface PackOptions {
  * Combines the selected files into a document. By default, `pack` writes it to
  * `config.output.filePath`, resolved against `config.cwd`. Set `config.output.stdout`
  * to print it instead.
- * Split output writes numbered files and lists their paths in `outputFiles`.
- * With `config.skillGenerate` set, pass `options.skillDir` to write `SKILL.md`
- * and its reference files there instead.
+ * `config.output.splitOutput` overrides `stdout`, writes numbered files and
+ * lists their paths in `outputFiles`.
+ * With `config.skillGenerate` and `options.skillDir` set, `pack` writes `SKILL.md`
+ * and its reference files in that directory instead of producing a document.
  *
  * @param rootDirs Directories to search for files.
  * @param config Settings returned by `mergeConfigs(cwd, fileConfig, cliConfig)`.
@@ -90,7 +91,8 @@ export interface PackOptions {
  *   If both lists are empty, the search defaults to all files. Ignore rules still apply.
  * @param options Set `confineToBaseDir` to limit file matches to each root.
  *   To cancel, pass an `AbortController`'s signal as `options.signal` and call `abort()`.
- *   On cancellation, `pack` rejects with the abort reason. Files already written remain on disk.
+ *   If `pack` detects the abort, it rejects with the abort reason. An abort during the final
+ *   cache save or cleanup may come too late. Files already written remain on disk.
  * @returns Processed and skipped files, security findings, and file, character and token counts.
  */
 export const pack = async (
