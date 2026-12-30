@@ -124,7 +124,22 @@ describe('defaultAction', () => {
   it('should migrate legacy files when local config is used', async () => {
     await buildMergedConfig('/tmp/local-repository', {}, configDeps);
 
-    expect(configDeps.runMigrationAction).toHaveBeenCalledWith('/tmp/local-repository');
+    expect(configDeps.runMigrationAction).toHaveBeenCalledWith('/tmp/local-repository', 'prompt');
+  });
+
+  it('reserves stdin for file paths and rejects a pending migration before reading the list', async () => {
+    const cwd = await createTempDir('repomix-stdin-migration-');
+    await fs.writeFile(path.join(cwd, '.repopackignore'), 'private/');
+    const stdin = vi.spyOn(process, 'stdin', 'get').mockImplementation(() => {
+      throw new Error('The file list is not an answer');
+    });
+    deps.buildMergedConfig.mockImplementation(buildMergedConfig);
+
+    await expect(runDefaultAction(['.'], cwd, { stdin: true }, undefined, deps)).rejects.toThrow(/\.repopackignore/);
+
+    expect(stdin).not.toHaveBeenCalled();
+    expect(deps.readFilePathsFromStdin).not.toHaveBeenCalled();
+    expect(deps.pack).not.toHaveBeenCalled();
   });
 
   it('should not migrate a remote clone even when its config is trusted', async () => {

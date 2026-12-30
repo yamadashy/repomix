@@ -3,9 +3,10 @@
 export const prompt = async <Options extends { message: string; signal?: AbortSignal }, Result>(
   ask: (options: Options) => Promise<Result>,
   options: Options,
+  { watchPipes = false } = {},
 ): Promise<Result> => {
   const { stdin } = process;
-  if (!stdin.isTTY) return ask(options);
+  if (!stdin.isTTY && !watchPipes) return ask(options);
 
   const controller = new AbortController();
   const cancel = () => controller.abort();
