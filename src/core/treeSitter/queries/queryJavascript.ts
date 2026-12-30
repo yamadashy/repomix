@@ -1,3 +1,5 @@
+export const functionExpressions = '[(arrow_function) (function_expression) (generator_function)]';
+
 export const queryModuleStatements = `
 (import_statement) @definition.import
 (program (export_statement declaration: (lexical_declaration "const")) @definition.constant)
@@ -5,6 +7,8 @@ export const queryModuleStatements = `
 (export_statement (namespace_export)) @definition.import
 (export_statement (export_clause)) @definition.import
 (export_statement "default" value: (identifier)) @definition.import
+(export_statement "default" value: ${functionExpressions}) @definition.assignment
+(export_statement "default" value: (class !name) @definition.class)
 `;
 
 export const queryJavascript = `
@@ -47,15 +51,9 @@ ${queryModuleStatements}
     name: (identifier) @name.definition.function)
 ] @definition.function
 
-(lexical_declaration
-  (variable_declarator
-    name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
-
-(variable_declaration
-  (variable_declarator
-    name: (identifier) @name.definition.function
-    value: [(arrow_function) (function_declaration)]) @definition.function)
+(variable_declarator
+  name: (identifier)
+  value: ${functionExpressions}) @definition.function
 
 (program
   (expression_statement
