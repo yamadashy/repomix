@@ -1917,36 +1917,38 @@ npm install repomix
 
 ### Basic Usage
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Process current directory with custom options
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
 
+The example uses `?.` because `runCli` returns no value for options such as `version: true`.
+
 ### Process Remote Repository
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Clone and process a GitHub repo
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Download and process a GitHub repo
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -1955,18 +1957,20 @@ async function processRemoteRepo(repoUrl) {
 
 If you need more control, you can use the low-level APIs:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Find and collect files
-  const { filePaths } = await searchFiles(directory, { /* config */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* config */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // Count tokens
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // Return analysis results
   return processedFiles.map(file => ({
     path: file.path,
