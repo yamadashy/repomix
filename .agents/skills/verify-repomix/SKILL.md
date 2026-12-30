@@ -89,6 +89,7 @@ failed content check:
 | parsable-lines | `--parsable-style --output-show-line-numbers` | diffed only |
 | compress | `--compress` | `⋮----` separators; multi-line Rust signature and CSS selector list kept whole, their bodies dropped |
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
+| transform-lines | `--include src/payload.ts --remove-comments --remove-empty-lines --truncate-base64 --output-show-line-numbers` | label on line 1, truncated data URI on line 2, comment and payload suffix gone |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
