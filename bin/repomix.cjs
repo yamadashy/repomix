@@ -56,6 +56,9 @@ function setupErrorHandlers() {
   try {
     setupErrorHandlers();
 
+    const { allowV8FlagChanges } = await import('../lib/shared/wasmWrapperCrash.js');
+    allowV8FlagChanges();
+
     const { run } = await import('../lib/cli/cliRun.js');
     await run();
   } catch (error) {

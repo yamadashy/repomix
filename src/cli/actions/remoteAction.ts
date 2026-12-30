@@ -13,6 +13,7 @@ import { logger } from '../../shared/logger.js';
 import { createSafeProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
+import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { Spinner } from '../cliSpinner.js';
 import { validateTokenBudget } from '../cliTokenBudget.js';
 import { confirmRemoteConfigTrust } from '../prompts/remoteConfigTrustPrompt.js';
@@ -73,6 +74,8 @@ export const runRemoteAction = async (
           ref: cliOptions.remoteBranch ?? githubRepoInfo.ref,
         };
 
+        // fetch parses HTTP with WASM that shares function signatures with tree-sitter.
+        await deps.avoidWasmWrapperCrash();
         await deps.downloadGitHubArchive(
           repoInfoWithBranch,
           tempDirPath,
@@ -412,6 +415,7 @@ const defaultDeps = {
   execGitShallowClone,
   getRemoteRefs,
   runDefaultAction,
+  avoidWasmWrapperCrash,
   downloadGitHubArchive,
   parseGitHubRepoInfo,
   isArchiveDownloadSupported,
