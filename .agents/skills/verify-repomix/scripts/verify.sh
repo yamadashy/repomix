@@ -370,13 +370,16 @@ check_case_table() {
   awk '
     function fail(message) { print "cases:    " message; failed = 1 }
     NR == FNR {
-      i = 1
-      while ($i ~ /^[[:alnum:]_]+=/) i++
-      if ($i == "run_case" && i < NF) cases[$(i + 1)] = 1
+      for (i = 1; i < NF && $i !~ /^#/; i++) {
+        if ($i != "run_case") continue
+        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|^(&&|\|\|)$/) continue
+        gsub(/^["\047]|["\047]$/, "", $(i + 1))  # \047 is a single quote.
+        cases[$(i + 1)] = 1
+      }
       next
     }
-    /^\| *Case *\|/ { table = 1; next }
-    table && !/^\|/ { exit }
+    /^ *\| *Case *\|/ { table = 1; next }
+    table && !/^ *\|/ { exit }
     table && $2 !~ /^ *:?-+:? *$/ {
       n = split($2, names, /[[:space:]\/]+/)
       for (i = 1; i <= n; i++) if (names[i] != "") listed[names[i]] = 1
@@ -387,9 +390,10 @@ check_case_table() {
       if (failed) exit 1
       for (name in cases) if (!(name in listed)) fail("add " name " to the SKILL.md table")
       for (name in listed) if (!(name in cases)) fail("remove " name " from the SKILL.md table")
+      if (!failed) print "cases:    " length(cases) " listed in SKILL.md"
       exit failed
     }
-  ' "$SCRIPT_DIR/verify.sh" FS='|' "$SCRIPT_DIR/../SKILL.md"
+  ' "$SCRIPT_DIR/verify.sh" FS='|' "$SCRIPT_DIR/../SKILL.md" | LC_ALL=C sort
 }
 
 cmd_doctor() {
