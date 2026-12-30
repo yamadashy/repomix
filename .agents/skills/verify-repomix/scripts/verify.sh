@@ -122,6 +122,9 @@ export const
 w=1; /*w*/ const D=class
 extends Widget { f() {} };
 export const
+n=1; /*n*/ const E=class Named
+extends Parent {};
+export const
 p = 1; /* long
 */ export const q = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; export const
 r = 2;
@@ -515,6 +518,8 @@ cmd_cli() {
     expect compress        once  'x=1; /*t*/ const C=class'
     expect compress        once  'extends Widget'
     expect compress        has   'extends Widget { f()'
+    expect compress        once  '/*n*/ const E=class Named'
+    expect compress        once  'extends Parent'
     expect compress        has   'r = 2;'
     expect compress        has   "} from 'extra';"
     expect compress        once  "*/ helper } from 'extra'; ready();"
