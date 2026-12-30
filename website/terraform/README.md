@@ -51,6 +51,7 @@ Keep the plan private. When finished, remove the temporary directory and run
 
 ## Outside these modules
 
+- Create the `repomix alerts` notification channel by hand to keep its address out of Git.
 - [Cloud Build](../server/cloudbuild.yaml) deploys the Cloud Run service. Its
   GitHub connection, repository link and token secret are separate build prerequisites.
 - Secret versions stay outside Terraform to keep values out of state.

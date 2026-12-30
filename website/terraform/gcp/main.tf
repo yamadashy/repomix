@@ -53,6 +53,38 @@ resource "google_artifact_registry_repository" "images" {
   format          = "DOCKER"
   deletion_policy = "PREVENT"
 
+  cleanup_policy_dry_run = true
+
+  cleanup_policies {
+    id     = "delete-older-than-30-days"
+    action = "DELETE"
+
+    condition {
+      tag_state  = "ANY"
+      older_than = "30d"
+    }
+  }
+
+  cleanup_policies {
+    id     = "keep-30-most-recent"
+    action = "KEEP"
+
+    most_recent_versions {
+      keep_count = 30
+    }
+  }
+
+  # Cloud Build caches from latest, which can fall outside the newest 30 if deployments fail.
+  cleanup_policies {
+    id     = "keep-latest"
+    action = "KEEP"
+
+    condition {
+      tag_state    = "TAGGED"
+      tag_prefixes = ["latest"]
+    }
+  }
+
   lifecycle {
     prevent_destroy = true
   }
@@ -63,6 +95,7 @@ resource "google_cloudbuild_trigger" "deploy" {
   location        = local.region
   filename        = "website/server/cloudbuild.yaml"
   included_files  = ["website/server/**", "src/**"]
+  ignored_files   = ["website/server/monitoring/**"]
   service_account = "projects/${local.project}/serviceAccounts/${local.compute_email}"
 
   repository_event_config {

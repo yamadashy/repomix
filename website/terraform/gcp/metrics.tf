@@ -19,13 +19,20 @@ locals {
 
     direct_access = {
       description = <<-EOT
-        Count of requests that bypassed Cloudflare (no `cf-ray` header present).
-        Under normal operation this should be ~0 — any non-zero rate means an
-        attacker has discovered the Cloud Run origin URL and is hitting it directly,
-        OR the Cloudflare Transform Rule that injects `x-origin-secret` is broken.
-        Alert on any non-zero 5m rate.
+        Requests blocked by the Cloudflare origin guard or logged as direct
+        at request start (no cf-ray header), excluding GET /health checks.
       EOT
-      filter      = "${local.revision_filter}jsonPayload.source=\"direct\"\n"
+      filter      = <<-EOT
+        ${chomp(local.revision_filter)}
+        (
+          jsonPayload.message="Cloudflare origin guard blocked request"
+          OR (
+            jsonPayload.source="direct"
+            AND jsonPayload.message=~"^[^ ]+ /.* started$"
+            AND jsonPayload.message!~"^GET /health started$"
+          )
+        )
+      EOT
     }
 
     oom_terminations = {
