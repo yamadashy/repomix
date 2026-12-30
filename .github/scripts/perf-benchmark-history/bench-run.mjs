@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { measure, summarize } from '../perf-benchmark/measure.mjs';
+import { COLD_RUNS, measure, summarize } from '../perf-benchmark/measure.mjs';
 
 const dir = process.argv[2];
 const output = join(tmpdir(), 'repomix-bench-output.txt');
@@ -11,14 +11,14 @@ const bin = join(dir, 'bin', 'repomix.cjs');
 const osName = process.env.RUNNER_OS ?? process.platform;
 const resultDir = process.env.RUNNER_TEMP ?? tmpdir();
 // A case with fewer successful runs than this is treated as broken.
-const minSuccessfulRuns = Math.ceil(runs / 2);
+const minSuccessfulRuns = (c) => Math.ceil(c.runs / 2);
 // A pack takes a few seconds at most, so a run hitting this is hung. The case
 // is then dropped for the rest of the job instead of burning the job timeout,
 // which would skip the upload and lose every series for this OS.
 const runTimeoutMs = 30_000;
 // Once a case fails more often than this it is dropped. Warmup failures count
 // too, so a borderline flaky case may be dropped slightly early; that is fine.
-const maxFailures = runs - minSuccessfulRuns;
+const maxFailures = (c) => c.runs - minSuccessfulRuns(c);
 
 // Series names are the chart keys on gh-pages. The first case keeps the
 // historical name so the existing chart stays continuous; do not rename it.
@@ -35,12 +35,14 @@ const cases = [
     args: ['--compress'],
     nodeBaseline: 'node-compress',
   },
-];
+  { name: `Repomix Pack cold (${osName})`, runtime: 'node', args: [], cold: true, runs: Math.min(runs, COLD_RUNS) },
+].map((c) => ({ runs, ...c }));
 
 const runCase = (c) => {
   // No shell needed on Windows: spawn resolves `node`/`bun` to their .exe on PATH.
   // SIGKILL because a child stuck in CPU-bound JS cannot run repomix's SIGTERM handler.
   return measure(c.runtime, [bin, dir, '--output', output, ...c.args], {
+    cold: c.cold,
     timeout: runTimeoutMs,
     killSignal: 'SIGKILL',
   });
@@ -65,7 +67,7 @@ const tryRun = (c, label) => {
   } catch (e) {
     failures[idx]++;
     const timedOut = e.code === 'ETIMEDOUT';
-    if (timedOut || failures[idx] > maxFailures) dropped[idx] = true;
+    if (timedOut || failures[idx] > maxFailures(c)) dropped[idx] = true;
     console.error(`${c.name} ${label} failed${timedOut ? ' (timed out)' : ''}: ${e.message}`);
     return undefined;
   }
@@ -75,6 +77,7 @@ const tryRun = (c, label) => {
 // Warmup failures count toward the failure budget too.
 for (let i = 0; i < 2; i++) {
   for (const c of rotated(i)) {
+    if (c.cold) continue; // Shares the default Node warmup.
     tryRun(c, `warmup ${i + 1}/2`);
   }
 }
@@ -82,7 +85,10 @@ for (let i = 0; i < 2; i++) {
 // Measurement runs, interleaved across cases
 for (let i = 0; i < runs; i++) {
   for (const c of rotated(i)) {
-    const sample = tryRun(c, `run ${i + 1}/${runs}`);
+    // Spread a smaller sample across the whole job, including short local runs.
+    const run = Math.floor(((i + 1) * c.runs) / runs);
+    if (run === Math.floor((i * c.runs) / runs)) continue;
+    const sample = tryRun(c, `run ${run}/${c.runs}`);
     if (sample !== undefined) samples[cases.indexOf(c)].push(sample);
   }
 }
@@ -109,8 +115,8 @@ const runtimeVersions = Object.fromEntries(
 const result = [];
 const failedCases = [];
 cases.forEach((c, idx) => {
-  if (samples[idx].length < minSuccessfulRuns) {
-    failedCases.push(`${c.name} (${samples[idx].length}/${runs} runs succeeded)`);
+  if (samples[idx].length < minSuccessfulRuns(c)) {
+    failedCases.push(`${c.name} (${samples[idx].length}/${c.runs} runs succeeded)`);
     return;
   }
   const { time: s, memory } = summaries[idx];
@@ -122,7 +128,7 @@ cases.forEach((c, idx) => {
     `Runtime: ${c.runtime} ${runtimeVersions[c.runtime]}`,
   ];
   const baselineIdx = c.nodeBaseline ? cases.findIndex((b) => b.id === c.nodeBaseline) : -1;
-  if (baselineIdx !== -1 && samples[baselineIdx].length >= minSuccessfulRuns) {
+  if (baselineIdx !== -1 && samples[baselineIdx].length >= minSuccessfulRuns(cases[baselineIdx])) {
     // Same-runner ratio is immune to runner speed differences, unlike the
     // absolute medians.
     const nodeMedian = summaries[baselineIdx].time.median;

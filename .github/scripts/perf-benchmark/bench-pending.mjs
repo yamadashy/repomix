@@ -29,8 +29,10 @@ if (oldBody.includes('\u2705 Benchmark complete!')) {
   }
 }
 
-// Keep max 50 entries
+// Each result appears twice (JSON and HTML). Leave room for the latest
+// warm and cold results within GitHub's 65,536-character comment limit.
 history = history.slice(0, 50);
+while (JSON.stringify(history).length + renderHistory(history).length > 60_000) history.pop();
 
 const jsonComment = `<!-- bench-history-json-start ${JSON.stringify(history)} bench-history-json-end -->`;
 let body = `<!-- repomix-perf-benchmark -->\n${jsonComment}\n`;
