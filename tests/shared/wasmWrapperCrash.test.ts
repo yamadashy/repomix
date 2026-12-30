@@ -1,12 +1,16 @@
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { allowV8FlagChanges, avoidWasmWrapperCrash } from '../../src/shared/wasmWrapperCrash.js';
 
 const NODE_26 = { v8: '14.6.202.34-node.59' };
 
 const run = async (overrides: Partial<NonNullable<Parameters<typeof avoidWasmWrapperCrash>[0]>> = {}) => {
-  const setFlags = vi.fn(async () => {});
+  const calls: string[][] = [];
+  const setFlags = async (flags: string) => {
+    await new Promise((resolve) => setImmediate(resolve)); // the helper has to wait for the flag
+    calls.push([flags]);
+  };
   await avoidWasmWrapperCrash({ versions: NODE_26, arch: 'arm64', setFlags, ...overrides });
-  return setFlags.mock.calls;
+  return calls;
 };
 
 // Runs first: allowV8FlagChanges() cannot be undone within this file.

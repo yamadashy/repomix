@@ -28,7 +28,8 @@ const defaultDeps = {
 /**
  * Call before anything in the process instantiates WASM that shares function signatures with
  * tree-sitter: wrappers that already exist keep the old behavior. Not covered: an executable
- * config file that calls fetch, because it runs before this.
+ * config file that loads WASM itself (for example by calling fetch, or by importing a .ts file
+ * from .mjs), because it runs before this.
  *
  * Not called at startup, because changing a flag makes V8 reject its code cache, which made
  * `repomix --version` do 13% more work.
