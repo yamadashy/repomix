@@ -231,6 +231,14 @@ test('keeps the heritage of a named JavaScript class expression after an export 
   expect(output?.match(/class D/g)).toHaveLength(1);
 });
 
+test('keeps a field on a long heritage row after an export comment', async () => {
+  const base = 'B'.repeat(120);
+  const source = `export const\nx=1; /*t*/ const C=class D\nextends ${base} { y; };`;
+  const output = await compress(source, 'js');
+  expect(output).toContain(`extends ${base}`);
+  expect(output).toContain('\ny');
+});
+
 test('preserves a longer comment row when the named class method already shows its heritage', async () => {
   const source = 'export const\nx=1; /* trailing comment */ const C=class D\nextends Base { f() {} };';
   const output = await compress(source, 'js');
@@ -257,6 +265,17 @@ test.each(['class A{}', 'import "a";'])('prints %s once before a named class exp
   const source = `export const x={\n}; /*t*/ ${statement} const C=class D\nextends ComponentBaseClass {}`;
   const output = await compress(source, 'js');
   expect(output).toContain('const C=class D\nextends ComponentBaseClass');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+  expect(output?.split(statement)).toHaveLength(2);
+});
+
+test.each([
+  ['export const x=/*i\n*/1; /*t*/ class A{}', 'class A{}'],
+  ["export const x={\n}; /*t*/ import 'a'; import 'b';", "import 'a';"],
+])('keeps one copy of an already captured row before the class in %s', async (prefix, statement) => {
+  const source = `${prefix} const C=class D\nextends VeryLongComponentBaseClass {}`;
+  const output = await compress(source, 'js');
+  expect(output).toContain('extends VeryLongComponentBaseClass');
   expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
   expect(output?.split(statement)).toHaveLength(2);
 });

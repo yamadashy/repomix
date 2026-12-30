@@ -89,16 +89,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           (part) => part.name === CaptureType.Comment && part.node.previousSibling?.type === 'export_statement',
         );
         const previous = comment?.node.previousSibling;
-        if (previous && previous.startPosition.row < row && previous.endPosition.row === row) {
-          // JavaScript already captures named class expressions. Keep their next-line
-          // heritage together with the comment if the class wins this row.
+        if (comment && previous && previous.startPosition.row < row && previous.endPosition.row === row) {
+          // Named JavaScript classes can win this row. Only their heritage on
+          // the next row is missing from the comment.
           if (node.childForFieldName('name')?.type !== 'identifier') continue;
-          const line = context.lines[row];
-          const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
-          if (header && header.length > line.trim().length) {
-            const start = group?.length === 1 ? previous.endPosition.column : 0;
-            const prefix = line.slice(start, this.getStatementStartColumn(node, row));
-            capture.statements = [prefix.trimStart() + header];
+          if (!commentEnds.has(row)) {
+            const line = context.lines[row].trim();
+            const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
+            if (header && header.length > line.length) comment.statements = [line, ...header.split('\n').slice(1)];
+            continue;
           }
         }
         if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
