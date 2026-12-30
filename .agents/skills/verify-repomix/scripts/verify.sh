@@ -48,6 +48,9 @@ cmd_sample() {
   mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
   mkdir -p "$VERIFY_RUN/outside"
   printf 'verify-marker: outside-include\n' >"$VERIFY_RUN/outside/a.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -445,6 +448,7 @@ cmd_cli() {
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
+  run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case no-security      0 - --no-security-check
@@ -545,6 +549,8 @@ cmd_cli() {
   expect include-outside has   '<file path="src/app.ts">'
   expect include-outside has   '<file path="../outside/a.ts">'
   expect include-outside has   'verify-marker: outside-include'
+  expect include-parent-relative has   'verify-marker: outside-include'
+  expect include-parent-relative lacks 'verify-marker: outside-drop'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'

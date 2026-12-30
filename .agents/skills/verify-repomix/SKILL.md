@@ -91,6 +91,7 @@ failed content check:
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | include-outside | `--include "**,$VERIFY_RUN/outside/**"` | packs `src/app.ts` and `../outside/a.ts` with the outside marker |
+| include-parent-relative | `--include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'` | applies defaults, custom ignores and exclusions to the sibling too |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | only those files |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | no-security | `--no-security-check` | fake key included (default cases exclude it) |

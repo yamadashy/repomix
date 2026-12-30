@@ -156,6 +156,16 @@ describe('fileSearch', () => {
       expect(deps.globby).toHaveBeenCalledTimes(1);
     });
 
+    test('searches each parent depth once and keeps negations in order', async () => {
+      const include = ['../a/**', 'src/**', '!**/skip.ts', '../b/**', '../../c/**'];
+      await searchFiles('/mock/root', createMockConfig({ include }), undefined, false, deps);
+      expect(deps.globby.mock.calls.map(([patterns]) => patterns)).toEqual([
+        ['../a/**', '!**/skip.ts', '../b/**'],
+        ['src/**', '!**/skip.ts'],
+        ['!**/skip.ts', '../../c/**'],
+      ]);
+    });
+
     test('confineToBaseDir drops matches that resolve outside rootDir', async () => {
       // A glob pattern (absolute, brace-expanded, extglob, …) can make fast-glob
       // return paths outside rootDir regardless of cwd. With confineToBaseDir=true

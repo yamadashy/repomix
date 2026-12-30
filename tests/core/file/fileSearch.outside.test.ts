@@ -60,11 +60,47 @@ describe('absolute includes outside the search root', () => {
     expect(await files(['**', `${outside}/**`, '!/**'])).toEqual(await files(['**', '../outside/**', '!/**']));
   });
 
-  test('matches the whole parent tree with the same paths as a relative include', async () => {
-    const relative = await files(['../**']);
-    expect(relative).toContain('../project/a.ts');
-    expect(relative).toContain('../outside/b.ts');
-    expect(await files([`${parent}/**`])).toEqual(relative);
+  test.each(['../outside', 'absolute'])('applies ignores and negations to a mixed search with %s', async (form) => {
+    await writeFixture(outside, { 'y.log': 'ignored' });
+    const prefix = form === 'absolute' ? outside : form;
+    const include = ['**', `${prefix}/**`];
+    const expected = ['../outside/!keep.ts', '../outside/c.md', '..cache/x', 'a.ts'];
+    expect(await files(include)).toEqual([...expected, '../outside/b.ts'].sort());
+    const config = createMockConfig({ cwd: root, include, ignore: { customPatterns: ['**/b.ts'] } });
+    expect((await searchFiles(root, config)).filePaths.sort()).toEqual(expected);
+    expect(await files([...include, '!**/b.ts'])).toEqual(expected);
+    expect(await files([...include, '!**/*.ts', `${prefix}/b.ts`])).toEqual([
+      '../outside/b.ts',
+      '../outside/c.md',
+      '..cache/x',
+    ]);
+  });
+
+  test('applies the same exclusions at two parent depths, including in directory mode', async () => {
+    const nested = `${root}/nested`;
+    await writeFixture(root, { 'nested/keep.ts': 'keep', 'other/drop.ts': 'drop', 'other/a.md': 'keep' });
+    const include = ['**', '../other/**', '../../outside/**', '!**/*.ts', 'keep.ts'];
+    const expected = ['../../outside/c.md', '../other/a.md', 'keep.ts'];
+    for (const includeEmptyDirectories of [false, true]) {
+      const config = createMockConfig({ cwd: nested, include, output: { includeEmptyDirectories } });
+      expect((await searchFiles(nested, config)).filePaths.sort()).toEqual(expected);
+    }
+  });
+
+  test('keeps a parent glob absolute and applies root-relative custom ignores', async () => {
+    await writeFixture(root, { 'priv/s.ts': 'ignored' });
+    const include = [`${parent}/**`];
+    const config = createMockConfig({ cwd: root, include, ignore: { customPatterns: ['priv/s.ts'] } });
+    const { filePaths } = await searchFiles(root, config);
+    expect(filePaths).toContain(`${root}/a.ts`);
+    expect(filePaths).toContain(`${outside}/b.ts`);
+    expect(filePaths.some((file) => file.endsWith('/priv/s.ts'))).toBe(false);
+    expect(await files(['../**'])).toContain('../project/priv/s.ts');
+  });
+
+  test('combines a parent glob and a sibling search without listing the same file twice', async () => {
+    const result = await files([`${parent}/**`, `${outside}/**`]);
+    expect(result).toEqual(await files([`${parent}/**`]));
   });
 
   test('keeps the root boundary for both spellings of an outside include', async () => {
