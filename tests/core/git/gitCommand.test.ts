@@ -15,11 +15,13 @@ import {
   execLsRemoteHead,
 } from '../../../src/core/git/gitCommand.js';
 import { logger } from '../../../src/shared/logger.js';
+import { stubGitEnv } from '../../testing/gitEnv.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
 const expectGitRemoteOpts = expect.objectContaining({
   timeout: 30000,
+  maxBuffer: 64 * 1024 * 1024,
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0' }),
 });
 
@@ -28,6 +30,12 @@ const expectGitProbeOpts = expect.objectContaining({
   timeout: 5000,
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }),
 });
+
+const cloneUrls = [
+  'https://github.com/user/repo.git',
+  'ssh://deploy@git.example.com:2222/group/team/repo.git',
+  'ssh://us%40er@git.example.com:2222/group/team/repo.git',
+];
 
 describe('gitCommand', () => {
   beforeEach(() => {
@@ -80,6 +88,7 @@ file2.ts
         'git command failed',
       );
       expect(logger.trace).toHaveBeenCalledWith('Failed to execute git diff:', 'git command failed');
+      expect(logger.warn).not.toHaveBeenCalled();
     });
   });
 
@@ -136,9 +145,8 @@ file2.ts
       await expect(fs.access(path.join(directory, '.git'))).rejects.toThrow();
     });
 
-    test('should execute without branch option if not specified by user', async () => {
+    test.each(cloneUrls)('clones %s without a branch when none is specified', async (url) => {
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: '', stderr: '' });
-      const url = 'https://github.com/user/repo.git';
       const directory = await createTempDir('repomix-clone-');
       const remoteBranch = undefined;
 
@@ -189,10 +197,9 @@ file2.ts
       );
     });
 
-    test('should execute commands correctly when branch is specified', async () => {
+    test.each(cloneUrls)('fetches a specified branch from %s', async (url) => {
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: '', stderr: '' });
 
-      const url = 'https://github.com/user/repo.git';
       const directory = await createTempDir('repomix-clone-');
       const remoteBranch = 'main';
 
@@ -412,6 +419,34 @@ file.txt`;
 
   describe('validateGitUrl security checks', () => {
     test.each([
+      'git://example.com/o/r.git',
+      'http://example.com/o/r.git',
+      'file:///tmp/o/r.git',
+      'helper::example.com/o/r.git',
+      'ssh://git@example.com:65536/o/r.git',
+      'ssh://git@example.com:2222',
+      'ssh://git@ex%61mple.com:2222/o/r.git',
+      'ssh://team%2Fuser@example.com:2222/o/r.git',
+      'ssh://[team]@example.com:2222/o/r.git',
+      'ssh://user%ZZ@example.com:2222/o/r.git',
+    ])('rejects %s before invoking git', async (url) => {
+      const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
+      await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow(/Invalid/);
+      expect(execFileAsync).not.toHaveBeenCalled();
+    });
+
+    test.each(['%2F', '%5B', '%5D', '%ZZ'])(
+      'rejects unsafe SSH password encoding %s before invoking git',
+      async (value) => {
+        const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
+        const url = `ssh://user:${value}@example.com:2222/o/r.git`;
+        await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow('ssh://***@example.com:2222/o/r.git');
+        expect(execFileAsync).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each([
+      ['--upload-pack', 'ssh://git@example.com:2222/user/repo.git --upload-pack=evil-command'],
       ['--upload-pack', 'https://github.com/user/repo.git --upload-pack=evil-command'],
       ['--receive-pack', 'https://github.com/user/repo.git --receive-pack=evil-command'],
       ['--config', 'https://github.com/user/repo.git --config=core.sshCommand=evil-command'],
@@ -430,7 +465,7 @@ file.txt`;
   });
 
   describe('execLsRemote', () => {
-    test('should return git ls-remote output', async () => {
+    test.each(cloneUrls)('lists refs for %s', async (url) => {
       const mockOutput = `
 a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6\trefs/heads/main
 b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7\trefs/heads/develop
@@ -438,13 +473,24 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 `.trim();
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: mockOutput });
 
-      const result = await execLsRemote('https://github.com/user/repo.git', { execFileAsync: mockFileExecAsync });
+      const result = await execLsRemote(url, { execFileAsync: mockFileExecAsync });
 
       expect(result).toBe(mockOutput);
       expect(mockFileExecAsync).toHaveBeenCalledWith(
         'git',
-        ['ls-remote', '--heads', '--tags', '--', 'https://github.com/user/repo.git'],
+        ['ls-remote', '--heads', '--tags', '--', url],
         expectGitRemoteOpts,
+      );
+    });
+
+    test('redacts SSH credentials from git errors while keeping the port', async () => {
+      const user = 'verify-user';
+      const url = `ssh://${user}:password@example.com:2222/o/r.git`;
+      const execFileAsync = vi.fn().mockRejectedValue(new Error(`git ls-remote -- ${url}`));
+      await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow('git ls-remote');
+      expect(logger.trace).toHaveBeenCalledWith(
+        'Failed to execute git ls-remote:',
+        'git ls-remote -- ssh://***@example.com:2222/o/r.git',
       );
     });
 
@@ -517,9 +563,11 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 
     beforeAll(async () => {
       workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-untrusted-'));
+      stubGitEnv(workDir);
     });
 
     afterAll(async () => {
+      vi.unstubAllEnvs();
       await fs.rm(workDir, { recursive: true, force: true });
     });
 
@@ -651,6 +699,7 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 
     beforeAll(async () => {
       repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-quotepath-'));
+      stubGitEnv(repoDir);
       const git = (...args: string[]) => execFileSync('git', ['-C', repoDir, ...args], { stdio: 'pipe' });
       git('init', '-q');
       git('config', 'user.email', 'a@b.c');
@@ -665,6 +714,7 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
     });
 
     afterAll(async () => {
+      vi.unstubAllEnvs();
       await fs.rm(repoDir, { recursive: true, force: true });
     });
 
@@ -691,3 +741,65 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
     });
   },
 );
+
+// execFile rejects once a command prints more than its maxBuffer, 1 MiB by
+// default. These run the exported functions with their own execFile, against a
+// repository whose diff and history are both larger than that.
+describe('gitCommand — output larger than the default execFile buffer', () => {
+  const ONE_MIB = 1024 * 1024;
+  let repoDir: string;
+
+  beforeAll(async () => {
+    repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-large-'));
+    stubGitEnv(repoDir);
+    const git = (args: string[], input?: string) =>
+      execFileSync('git', ['-C', repoDir, ...args], { input, stdio: 'pipe' })
+        .toString()
+        .trim();
+    git(['init', '-q']);
+    git(['config', 'user.email', 'a@b.c']);
+    git(['config', 'user.name', 'a']);
+    git(['config', 'core.autocrlf', 'false']);
+
+    // Stage the paths straight into the index, so the test does not have to
+    // write thousands of files. The next commit drops them again, which lists
+    // every path a second time.
+    await fs.writeFile(path.join(repoDir, 'data.txt'), 'before\n');
+    git(['add', 'data.txt']);
+    const dataTree = git(['write-tree']);
+    const blob = git(['hash-object', '-w', '--stdin'], 'x\n');
+    const paths = Array.from({ length: 4000 }, (_, i) => `generated/${'long-name-'.repeat(15)}${i}.txt`);
+    git(['update-index', '--add', '--index-info'], paths.map((name) => `100644 ${blob}\t${name}\n`).join(''));
+    git(['commit', '-q', '-m', 'add generated files']);
+    git(['read-tree', dataTree]);
+    git(['commit', '-q', '-m', 'drop generated files']);
+
+    await fs.writeFile(path.join(repoDir, 'data.txt'), 'changed line\n'.repeat(100_000));
+  });
+
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fs.rm(repoDir, { recursive: true, force: true });
+  });
+
+  test('execGitDiff returns the whole diff', async () => {
+    const diff = (await execGitDiff(repoDir)) ?? '';
+
+    expect(diff.length).toBeGreaterThan(ONE_MIB);
+    expect(diff.match(/^\+changed line$/gm)).toHaveLength(100_000);
+  });
+
+  test('execGitLog returns the whole log', async () => {
+    const log = (await execGitLog(repoDir, 50, '%x00')) ?? '';
+
+    expect(log.length).toBeGreaterThan(ONE_MIB);
+    expect(log).toContain('drop generated files');
+    expect(log).toContain('add generated files');
+  });
+
+  test('execGitLogFilenames returns every path', async () => {
+    const files = await execGitLogFilenames(repoDir);
+
+    expect(files).toHaveLength(8001);
+  });
+});

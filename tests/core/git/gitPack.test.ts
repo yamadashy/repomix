@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { pack } from '../../../src/core/packager.js';
+import { stubGitEnv } from '../../testing/gitEnv.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createMetricsTaskRunnerDouble } from '../../testing/taskRunnerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
@@ -16,15 +17,7 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
     const { warn } = silenceLogger();
     const root = await createTempDir('repomix-git-pack-', { realpath: true });
     const home = await createTempDir('repomix-git-home-');
-    for (const key of Object.keys(process.env)) {
-      if (key.toUpperCase().startsWith('GIT_')) vi.stubEnv(key, undefined);
-    }
-    vi.stubEnv('HOME', home);
-    vi.stubEnv('XDG_CONFIG_HOME', home);
-    vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
-    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
-    vi.stubEnv('GIT_ATTR_NOSYSTEM', '1');
-    vi.stubEnv('LC_ALL', 'C');
+    stubGitEnv(home);
     const git = (args: string[], input?: string) =>
       execFileSync('git', ['-C', root, ...args], { input, encoding: 'utf8', stdio: 'pipe' }).trim();
     git(['init', '-q']);
@@ -34,7 +27,7 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
     if (scenario !== 'no commits') git(['add', 'file.txt']);
 
     if (scenario === 'oversized log') {
-      // Two tree snapshots exceed execFile's 1 MiB limit without creating thousands of files.
+      // Two tree snapshots exceed execFile's default 1 MiB limit without creating thousands of files.
       const blob = git(['hash-object', '-w', 'file.txt']);
       const entries = Array.from({ length: 4100 }, (_, i) => `100644 blob ${blob}\t${'x'.repeat(135)}${i}\n`);
       const large = git(['mktree'], entries.join(''));
@@ -62,24 +55,21 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
       const result = pack([root], config, undefined, {
         createMetricsTaskRunner: createMetricsTaskRunnerDouble().createMetricsTaskRunner,
       });
-      if (mode === 'logs' && scenario !== 'oversized diff') {
-        if (scenario === 'oversized log') {
-          await expect(result).rejects.toThrow('Failed to get git logs: stdout maxBuffer length exceeded');
-        } else {
-          await expect(result).rejects.toThrow(
-            `Failed to get git logs: Command failed: git -C ${root} --no-pager -c safe.bareRepository=explicit`,
-          );
-          await expect(result).rejects.toThrow(
-            scenario === 'broken HEAD' ? 'fatal: bad object HEAD' : 'does not have any commits yet',
-          );
-        }
+      if (mode === 'logs' && (scenario === 'no commits' || scenario === 'broken HEAD')) {
+        await expect(result).rejects.toThrow(
+          `Failed to get git logs: Command failed: git -C ${root} --no-pager -c safe.bareRepository=explicit`,
+        );
+        await expect(result).rejects.toThrow(
+          scenario === 'broken HEAD' ? 'fatal: bad object HEAD' : 'does not have any commits yet',
+        );
       } else {
         await result;
         const xml = await fs.readFile(filePath, 'utf8');
         expect(xml).toContain('Files are sorted by Git change count');
         expect(xml.includes('<git_diffs>')).toBe(mode === 'diffs');
         expect(xml.includes('<git_logs>')).toBe(mode === 'logs');
-        if (scenario === 'oversized diff') expect(xml).not.toContain('diff --git');
+        if (scenario === 'oversized log') expect(xml.includes(`${'x'.repeat(135)}4099`)).toBe(mode === 'logs');
+        if (scenario === 'oversized diff') expect(xml.includes('diff --git')).toBe(mode === 'diffs');
       }
       expect(warn).not.toHaveBeenCalled();
     }

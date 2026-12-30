@@ -4,6 +4,10 @@
 # VERIFY_RUN=<dir printed by init>. Nothing here writes outside $VERIFY_RUN.
 set -euo pipefail
 
+# A Git hook can pass its own repository and index to every Git command in this script.
+git_local_vars="$(git rev-parse --local-env-vars)"
+while IFS= read -r name; do unset "$name"; done <<<"$git_local_vars"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 
@@ -57,6 +61,14 @@ cmd_sample() {
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
+  # Serve the sample only when Git passes the complete SSH destination. Never run the supplied command.
+  cat >"$VERIFY_RUN/verify-ssh" <<'EOF'
+case "$*" in
+  *"-p 2222 deploy@git.example.invalid git-upload-pack '/group/subgroup/repo.git'") ;;
+  *) echo "Unexpected SSH arguments: $*" >&2; exit 1 ;;
+esac
+exec git upload-pack "$VERIFY_RUN/sample"
+EOF
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -205,6 +217,13 @@ EOF
   printf 'verify-marker: npm-debug\n' >"$s/npm-debug.log.1"
   printf 'verify-marker: old-output\n' >"$s/repomix-output.1.xml"
   printf 'verify-marker: env-example\n' >"$s/.env.example"
+  # #2219: a wildcard ending in a slash must exclude the directory's contents.
+  mkdir -p "$s/cmake-build-debug"
+  printf 'verify-marker: cmake-build\n' >"$s/cmake-build-debug/d.txt"
+  # #2157: leading blank lines count, and the first line of text keeps its indentation.
+  printf '\n\n    indented first\nsecond\n' >"$s/indented.txt"
+  # #814: a Go build constraint looks like a line comment.
+  printf '//go:build linux\n\npackage main // Go comment\n' >"$s/src/main.go"
   # #1622: a nested .gitignore keeps applying even when `--ignore '**/.gitignore'` hides the file itself.
   mkdir -p "$s/pkg"
   printf '*.draft\n' >"$s/pkg/.gitignore"
@@ -361,6 +380,9 @@ EOF
     printf '%s\n' "KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm"
     printf '%s\n' "-----END RSA ""PRIVATE KEY-----"
   } >"$s/config/credentials.pem"
+  # #2195: the GCP service account rule needs a .json path. Assemble the fake key as above.
+  printf '{"type":"service_account","private_key_id":"fake-id","private_key":"%s %s fake"}\n' \
+    '-----BEGIN' 'PRIVATE KEY-----' >"$s/config/account.json"
   # Deterministic git history so --include-logs/--include-diffs output is stable across runs.
   (
     cd "$s"
@@ -371,12 +393,24 @@ EOF
     # .git/info/exclude: an anchored wildcard folder drops its contents, not a file with a matching name.
     printf '/gen-*/\n' >>.git/info/exclude
     git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    git update-ref refs/tags/release/v1 HEAD
     printf '\nverify-marker: second commit\n' >>README.md
     export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
     # Uncommitted change for --include-diffs.
     printf 'export const uncommitted = true;\n' >>src/greet.ts
     code_md '```' new >docs/code.md
+  )
+  # A diff above execFile's default 1 MiB maxBuffer must not be dropped. Its own repo keeps the other diffs small.
+  local l="$VERIFY_RUN/large-diff"
+  rm -rf "$l" && mkdir -p "$l"
+  (
+    cd "$l"
+    git init -q -b main .
+    printf 'small\n' >small.txt
+    printf 'first\n' >large.txt
+    git add -A && git -c user.name=verify -c user.email=verify@example.invalid -c commit.gpgsign=false commit -qm 'feat: Large file'
+    awk 'BEGIN { for (i = 1; i <= 40000; i++) print "verify-marker: large diff line " i }' >>large.txt
   )
   echo "$s"
 }
@@ -459,16 +493,23 @@ cmd_doctor() {
 run_case() {
   local name="$1" want="$2" stdin="$3"; shift 3
   local out="$EVID/$name.out" code=0
-  if [ "$stdin" = - ]; then
-    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+  if [ "$name" = split-output ]; then
+    # #1921: write inside a fresh input directory with a part left over from a previous pack.
+    local split
+    split="$(mktemp -d "$TMPDIR/split.XXXXXX")"
+    printf 'verify-marker: old-part\n' >"$split/pack.2.xml"
+    printf 'verify-marker: keep\n' >"$split/keep.txt"
+    (cd "$split" && node "$ROOT/bin/repomix.cjs" "$@" -o pack.xml) >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+    if [ -f "$split/pack.1.xml" ]; then mv "$split/pack.1.xml" "$out"; fi
   else
+    if [ "$stdin" = - ]; then stdin=/dev/null; fi
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
   fi
   echo "$code" >"$EVID/$name.exit"
   # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
   sed -i.bak "s|$VERIFY_RUN|\$RUN|g" "$EVID/$name.log" && rm -f "$EVID/$name.log.bak"
   local mark=ok; [ "$code" = "$want" ] || { mark="UNEXPECTED (want $want)"; FAILS=$((FAILS + 1)); }
-  # Some successful cases (plain, parsable-lines) have no content checks.
+  # The plain case has no content check.
   if [ "$want" = 0 ] && [ "$code" = 0 ] && [ ! -s "$out" ]; then
     mark="MISSING OR EMPTY"
     FAILS=$((FAILS + 1))
@@ -513,6 +554,7 @@ cmd_cli() {
   run_case json             0 - --style json
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
+  run_case split-output     0 - --split-output 1mb
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
@@ -528,6 +570,7 @@ cmd_cli() {
   run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
+  run_case git-large-diff   0 - ../large-diff --include small.txt --include-diffs
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
@@ -535,7 +578,29 @@ cmd_cli() {
   run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
   expect remote-redact has   '%74oken=***&ref=main' log
   expect remote-redact lacks 'verify-value' log
+  # Keep both ls-remote and fetch offline. Only the first commit lacks the README marker.
+  local remoteConfig="$VERIFY_RUN/remote.gitconfig"
+  git config --file "$remoteConfig" "url.file://$VERIFY_RUN/sample.insteadOf" https://example.invalid/o/r.git
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-tag 0 - \
+    --remote 'https://example.invalid/o/r/-/tags/release%2Fv1' --include README.md
+  expect remote-tag has 'A disposable repo'
+  expect remote-tag lacks 'verify-marker: second commit'
+  expect remote-tag lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-release 0 - \
+    --remote 'https://example.invalid/o/r/releases/tag/release/v1' --include README.md
+  expect remote-release has 'A disposable repo'
+  expect remote-release lacks 'verify-marker: second commit'
+  expect remote-release lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-raw 0 - \
+    --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include README.md
+  expect remote-raw lacks 'verify-marker: second commit'
+  expect remote-raw once '--include "README.md"' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-page 0 - \
+    --remote 'https://example.invalid/o/r/-/issues/1' --include README.md
+  expect remote-page has 'verify-marker: second commit'
+  expect remote-page once 'the default branch' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-wildcard-dir 0 - --ignore '**/cmake-build-*/'
   run_case ignore-directory 0 - --ignore 'docs/'
   run_case ignore-contents 0 - --ignore '**/docs/**'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
@@ -552,9 +617,22 @@ cmd_cli() {
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
   run_case git-filtered     0 - "$repos/filtered" --include-diffs
+  # Stage one blob under enough paths to exceed 64 MiB. Leave the worktree diff unchanged.
+  cp -R "$VERIFY_RUN/large-diff" "$repos/over-limit"
+  (
+    cd "$repos/over-limit"
+    blob="$(git hash-object -w large.txt)"
+    awk -v blob="$blob" 'BEGIN { for (i = 1; i <= 50; i++) printf "100644 %s\tcopy-%d.txt\n", blob, i }' |
+      git update-index --index-info
+    git ls-files 'copy-*' | git update-index --skip-worktree --stdin
+  )
+  run_case git-over-limit   0 - "$repos/over-limit" --include small.txt --include-diffs
   # Keep Git offline even if host validation changes.
   GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
   expect remote-metadata has 'cloud instance metadata endpoint' log
+  GIT_ALLOW_PROTOCOL=ssh GIT_SSH_VARIANT=ssh GIT_SSH_COMMAND='sh "$VERIFY_RUN/verify-ssh"' \
+    run_case remote-ssh-port 0 - --remote 'ssh://deploy@git.example.invalid:2222/group/subgroup/repo.git' --include README.md
+  expect remote-ssh-port has 'verify-marker: second commit'
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
@@ -570,7 +648,12 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: exclude-folder'
   expect xml             has   'verify-marker: exclude-file'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
+  expect xml             lacks '<file path="config/account.json">'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
+  expect no-security     has   '<file path="config/account.json">'
+  expect parsable-lines  has   '3:     indented first'
+  expect split-output    has   'verify-marker: keep'
+  expect split-output    lacks 'verify-marker: old-part'
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
     expect compress        has   '@Entity'
@@ -635,6 +718,8 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect remove-comments has   '//go:build linux'
+  expect remove-comments lacks 'Go comment'
   expect xml             has   'b3IgUmVwb21peC4='
   expect transform-lines has   '1: export const label = "sample";'
   expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
@@ -671,6 +756,10 @@ cmd_cli() {
     expect git-partial   lacks 'Git logs ('
     expect git-partial   lacks 'Files are sorted by Git change count'
     expect git-filtered  lacks '+export const uncommitted = true;'
+    expect git-large-diff  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  once  'The Git diff of the staged changes is larger than 64 MiB and was left out of the output.' log
+    expect git-over-limit  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  lacks 'copy-1.txt'
   fi
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
@@ -680,6 +769,9 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect xml             has   'verify-marker: cmake-build'
+  expect ignore-wildcard-dir has   '<file path="src/app.ts">'
+  expect ignore-wildcard-dir lacks 'verify-marker: cmake-build'
   expect ignore-directory has   'verify-marker: docs-file'
   expect ignore-directory lacks 'verify-marker: guide'
   expect ignore-contents  has   'verify-marker: docs-file'
@@ -883,7 +975,7 @@ cmd_run() {
 
 cmd_cleanup() {
   need_run
-  # Keep evidence/; remove the baseline checkout, sample repo and repomix temp state.
+  # Keep evidence/; remove the baseline checkout, sample repos and repomix temp state.
   find "$VERIFY_RUN" -mindepth 1 -maxdepth 1 ! -name evidence -exec rm -rf {} +
   echo "kept evidence: $VERIFY_RUN/evidence ($(find "$VERIFY_RUN/evidence" -type f | wc -l | tr -d ' ') files)"
 }
