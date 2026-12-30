@@ -27,10 +27,6 @@ password manager. Limit it to `repomix.com` with [Read permissions](https://deve
 for Zone, DNS and Zone Settings. For changes, grant Edit only for the features
 being changed.
 
-While the three rulesets are still in state, plans also need Read for Zone WAF
-and Single Redirect (Dynamic URL Redirects). The one-time apply to remove the
-rulesets and tighten TLS needs Edit for Zone WAF, Single Redirect and Zone Settings.
-
 ```sh
 cd website/terraform/gcp  # or website/terraform/cloudflare
 export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --project repomix)"
