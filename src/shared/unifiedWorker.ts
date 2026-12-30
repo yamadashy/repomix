@@ -1,17 +1,15 @@
-/**
- * Unified Worker Entry Point
- *
- * This module serves as a single entry point for all worker types in Repomix.
- * It enables full bundling support by allowing the bundled file to spawn workers
- * using itself (import.meta.url), eliminating path resolution issues.
- *
- * When running as a worker, it dynamically imports the appropriate worker handler
- * based on the workerType specified in workerData.
- */
+// For bundled deployments, point REPOMIX_WORKER_PATH at a module that exports
+// this handler as its default and onWorkerTermination for cleanup. Tinypool
+// starts the worker with the pool's workerType in workerData.
 
 import { workerData } from 'node:worker_threads';
 
-// Worker type definitions
+/**
+ * Identifies the handler for a worker task. Tinypool loads a separate file for
+ * each type by default. When `REPOMIX_WORKER_PATH` is set, it loads one bundle
+ * for all types. The bundled worker infers the type from the task when possible,
+ * then falls back to `workerType` in `workerData` and finally `REPOMIX_WORKER_TYPE`.
+ */
 export type WorkerType = 'fileProcess' | 'securityCheck' | 'calculateMetrics';
 
 // Worker handler type - uses 'any' to accommodate different worker signatures
