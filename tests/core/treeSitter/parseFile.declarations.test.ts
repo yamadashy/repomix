@@ -253,6 +253,14 @@ test('keeps one comment and class header for an exported named expression', asyn
   expect(output?.match(/export const C/g)).toHaveLength(1);
 });
 
+test.each(['class A{}', 'import "a";'])('prints %s once before a named class expression', async (statement) => {
+  const source = `export const x={\n}; /*t*/ ${statement} const C=class D\nextends ComponentBaseClass {}`;
+  const output = await compress(source, 'js');
+  expect(output).toContain('const C=class D\nextends ComponentBaseClass');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+  expect(output?.split(statement)).toHaveLength(2);
+});
+
 test('does not recapture a class initializer when the export starts on a long shared row', async () => {
   const source = `${' '.repeat(104)}/**/ export const\nb=class{x}; /*t*/ class C\nextends B {}`;
   const output = await compress(source);

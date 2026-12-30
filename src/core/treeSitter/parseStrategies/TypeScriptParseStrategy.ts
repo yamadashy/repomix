@@ -96,7 +96,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           const line = context.lines[row];
           const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
           if (header && header.length > line.trim().length) {
-            const start = group?.some(isDeclaration) ? 0 : previous.endPosition.column;
+            const start = group?.length === 1 ? previous.endPosition.column : 0;
             const prefix = line.slice(start, this.getStatementStartColumn(node, row));
             capture.statements = [prefix.trimStart() + header];
           }
