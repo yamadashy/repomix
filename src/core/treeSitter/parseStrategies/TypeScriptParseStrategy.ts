@@ -109,7 +109,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
             if (identifier) handled.add(identifier.id);
           }
         }
-        capture.statements = this.constantText(node, bindings, context.fileContent);
+        capture.statements = this.constantText(node, bindings, context.fileContent, commentEnds);
       }
       if (handled.size && handled.has(node.id)) continue;
       const start = name === CaptureType.Property ? fieldStart(node) : node;
@@ -210,13 +210,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return result;
   }
 
-  private constantText(node: Node, bindings: Node[], source: string): string[] {
+  private constantText(node: Node, bindings: Node[], source: string, commentEnds: Map<number, Node>): string[] {
     const ends = bindings.map((binding) => this.bindingEnd(binding, source));
     if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
       // Keep a trailing comment with the declaration instead of capturing the last row twice.
       const next = node.endPosition.row > node.startPosition.row && node.nextSibling;
       if (next && next.type === 'comment' && next.startPosition.row === node.endPosition.row) {
-        return [source.slice(node.startIndex, next.endIndex)];
+        // A separate comment capture would also print any code after the closing */.
+        commentEnds.set(next.endPosition.row, next);
+        const lineEnd = source.indexOf('\n', next.endIndex);
+        return [source.slice(node.startIndex, lineEnd < 0 ? undefined : lineEnd).trimEnd()];
       }
       return [node.text];
     }
