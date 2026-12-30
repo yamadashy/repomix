@@ -397,14 +397,20 @@ export const validateGitUrl = (url: string): void => {
     throw new RepomixError(`Invalid repository URL. URL contains potentially dangerous parameters: ${redactUrl(url)}`);
   }
 
-  // Check if the URL starts with git@ or https://
-  if (!(url.startsWith('git@') || url.startsWith('https://'))) {
-    throw new RepomixError(`Invalid URL protocol for '${redactUrl(url)}'. URL must start with 'git@' or 'https://'`);
+  const ssh = url.startsWith('ssh://');
+  if (!(url.startsWith('git@') || url.startsWith('https://') || ssh)) {
+    throw new RepomixError(
+      `Invalid URL protocol for '${redactUrl(url)}'. URL must start with 'git@', 'https://' or 'ssh://'`,
+    );
   }
 
   try {
-    if (url.startsWith('https://')) {
-      new URL(url);
+    if (url.startsWith('https://') || ssh) {
+      const parsed = new URL(url);
+      // Git decodes the SSH host, but URL leaves escapes intact for non-special schemes.
+      if (ssh && (!parsed.port || !parsed.pathname || parsed.hostname.includes('%'))) {
+        throw new Error('Invalid SSH destination');
+      }
     }
   } catch (error: unknown) {
     logger.trace('Invalid repository URL:', redactErrorMessage(error));

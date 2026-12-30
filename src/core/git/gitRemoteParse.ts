@@ -274,6 +274,14 @@ const restoreNestedClonePath = (parsed: IGitUrl): void => {
 
 const invalidRemote = () => new RepomixError('Invalid remote repository URL or repository shorthand (owner/repo)');
 
+const splitCloneRef = (remoteValue: string): ParsedRemoteValue => {
+  const hash = remoteValue.indexOf('#');
+  return {
+    repoUrl: hash === -1 ? remoteValue : remoteValue.slice(0, hash),
+    remoteBranch: hash === -1 ? undefined : decodePathSegment(remoteValue.slice(hash + 1)) || undefined,
+  };
+};
+
 const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRemoteValue => {
   const shorthand = parseShorthand(remoteValue);
   if (shorthand) {
@@ -289,11 +297,7 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
   // - HTTPS: https://dev.azure.com/organization/project/_git/repo
   // - Legacy: https://org.visualstudio.com/project/_git/repo
   if (isAzureDevOpsUrl(remoteValue)) {
-    const hash = remoteValue.indexOf('#');
-    return {
-      repoUrl: hash === -1 ? remoteValue : remoteValue.slice(0, hash),
-      remoteBranch: hash === -1 ? undefined : decodePathSegment(remoteValue.slice(hash + 1)) || undefined,
-    };
+    return splitCloneRef(remoteValue);
   }
 
   try {
@@ -323,6 +327,16 @@ const parseRemoteValueInternal = (remoteValue: string, refs: string[]): ParsedRe
         : isValidShorthand(ownerSlashRepo);
     if (ownerSlashRepo !== '' && !isOwnerSlashRepoValid) {
       throw invalidRemote();
+    }
+
+    // A port requires the SSH URL form. Serializing can add a user or .git suffix
+    // and interpret a subgroup named "tree" as a web route.
+    if (parsedFields.protocol === 'ssh' && parsedFields.port) {
+      // git-url-parse also normalizes other schemes such as git+ssh to ssh.
+      if (!remoteValue.startsWith('ssh://')) {
+        throw invalidRemote();
+      }
+      return splitCloneRef(remoteValue);
     }
 
     // For git:// and file: the serializer returns the original href, including its fragment.
