@@ -366,24 +366,14 @@ cmd_baseline() {
 }
 
 check_case_table() {
-  # Read calls directly so the optional remote case and calls with environment assignments count.
+  # Read the script so the optional remote case counts even when VERIFY_REMOTE is unset.
   awk '
     function fail(message) { print "cases:    " message; failed = 1 }
     NR == FNR {
-      # Strip quoted assignment values so a literal # cannot start a comment.
-      gsub(/="([^"\\]|\\.)*"|=\047[^\047]*\047/, "=")
-      # Hide quoted phrases before splitting commands, keeping single-word case names.
-      gsub(/""|\047\047/, "")  # Join adjacent quoted strings.
-      gsub(/(^|[[:space:]])"([^"\\]|\\.)*[[:space:]]([^"\\]|\\.)*"/, " _")
-      gsub(/(^|[[:space:]])\047[^\047]*[[:space:]][^\047]*\047/, " _")
-      # Consume escaped backslashes in pairs so only an odd count escapes a separator.
-      gsub(/\\[\\;|&]/, "_")
-      gsub(/[;|&]/, " & ")
-      for (i = 1; i < NF && $i !~ /^#/; i++) {
-        if ($i != "run_case") continue
-        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|^([;|&{]|if|then|elif|else|while|until|do)$/) continue
-        gsub(/^["\047]|["\047]$/, "", $(i + 1))  # \047 is a single quote.
-        cases[$(i + 1)] = 1
+      # Each case is on its own line, optionally after environment assignments.
+      if (match($0, /^ *([A-Z_]+=[^ ]* +)*run_case +[a-z0-9-]+/)) {
+        n = split(substr($0, RSTART, RLENGTH), words, / +/)
+        cases[words[n]] = 1
       }
       next
     }
