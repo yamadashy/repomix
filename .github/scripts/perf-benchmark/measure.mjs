@@ -6,6 +6,10 @@ import { join } from 'node:path';
 
 const hook = join(import.meta.dirname, 'peak-rss.cjs');
 
+// Cold packs take about twice as long as warm ones. Cap both benchmarks
+// without reducing the sample size of any existing series.
+export const COLD_RUNS = 10;
+
 function readPeak(file) {
   try {
     // process.resourceUsage reports KiB. Store tenths of a MiB.
@@ -16,12 +20,15 @@ function readPeak(file) {
   }
 }
 
-export function measure(runtime, args, options = {}) {
+export function measure(runtime, args, { cold = false, ...options } = {}) {
   // Bun 1.5 reports footprint instead of peak RSS on macOS. Its preload also
   // added about 5 ms on Linux, so keep the existing Bun timings uninstrumented.
   const file = runtime === 'bun' ? null : join(tmpdir(), `repomix-rss-${randomUUID()}`);
   const command = file ? ['--require', hook, ...args] : args;
-  const env = file ? { ...process.env, REPOMIX_BENCH_RSS: file } : process.env;
+  const env = { ...process.env };
+  if (file) env.REPOMIX_BENCH_RSS = file;
+  if (cold) env.REPOMIX_TOKEN_CACHE = '0';
+  else delete env.REPOMIX_TOKEN_CACHE;
   try {
     const start = Date.now();
     execFileSync(runtime, command, { stdio: 'ignore', env, ...options });

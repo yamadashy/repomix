@@ -172,7 +172,8 @@ export const Dashboard = ({ dataset, view, update }: Props) => {
         <footer className="max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground">
           {view.metric === 'memory'
             ? 'Each result is the median peak resident set size (RSS) of the runs that recorded it. It includes worker threads. Only Node.js runs record memory.'
-            : 'Each result is the median of 20 to 30 runs that pack the Repomix repository itself, so growth of the repository also shows up as time.'}
+            : 'Each result is the median time to pack the Repomix repository itself, so growth of the repository also shows up as time.'}{' '}
+          Default (cold) runs 10 times with the token cache disabled. Other modes run 20 times, or 30 on macOS.
         </footer>
       </main>
       <CommitSheet dataset={dataset} series={everyRunner} entry={selected} update={update} />

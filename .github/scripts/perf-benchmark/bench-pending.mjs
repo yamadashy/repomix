@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { esc, extractHistory, renderHistory } from './bench-utils.mjs';
 
 const shortSha = process.env.COMMIT_SHA.slice(0, 7);
-const commitMsg = process.env.COMMIT_MSG;
+const commitMsg = process.env.COMMIT_MSG.replace(/^(.{256}).+/su, '$1…');
 const runUrl = process.env.WORKFLOW_RUN_URL;
 const oldBody = readFileSync(`${process.env.RUNNER_TEMP}/old-comment.txt`, 'utf8');
 
@@ -29,8 +29,10 @@ if (oldBody.includes('\u2705 Benchmark complete!')) {
   }
 }
 
-// Keep max 50 entries
+// Each result appears twice (JSON and HTML). Leave room for the latest
+// warm and cold results within GitHub's 65,536-character comment limit.
 history = history.slice(0, 50);
+while (JSON.stringify(history).length + renderHistory(history).length > 60_000) history.pop();
 
 const jsonComment = `<!-- bench-history-json-start ${JSON.stringify(history)} bench-history-json-end -->`;
 let body = `<!-- repomix-perf-benchmark -->\n${jsonComment}\n`;

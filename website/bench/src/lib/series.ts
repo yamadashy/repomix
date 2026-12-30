@@ -2,7 +2,7 @@ import { findOutliers, rollingMedian } from './stats';
 import type { Dataset, Runtime, SeriesData, SeriesInfo } from './types';
 
 const OS_ORDER = ['macOS', 'Linux', 'Windows'];
-const MODE_ORDER = ['default', '--compress', '--style json'];
+const MODE_ORDER = ['default', 'cold', '--compress', '--style json'];
 
 const rank = (order: string[], value: string) => {
   const i = order.indexOf(value);
@@ -20,7 +20,7 @@ export const sortSeries = <T extends SeriesInfo>(list: T[]): T[] =>
       rank(OS_ORDER, a.os) - rank(OS_ORDER, b.os),
   );
 
-export const modeLabel = (mode: string) => (mode === 'default' ? 'Default' : mode);
+export const modeLabel = (mode: string) => (mode === 'default' ? 'Default' : mode === 'cold' ? 'Default (cold)' : mode);
 export const runtimeLabel = (runtime: Runtime) => (runtime === 'bun' ? 'Bun' : 'Node.js');
 export const caseLabel = (info: Pick<SeriesInfo, 'mode' | 'runtime'>) =>
   info.runtime === 'bun' ? `${modeLabel(info.mode)} on Bun` : modeLabel(info.mode);
@@ -29,6 +29,7 @@ export const caseLabel = (info: Pick<SeriesInfo, 'mode' | 'runtime'>) =>
 export const osColor = (os: string) => `var(--series-${Math.min(rank(OS_ORDER, os), 3) + 1})`;
 const DASHES: Record<string, string> = {
   'node:default': '0',
+  'node:cold': '12 5',
   'node:--compress': '7 4',
   'node:--style json': '2 4',
   'bun:default': '12 4 2 4',
