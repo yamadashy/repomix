@@ -4,7 +4,7 @@ import pc from 'picocolors';
 import { getSkillBaseDir, type SkillLocation } from '../../core/skill/skillUtils.js';
 import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.js';
 import { getDisplayPath } from '../cliReport.js';
-import { prompt } from './prompt.js';
+import { PromptInputClosedError, prompt } from './prompt.js';
 
 export interface SkillPromptResult {
   location: SkillLocation;
@@ -14,6 +14,11 @@ export interface SkillPromptResult {
 const onCancelOperation = (cancelFn: (message?: string) => void): never => {
   cancelFn('Skill generation cancelled.');
   throw new OperationCancelledError('Skill generation cancelled');
+};
+
+const onSkillPromptError = (error: unknown, hint: string): never => {
+  if (!(error instanceof PromptInputClosedError)) throw error;
+  throw new RepomixError(`${error.message}\n${hint}`);
 };
 
 type SkillPromptDeps = Pick<typeof import('@clack/prompts'), 'select' | 'confirm' | 'isCancel' | 'cancel'> &
@@ -58,7 +63,7 @@ export const promptSkillLocation = async (
       },
     ],
     initialValue: 'personal' as SkillLocation,
-  });
+  }).catch((error) => onSkillPromptError(error, 'Use --skill-output <path> to choose a directory.'));
 
   if (resolvedDeps.isCancel(location)) {
     onCancelOperation(resolvedDeps.cancel);
@@ -79,7 +84,12 @@ export const promptSkillLocation = async (
     const displayPath = getDisplayPath(skillDir, cwd);
     const overwrite = await prompt(resolvedDeps.confirm, {
       message: `Skill directory already exists. Do you want to overwrite it?\n${pc.dim(`path: ${displayPath}`)}`,
-    });
+    }).catch((error) =>
+      onSkillPromptError(
+        error,
+        'Use --skill-output <path> with a new directory, or add --force to replace an existing one.',
+      ),
+    );
 
     if (resolvedDeps.isCancel(overwrite) || !overwrite) {
       onCancelOperation(resolvedDeps.cancel);

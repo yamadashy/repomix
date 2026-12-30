@@ -53,7 +53,7 @@ const confirmMigration = async (message: string, deps: MigrationDeps): Promise<b
   };
   // Keep the question visible while waiting on a pipe and leave --stdout for the pack.
   const output = process.stdin.isTTY ? process.stdout : process.stderr;
-  return prompt(ask, { message, output }, { watchPipes: true });
+  return prompt(ask, { message, output });
 };
 
 /**

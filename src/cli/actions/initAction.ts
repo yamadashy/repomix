@@ -9,8 +9,9 @@ import {
   type RepomixOutputStyle,
 } from '../../config/configSchema.js';
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
+import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
-import { prompt } from '../prompts/prompt.js';
+import { PromptInputClosedError, prompt } from '../prompts/prompt.js';
 
 const onCancelOperation = (clack: typeof prompts) => {
   clack.cancel('Initialization cancelled.');
@@ -43,6 +44,9 @@ export const runInitAction = async (
       prompts.outro(pc.green('Initialization complete! You can now use Repomix with your specified settings.'));
     }
   } catch (error) {
+    if (error instanceof PromptInputClosedError) {
+      throw new RepomixError(`${error.message}\nRun repomix --init${isGlobal ? ' --global' : ''} in a terminal.`);
+    }
     logger.error('An error occurred during initialization:', error);
   }
 };
