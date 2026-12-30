@@ -27,8 +27,9 @@ original extensions reach the CLI, with an explicit empty config and ignore rule
 In the printed evidence directory, `summary.json` records the builds, pins and counts.
 Read `changes.jsonl` in order and open `<id>.json` for the source, both outputs and a pinned
 link. `lost` and `added` count occurrences of trimmed nonblank lines, excluding `⋮----`.
-For lines printed at least twice in head, `repeated` counts occurrences beyond the source
-count in changed files. Shortened signatures and existing repeats can show up here.
+For lines printed at least twice in head, `repeated` counts occurrences beyond the larger
+of the source and base counts. If the source has one copy and base has two, head must print
+three to flag one new repeat. Shortened signatures can still look like repeats.
 `statusDiff` flags a missing file or a logged fallback on just one side. `bytes` is head
 minus base across file contents. Check additions too. A new field can appear without
 its class header even when no line was lost.

@@ -79,7 +79,8 @@ node "$C"                            # all pinned languages before merge
 ```
 
 Git downloads [pinned public sources](scripts/repositories.txt) once per run directory.
-Review `evidence/compress-*/changes.jsonl` starting with possible losses. Differences do
+Review `evidence/compress-*/changes.jsonl` starting with possible losses. The `repeated`
+count includes only extra copies beyond both the source and base counts. Differences do
 not fail the command. This is a sample. Both builds can share a bug, and line counts cannot
 tell which class owns a member. Use hand-made inputs for rare forms and check the
 [full outputs](features/content-transforms.md#compare-real-files) in context.

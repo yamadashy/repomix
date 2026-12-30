@@ -112,10 +112,11 @@ function lines(text) {
   return counts;
 }
 
-function excess(left, right) {
+function excess(left, right, other) {
   const result = [];
   for (const [line, count] of left) {
-    for (let i = right.get(line) ?? 0; i < count; i++) result.push(line);
+    const limit = Math.max(right.get(line) ?? 0, other?.get(line) ?? 0);
+    for (let i = limit; i < count; i++) result.push(line);
   }
   return result;
 }
@@ -154,7 +155,7 @@ for (const row of rows) {
     const lost = excess(oldLines, newLines);
     const added = excess(newLines, oldLines);
     // A single shortened signature is not a repeat even when no source line matches it exactly.
-    const repeated = excess(newLines, lines(source)).filter((line) => newLines.get(line) > 1);
+    const repeated = excess(newLines, lines(source), oldLines).filter((line) => newLines.get(line) > 1);
     total.lost += lost.length;
     total.added += added.length;
     total.repeated += repeated.length;
