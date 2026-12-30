@@ -5,7 +5,9 @@ import { relativeOutsideInclude } from '../../../src/core/file/includePatterns.j
 test.each([
   ['C:\\repo', 'c:/out/*.ts', '../out/*.ts'],
   ['c:/repo', 'C:\\out\\**', '../out/**'],
-  ['C:/repo', 'c:/REPO/..cache/**', 'c:/REPO/..cache/**'],
+  ['C:/repo', 'c:/REPO/..cache/**', '..cache/**'],
+  ['C:/repo', 'c:/REPO/src/*.ts', 'src/*.ts'],
+  ['//host/share/repo', '//HOST/share/repo/src/**', 'src/**'],
   ['C:/repo', 'D:/out/**', 'D:/out/**'],
   ['C:/repo', 'C:/out/\\*.ts', '../out/\\*.ts'],
   ['\\\\host\\share\\repo', '//HOST/share/out/**', '../out/**'],

@@ -24,6 +24,7 @@ Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src
 
 - **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
 - **Outside includes.** Case `include-outside` combines `**` with `$VERIFY_RUN/outside/**`. It packs both `src/app.ts` and `../outside/a.ts` and checks the outside file for `verify-marker: outside-include`. Case `include-parent-relative` uses `../outside/**` and checks that a default ignore, `--ignore` and an include negation each exclude a sibling file.
+- **Inside includes.** Case `include-absolute` searches `$VERIFY_RUN/sample/**`. Default patterns that are plain names or globs skip root matches. Nested markers remain, with paths such as `src/state.cache`.
 - **gitignore.** Same run, check `xml lacks ignored by .gitignore` (the `dist/bundle.js` body).
 - **stdin.** Case `stdin` feeds `src/app.ts` and `README.md`: `has <file path="README.md">`, `lacks <file path="src/greet.ts">`.
 - **.git/info/exclude.** Same run, the sample's exclude file has `/gen-*/`: `xml lacks verify-marker: exclude-folder` (`gen-out/a.txt`) and `has verify-marker: exclude-file` (`gen-notes.txt`), as Git does.
