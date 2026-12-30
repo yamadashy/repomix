@@ -36,12 +36,23 @@ let languageParserSingleton: LanguageParser | null = null;
 
 export const CHUNK_SEPARATOR = '⋮----';
 
-// TSX recovery can swallow the rest of a file after a Flow function type like
-// (T => mixed). Give the parser equivalent declaration shapes at the same offsets.
-const parseFlow = (parser: Parser, source: string) => {
-  let input = source
+// TSX recovery can swallow later declarations after a typed for-in/of binding
+// or a Flow function type like (T => mixed). Preserve offsets and line breaks.
+const flowInput = (source: string) =>
+  source
+    .replace(
+      /\/\/[^\r\n]*|(\bfor(?:\s+await)?\s*\(\s*(?:const|let|var)\s+(?:[\w$]+|\[[^\]()]*\]|\{[^}()]*\})\s*)(:[^;()/'"`]*?)(?=\s(?:in|of)\b)/g,
+      (match, binding, type) => (binding && !type.includes('${') ? binding + type.replace(/[^\r\n]/g, ' ') : match),
+    )
     .replace(/(?<=\(|[\w$?]: ?)[\w$]+ => (?=[\w$])/g, (arg) => '()=>'.padEnd(arg.length))
     .replace(/\bcomponent(?= [\w$]+[<(])/g, 'function ');
+
+// A standalone macro can become the type of the following declaration. Skip
+// blank lines, but never cross a comment or mask the end of a continued #define.
+const cppMacro =
+  /^(?<!\\\r?\n)[ \t]*[A-Z_][A-Z0-9_]*(?=[ \t]*\r?\n\s*(template|class|struct|union|enum|namespace|using|typedef)\b)/gm;
+
+const parseWithSubstitutions = (parser: Parser, source: string, input: string) => {
   if (input === source) return parser.parse(source);
   const tree = parser.parse((index) => input.slice(index));
   // Tree-sitter reuses the callback for node.text. Always print the original spelling.
@@ -71,7 +82,7 @@ const parseWithRecovery = async (
   filePath: string,
   config: RepomixConfigMerged,
   createLanguageParser: () => LanguageParser,
-  cppChunks?: CapturedChunk[],
+  recovery?: { lang: 'cpp' | 'c'; chunks: CapturedChunk[] },
   originalContent?: string,
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
@@ -82,7 +93,7 @@ const parseWithRecovery = async (
   try {
     const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent, originalContent);
+    const lang = recovery?.lang ?? languageParser.guessTheLang(filePath, fileContent, originalContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
@@ -94,7 +105,15 @@ const parseWithRecovery = async (
     const capturedChunks: CapturedChunk[] = [];
 
     // Parse the file content into an Abstract Syntax Tree (AST)
-    tree = lang === 'flow' ? parseFlow(parser, fileContent) : parser.parse(fileContent);
+    let input = lang === 'flow' ? flowInput(fileContent) : fileContent;
+    let maskedType = false;
+    if (lang === 'cpp' && !recovery) {
+      input = fileContent.replace(cppMacro, (macro, keyword) => {
+        maskedType ||= keyword !== 'namespace';
+        return ' '.repeat(macro.length);
+      });
+    }
+    tree = parseWithSubstitutions(parser, fileContent, input);
     if (!tree) {
       logger.debug(`Failed to parse file: ${filePath}`);
       return undefined;
@@ -140,6 +159,7 @@ const parseWithRecovery = async (
 
     // The grammars can capture overlapping rows with different starting points.
     // Compare individual source rows only when combining the two passes.
+    const cppChunks = recovery?.chunks;
     const chunks = cppChunks?.length
       ? cppChunks
           .concat(capturedChunks)
@@ -155,12 +175,21 @@ const parseWithRecovery = async (
       .join(`\n${CHUNK_SEPARATOR}\n`)
       .trim();
 
+    const retry = (lang: 'cpp' | 'c') =>
+      parseWithRecovery(fileContent, filePath, config, createLanguageParser, { lang, chunks });
+    // Retry the original C++ to recover hidden members unless every masked macro precedes `namespace`.
+    // Only the first pass masks macros, so a header gets at most two C++ parses and one C parse.
+    if (maskedType && tree.rootNode.hasError) {
+      const combined = await retry('cpp');
+      if (combined) return combined;
+    }
+
     // Namespace macros can hide templates from the C++ parser while leaving includes and comments.
     if (lang === 'cpp' && /\.h$/i.test(filePath)) {
       const template = /^[ \t]*template\s*</m;
       const lostTemplates = tree.rootNode.hasError && template.test(fileContent) && !template.test(result);
       if (!result || lostTemplates) {
-        const fallback = await parseWithRecovery(fileContent, filePath, config, createLanguageParser, capturedChunks);
+        const fallback = await retry('c');
         if (fallback && (!result || template.test(fallback))) return fallback;
       }
     }

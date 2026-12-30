@@ -123,6 +123,8 @@ export type RecordId = string;
 export function lookup(id: RecordId): ?string {
   return cache.get(id);
 }
+for (const key: string in cache) {}
+export class RecordStore {}
 EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
@@ -289,6 +291,15 @@ EOF
 int metrics::Counter::value() const {
   return counter_value;
 }
+EOF
+  cat > "$s/src/pair.h" <<'EOF'
+#include <utility>
+#define EXP
+EXP
+template<class Element>
+struct Pair : std::pair<Element, Element> {
+  void reset() = delete;
+};
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
@@ -700,9 +711,11 @@ cmd_cli() {
     expect compress        has   'retainedField'
     expect compress        has   'export type RecordId = string;'
     expect compress        has   'export function lookup(id: RecordId): ?string'
+    expect compress        has   'export class RecordStore'
     expect compress        lacks 'return cache.get(id)'
     expect flow-stripped   has   'export type RecordId = string;'
     expect flow-stripped   has   'export function lookup(id: RecordId): ?string'
+    expect flow-stripped   has   'export class RecordStore'
     expect flow-stripped   lacks 'return cache.get(id)'
     expect compress        once  'const double = function (n: number)'
     expect compress        once  'export default (n: number) =>'
@@ -844,6 +857,8 @@ cmd_cli() {
     expect compress        has   'extern int legacy [[deprecated]];'
     expect compress        has   'int disabled;'
     expect compress        has   'int metrics::Counter::value() const'
+    expect compress        has   'template<class Element>'
+    expect compress        has   'struct Pair : std::pair<Element, Element> {'
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'

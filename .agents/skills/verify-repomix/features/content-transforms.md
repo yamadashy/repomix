@@ -47,7 +47,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `private count = 0`, `reset = () =>` and `increment(): number` without the function bodies. Keep the comment above the field, `export const LIMIT = 10` and the first line of `export const defaults = Object.freeze({`.
 - **TypeScript headers.** In `compress`, `src/headers.ts` keeps the exported ambient constant, the class expression above its handler and the first field on a shared row. Keep the factory on the same row as its returned class and both block-scoped `class Local` headers.
 - **Type members.** In `compress`, `src/headers.ts` keeps the comment and the `get` signature inside `Store<T>` once each.
-- **Flow.** In `compress` and `flow-stripped` (with `--remove-comments`), `src/flow.js` keeps the `RecordId` type and drops the body of `lookup`.
+- **Flow.** In `compress` and `flow-stripped` (with `--remove-comments`), `src/flow.js` keeps the `RecordId` type and the `RecordStore` class after a typed `for...in` loop. Drop the body of `lookup`.
 - **JavaScript headers.** In `src/headers.js`, keep the side-effect import, the string-keyed CommonJS signature, the computed method after an initializer comment, the quoted method and the opening brace in the mixin argument. A comment in a default parameter must not expose the function body.
 - **Trailing block comments.** In `src/headers.js`, keep the comment and the following `export const count` once. After `/* tail */`, keep the later binding `export const c = 2`. Code before the comment can repeat as it does on main.
 - **Long imports.** Keep `K=class Kept` and `retainedField` below the long import that shares its row with `export const`.
@@ -61,6 +61,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Rust and PHP declarations.** In `compress`, keep the generic Rust impl header, unsafe extern static and backed PHP enum case. Drop the Rust discriminant block body and the continuation lines of both tables.
 - **C and C++ members.** In `compress`, keep fields, C enum values, file and namespace variables, the exported C++ prototype and its neighboring template constraint. Drop the table entries and assignment inside `reset`.
 - **C++ headers and sources.** In `compress`, keep the namespace, qualified and specialized type names, anonymous union and its alignment, split `extern const`, trailing return type, full comment, conditional alias and variables in both `#elifdef` and `#else` in `counter.h`. Keep the method signature in `counter.cc` and drop `return counter_value;`.
+- **C++ macros.** In `compress`, keep the template and the `Pair` struct after the standalone `EXP` in `src/pair.h`.
 - **Imports.** In `compress`, check the barrel in `src/index.ts`, the relative import in `src/__init__.py`, the grouped Rust `pub use` and the standalone JavaScript `require`. Drop the call wrapping a nested `require`.
 - **Repeated methods.** In `compress`, `src/util.py` keeps `def display(self)` once for each of `User` and `Team` and drops both method bodies.
 - **Vue.** In `compress`, `src/Panel.vue` keeps `defineProps`, `defineEmits`, `function closePanel(): void` and the `<slot>` tag, and drops the function body and the `<section>` markup.
