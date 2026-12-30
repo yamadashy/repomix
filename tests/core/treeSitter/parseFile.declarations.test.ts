@@ -210,8 +210,24 @@ test.each(['export const\nc = 1; /* tail */', 'export declare const x:\n  number
 test.each(['js', 'ts'])('keeps the comment before a multiline class expression in .%s', async (ext) => {
   const source = 'export const\nx=1; /*t*/ const C=class\nextends Base { y; };';
   const output = await compress(source, ext);
-  expect(output).toContain('x=1; /*t*/ const C=class\nextends Base');
+  expect(output).toContain('x=1; /*t*/ const C=class');
+  expect(output).toContain('\ny');
   expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+});
+
+test('keeps the method and prints its class heritage once after an export comment', async () => {
+  const source = 'export const\nx=1; /*t*/ const C=class\nextends B { f() {} };';
+  const output = await compress(source);
+  expect(output).toContain('/*t*/ const C=class');
+  expect(output).toContain('extends B { f()');
+  expect(output?.match(/extends B/g)).toHaveLength(1);
+});
+
+test('does not recapture a class initializer when the export starts on a long shared row', async () => {
+  const source = `${' '.repeat(104)}/**/ export const\nb=class{x}; /*t*/ class C\nextends B {}`;
+  const output = await compress(source);
+  expect(output).toContain('b=class{x}; /*t*/ class C');
+  expect(output?.match(/class C/g)).toHaveLength(1);
 });
 
 test.each(['js', 'ts'])('keeps an export after a long row printed by a block comment in .%s', async (ext) => {

@@ -119,6 +119,9 @@ export const
 x=1; /*t*/ const C=class
 extends Base { y; };
 export const
+w=1; /*w*/ const D=class
+extends Widget { f() {} };
+export const
 p = 1; /* long
 */ export const q = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; export const
 r = 2;
@@ -393,7 +396,9 @@ expect() {
   if [ ! -s "$f" ]; then
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
   fi
-  if [ "$2" = once ] || [ "$2" = twice ]; then
+  if [ "$2" = once ]; then
+    hit=$(grep -Fc -- "$3" "$f" || true)
+  elif [ "$2" = twice ]; then
     hit=$(grep -Fxc -- "$3" "$f" || true)
   else
     grep -qF -- "$3" "$f" && hit=1
@@ -508,6 +513,8 @@ cmd_cli() {
     expect compress        once  'a = 1; /* tail */ export const b = {'
     expect compress        once  'export const c = 2'
     expect compress        once  'x=1; /*t*/ const C=class'
+    expect compress        once  'extends Widget'
+    expect compress        has   'extends Widget { f()'
     expect compress        has   'r = 2;'
     expect compress        has   "} from 'extra';"
     expect compress        once  "*/ helper } from 'extra'; ready();"
