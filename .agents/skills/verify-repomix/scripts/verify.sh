@@ -377,7 +377,7 @@ expect() {
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
   fi
   if [ "$2" = once ]; then
-    hit=$(grep -Fo -- "$3" "$f" | grep -c "^" || true)
+    hit=$(grep -F -o -- "$3" "$f" | grep -c "^" || true)
   elif [ "$2" = twice ]; then
     hit=$(grep -Fxc -- "$3" "$f" || true)
   else
