@@ -394,24 +394,24 @@ understand the context and structure of the packed repository.
 The XML format structures the content in a hierarchical manner:
 
 ```xml
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 <file_summary>
-  (Metadata and usage AI instructions)
+(Metadata and usage AI instructions)
 </file_summary>
 
 <directory_structure>
 src/
-cli/
-cliOutput.ts
-index.ts
+  cli/
+    cliOutput.ts
+    index.ts
 
 (...remaining directories)
 </directory_structure>
 
 <files>
 <file path="src/index.js">
-  // File contents here
+// File contents here
 </file>
 
 (...remaining files)
@@ -442,13 +442,13 @@ repomix --style markdown
 The Markdown format structures the content in a hierarchical manner:
 
 ````markdown
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 # File Summary
 
 (Metadata and usage AI instructions)
 
-# Repository Structure
+# Directory Structure
 
 ```
 src/
@@ -459,11 +459,11 @@ src/
 
 (...remaining directories)
 
-# Repository Files
+# Files
 
 ## File: src/index.js
 
-```
+```javascript
 // File contents here
 ```
 
@@ -493,7 +493,7 @@ The JSON format structures the content as a hierarchical JSON object with camelC
     "purpose": "This file contains a packed representation of the entire repository's contents...",
     "fileFormat": "The content is organized as follows...",
     "usageGuidelines": "- This file should be treated as read-only...",
-    "notes": "- Some files may have been excluded based on .gitignore, .ignore, and .repomixignore rules..."
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "Custom header text if specified",
   "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
@@ -555,7 +555,7 @@ repomix --style plain
 ```
 
 ```text
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 ================================================================
 File Summary

@@ -41,6 +41,13 @@ src/
 
 <git_logs>
 <git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
 <files>
@@ -49,13 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -101,6 +101,12 @@ src/
 
 # Git Logs
 
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+
+**Files:**
+- .github/workflows/ratchet-update.yml
+
 ## Commit: 2025-08-20 00:47:19 +0900
 **Message:** feat(cli): Add --include-logs option for git commit history
 
@@ -110,12 +116,6 @@ src/
 - src/core/git/gitCommand.ts
 - src/core/git/gitLogHandle.ts
 - src/core/output/outputGenerate.ts
-
-## Commit: 2025-08-21 00:09:43 +0900
-**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-
-**Files:**
-- .github/workflows/ratchet-update.yml
 ````
 
 ## Định dạng JSON
@@ -247,6 +247,13 @@ File: src/index.ts
 Git Logs
 ================================================================
 ================
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
+================
+
+================
 Date: 2025-08-20 00:47:19 +0900
 Message: feat(cli): Add --include-logs option for git commit history
 Files:
@@ -255,13 +262,6 @@ Files:
   - src/core/git/gitCommand.ts
   - src/core/git/gitLogHandle.ts
   - src/core/output/outputGenerate.ts
-================
-
-================
-Date: 2025-08-21 00:09:43 +0900
-Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-Files:
-  - .github/workflows/ratchet-update.yml
 ================
 ```
 
