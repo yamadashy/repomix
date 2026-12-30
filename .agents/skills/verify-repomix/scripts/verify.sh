@@ -71,6 +71,41 @@ export const defaults = Object.freeze({
 });
 export const main = () => greet('repomix'); // trailing comment
 EOF
+  cat >"$s/src/headers.ts" <<'EOF'
+export declare const version: string;
+const View = class extends Base {
+  run = () => 1;
+};
+class First { firstId = 1; } class Second { size = 2; }
+function makeView() { return class extends Base {
+  item = 1;
+} }
+{ class Local { left; } } { class Local { right; } }
+EOF
+  cat >"$s/src/headers.js" <<'EOF'
+import "setup"; const View = class {
+  run() {}
+};
+exports["x-y"] = function(x) { return x; };
+exports["default-x"] = function(
+  x = /*fallback*/ 1) { return x; };
+class List { size = /*initial*/ 1; [Symbol.iterator]() {} }
+class Suite {
+  'test implements'() {}
+}
+const Mixed = class extends mixin({
+  enabled: true
+}) { enabled; };
+export const start = 1,
+end = 2; /* range
+*/ export const count = 3;
+export const
+  a = 1; /* tail */ export const b = {
+  value: 1
+}, c = 2;
+import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
+K=class Kept { retainedField; };
+EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
   return `Hello, ${name}`;
@@ -367,19 +402,22 @@ run_case() {
   printf '%-16s exit=%s %-18s %s\n' "$name" "$code" "$mark" "$( [ -f "$out" ] && wc -c <"$out" | tr -d ' ' || echo -) bytes"
 }
 
-# Content check: expect <case> has|lacks|twice <fixed string> [out|log].
+# Content check: expect <case> has|lacks|once|twice <fixed string> [out|log].
 expect() {
   local f="$EVID/$1.${4:-out}" hit=0
   # A missing or empty output must not satisfy a `lacks` check.
   if [ ! -s "$f" ]; then
     printf '  CHECK FAILED %-9s output missing or empty: %s\n' "$1" "$f"; FAILS=$((FAILS + 1)); return
   fi
-  if [ "$2" = twice ]; then
+  if [ "$2" = once ]; then
+    hit=$(grep -F -o -- "$3" "$f" | grep -c "^" || true)
+  elif [ "$2" = twice ]; then
     hit=$(grep -Fxc -- "$3" "$f" || true)
   else
     grep -qF -- "$3" "$f" && hit=1
   fi
-  if { [ "$2" = twice ] && [ "$hit" = 2 ]; } || { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
+  if { [ "$2" = twice ] && [ "$hit" = 2 ]; } || { [ "$2" = once ] && [ "$hit" = 1 ]; } ||
+     { [ "$2" = has ] && [ "$hit" = 1 ]; } || { [ "$2" = lacks ] && [ "$hit" = 0 ]; }; then
     printf '  check %-16s %-5s %s\n' "$1" "$2" "$3"
   else
     printf '  CHECK FAILED %-9s %-5s %s\n' "$1" "$2" "$3"; FAILS=$((FAILS + 1))
@@ -473,6 +511,23 @@ cmd_cli() {
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
     expect compress        has   'export const LIMIT = 10'
+    expect compress        has   'export declare const version: string;'
+    expect compress        has   'const View = class extends Base'
+    expect compress        has   'firstId = 1'
+    expect compress        has   'function makeView()'
+    expect compress        twice 'class Local'
+    expect compress        has   'exports["x-y"] = function(x)'
+    expect compress        has   '[Symbol.iterator]()'
+    expect compress        has   "'test implements'()"
+    expect compress        has   'const Mixed = class extends mixin({'
+    expect compress        has   'import "setup";'
+    expect compress        lacks '/*fallback*/ 1) { return x;'
+    expect compress        once  'end = 2; /* range'
+    expect compress        once  '*/ export const count = 3;'
+    expect compress        once  'a = 1; /* tail */ export const b = {'
+    expect compress        once  'export const c = 2'
+    expect compress        has   'K=class Kept'
+    expect compress        has   'retainedField'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
