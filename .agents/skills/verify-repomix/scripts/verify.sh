@@ -390,6 +390,36 @@ cmd_baseline() {
   echo "baseline $(cat "$b/.verify-ref") built at $b"
 }
 
+check_case_table() {
+  # Read the script so the optional remote case counts even when VERIFY_REMOTE is unset.
+  awk '
+    function fail(message) { print "cases:    " message; failed = 1 }
+    NR == FNR {
+      # Each case is on its own line, optionally after environment assignments.
+      if (match($0, /^ *([A-Z_]+=[^ ]* +)*run_case +[a-z0-9-]+/)) {
+        n = split(substr($0, RSTART, RLENGTH), words, / +/)
+        cases[words[n]] = 1
+      }
+      next
+    }
+    /^ *\| *Case *\|/ { table = 1; next }
+    table && !/^ *\|/ { exit }
+    table && $2 !~ /^ *:?-+:? *$/ {
+      n = split($2, names, /[[:space:]\/]+/)
+      for (i = 1; i <= n; i++) if (names[i] != "") listed[names[i]] = 1
+    }
+    END {
+      if (!length(cases)) fail("no run_case calls found in verify.sh")
+      if (!length(listed)) fail("no case rows found in SKILL.md")
+      if (failed) exit 1
+      for (name in cases) if (!(name in listed)) fail("add " name " to the SKILL.md table")
+      for (name in listed) if (!(name in cases)) fail("remove " name " from the SKILL.md table")
+      if (!failed) print "cases:    " length(cases) " listed in SKILL.md"
+      exit failed
+    }
+  ' "$SCRIPT_DIR/verify.sh" FS='|' "$SCRIPT_DIR/../SKILL.md" | LC_ALL=C sort
+}
+
 cmd_doctor() {
   need_run
   local ok=1 v want
@@ -416,6 +446,7 @@ cmd_doctor() {
   else
     echo "sample:   MISSING. Run: VERIFY_RUN=$VERIFY_RUN $0 sample"; ok=0
   fi
+  check_case_table || ok=0
   if [ "$ok" = 1 ]; then echo "doctor:   OK"; else echo "doctor:   FAIL"; return 1; fi
 }
 
