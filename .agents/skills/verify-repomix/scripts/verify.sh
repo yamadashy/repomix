@@ -123,6 +123,8 @@ export type RecordId = string;
 export function lookup(id: RecordId): ?string {
   return cache.get(id);
 }
+for (const key: string in cache) {}
+export class RecordStore {}
 EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
@@ -700,9 +702,11 @@ cmd_cli() {
     expect compress        has   'retainedField'
     expect compress        has   'export type RecordId = string;'
     expect compress        has   'export function lookup(id: RecordId): ?string'
+    expect compress        has   'export class RecordStore'
     expect compress        lacks 'return cache.get(id)'
     expect flow-stripped   has   'export type RecordId = string;'
     expect flow-stripped   has   'export function lookup(id: RecordId): ?string'
+    expect flow-stripped   has   'export class RecordStore'
     expect flow-stripped   lacks 'return cache.get(id)'
     expect compress        once  'const double = function (n: number)'
     expect compress        once  'export default (n: number) =>'

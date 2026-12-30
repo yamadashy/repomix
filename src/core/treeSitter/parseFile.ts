@@ -36,12 +36,18 @@ let languageParserSingleton: LanguageParser | null = null;
 
 export const CHUNK_SEPARATOR = '⋮----';
 
-// TSX recovery can swallow the rest of a file after a Flow function type like
-// (T => mixed). Give the parser equivalent declaration shapes at the same offsets.
-const parseFlow = (parser: Parser, source: string) => {
-  let input = source
+// TSX recovery can swallow later declarations after a typed for-in/of binding
+// or a Flow function type like (T => mixed). Preserve offsets and line breaks.
+const flowInput = (source: string) =>
+  source
+    .replace(
+      /\/\/[^\r\n]*|(\bfor(?:\s+await)?\s*\(\s*(?:const|let|var)\s+(?:[\w$]+|\[[^\]()]*\]|\{[^}()]*\})\s*)(:[^;()/'"`]*?)(?=\s(?:in|of)\b)/g,
+      (match, binding, type) => (binding ? binding + type.replace(/[^\r\n]/g, ' ') : match),
+    )
     .replace(/(?<=\(|[\w$?]: ?)[\w$]+ => (?=[\w$])/g, (arg) => '()=>'.padEnd(arg.length))
     .replace(/\bcomponent(?= [\w$]+[<(])/g, 'function ');
+
+const parseWithSubstitutions = (parser: Parser, source: string, input: string) => {
   if (input === source) return parser.parse(source);
   const tree = parser.parse((index) => input.slice(index));
   // Tree-sitter reuses the callback for node.text. Always print the original spelling.
@@ -94,7 +100,8 @@ const parseWithRecovery = async (
     const capturedChunks: CapturedChunk[] = [];
 
     // Parse the file content into an Abstract Syntax Tree (AST)
-    tree = lang === 'flow' ? parseFlow(parser, fileContent) : parser.parse(fileContent);
+    const input = lang === 'flow' ? flowInput(fileContent) : fileContent;
+    tree = parseWithSubstitutions(parser, fileContent, input);
     if (!tree) {
       logger.debug(`Failed to parse file: ${filePath}`);
       return undefined;

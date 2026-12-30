@@ -59,6 +59,38 @@ class Store {
     expect(result).not.toContain('return');
   });
 
+  test('keeps the class after a typed for-in loop', async () => {
+    const result = await compress(`// @flow
+for (const k: string in {}) {}
+export class A {}`);
+    expect(result).toBe('// @flow\n⋮----\nexport class A');
+  });
+
+  test.each([
+    'for (let k: string in obj) {}',
+    'for (var k: Key<T> in obj) {}',
+    'for (const k: string of keys) {}',
+    'for (let [k, v]: [Key<T>, V] of entries) {}',
+    'for (var {key: k}: Item of items) {}',
+    'for await (const item: Item of stream) {}',
+    'for (const entry: Map<\r\n  K, V\r\n> of entries) {}',
+    'for (let i: number = 0; i < 10; i++) {}',
+    'try {} catch (e: mixed) {}',
+    'let k: ?string;',
+  ])('keeps declarations after %s', async (statement) => {
+    const result = await compress(`// @flow\r\n${statement}\r\nexport class After {}`);
+    expect(result).toContain('export class After');
+  });
+
+  test('does not pair a commented loop with a later in operator', async () => {
+    const result = await compress(`// @flow
+// for (const k: string
+export class A {}
+export const ok = value in obj;`);
+    expect(result).toContain('export class A');
+    expect(result).toContain('export const ok = value in obj;');
+  });
+
   test('keeps declarations following a single-argument function type', async () => {
     const result = await compress(`// @flow
 type Request = {
