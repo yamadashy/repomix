@@ -274,7 +274,7 @@ Benutzerdefinierte Muster folgen den [`.gitignore`-Regeln](https://git-scm.com/d
 
 Dieser Ansatz ermöglicht eine flexible Konfiguration des Dateiausschlusses basierend auf den Anforderungen Ihres Projekts. Er hilft, die Größe der generierten Packdatei zu optimieren, indem er den Ausschluss sicherheitssensibler Dateien und großer Binärdateien gewährleistet und gleichzeitig die Preisgabe vertraulicher Informationen verhindert.
 
-**Hinweis:** Binärdateien werden standardmäßig nicht in der gepackten Ausgabe enthalten, aber ihre Pfade werden im Abschnitt "Repository-Struktur" der Ausgabedatei aufgelistet. Dies bietet einen vollständigen Überblick über die Repository-Struktur und hält gleichzeitig die gepackte Datei effizient und textbasiert. Weitere Details finden Sie unter [Binärdateiverarbeitung](#binardateiverarbeitung).
+**Hinweis:** Binärdateien werden standardmäßig nicht in der gepackten Ausgabe enthalten, aber beim Packen eines lokalen Ordners werden ihre Pfade im Abschnitt "Repository-Struktur" der Ausgabedatei aufgelistet. Dies bietet einen vollständigen Überblick über die Repository-Struktur und hält gleichzeitig die gepackte Datei effizient und textbasiert. Weitere Details finden Sie unter [Binärdateiverarbeitung](#binardateiverarbeitung).
 
 Beispiel für `.repomixignore`:
 ```text
@@ -307,13 +307,13 @@ Die vollständige Liste finden Sie in [defaultIgnore.ts](https://github.com/yama
 Binärdateien (wie Bilder, PDFs, kompilierte Binärdateien, Archive usw.) werden speziell behandelt, um eine effiziente, textbasierte Ausgabe zu gewährleisten:
 
 - **Dateiinhalte**: Binärdateien werden **nicht** in die gepackte Ausgabe aufgenommen, um die Datei textbasiert und effizient für die KI-Verarbeitung zu halten
-- **Verzeichnisstruktur**: Binärdateipfade werden im Abschnitt der Verzeichnisstruktur **aufgelistet**, um einen vollständigen Überblick über Ihr Repository zu bieten
+- **Verzeichnisstruktur**: Beim Packen eines lokalen Ordners werden Binärdateipfade im Abschnitt der Verzeichnisstruktur **aufgelistet**, um einen vollständigen Überblick über Ihr Repository zu bieten
 
-Dieser Ansatz stellt sicher, dass Sie eine vollständige Ansicht Ihrer Repository-Struktur erhalten und gleichzeitig eine effiziente, textbasierte Ausgabe beibehalten, die für den KI-Konsum optimiert ist.
+Dieser Ansatz stellt sicher, dass Sie eine vollständige Ansicht der Struktur eines lokalen Ordners erhalten und gleichzeitig eine effiziente, textbasierte Ausgabe beibehalten, die für den KI-Konsum optimiert ist. Wenn Sie ein GitHub-Repository mit `--remote` packen, fehlen Dateien mit einer binären Dateiendung wie `.png` normalerweise in der Verzeichnisstruktur.
 
 **Beispiel:**
 
-Wenn Ihr Repository `logo.png` und `app.jar` enthält:
+Wenn Ihr lokaler Ordner `logo.png` und `app.jar` enthält:
 - Sie erscheinen im Abschnitt Verzeichnisstruktur
 - Ihre Inhalte werden nicht im Abschnitt Dateien enthalten sein
 

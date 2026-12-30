@@ -274,7 +274,7 @@ Custom patterns follow the [`.gitignore` rules](https://git-scm.com/docs/gitigno
 
 This approach allows for flexible file exclusion configuration based on your project's needs. It helps optimize the size of the generated pack file by ensuring the exclusion of security-sensitive files and large binary files, while preventing the leakage of confidential information.
 
-**Note:** Binary files are not included in the packed output by default, but their paths are listed in the "Repository Structure" section of the output file. This provides a complete overview of the repository structure while keeping the packed file efficient and text-based. See [Binary Files Handling](#binary-files-handling) for more details.
+**Note:** Binary files are not included in the packed output by default, but when you pack a local folder, their paths are listed in the "Repository Structure" section of the output file. This provides a complete overview of the repository structure while keeping the packed file efficient and text-based. See [Binary Files Handling](#binary-files-handling) for more details.
 
 Example of `.repomixignore`:
 ```text
@@ -307,13 +307,13 @@ For the complete list, see [defaultIgnore.ts](https://github.com/yamadashy/repom
 Binary files (such as images, PDFs, compiled binaries, archives, etc.) are handled specially to maintain an efficient, text-based output:
 
 - **File Contents**: Binary files are **not included** in the packed output to keep the file text-based and efficient for AI processing
-- **Directory Structure**: Binary file **paths are listed** in the directory structure section, providing a complete overview of your repository
+- **Directory Structure**: When you pack a local folder, binary file **paths are listed** in the directory structure section, providing a complete overview of your repository
 
-This approach ensures you get a complete view of your repository structure while maintaining an efficient, text-based output optimized for AI consumption.
+This approach ensures you get a complete view of a local folder's structure while maintaining an efficient, text-based output optimized for AI consumption. When you pack a GitHub repository with `--remote`, files with a binary extension such as `.png` are normally left out of the directory structure.
 
 **Example:**
 
-If your repository contains `logo.png` and `app.jar`:
+If your local folder contains `logo.png` and `app.jar`:
 - They will appear in the Directory Structure section
 - Their contents will not be included in the Files section
 

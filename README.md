@@ -1617,9 +1617,9 @@ This approach allows for flexible file exclusion configuration based on your pro
 of the generated pack file by ensuring the exclusion of security-sensitive files and large binary files, while
 preventing the leakage of confidential information.
 
-Note: Binary files are not included in the packed output by default, but their paths are listed in the "Repository
-Structure" section of the output file. This provides a complete overview of the repository structure while keeping the
-packed file efficient and text-based.
+Note: Binary files are not included in the packed output by default, but when you pack a local folder, their paths are
+listed in the "Repository Structure" section of the output file. This provides a complete overview of the repository
+structure while keeping the packed file efficient and text-based.
 
 ### Custom Instruction
 
@@ -1729,13 +1729,16 @@ files are detected, you'll see a list of these files along with a warning messag
 Example output:
 
 ```
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected:
+2 suspicious file(s) detected and excluded from the output:
 1. src/utils/test.txt
+   - 1 security issue detected
 2. tests/utils/secretLintUtils.test.ts
+   - 1 security issue detected
 
-Please review these files for potentially sensitive information.
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 By default, Repomix's security check feature is enabled. You can disable it by setting `security.enableSecurityCheck` to

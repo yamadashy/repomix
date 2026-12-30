@@ -274,7 +274,7 @@ Repomix, paketleme işlemi sırasında belirli dosyaları veya dizinleri hariç 
 
 Bu yaklaşım, projenizin ihtiyaçlarına göre esnek dosya hariç tutma yapılandırmasına olanak tanır. Güvenlik açısından hassas dosyaların ve büyük ikili dosyaların hariç tutulmasını sağlayarak oluşturulan paket dosyasının boyutunu optimize etmeye ve gizli bilgilerin sızmasını önlemeye yardımcı olur.
 
-**Not:** İkili dosyalar varsayılan olarak paketlenmiş çıktıya dahil edilmez, ancak yolları çıktı dosyasının "Depo Yapısı" bölümünde listelenir. Bu, paket dosyasını verimli ve metin tabanlı tutarken depo yapısının tam bir görünümünü sağlar. Daha fazla ayrıntı için [İkili Dosya İşleme](#ikili-dosya-isleme) bölümüne bakın.
+**Not:** İkili dosyalar varsayılan olarak paketlenmiş çıktıya dahil edilmez, ancak yerel bir klasörü paketlediğinizde yolları çıktı dosyasının "Depo Yapısı" bölümünde listelenir. Bu, paket dosyasını verimli ve metin tabanlı tutarken depo yapısının tam bir görünümünü sağlar. Daha fazla ayrıntı için [İkili Dosya İşleme](#ikili-dosya-isleme) bölümüne bakın.
 
 `.repomixignore` örneği:
 ```text
@@ -307,13 +307,13 @@ Tam liste için [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/mai
 İkili dosyalar (görseller, PDF'ler, derlenmiş ikili dosyalar, arşivler vb.) verimli, metin tabanlı bir çıktı sağlamak amacıyla özel olarak işlenir:
 
 - **Dosya İçerikleri**: İkili dosyalar, çıktının metin tabanlı ve AI işleme için verimli kalması amacıyla paketlenmiş çıktıya **dahil edilmez**
-- **Dizin Yapısı**: İkili dosya **yolları**, deponuzun tam görünümünü sağlamak amacıyla dizin yapısı bölümünde **listelenir**
+- **Dizin Yapısı**: Yerel bir klasörü paketlediğinizde ikili dosya **yolları**, deponuzun tam görünümünü sağlamak amacıyla dizin yapısı bölümünde **listelenir**
 
-Bu yaklaşım, AI tüketimi için optimize edilmiş verimli, metin tabanlı bir çıktıyı korurken depo yapınızın tam görünümünü elde etmenizi sağlar.
+Bu yaklaşım, AI tüketimi için optimize edilmiş verimli, metin tabanlı bir çıktıyı korurken yerel bir klasörün yapısının tam görünümünü elde etmenizi sağlar. Bir GitHub deposunu `--remote` ile paketlediğinizde `.png` gibi ikili dosya uzantısına sahip dosyalar normalde dizin yapısında yer almaz.
 
 **Örnek:**
 
-Deponuz `logo.png` ve `app.jar` içeriyorsa:
+Yerel klasörünüz `logo.png` ve `app.jar` içeriyorsa:
 - Dizin Yapısı bölümünde görünecekler
 - İçerikleri Dosyalar bölümüne dahil edilmeyecek
 
