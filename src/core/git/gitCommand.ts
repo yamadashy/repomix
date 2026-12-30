@@ -407,8 +407,14 @@ export const validateGitUrl = (url: string): void => {
   try {
     if (url.startsWith('https://') || ssh) {
       const parsed = new URL(url);
-      // Git decodes the SSH host, but URL leaves escapes intact for non-special schemes.
-      if (ssh && (!parsed.port || !parsed.pathname || parsed.hostname.includes('%'))) {
+      // Git decodes SSH URLs before splitting the destination from the path.
+      if (
+        ssh &&
+        (!parsed.port ||
+          !parsed.pathname ||
+          parsed.hostname.includes('%') ||
+          /[/[\]]/.test(decodeURIComponent(`${parsed.username}:${parsed.password}`)))
+      ) {
         throw new Error('Invalid SSH destination');
       }
     }
