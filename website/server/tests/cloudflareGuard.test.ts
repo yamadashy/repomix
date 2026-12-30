@@ -4,16 +4,17 @@ import { cloudflareGuardMiddleware } from '../src/middlewares/cloudflareGuard.js
 import * as logger from '../src/utils/logger.js';
 
 function buildApp(environment: 'production' | 'development', secret?: string) {
-  vi.stubEnv('NODE_ENV', environment);
-  vi.stubEnv('CLOUDFLARE_ORIGIN_SECRET', secret);
+  const guard = cloudflareGuardMiddleware({
+    getSecret: () => secret,
+    isProduction: () => environment === 'production',
+  });
   const app = new Hono();
-  app.use('/api/*', cloudflareGuardMiddleware());
+  app.use('/api/*', guard);
   app.post('/api/pack', (c) => c.text('ok'));
   return app;
 }
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
