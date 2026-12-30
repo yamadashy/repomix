@@ -85,7 +85,7 @@ failed content check:
 
 | Case | Args | Content check |
 |---|---|---|
-| xml | `--style xml` | `src/app.ts` and `gen-notes.txt` kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and fake key dropped |
+| xml | `--style xml` | `src/app.ts`, `gen-notes.txt` and the base64 suffix kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and fake key dropped |
 | markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
 | parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | nonempty output |
 | compress | `--compress` | `⋮----`, imports, signatures and CSS selectors kept, bodies dropped. Extra annotation, JS/TS and C/C++ checks on head |
