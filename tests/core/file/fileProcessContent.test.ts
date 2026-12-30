@@ -91,6 +91,14 @@ describe('processContent', () => {
     expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
   });
 
+  it('drops empty lines from a file that cannot be compressed when comments are kept', async () => {
+    const rawFile = { path: 'a.txt', content: 'first\n\nsecond' };
+    const config = { output: { removeComments: false, removeEmptyLines: true, compress: true } } as RepomixConfigMerged;
+    parseFile.mockResolvedValueOnce(undefined);
+
+    expect(await processContent(rawFile, config, undefined, deps)).toBe('first\nsecond');
+  });
+
   it('should handle Tree-sitter parse failure gracefully', async () => {
     const rawFile: RawFile = {
       path: 'test.ts',
