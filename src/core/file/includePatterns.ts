@@ -22,6 +22,9 @@ export const relativeOutsideInclude = (root: string, pattern: string, paths = pa
   // path.relative would collapse wildcard/.. and drop the trailing slash of **/.
   const glob = asGlob(pattern, paths);
   const base = literalBase(glob, paths.resolve(root).split(paths.sep).join('/'));
+  // A parent search can also reach files inside the root. Keep their absolute
+  // paths so root-relative ignore rules still apply to them.
+  if (isPathWithin(base, root, paths)) return pattern;
   const relative = paths.relative(root, base).split(paths.sep).join('/');
   return [relative, glob.slice(base.length)].filter(Boolean).join('/');
 };
@@ -35,24 +38,54 @@ export const includesForRoot = async (
 ): Promise<string[]> => {
   if (!include.some(path.isAbsolute)) return include;
   const realRoot = await realpath(root).catch(() => root);
-  const patterns = await Promise.all(
+  return Promise.all(
     include.map(async (pattern) => {
       const relative = relativeOutsideInclude(root, pattern);
       if (relative === pattern || isPathWithin(realRoot, pattern)) return pattern;
       // A different spelling of the root (e.g. /tmp on macOS) is still inside.
-      const base = literalBase(asGlob(pattern));
+      const base = literalBase(asGlob(pattern), path.resolve(root).split(path.sep).join('/'));
       const resolved = await realpath(base).catch(() => base);
-      return isPathWithin(realRoot, resolved) ? pattern : relative;
+      return isPathWithin(realRoot, resolved) || isPathWithin(resolved, realRoot) ? pattern : relative;
     }),
   );
-  // After a relative positive globby strips one slash from negations. Also
-  // pass a literal absolute prefix so a parent glob can still exclude both
-  // searches. A leading glob like !/** is always anchored at the search root.
-  const first = patterns.findIndex((pattern, i) => pattern !== include[i]);
-  if (first < 0) return patterns;
-  return patterns.flatMap((pattern, i) =>
-    i > first && pattern.startsWith('!/') && literalBase(pattern) !== '!/'
-      ? [pattern, `!/${pattern.slice(1)}`]
-      : [pattern],
+};
+
+// Globby prefixes **/ exclusions only when all positives share a parent
+// prefix. Keep every negation in order in each search, including re-includes.
+export const searchByBase = async <T extends string | { path: string }>(
+  root: string,
+  patterns: string[],
+  search: (group: string[]) => Promise<T[]>,
+): Promise<T[]> => {
+  const bases = patterns.map((pattern) => {
+    if (/^!(?!\()/.test(pattern)) return undefined;
+    if (path.isAbsolute(pattern)) return '/';
+    return pattern.match(/^(?:\.\.(?:\/|$))+/)?.[0].replace(/\/$/, '') ?? '';
+  });
+  const groups = new Set(bases);
+  groups.delete(undefined);
+  if (groups.size === 0 || (groups.size === 1 && (groups.has('') || groups.has('/')))) return search(patterns);
+
+  const results = await Promise.all(
+    Array.from(groups, (base) => {
+      const group = patterns.filter((_, i) => bases[i] === undefined || bases[i] === base);
+      if (!base || base === '/') return search(group);
+      // Globby strips one slash from negations after a relative positive.
+      // Keep absolute exclusions too, including a parent shared by two searches.
+      return search(
+        group.flatMap((pattern) =>
+          pattern.startsWith('!/') && literalBase(pattern) !== '!/' ? [pattern, `!/${pattern.slice(1)}`] : [pattern],
+        ),
+      );
+    }),
   );
+  if (results.length === 1) return results[0];
+  const unique = new Map<string, T>();
+  for (const group of results) {
+    for (const entry of group) {
+      const key = path.resolve(root, typeof entry === 'string' ? entry : entry.path);
+      if (!unique.has(key)) unique.set(key, entry);
+    }
+  }
+  return [...unique.values()];
 };

@@ -14,7 +14,7 @@ import { redactUrl } from '../../shared/urlRedact.js';
 import { hideParents, pruneDirectoryReads } from './directoryIgnore.js';
 import { sortPaths } from './filePathSort.js';
 import { type GitInfoExclude, loadGitInfoExclude } from './gitInfoExclude.js';
-import { includesForRoot } from './includePatterns.js';
+import { includesForRoot, searchByBase } from './includePatterns.js';
 import { checkDirectoryPermissions, type PermissionCheckResult, PermissionError } from './permissionCheck.js';
 
 // A leading `!` marks a negation; `\!` is an escaped literal `!` and is not one. Like fast-glob,
@@ -502,6 +502,7 @@ export const searchFiles = async (
     logger.debug('[globby] Starting file search...');
     const globbyStartTime = Date.now();
 
+    const options = createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs);
     let filePaths: string[];
     let emptyDirPaths: string[] = [];
 
@@ -513,13 +514,9 @@ export const searchFiles = async (
       // by their Dirent type in one pass. We use `dirent.isFile()` (not `!isDirectory()`)
       // to match the previous `onlyFiles: true` semantics for symlinks and other non-file
       // non-directory entries (which are excluded in both implementations).
-      const entries: GlobEntry[] = await deps
-        .globby(includePatterns, {
-          ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
-          onlyFiles: false,
-          objectMode: true,
-        })
-        .catch(handleGlobbyError);
+      const entries: GlobEntry[] = await searchByBase(rootDir, includePatterns, (patterns) =>
+        deps.globby(patterns, { ...options, onlyFiles: false, objectMode: true }),
+      ).catch(handleGlobbyError);
 
       const files: string[] = [];
       const directories: string[] = [];
@@ -544,12 +541,9 @@ export const searchFiles = async (
     } else {
       filePaths = filterDeferredIgnoredFiles(
         rootDir,
-        await deps
-          .globby(includePatterns, {
-            ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
-            onlyFiles: true,
-          })
-          .catch(handleGlobbyError),
+        await searchByBase(rootDir, includePatterns, (patterns) =>
+          deps.globby(patterns, { ...options, onlyFiles: true }),
+        ).catch(handleGlobbyError),
         deferredIgnorePatterns,
         gitInfoExclude,
         config,
