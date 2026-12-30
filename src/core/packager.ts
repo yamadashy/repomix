@@ -68,12 +68,9 @@ export interface PackOptions {
   skillDir?: string;
   skillProjectName?: string;
   skillSourceUrl?: string;
-  // Drop any discovered file that resolves outside its base dir (untrusted-agent
-  // callers like the MCP --sandbox). Off by default so ../ / absolute include
-  // patterns keep working for normal CLI and library callers.
+  /** Keep only matches that resolve inside each search root. Off by default. */
   confineToBaseDir?: boolean;
-  // Cancels the pack (e.g. an MCP client cancelling the tool call). Checked between
-  // phases; worker pools are destroyed as soon as it fires.
+  /** Pass an `AbortController`'s signal to cancel packing. Files already written remain on disk. */
   signal?: AbortSignal;
 }
 
