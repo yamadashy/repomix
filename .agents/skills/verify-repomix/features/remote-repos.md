@@ -23,6 +23,7 @@ Preconditions: doctor OK. The remote pack and branch checks need network access 
 - **Branch.** `$V run head --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
 - **Baseline.** `VERIFY_REMOTE=1 $V cli base` then `$V compare` diffs the remote case too.
 - **Metadata host (offline).** `$V cli head`: `remote-metadata` refuses an IPv4 link-local address under `64:ff9b::/96` before cloning (exit 1, log contains `cloud instance metadata endpoint`).
+- **SSH port (offline).** `$V cli head`: `remote-ssh-port` sets `GIT_SSH_COMMAND` to a local stand-in. It checks `-p 2222`, `deploy@git.example.invalid` and the full nested repository path before serving the sample with `git upload-pack`. The packed README contains `verify-marker: second commit`.
 
 ## Gotchas
 

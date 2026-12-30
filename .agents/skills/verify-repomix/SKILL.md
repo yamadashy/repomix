@@ -139,6 +139,7 @@ failed content check:
 | git-partial | `"$repos/partial" --include-logs --include-diffs` | `src/greet.ts` diff kept. Head warns of missing objects and omits Git logs and change-count sorting notes |
 | git-filtered | `"$repos/filtered" --include-diffs` | keeps the `src/greet.ts` edit and `+new` from `docs/code.md`. Head omits the `src/greet.ts` diff |
 | remote-metadata | `--remote 'http://[64:ff9b::169.254.169.254]/owner/repo'` | exit 1, log contains `cloud instance metadata endpoint` |
+| remote-ssh-port | `--remote ssh://deploy@git.example.invalid:2222/group/subgroup/repo.git --include README.md` | local SSH stand-in checks the port, user, host and nested path, then serves the sample's second commit |
 | remote | `--remote https://github.com/octocat/Hello-World --style markdown` (only with `VERIFY_REMOTE=1`) | `## File: README` present |
 
 | MCP check | Command | Content check |

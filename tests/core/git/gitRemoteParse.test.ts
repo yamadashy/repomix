@@ -56,6 +56,9 @@ describe('remoteAction functions', () => {
       'https://gitlab.com/g/s/releases/r.git',
       'https://gitlab.com/g/s/commits/r.git',
       'git@gitlab.com:group/subgroup/pulls/repo.git',
+      'ssh://git@git.example.com:2222/group/subgroup/repo.git',
+      'ssh://deploy@git.example.com:2222/group/subgroup/tree/repo.git',
+      'ssh://git.example.com:2222/group/repo',
     ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
       expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
       expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
@@ -267,6 +270,7 @@ describe('remoteAction functions', () => {
       // Through MCP an agent picks the URL, so an injected instruction could aim a
       // clone at an address the user never asked for.
       expect(() => parseRemoteValue('http://169.254.169.254/latest/meta-data')).toThrow(/metadata endpoint/);
+      expect(() => parseRemoteValue('ssh://git@169.254.169.254:2222/o/r.git')).toThrow(/metadata endpoint/);
     });
 
     test('still allows a self-hosted remote on a private network', () => {
@@ -319,6 +323,14 @@ describe('remoteAction functions', () => {
         repoUrl: sshUrl,
         remoteBranch: undefined,
       });
+    });
+
+    test('keeps the existing scp form for SSH URLs without a port', () => {
+      expect(parseRemoteValue('ssh://git@example.com/o/r.git').repoUrl).toBe('git@example.com:o/r.git');
+    });
+
+    test('does not turn another protocol into an allowed SSH URL with a port', () => {
+      expect(() => parseRemoteValue('git+ssh://git@example.com:2222/o/r.git')).toThrow(/Invalid remote repository/);
     });
 
     test('should accept explicit URLs whose repo name starts with a dot (e.g. .github)', () => {
@@ -679,6 +691,13 @@ describe('remoteAction functions', () => {
 
     test('should return null for non-GitHub SSH URLs', () => {
       expect(parseGitHubRepoInfo('git@gitlab.com:user/repo.git')).toBeNull();
+    });
+
+    test.each([
+      'ssh://git@github.com:22/octocat/Hello-World.git',
+      'ssh://git@ssh.github.com:443/octocat/Hello-World.git',
+    ])('recognizes %s for GitHub archive downloads', (url) => {
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'octocat', repo: 'Hello-World' });
     });
 
     test('should handle git@ URLs', () => {

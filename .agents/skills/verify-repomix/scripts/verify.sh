@@ -57,6 +57,14 @@ cmd_sample() {
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
   printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
+  # Serve the sample only when Git passes the complete SSH destination. Never run the supplied command.
+  cat >"$VERIFY_RUN/verify-ssh" <<'EOF'
+case "$*" in
+  *"-p 2222 deploy@git.example.invalid git-upload-pack '/group/subgroup/repo.git'") ;;
+  *) echo "Unexpected SSH arguments: $*" >&2; exit 1 ;;
+esac
+exec git upload-pack "$VERIFY_RUN/sample"
+EOF
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -577,6 +585,9 @@ cmd_cli() {
   # Keep Git offline even if host validation changes.
   GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
   expect remote-metadata has 'cloud instance metadata endpoint' log
+  GIT_ALLOW_PROTOCOL=ssh GIT_SSH_VARIANT=ssh GIT_SSH_COMMAND='sh "$VERIFY_RUN/verify-ssh"' \
+    run_case remote-ssh-port 0 - --remote 'ssh://deploy@git.example.invalid:2222/group/subgroup/repo.git' --include README.md
+  expect remote-ssh-port has 'verify-marker: second commit'
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
