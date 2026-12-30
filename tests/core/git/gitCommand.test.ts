@@ -29,7 +29,11 @@ const expectGitProbeOpts = expect.objectContaining({
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }),
 });
 
-const cloneUrls = ['https://github.com/user/repo.git', 'ssh://deploy@git.example.com:2222/group/team/repo.git'];
+const cloneUrls = [
+  'https://github.com/user/repo.git',
+  'ssh://deploy@git.example.com:2222/group/team/repo.git',
+  'ssh://us%40er@git.example.com:2222/group/team/repo.git',
+];
 
 describe('gitCommand', () => {
   beforeEach(() => {
@@ -419,11 +423,24 @@ file.txt`;
       'ssh://git@example.com:65536/o/r.git',
       'ssh://git@example.com:2222',
       'ssh://git@ex%61mple.com:2222/o/r.git',
+      'ssh://team%2Fuser@example.com:2222/o/r.git',
+      'ssh://[team]@example.com:2222/o/r.git',
+      'ssh://user%ZZ@example.com:2222/o/r.git',
     ])('rejects %s before invoking git', async (url) => {
-      const execFileAsync = vi.fn();
+      const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
       await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow(/Invalid/);
       expect(execFileAsync).not.toHaveBeenCalled();
     });
+
+    test.each(['%2F', '%5B', '%5D', '%ZZ'])(
+      'rejects unsafe SSH password encoding %s before invoking git',
+      async (value) => {
+        const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
+        const url = `ssh://user:${value}@example.com:2222/o/r.git`;
+        await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow('ssh://***@example.com:2222/o/r.git');
+        expect(execFileAsync).not.toHaveBeenCalled();
+      },
+    );
 
     test.each([
       ['--upload-pack', 'ssh://git@example.com:2222/user/repo.git --upload-pack=evil-command'],
