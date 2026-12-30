@@ -5,10 +5,10 @@
 import { workerData } from 'node:worker_threads';
 
 /**
- * Identifies the handler for a worker task. Tinypool loads the bundled worker
- * from `REPOMIX_WORKER_PATH`. The worker infers the type from the task when
- * possible, then falls back to `workerType` in `workerData` and finally
- * `REPOMIX_WORKER_TYPE`.
+ * Identifies the handler for a worker task. Tinypool loads a separate file for
+ * each type by default. When `REPOMIX_WORKER_PATH` is set, it loads one bundle
+ * for all types. The bundled worker infers the type from the task when possible,
+ * then falls back to `workerType` in `workerData` and finally `REPOMIX_WORKER_TYPE`.
  */
 export type WorkerType = 'fileProcess' | 'securityCheck' | 'calculateMetrics';
 

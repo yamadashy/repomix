@@ -86,7 +86,8 @@ export interface PackOptions {
  * @param config Settings returned by `mergeConfigs(cwd, fileConfig, cliConfig)`.
  * @param onProgress Receives progress messages. Returned promises are not awaited.
  * @param overrideDeps Replacements for individual packing steps, mainly for tests.
- * @param explicitFiles Extra files to include by absolute path. Ignore rules still apply.
+ * @param explicitFiles Absolute file paths to combine with the patterns in `config.include`.
+ *   If both lists are empty, the search defaults to all files. Ignore rules still apply.
  * @param options Set `confineToBaseDir` to limit file matches to each root.
  *   To cancel, pass an `AbortController`'s signal as `options.signal` and call `abort()`.
  *   On cancellation, `pack` rejects with the abort reason. Files already written remain on disk.
