@@ -1,0 +1,91 @@
+import { describe, expect, test } from 'vitest';
+import { LanguageParser } from '../../../src/core/treeSitter/languageParser.js';
+import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
+import { createMockConfig } from '../../testing/testUtils.js';
+
+const compress = (source: string, file = 'example.js') => parseFile(source, file, createMockConfig());
+
+describe('Flow in JavaScript', () => {
+  test.each([
+    ['js', '// @flow'],
+    ['jsx', '/**\n * License\n * @flow strict\n */'],
+    ['mjs', '#!/usr/bin/env node\n/* @flow strict-local */'],
+    ['cjs', '\uFEFF/* license */\r\n//@flow'],
+  ])('keeps a type alias after a leading pragma in .%s', async (ext, header) => {
+    const type = 'export type RecordId = string;';
+    expect(await compress(`${header}\n${type}`, `example.${ext}`)).toContain(type);
+  });
+
+  test.each([
+    '// @noflow',
+    '// @flowish',
+    '/* @flow-tools */',
+    "const text = '@flow';",
+    '/* license */\nrun();\n// @flow',
+    '// license\nrun(); /* @flow */',
+  ])('keeps the JavaScript grammar for %s', (source) => {
+    expect(new LanguageParser().guessTheLang('example.js', source)).toBe('javascript');
+  });
+
+  test('leaves other extensions alone', () => {
+    const parser = new LanguageParser();
+    expect(parser.guessTheLang('sample.flow', '// @flow')).toBeUndefined();
+    expect(parser.guessTheLang('sample.mjsx', '// @flow')).toBe('javascript');
+    expect(parser.guessTheLang('sample.tsx', '// @flow')).toBe('tsx');
+  });
+
+  test('keeps exact objects, bounds, nullable fields and methods without their bodies', async () => {
+    const result = await compress(`/** @flow strict */
+import type {Entity} from './entity';
+export type Row = {| +id: string, value: ?number |};
+export function read<T: Entity>(item: ?T): ?string {
+  return item?.id;
+}
+class Store {
+  cached: ?Row;
+  get(id: string): ?Row {
+    return this.cached;
+  }
+}`);
+    expect(result).toContain('export type Row = {| +id: string, value: ?number |};');
+    expect(result).toContain('export function read<T: Entity>(item: ?T): ?string');
+    expect(result).toContain('class Store');
+    expect(result).toContain('cached: ?Row');
+    expect(result).toContain('get(id: string): ?Row');
+    expect(result).not.toContain('return');
+  });
+
+  test('keeps declarations following a single-argument function type', async () => {
+    const result = await compress(`// @flow
+type Request = {
+  send: (T => mixed) | null,
+};
+function run(input: Request): void {
+  if (input.send) input.send('data');
+}
+function read<T: Request>(item: ?T): ?string {
+  return item?.id;
+}`);
+    expect(result).toContain('send: (T => mixed) | null,');
+    expect(result).toContain('function run(input: Request): void');
+    expect(result).toContain('function read<T: Request>(item: ?T): ?string');
+    expect(result).not.toContain('if (input.send)');
+  });
+
+  test('keeps CommonJS imports, assignments, generators and object arrows', async () => {
+    const result = await compress(`// @flow
+const fs = require('fs');
+const hooks = {
+  getSource: () => fs.readFileSync('hidden'),
+};
+exports.read = () => hidden();
+exports.write = function (data) { hidden(data); };
+function* values() { yield hidden(); }`);
+    expect(result).toContain("const fs = require('fs');");
+    expect(result).toContain('getSource: () =>');
+    expect(result).toContain('exports.read = () =>');
+    expect(result).toContain('exports.write = function (data)');
+    expect(result).toContain('function* values()');
+    expect(result).not.toContain('hidden');
+  });
+});

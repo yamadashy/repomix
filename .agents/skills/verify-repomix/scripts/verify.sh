@@ -95,6 +95,13 @@ function makeView() { return class extends Base {
 const double = function (n: number) { return n * 2; };
 export default (n: number) => double(n);
 EOF
+  cat >"$s/src/flow.js" <<'EOF'
+/* @flow strict-local */
+export type RecordId = string;
+export function lookup(id: RecordId): ?string {
+  return cache.get(id);
+}
+EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
   run() {}
@@ -562,6 +569,8 @@ cmd_cli() {
     expect compress        once  'export const c = 2'
     expect compress        has   'K=class Kept'
     expect compress        has   'retainedField'
+    expect compress        has   'export type RecordId = string;'
+    expect compress        lacks 'return cache.get(id)'
     expect compress        once  'const double = function (n: number)'
     expect compress        once  'export default (n: number) =>'
     expect compress        once  'export default class extends Base'
