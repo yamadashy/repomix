@@ -7,6 +7,7 @@ import {
   readLinesFromStream,
   resolveAndDeduplicatePaths,
   type StdinDependencies,
+  unquoteGitPath,
 } from '../../../src/core/file/fileStdin.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
 
@@ -40,6 +41,28 @@ describe('fileStdin', () => {
       const lines = ['file1.txt', '', '# comment', '  file2.txt  ', '\t\t', '#another comment', 'file3.txt'];
       const result = filterValidLines(lines);
       expect(result).toEqual(['file1.txt', 'file2.txt', 'file3.txt']);
+    });
+  });
+
+  describe('unquoteGitPath', () => {
+    it('should decode Git C-quoted octal UTF-8 sequences', () => {
+      expect(unquoteGitPath('"\\351\\205\\215\\347\\275\\256.ts"')).toBe('配置.ts');
+      expect(unquoteGitPath('"caf\\303\\251.ts"')).toBe('café.ts');
+    });
+
+    it('should decode standard C escape sequences emitted by git ls-files', () => {
+      expect(unquoteGitPath('"has\\ttab.ts"')).toBe('has\ttab.ts');
+      expect(unquoteGitPath('"has\\"quote.ts"')).toBe('has"quote.ts');
+      expect(unquoteGitPath('"has\\\\slash.ts"')).toBe('has\\slash.ts');
+    });
+
+    it('should return null for unquoted or malformed inputs', () => {
+      expect(unquoteGitPath('plain.ts')).toBeNull();
+      expect(unquoteGitPath('"')).toBeNull();
+      expect(unquoteGitPath('"un"escaped.ts"')).toBeNull();
+      expect(unquoteGitPath('"bad\\xescape.ts"')).toBeNull();
+      expect(unquoteGitPath('"trailing\\"')).toBeNull();
+      expect(unquoteGitPath('"bad\\777octal.ts"')).toBeNull();
     });
   });
 
@@ -97,6 +120,38 @@ describe('fileStdin', () => {
         path.resolve(cwd, 'dir/file3.txt'),
       ];
       expect(result).toEqual(expected);
+    });
+
+    it('should decode Git C-quoted paths when the decoded file exists and the raw literal does not', () => {
+      const lines = ['main.ts', '"\\351\\205\\215\\347\\275\\256.ts"', '"has\\"quote.ts"', '"missing\\303\\251.ts"'];
+      const existing = new Set([path.resolve(cwd, '配置.ts'), path.resolve(cwd, 'has"quote.ts')]);
+
+      const result = resolveAndDeduplicatePaths(lines, cwd, (filePath) => existing.has(filePath));
+
+      expect(result).toEqual([
+        path.resolve(cwd, 'main.ts'),
+        path.resolve(cwd, '配置.ts'),
+        path.resolve(cwd, 'has"quote.ts'),
+        path.resolve(cwd, '"missing\\303\\251.ts"'),
+      ]);
+    });
+
+    it('should preserve literal quoted paths when a file with literal quotes exists on disk', () => {
+      const literalQuoted = '"caf\\303\\251.ts"';
+      const existing = new Set([path.resolve(cwd, literalQuoted), path.resolve(cwd, 'café.ts')]);
+
+      const result = resolveAndDeduplicatePaths([literalQuoted], cwd, (filePath) => existing.has(filePath));
+
+      expect(result).toEqual([path.resolve(cwd, literalQuoted)]);
+    });
+
+    it('should deduplicate a raw path and its Git-quoted equivalent', () => {
+      const lines = ['配置.ts', '"\\351\\205\\215\\347\\275\\256.ts"'];
+      const existing = new Set([path.resolve(cwd, '配置.ts')]);
+
+      const result = resolveAndDeduplicatePaths(lines, cwd, (filePath) => existing.has(filePath));
+
+      expect(result).toEqual([path.resolve(cwd, '配置.ts')]);
     });
   });
 
