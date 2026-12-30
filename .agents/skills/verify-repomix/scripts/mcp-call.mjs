@@ -95,6 +95,24 @@ check('grep_repomix_output finds verify-marker', grep.structuredContent?.totalMa
 const read = await callTool('read_repomix_output', { outputId: packed.outputId, startLine: 1, endLine: 3 });
 check('read_repomix_output lines 1-3', read.structuredContent?.linesRead === 3, read.structuredContent?.content);
 
+if (!sandbox && process.env.VERIFY_MCP_REMOTE) {
+  // Follow the prompt verbatim. verify.sh maps this URL to the local sample.
+  const name = 'pack_remote_repository';
+  const prompt = await request('prompts/get', {
+    name,
+    arguments: { repository: process.env.VERIFY_MCP_REMOTE, includePatterns: 'README.md', ignorePatterns: 'docs/**' },
+  });
+  const text = prompt.result.messages[0].content.text;
+  const args = Object.fromEntries(Array.from(text.matchAll(/^- (\w+): "(.+)"$/gm), ([, key, value]) => [key, value]));
+  const remote = await callTool(name, args);
+  const result = remote.structuredContent;
+  check(
+    'pack_remote_repository accepts the prompt parameters',
+    !remote.isError && result?.totalFiles === 1 && result.directoryStructure.includes('README.md'),
+    { args, result: remote.isError ? remote.content : result?.directoryStructure },
+  );
+}
+
 if (!sandbox) {
   // #1960: the tool asks for the secret scan, so a config in the packed directory must not turn it off.
   // The fixture lives under TMPDIR (the run's tmp/ under verify.sh), not in the sample, so CLI cases never see it.

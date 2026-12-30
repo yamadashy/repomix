@@ -859,6 +859,10 @@ cmd_mcp() {
   root="$(root_for "$label")"
   [ "${2:-}" = --sandbox ] && sandbox=(--sandbox)
   mkdir -p "$VERIFY_RUN/evidence"
+  # Route the prompt's remote to the sample and forbid network access even if the rewrite stops matching.
+  export VERIFY_MCP_REMOTE=https://example.invalid/verify/sample.git
+  export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0="url.file://$VERIFY_RUN/sample.insteadOf" GIT_CONFIG_VALUE_0="$VERIFY_MCP_REMOTE"
   (cd "$VERIFY_RUN/sample" && node "$SCRIPT_DIR/mcp-call.mjs" "$root/bin/repomix.cjs" ${sandbox[@]+"${sandbox[@]}"}) \
     | tee "$VERIFY_RUN/evidence/mcp-$label${sandbox[*]:+-sandbox}.json"
 }

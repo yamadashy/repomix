@@ -137,6 +137,10 @@ failed content check:
 | remote-metadata | `--remote 'http://[64:ff9b::169.254.169.254]/owner/repo'` | exit 1, log contains `cloud instance metadata endpoint` |
 | remote | `--remote https://github.com/octocat/Hello-World --style markdown` (only with `VERIFY_REMOTE=1`) | `## File: README` present |
 
+| MCP check | Command | Content check |
+|---|---|---|
+| Remote prompt | `$V mcp head` | Calling `pack_remote_repository` with the parameters from `prompts/get` packs only the sample's `README.md` offline |
+
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
 an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.
 `compare` refuses to run unless both markers exist and still match the current builds (rebuilt
