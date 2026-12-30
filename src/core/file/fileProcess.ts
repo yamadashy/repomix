@@ -164,7 +164,9 @@ export const processFiles = async (
     logger.trace(`Starting file processing for ${leveledFiles.length} files in main thread (lightweight mode)`);
     files = [];
     for (const { rawFile, level } of leveledFiles) {
+      signal?.throwIfAborted();
       const content = await processContent(rawFile, config, level);
+      signal?.throwIfAborted();
       files.push({ path: rawFile.path, content });
       if (files.length % 50 === 0 || files.length === leveledFiles.length) {
         progressCallback(`Processing file... (${files.length}/${leveledFiles.length}) ${pc.dim(rawFile.path)}`);

@@ -354,6 +354,18 @@ describe('fileProcess', () => {
       expect(result.content).toBe(`first\nsecond = "${data}${'a'.repeat(32)}..."`);
     });
 
+    it('rejects with the abort reason and reports no progress when cancelled without workers', async () => {
+      const files = Array.from({ length: 51 }, (_, i) => ({ path: `${i}.txt`, content: 'text' }));
+      const progress = vi.fn();
+      const controller = new AbortController();
+
+      const processing = processFiles(files, createMockConfig(), progress, undefined, controller.signal);
+      controller.abort(new Error('Cancelled'));
+
+      await expect(processing).rejects.toBe(controller.signal.reason);
+      expect(progress).not.toHaveBeenCalled();
+    });
+
     it('keeps deps as the fourth positional parameter and takes the abort signal after it', async () => {
       const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
       const rawFiles: RawFile[] = [{ path: 'file1.js', content: '// comment\nconst a = 1;' }];
