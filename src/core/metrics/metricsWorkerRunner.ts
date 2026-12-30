@@ -8,6 +8,11 @@ import type {
 
 export type MetricsTaskRunner = TaskRunner<MetricsWorkerTask, MetricsWorkerResult>;
 
+export interface MetricsWorkerDeps {
+  taskRunner: MetricsTaskRunner;
+  signal?: AbortSignal;
+}
+
 export const runTokenCount = (taskRunner: MetricsTaskRunner, task: TokenCountTask): Promise<number> => {
   return taskRunner.run(task) as Promise<number>;
 };

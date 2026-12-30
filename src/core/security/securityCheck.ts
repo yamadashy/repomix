@@ -72,6 +72,7 @@ export const runSecurityCheck = async (
   },
   signal?: AbortSignal,
 ): Promise<SuspiciousFileResult[]> => {
+  signal?.throwIfAborted();
   const progressCallback = wrapProgressCallback(onProgress);
   const gitDiffItems: SecurityCheckItem[] = [];
   const gitLogItems: SecurityCheckItem[] = [];
@@ -148,6 +149,7 @@ export const runSecurityCheck = async (
     const batchResults = await Promise.all(
       batches.map(async (batch) => {
         const results = await taskRunner.run({ items: batch });
+        signal?.throwIfAborted();
 
         completedItems += batch.length;
         const lastItem = batch[batch.length - 1];
@@ -164,9 +166,11 @@ export const runSecurityCheck = async (
 
     return batchResults.flat().filter((result): result is SuspiciousFileResult => result !== null);
   } catch (error) {
+    signal?.throwIfAborted();
     logger.error('Error during security check:', error);
     throw error;
   } finally {
     await taskRunner.cleanup();
+    signal?.throwIfAborted();
   }
 };
