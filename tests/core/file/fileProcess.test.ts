@@ -280,7 +280,7 @@ describe('fileProcess', () => {
         const [file] = await fileProcessWorker(task);
         expect(file.content).toBe('  first\nsecond');
         // A second pass would silently remove this extra blank line.
-        return [{ ...file, content: file.content.replace('\n', '\n\n') }];
+        return [{ ...file, content: '  first\n\nsecond' }];
       });
 
       const [result] = await processFiles(files, config, () => {}, { initTaskRunner });
@@ -532,7 +532,8 @@ describe('fileProcess', () => {
 
   describe('transform ordering invariants', () => {
     // These tests pin the documented order:
-    //   [removeComments → compress] (worker) → truncateBase64 → removeEmptyLines → trim → showLineNumbers
+    //   removeComments → compress → truncateBase64 → removeEmptyLines → trim or showLineNumbers
+    // Workers remove empty lines unless base64 truncation must run first on the main thread.
     //
     // Reordering bugs are the most likely regression in this pipeline. Each test below
     // would FAIL if its specific ordering invariant got reversed.

@@ -152,18 +152,21 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
       expect(result.map((f) => f.path)).toEqual(['app/README.md']);
     });
 
-    it('honors a precomputed compress level threaded on rawFile.level over the path-derived level', async () => {
+    it('honors a precomputed compress level and removes empty lines from full files in the same pool', async () => {
       // Global compress is off and no pattern matches, so the path-derived level
       // would be 'full'. The threaded 'compress' level must route the file through
       // the compression pipeline (worker path).
-      const rawFiles: RawFile[] = [{ path: 'app/src/index.ts', content: 'const a = 1;', level: 'compress' }];
-      const config = createMockConfig({ output: { compress: false } });
+      const rawFiles: RawFile[] = [
+        { path: 'app/src/index.ts', content: 'const a = 1;', level: 'compress' },
+        { path: 'app/README.md', content: 'a  \n\nb', level: 'full' },
+      ];
+      const config = createMockConfig({ output: { compress: false, removeComments: false, removeEmptyLines: true } });
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
       });
 
-      expect(byPath(result)['app/src/index.ts']).toBe('<<compressed>>');
+      expect(byPath(result)).toEqual({ 'app/src/index.ts': '<<compressed>>', 'app/README.md': 'a  \nb' });
     });
   });
 

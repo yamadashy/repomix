@@ -1,7 +1,13 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
+import type { RepomixConfigMerged } from '../../config/configSchema.js';
 
+// With dropEmptyLines, every remover must also discard blank lines, even if it keeps comments.
 export type CommentRemover = (content: string, dropEmptyLines?: boolean) => string;
+
+// Base64 truncation runs on the main thread and must precede empty-line removal.
+export const shouldRemoveEmptyLinesInWorker = (output: RepomixConfigMerged['output']): boolean =>
+  output.removeEmptyLines && !output.truncateBase64;
 
 // Copy unchanged runs together. A line is blank exactly when trimEnd() leaves nothing,
 // even when we need to keep trailing whitespace (including CR) on nonblank lines.

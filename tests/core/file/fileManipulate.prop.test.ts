@@ -3,15 +3,17 @@ import { describe, expect, test } from 'vitest';
 import {
   type CommentRemover,
   getCommentRemover,
+  removeEmptyLines,
   rtrimLines,
   supportedCommentExtensions,
+  supportedCommentFileNames,
   tidyLines,
 } from '../../../src/core/file/fileManipulate.js';
 
-const removerFor = (ext: string): CommentRemover => {
-  const removeComments = getCommentRemover(`file${ext}`);
+const removerFor = (filePath: string): CommentRemover => {
+  const removeComments = getCommentRemover(filePath);
   if (removeComments === null) {
-    throw new Error(`No comment remover registered for ${ext}`);
+    throw new Error(`No comment remover registered for ${filePath}`);
   }
   return removeComments;
 };
@@ -106,8 +108,25 @@ describe('line transforms', () => {
 });
 
 describe('removeComments (property)', () => {
+  const paths = [
+    ...supportedCommentExtensions.map((ext) => `file${ext}`),
+    ...supportedCommentFileNames,
+    'Dockerfile.dev',
+    'Dockerfile.js',
+  ];
+
+  test.each(paths)('%s honors dropEmptyLines', async (filePath) => {
+    const remove = removerFor(filePath);
+    await fc.assert(
+      fc.property(contentArb, (content) => {
+        expect(remove(content, true)).toBe(removeEmptyLines(remove(content)));
+      }),
+      { examples: [['a  \n\nb'], ['FROM scratch\n\n# note']] },
+    );
+  });
+
   describe.each(supportedCommentExtensions)('%s', (ext) => {
-    const removeComments = removerFor(ext);
+    const removeComments = removerFor(`file${ext}`);
 
     test('never throws and preserves the newline count', async () => {
       await fc.assert(

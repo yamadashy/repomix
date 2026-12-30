@@ -4,7 +4,7 @@ import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { removeEmptyLines } from './fileManipulate.js';
+import { removeEmptyLines, shouldRemoveEmptyLinesInWorker } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
@@ -98,6 +98,7 @@ export const applyLightweightTransforms = (
 ): ProcessedFile[] => {
   const totalFiles = files.length;
   const results: ProcessedFile[] = Array.from({ length: totalFiles }) as ProcessedFile[];
+  const workerRemovedEmptyLines = phase === 'after-worker' && shouldRemoveEmptyLinesInWorker(config.output);
 
   for (let i = 0; i < totalFiles; i++) {
     const file = files[i];
@@ -107,8 +108,7 @@ export const applyLightweightTransforms = (
       content = truncateBase64Content(content);
     }
 
-    // Workers remove empty lines unless they have to wait for base64 truncation.
-    if (config.output.removeEmptyLines && (phase === 'main-only' || config.output.truncateBase64)) {
+    if (config.output.removeEmptyLines && !workerRemovedEmptyLines) {
       content = removeEmptyLines(content);
     }
 

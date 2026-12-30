@@ -6,7 +6,8 @@ import { createMockConfig } from '../../testing/testUtils.js';
 // Behavior-level regression tests for the file-processing transform order.
 //
 // fileProcess.ts documents the pipeline as:
-//   [removeComments → compress] (worker) → truncateBase64 → removeEmptyLines → trim → showLineNumbers
+//   removeComments → compress → truncateBase64 → removeEmptyLines → trim or showLineNumbers
+// Workers remove empty lines unless base64 truncation must run first on the main thread.
 //
 // The order matters — a perf optimization that parallelizes or reorders the
 // lightweight pass could silently break invariants users rely on:

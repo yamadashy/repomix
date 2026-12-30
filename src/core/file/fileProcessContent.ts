@@ -2,7 +2,7 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { parseFile } from '../treeSitter/parseFile.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { getCommentRemover, removeEmptyLines } from './fileManipulate.js';
+import { getCommentRemover, removeEmptyLines, shouldRemoveEmptyLinesInWorker } from './fileManipulate.js';
 import type { RawFile } from './fileTypes.js';
 
 /**
@@ -21,7 +21,7 @@ export const processContent = async (
   const processStartAt = process.hrtime.bigint();
   let processedContent = rawFile.content;
   const removeComments = config.output.removeComments ? deps.getCommentRemover(rawFile.path) : null;
-  const dropEmptyLines = config.output.removeEmptyLines && !config.output.truncateBase64;
+  const dropEmptyLines = shouldRemoveEmptyLinesInWorker(config.output);
 
   logger.trace(`Processing file: ${rawFile.path}`);
 

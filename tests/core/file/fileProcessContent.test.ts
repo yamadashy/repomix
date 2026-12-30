@@ -86,6 +86,9 @@ describe('processContent', () => {
     expect(await processContent(rawFile, config, 'compress', deps)).toBe('signature  \nnext');
     expect(parseFile).toHaveBeenCalledWith('first\n\nsecond', rawFile.path, config);
     expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
+
+    parseFile.mockRejectedValueOnce(new Error('Parse error'));
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
   });
 
   it('should handle Tree-sitter parse failure gracefully', async () => {
