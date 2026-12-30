@@ -77,6 +77,24 @@ export interface PackOptions {
   signal?: AbortSignal;
 }
 
+/**
+ * Combines the selected files into a document. By default, `pack` writes it to
+ * `config.output.filePath`, resolved against `config.cwd`. Set `config.output.stdout`
+ * to print it instead.
+ * Split output writes numbered files and lists their paths in `outputFiles`.
+ * With `config.skillGenerate` set, pass `options.skillDir` to write `SKILL.md`
+ * and its reference files there instead.
+ *
+ * @param rootDirs Directories to search for files.
+ * @param config Settings returned by `mergeConfigs(cwd, fileConfig, cliConfig)`.
+ * @param onProgress Receives progress messages. Returned promises are not awaited.
+ * @param overrideDeps Replacements for individual packing steps, mainly for tests.
+ * @param explicitFiles Extra files to include by absolute path. Ignore rules still apply.
+ * @param options Set `confineToBaseDir` to limit file matches to each root.
+ *   To cancel, pass an `AbortController`'s signal as `options.signal` and call `abort()`.
+ *   On cancellation, `pack` rejects with the abort reason. Files already written remain on disk.
+ * @returns Processed and skipped files, security findings, and file, character and token counts.
+ */
 export const pack = async (
   rootDirs: string[],
   config: RepomixConfigMerged,

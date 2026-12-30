@@ -214,13 +214,11 @@ export const runDefaultAction = async (
 };
 
 /**
- * Builds CLI configuration from command-line options.
+ * Builds the CLI overrides for `mergeConfigs`.
  *
- * Note: Due to Commander.js behavior with --no-* flags:
- * - When --no-* flags are used (e.g., --no-file-summary), the options explicitly become false
- * - When no flag is specified, Commander defaults to true (e.g., options.fileSummary === true)
- * - For --no-* flags, we only apply the setting when it's explicitly false to respect config file values
- * - This allows the config file to maintain control unless explicitly overridden by CLI
+ * For `--no-*` flags such as `--no-file-summary`, only `false` overrides the config file.
+ * The exception is `securityCheck`, where both `true` and `false` override the file.
+ * The CLI drops Commander's default `true` when `--no-security-check` is absent.
  */
 export const buildCliConfig = (options: CliOptions): RepomixConfigCli => {
   const cliConfig: RepomixConfigCli = {};
