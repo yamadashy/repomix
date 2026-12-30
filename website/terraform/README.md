@@ -6,7 +6,7 @@ a branch from a fork.** Even `terraform plan` can execute code with your credent
 - [GCP](gcp/) manages the website's APIs, runtime service account, secret
   containers, deployment and secret access grants, Artifact Registry repository,
   Cloud Build trigger, `api.repomix.com` mapping, [metrics and dashboard](../server/monitoring/),
-  uptime check and alert policy.
+  uptime checks and alert policies for Cloud Run and the public API.
 - [Cloudflare](cloudflare/) manages the `api.repomix.com` CNAME, Google verification
   TXT record, Full (strict) SSL, a TLS 1.2 minimum, HTTPS redirects and rewrites,
   IPv6, and [Bot Management settings](cloudflare/bots.tf) for AI crawlers and
