@@ -122,6 +122,21 @@ describe('absolute includes outside the search root', () => {
     expect(await files(['**', `${alias}/**`])).toEqual(await files(['**', `${parent}/**`]));
   });
 
+  test('keeps exclusions and later additions under the same parent alias', async () => {
+    const alias = `${toPosixPath(await createTempDir('repomix-alias-', { realpath: true }))}/parent`;
+    await fs.symlink(parent, alias, 'junction');
+    const select = (base: string) => [
+      `${base}/**`,
+      `!${base}/outside/**`,
+      `!${base}/project/a.ts`,
+      `${base}/outside/b.ts`,
+    ];
+    const expected = await files(select(parent));
+    expect(expected).toEqual(['../outside/b.ts', `${root}/..cache/x`].sort());
+    expect(await files(select(alias))).toEqual(expected);
+    expect(await files([`${alias}/**`, `!${outside}/**`])).toEqual(await files([`${parent}/**`, `!${outside}/**`]));
+  });
+
   test('keeps the root boundary for both spellings of an outside include', async () => {
     for (const prefix of [outside, '../outside']) {
       const include = ['a.ts', `${prefix}/b.ts`];

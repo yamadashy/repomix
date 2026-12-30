@@ -38,7 +38,8 @@ export const includesForRoot = async (
 ): Promise<string[]> => {
   if (!include.some(path.isAbsolute)) return include;
   const realRoot = await realpath(root).catch(() => root);
-  return Promise.all(
+  const aliases = new Map<string, string>();
+  const patterns = await Promise.all(
     include.map(async (pattern) => {
       const relative = relativeOutsideInclude(root, pattern);
       if (relative === pattern || isPathWithin(realRoot, pattern)) return pattern;
@@ -49,11 +50,24 @@ export const includesForRoot = async (
         // Use the root's spelling for both ignore prefixes and duplicate detection.
         const parent = path.resolve(root, path.relative(realRoot, resolved));
         if ((await realpath(parent).catch(() => parent)) !== resolved) return pattern;
-        return [parent.split(path.sep).join('/'), asGlob(pattern).slice(base.length)].filter(Boolean).join('/');
+        aliases.set(base.replace(/\/$/, ''), parent.split(path.sep).join('/'));
+        return pattern;
       }
       return isPathWithin(realRoot, resolved) ? pattern : relative;
     }),
   );
+  if (!aliases.size) return patterns;
+  // Use the same spelling for every pattern under a rewritten parent,
+  // including negations and later re-inclusions in their original order.
+  return include.map((pattern, index) => {
+    const glob = asGlob(pattern.replace(/^!/, ''));
+    for (const [alias, parent] of aliases) {
+      if (glob !== alias && !glob.startsWith(`${alias}/`)) continue;
+      const target = parent + glob.slice(alias.length);
+      return pattern.startsWith('!') ? `!${target}` : relativeOutsideInclude(root, target);
+    }
+    return patterns[index];
+  });
 };
 
 // Globby prefixes **/ exclusions only when all positives share a parent
