@@ -165,6 +165,11 @@ describe('remoteAction functions', () => {
       expect(parseRemoteValue(url)).toEqual({ repoUrl: `${url}.git`, remoteBranch: undefined });
     });
 
+    test.each(['releases/tag', 'commits/tag', 'issues'])('keeps an explicit nested clone under %s', (route) => {
+      const repoUrl = `https://code.example.org/g/s/${route}/repo.git`;
+      expect(parseRemoteValue(`${repoUrl}#dev`)).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
     test('uses an explicit clone suffix to locate an unknown page on a custom host', () => {
       const repoUrl = 'https://code.example.org/g/sub/r.git';
       expect(parseRemoteValue(`${repoUrl}/unknown`)).toEqual({ repoUrl, remoteBranch: undefined, ignoredPage: true });

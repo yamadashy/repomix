@@ -228,7 +228,7 @@ const restoreNestedClonePath = (parsed: IGitUrl, segments: string[]): void => {
     (part, i) => i > index && part === '-' && (i === index + 1 || GITLAB_ROUTES.has(segments[i + 1])),
   );
   const end = separator === -1 ? segments.length : separator;
-  if (!isGitLab && matchRefPage(parsed.source, segments.slice(index, end))) {
+  if (separator !== -1 && !isGitLab && matchRefPage(parsed.source, segments.slice(index, end))) {
     return;
   }
   if (separator === -1 && end <= index + 1) {
