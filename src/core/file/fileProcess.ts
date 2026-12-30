@@ -145,6 +145,7 @@ export const processFiles = async (
       const batchResults = await Promise.all(
         batches.map(async (batch) => {
           const results = await taskRunner.run(batch);
+          signal?.throwIfAborted();
           completedFiles += batch.files.length;
           const lastPath = batch.files[batch.files.length - 1].rawFile.path;
           const message = `Processing file... (${completedFiles}/${leveledFiles.length})`;
@@ -155,6 +156,8 @@ export const processFiles = async (
       );
       files = batchResults.flat();
     } catch (error) {
+      // Destroying the pool can reject running tasks with Tinypool's own error.
+      signal?.throwIfAborted();
       logger.error('Error during file processing:', error);
       throw error;
     } finally {
@@ -174,6 +177,7 @@ export const processFiles = async (
     }
   }
 
+  signal?.throwIfAborted();
   const endTime = process.hrtime.bigint();
   const duration = Number(endTime - startTime) / 1e6;
   logger.trace(`File processing completed in ${duration.toFixed(2)}ms`);

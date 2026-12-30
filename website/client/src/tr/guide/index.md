@@ -1,6 +1,6 @@
 ---
 title: "Repomix ile Başlarken"
-description: "Bir depoyu ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity ve diğer LLM’ler için yapay zeka dostu bağlama paketlemek üzere Repomix’i kullanmaya başlayın."
+description: "Repomix ile kod tabanınızı tek dosyada paketleyin, ChatGPT, Claude veya Gemini’ye ekleyip ilk sorunuzu sorun. Dosya çok büyükse yapılacaklar da anlatılır."
 ---
 
 # Repomix ile Başlarken
@@ -30,12 +30,34 @@ npx repomix@latest
 
 Hepsi bu kadar! Tüm deponuzu yapay zeka dostu bir formatta içeren bir `repomix-output.xml` dosyası oluşturulacak.
 
-Ardından bu dosyayı bir yapay zeka asistanına şu şekilde bir mesajla gönderebilirsiniz:
+## Kod tabanınızı ChatGPT, Claude veya Gemini’ye verin {#give-your-codebase-to-an-ai}
 
-```text
-Bu dosya, depodaki tüm dosyaları tek bir araya getirir.
-Kodu yeniden yapılandırmak istiyorum, önce lütfen gözden geçirin.
+Adımlar, dosya kabul eden tüm yapay zeka sohbetlerinde aynıdır.
+
+1. **Kodu paketleyin.** Projenizde `npx repomix@latest` komutunu çalıştırın. GitHub’daki bir depo için [repomix.com’u veya deponun URL’sini de kullanabilirsiniz](remote-repository-processing.md).
+2. **Dosyayı ekleyin.** Yeni bir sohbet başlatın ve repomix.com’dan indirdiğiniz dosyayı veya `repomix-output.xml` dosyasını ekleyin. İçeriğini yapıştırmayın, çünkü bir kod tabanının tamamı genellikle mesaj kutusu için fazla uzundur.
+3. **Ne istediğinizi söyleyin.** Görevi belirtin ve yanıtı kontrol edebilmek için dosya yollarını isteyin:
+
+   ```text
+   Ekteki dosya, tek bir dosyada paketlenmiş tüm depomu içeriyor.
+   E-posta ile parola sıfırlama eklemek istiyorum.
+   Hangi dosyaların değişmesi gerekiyor ve neden? Dosya yollarını ver.
+   Henüz kod yazma.
+   ```
+
+Araç `.xml` dosyalarını kabul etmiyorsa `.txt` dosyası için `--style plain -o repomix-output.txt`, `.md` dosyası için `--style markdown -o repomix-output.md` kullanın.
+
+**Birkaç küçük dosya için** bunun yerine içeriği yapıştırabilirsiniz. `--copy`, sonucu panonuza da kopyalar:
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
+
+**Dosya çok büyükse** `--include` ile yalnızca sorunuzla ilgili klasörleri paketleyin. Diğer seçenekler [Üretilen dosya çok büyük](faq.md#uretilen-dosya-cok-buyuk-ne-yapmalıyım) bölümünde listelenir.
+
+Dosya türleri ve boyut sınırları araca ve planınıza bağlıdır. [ChatGPT](https://help.openai.com/tr-tr/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude) ve [Gemini](https://support.google.com/gemini/answer/14903178?hl=tr) resmi yardım sayfalarına bakın.
+
+Bir dosya eklediğinizde içeriği o hizmete gönderilir. `repomix` komutu, bilinen türde gizli bilgiler (secret) bulduğu dosyaları dışarıda bırakır, ancak hepsini bulamaz. Bu yüzden özel kodu paylaşmadan önce dosyayı kontrol edin. Bkz. [Güvenlik](security.md).
 
 Yapay zeka tüm kod tabanınızı analiz ederek kapsamlı içgörüler sunar:
 
@@ -44,8 +66,6 @@ Yapay zeka tüm kod tabanınızı analiz ederek kapsamlı içgörüler sunar:
 Belirli değişiklikleri tartışırken yapay zeka kod üretmenize yardımcı olabilir. Claude'un Artifacts gibi özellikleriyle, birbirine bağımlı birden fazla dosya bile alabilirsiniz:
 
 ![Repomix File Usage 2](/images/docs/repomix-file-usage-2.png)
-
-Keyifli kodlamalar! 🚀
 
 ## Neden Repomix?
 

@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { PassThrough } from 'node:stream';
+import { isCancel, select } from '@clack/prompts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ConfirmRemoteConfigTrustDeps,
@@ -410,6 +412,32 @@ describe('remoteConfigTrustPrompt', () => {
         }),
       });
       await expect(confirmRemoteConfigTrust(baseOptions, deps)).rejects.toThrow(OperationCancelledError);
+    });
+
+    it.each(['end', 'close'])('cancels on input %s without trusting the highlighted config', async (event) => {
+      // Keep end and close independent, so either missing listener fails its own case.
+      const input = Object.assign(new PassThrough({ autoDestroy: false }), { isTTY: true, setRawMode: vi.fn() });
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      const cancel = vi.fn();
+      const deps = makeDeps({
+        loadClack: async () => ({
+          isCancel,
+          cancel,
+          select: (options) => {
+            const answer = select({ ...options, input, output: new PassThrough() });
+            input.write('\x1b[A'); // Highlight "always" without confirming it.
+            if (event === 'end') input.end();
+            else input.destroy();
+            return answer;
+          },
+        }),
+      });
+
+      await expect(confirmRemoteConfigTrust(baseOptions, deps)).rejects.toThrow(OperationCancelledError);
+      expect(cancel).toHaveBeenCalledWith('Aborted: remote config was not trusted.');
+      expect(deps.markRemoteConfigTrusted).not.toHaveBeenCalled();
+      expect(input.listenerCount('end')).toBe(0);
+      expect(input.listenerCount('close')).toBe(0);
     });
 
     it('proceeds without remembering when the user selects "Yes, once"', async () => {
