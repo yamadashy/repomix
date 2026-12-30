@@ -1,6 +1,7 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { buildCliConfig } from '../../../src/cli/actions/defaultAction.js';
@@ -121,10 +122,11 @@ const timeout = Math.max(60_000, (fc.readConfigureGlobal().numRuns ?? 100) * 100
 
 test('searchFiles agrees with Git on ordered ignores intersected with includes (property)', { timeout }, async () => {
   const cwd = await createTempDir('repomix-ignore-', { realpath: true });
-  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' });
-  git('init', '--quiet', '--template=');
+  const run = promisify(execFile);
+  const git = (...args: string[]) => run('git', args, { cwd, encoding: 'utf8' });
+  await git('init', '--quiet', '--template=');
   await fs.mkdir(path.join(cwd, '.git/info'), { recursive: true });
-  git('config', 'core.ignoreCase', 'false');
+  await git('config', 'core.ignoreCase', 'false');
   await writeFixture(cwd, Object.fromEntries(files.map((file) => [file, 'x'])));
   await fc.assert(
     fc.property(rulesArb, async (input) => {
@@ -138,20 +140,22 @@ test('searchFiles agrees with Git on ordered ignores intersected with includes (
           source === 'config' ? { ignore: { customPatterns: patterns } } : {},
           buildCliConfig({ include, ignore: source === 'cli' ? patterns.join(', ') : undefined }),
         );
-        const { filePaths } = await searchFiles(cwd, config);
         // globby treats standalone ignore files as case-insensitive even when
         // the repository sets core.ignoreCase=false for Git's own files.
         const foldCase = source === '.ignore' || source === '.repomixignore';
-        const expected = git(
-          '-c',
-          `core.ignoreCase=${foldCase}`,
-          'ls-files',
-          '--others',
-          '-z',
-          ...(custom ? gitPatterns.map((rule) => `--exclude=${rule}`) : [`--exclude-from=${source}`]),
-        )
-          .split('\0')
-          .filter((file) => file && included(file, include));
+        // Both commands only read the fixture. Start Git while searchFiles walks the tree.
+        const [{ stdout }, { filePaths }] = await Promise.all([
+          git(
+            '-c',
+            `core.ignoreCase=${foldCase}`,
+            'ls-files',
+            '--others',
+            '-z',
+            ...(custom ? gitPatterns.map((rule) => `--exclude=${rule}`) : [`--exclude-from=${source}`]),
+          ),
+          searchFiles(cwd, config),
+        ]);
+        const expected = stdout.split('\0').filter((file) => file && included(file, include));
         expect(filePaths.sort(), patterns.join('\n')).toEqual(expected.sort());
       } finally {
         if (!custom) await fs.unlink(path.join(cwd, source));
