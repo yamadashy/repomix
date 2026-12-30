@@ -33,6 +33,8 @@ three to flag one new repeat. Shortened signatures can still look like repeats.
 
 `files` counts the whole sample, including missing outputs. A `paired` file has both outputs
 and at least one successful compression. Each pin needs at least one such file.
+The last line says `files compared` when every file is paired. It says `files sampled`
+if any output is missing or both builds fell back on the same file.
 `bothFallback` counts files left uncompressed on both sides. A fallback requires both a log
 message and output matching the trimmed source. `statusDiff` flags a one-sided fallback or
 omission. `bytes` is head minus base across file contents. Check additions too. A new field
