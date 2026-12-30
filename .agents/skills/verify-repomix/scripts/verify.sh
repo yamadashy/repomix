@@ -292,6 +292,15 @@ int metrics::Counter::value() const {
   return counter_value;
 }
 EOF
+  cat > "$s/src/pair.h" <<'EOF'
+#include <utility>
+#define EXP
+EXP
+template<class Element>
+struct Pair : std::pair<Element, Element> {
+  void reset() = delete;
+};
+EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
   cp "$fixtures/java/annotations.java" "$s/src/"
@@ -848,6 +857,8 @@ cmd_cli() {
     expect compress        has   'extern int legacy [[deprecated]];'
     expect compress        has   'int disabled;'
     expect compress        has   'int metrics::Counter::value() const'
+    expect compress        has   'template<class Element>'
+    expect compress        has   'struct Pair : std::pair<Element, Element> {'
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'
