@@ -11,9 +11,7 @@ export const queryModuleStatements = `
 (export_statement "default" value: (class !name) @definition.class)
 `;
 
-export const queryJavascript = `
-${queryModuleStatements}
-
+const queryRequire = `
 ; Only direct top-level calls.
 (
   (program
@@ -26,6 +24,11 @@ ${queryModuleStatements}
     ] @definition.require)
   (#eq? @callee "require")
 )
+`;
+
+const queryJavascriptBase = `
+${queryModuleStatements}
+${queryRequire}
 
 (comment) @comment
 
@@ -54,7 +57,9 @@ ${queryModuleStatements}
 (variable_declarator
   name: (identifier)
   value: ${functionExpressions}) @definition.function
+`;
 
+const queryAssignments = `
 (program
   (expression_statement
     (assignment_expression
@@ -73,4 +78,14 @@ ${queryModuleStatements}
 (pair
   key: (property_identifier) @name.definition.function
   value: [(arrow_function) (function_declaration)]) @definition.function
+`;
+
+export const queryJavascript = queryJavascriptBase + queryAssignments;
+
+export const queryFlowExtras = `
+${queryRequire}
+${queryAssignments}
+(generator_function_declaration) @definition.function
+(generator_function name: (identifier)) @definition.function
+(object_assignment_pattern right: (arrow_function)) @definition.assignment
 `;

@@ -8,6 +8,7 @@ const compress = (source: string, file = 'example.js') => parseFile(source, file
 describe('Flow in JavaScript', () => {
   test.each([
     ['js', '// @flow'],
+    ['js', '/** @check-jsdoc @flow strict */'],
     ['jsx', '/**\n * License\n * @flow strict\n */'],
     ['mjs', '#!/usr/bin/env node\n/* @flow strict-local */'],
     ['cjs', '\uFEFF/* license */\r\n//@flow'],
@@ -18,6 +19,9 @@ describe('Flow in JavaScript', () => {
 
   test.each([
     '// @noflow',
+    '// @noflow\n// @flow',
+    '// @format @noflow @flow',
+    '// No need to add @flow here',
     '// @flowish',
     '/* @flow-tools */',
     "const text = '@flow';",
@@ -87,5 +91,27 @@ function* values() { yield hidden(); }`);
     expect(result).toContain('exports.write = function (data)');
     expect(result).toContain('function* values()');
     expect(result).not.toContain('hidden');
+  });
+
+  test('keeps a component signature and destructured default arrow without their bodies', async () => {
+    const result = await compress(
+      `// @flow
+const {load = () => hidden()} = options;
+export default component Card(label: string) {
+  return <span>{label}</span>;
+}`,
+      'card.jsx',
+    );
+    expect(result).toContain('load = () =>');
+    expect(result).toContain('export default component Card(label: string)');
+    expect(result).not.toMatch(/hidden|<span>/);
+  });
+
+  test('preserves source text and positions around syntax that needs TSX recovery', async () => {
+    const result = await compress(`// @flow
+export const label = 'component Foo() and (T => mixed)';
+const id = (value: number): number => value;`);
+    expect(result).toContain("export const label = 'component Foo() and (T => mixed)';");
+    expect(result).toMatch(/const id = \(value: number\): number =>$/);
   });
 });
