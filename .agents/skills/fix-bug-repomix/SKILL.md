@@ -66,7 +66,8 @@ Follow these steps in order. Use [contextual commits](../contextual-commit/SKILL
    (e.g. `Found-by: fuzzing`) and add `Regressed-by: #N` when `git log` or `git blame` identifies
    the causing PR. For a linked issue, include only `Fixes #N`.
 7. **Handle review findings.** For human and bot reviews, fix a finding if the input pattern
-   occurs in real source files or the fix takes one or two lines and adds no new state.
+   occurs in real source files, the runtime issue has been observed in normal CLI or MCP use,
+   or the fix takes one or two lines and adds no new state.
    Otherwise leave the code unchanged and explain why in a one-sentence reply.
    For crashes, leaked secrets, sandbox escapes or data loss beyond that pattern, always
    fix the issue or raise it with the maintainer, however rare the input.
