@@ -609,6 +609,15 @@ cmd_cli() {
   if [ "$label" = head ]; then
     expect remote-raw lacks 'is ignored' log
   fi
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-include 0 - \
+    --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include src/app.ts
+  expect remote-include has '<file path="src/app.ts">'
+  expect remote-include lacks '<file path="README.md">'
+  if [ "$label" = head ]; then
+    expect remote-include once 'The path "README.md" in the remote URL is ignored. Files are selected using --include.' log
+    expect remote-include lacks 'whole repository' log
+    expect remote-include lacks 'To pack only' log
+  fi
   GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-page 0 - \
     --remote 'https://example.invalid/o/r/-/issues/1' --include README.md
   expect remote-page has 'verify-marker: second commit'

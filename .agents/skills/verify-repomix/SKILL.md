@@ -130,6 +130,7 @@ a fresh directory. An unexpected exit code or failed content check fails the run
 | remote-tag | `--remote https://example.invalid/o/r/-/tags/release%2Fv1 --include README.md` | offline tag has the original README without the second commit marker or an ignored-page warning |
 | remote-release | `--remote https://example.invalid/o/r/releases/tag/release/v1 --include README.md` | offline release page packs the same tagged README without a warning |
 | remote-raw | `--remote https://example.invalid/o/r/raw/tag/release/v1/README.md --include README.md` | offline raw page packs the tagged README without a warning because `--include` matches the file |
+| remote-include | `--remote https://example.invalid/o/r/raw/tag/release/v1/README.md --include src/app.ts` | packs only `src/app.ts` and explains that `--include` selects the files, without suggesting another filter |
 | remote-page | `--remote https://example.invalid/o/r/-/issues/1 --include README.md` | offline issue page packs the second commit and warns once about the default branch |
 | ignore-wildcard | `--ignore '**/.*'` | `src/app.ts` kept, `.env.example` dropped |
 | ignore-wildcard-dir | `--ignore '**/cmake-build-*/'` | `src/app.ts` kept, `cmake-build-debug/d.txt` dropped |
