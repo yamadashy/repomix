@@ -374,7 +374,7 @@ check_case_table() {
       gsub(/="([^"\\]|\\.)*"|=\047[^\047]*\047/, "=")
       for (i = 1; i < NF && $i !~ /^#/; i++) {
         if ($i != "run_case") continue
-        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|^(&&|\|\||if|then|elif|else|while|until|do)$/) continue
+        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|[;|&]$|^(if|then|elif|else|while|until|do)$/) continue
         gsub(/^["\047]|["\047]$/, "", $(i + 1))  # \047 is a single quote.
         cases[$(i + 1)] = 1
       }
