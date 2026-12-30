@@ -75,7 +75,7 @@ Instálala desde el [VSCode Marketplace](https://marketplace.visualstudio.com/it
 ## Requisitos del sistema
 
 - Node.js: ≥ 22.18.0
-- Git: Requerido para el procesamiento de repositorios remotos
+- Git: Solo es necesario para [algunos repositorios remotos](/es/guide/remote-repository-processing#requisitos) y, en un repositorio local, para incluir diffs o logs y ordenar los archivos por frecuencia de cambios
 
 ## Verificación
 

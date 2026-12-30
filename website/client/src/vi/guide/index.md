@@ -1,6 +1,6 @@
 ---
 title: Bắt đầu với Repomix
-description: Bắt đầu dùng Repomix để đóng gói repository thành ngữ cảnh thân thiện với AI cho ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity và các LLM khác.
+description: Đóng gói codebase thành một tệp bằng Repomix, đính kèm vào ChatGPT, Claude hoặc Gemini và đặt câu hỏi đầu tiên. Có hướng dẫn khi tệp quá lớn.
 ---
 
 # Bắt đầu với Repomix
@@ -30,12 +30,34 @@ npx repomix@latest
 
 Vậy là xong! Bạn sẽ tìm thấy một tệp `repomix-output.xml` chứa toàn bộ kho lưu trữ của bạn ở định dạng thân thiện với AI.
 
-Sau đó, bạn có thể gửi tệp này đến trợ lý AI với một prompt như:
+## Đưa codebase của bạn cho ChatGPT, Claude hoặc Gemini {#give-your-codebase-to-an-ai}
 
+Các bước giống nhau với mọi ứng dụng chat AI có nhận tệp.
+
+1. **Đóng gói mã nguồn.** Chạy `npx repomix@latest` trong dự án của bạn. Với kho lưu trữ trên GitHub, bạn cũng có thể [dùng repomix.com hoặc URL của kho](remote-repository-processing.md).
+2. **Đính kèm tệp.** Mở một cuộc trò chuyện mới và đính kèm tệp bạn đã tải xuống từ repomix.com, hoặc `repomix-output.xml`. Đừng dán nội dung, vì toàn bộ codebase thường quá dài so với ô tin nhắn.
+3. **Nói điều bạn muốn.** Nêu nhiệm vụ và yêu cầu đường dẫn tệp để bạn có thể kiểm tra câu trả lời:
+
+   ```text
+   Tệp đính kèm chứa toàn bộ kho lưu trữ của tôi, được đóng gói thành một tệp.
+   Tôi muốn thêm chức năng đặt lại mật khẩu qua email.
+   Cần thay đổi những tệp nào, và vì sao? Hãy cho biết đường dẫn tệp.
+   Chưa viết mã.
+   ```
+
+Nếu công cụ không nhận tệp `.xml`, hãy dùng `--style plain -o repomix-output.txt` để tạo tệp `.txt` hoặc `--style markdown -o repomix-output.md` để tạo tệp `.md`.
+
+**Với vài tệp nhỏ**, bạn có thể dán nội dung thay vì đính kèm. `--copy` cũng đưa kết quả vào bộ nhớ tạm:
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
-Tệp này chứa tất cả các tệp trong kho lưu trữ được kết hợp thành một.
-Tôi muốn tái cấu trúc mã, vì vậy hãy xem xét nó trước.
-```
+
+**Nếu tệp quá lớn**, hãy dùng `--include` để chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn. Mục [File tạo ra quá lớn](faq.md#file-tao-ra-qua-lon-nen-lam-gi) liệt kê các lựa chọn khác.
+
+Loại tệp và giới hạn kích thước tùy thuộc vào công cụ và gói dịch vụ của bạn. Xem trợ giúp chính thức của [ChatGPT](https://help.openai.com/vi-vn/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude) và [Gemini](https://support.google.com/gemini/answer/14903178?hl=vi).
+
+Khi đính kèm tệp, nội dung của tệp được gửi đến dịch vụ đó. Lệnh `repomix` loại ra những tệp mà nó phát hiện có các loại bí mật đã biết, nhưng không thể phát hiện tất cả, vì vậy hãy kiểm tra tệp trước khi chia sẻ mã riêng tư. Xem [Bảo mật](security.md).
 
 AI sẽ phân tích toàn bộ codebase của bạn và cung cấp những hiểu biết toàn diện:
 
@@ -44,8 +66,6 @@ AI sẽ phân tích toàn bộ codebase của bạn và cung cấp những hiể
 Khi thảo luận về các thay đổi cụ thể, AI có thể giúp tạo mã. Với các tính năng như Artifacts của Claude, bạn thậm chí có thể nhận được nhiều tệp phụ thuộc lẫn nhau:
 
 ![Repomix File Usage 2](/images/docs/repomix-file-usage-2.png)
-
-Chúc bạn code vui vẻ! 🚀
 
 ## Tại sao chọn Repomix?
 
