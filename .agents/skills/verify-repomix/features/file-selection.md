@@ -23,6 +23,7 @@ explicit file list on stdin, or a config file that sets all of it.
 Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src/util.py`, and the boundary files listed below.
 
 - **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
+- **File in place of a directory.** Case `include-through-file` searches `src/docs/**,docs/guide.md`. The regular file `src/docs` has no children, and the pack still contains the guide.
 - **Outside includes.** Case `include-outside` combines `**` with `$VERIFY_RUN/outside/**`. It packs both `src/app.ts` and `../outside/a.ts` and checks the outside file for `verify-marker: outside-include`. Case `include-parent-relative` uses `../outside/**` and checks that a default ignore, `--ignore` and an include negation each exclude a sibling file.
 - **Inside includes.** Case `include-absolute` searches `$VERIFY_RUN/sample/**`. Default patterns that are plain names or globs skip root matches. Nested markers remain, with paths such as `src/state.cache`.
 - **Absolute exclusions.** Case `exclude-absolute` uses only `!$VERIFY_RUN/sample/src/**` and checks that `README.md` remains while the marker from `src/state.cache` is absent.

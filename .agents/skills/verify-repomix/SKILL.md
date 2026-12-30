@@ -110,6 +110,7 @@ failed content check:
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | transform-lines | `--include src/payload.ts --remove-comments --remove-empty-lines --truncate-base64 --output-show-line-numbers` | label on line 1, truncated data URI on line 2, comment and payload suffix gone |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
+| include-through-file | `--include 'src/docs/**,docs/guide.md'` | skips the search below the file `src/docs` and packs `docs/guide.md` |
 | include-outside | `--include "**,$VERIFY_RUN/outside/**"` | packs `src/app.ts` and `../outside/a.ts` with the outside marker |
 | include-parent-relative | `--include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'` | applies defaults, custom ignores and exclusions to the sibling too |
 | include-absolute | `--include "$VERIFY_RUN/sample/**"` | skips root matches for default patterns that are plain names or globs and prints nested paths relative to the root |

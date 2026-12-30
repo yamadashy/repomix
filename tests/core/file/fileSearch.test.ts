@@ -436,6 +436,15 @@ describe('fileSearch', () => {
       });
     });
 
+    test.each(['src/**', 'src/*', 'src/a.ts'])('treats %s as a non-match when src is a file', async (pattern) => {
+      const cwd = await createTempDir('repomix-include-');
+      await writeFixture(cwd, { src: 'file', 'lib/b.ts': 'keep' });
+      const search = (include: string[]) => searchFiles(cwd, createMockConfig({ cwd, include }));
+
+      expect((await search([pattern])).filePaths).toEqual([]);
+      expect((await search([pattern, 'lib/**', 'src'])).filePaths.sort()).toEqual(['lib/b.ts', 'src']);
+    });
+
     test('should call globby with correct parameters', async () => {
       const mockConfig = createMockConfig({
         include: ['**/*.js'],

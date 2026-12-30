@@ -40,6 +40,16 @@ describe('absolute includes outside the search root', () => {
     expect(await files([`${outside}/!missing.ts`])).toEqual([]);
   });
 
+  test('skips files used as directories inside and outside the root without default ignores', async () => {
+    const config = createMockConfig({
+      cwd: root,
+      include: [`${root}/a.ts/child`, '../outside/b.ts/**', '..cache/**'],
+      ignore: { useDefaultPatterns: false },
+      output: { includeEmptyDirectories: true },
+    });
+    expect((await searchFiles(root, config)).filePaths).toEqual(['..cache/x']);
+  });
+
   test('preserves the glob suffix when a parent step or trailing slash follows a wildcard', async () => {
     expect(await files([`${outside}/no*/../b.ts`])).toEqual([]);
     expect(await files([`${outside}/**/`])).toEqual([]);
