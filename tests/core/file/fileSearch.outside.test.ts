@@ -47,6 +47,14 @@ describe('absolute includes outside the search root', () => {
     );
   });
 
+  test('keeps root-anchored negations alongside absolute negations', async () => {
+    expect(await files(['**', `${outside}/**`, '!/*.ts', `!${outside}/*.ts`])).toEqual([
+      '../outside/c.md',
+      '..cache/x',
+    ]);
+    expect(await files(['**', `${outside}/**`, '!/**'])).toEqual(await files(['**', '../outside/**', '!/**']));
+  });
+
   test('matches the whole parent tree with the same paths as a relative include', async () => {
     const relative = await files(['../**']);
     expect(relative).toContain('../project/a.ts');
