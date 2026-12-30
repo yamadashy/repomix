@@ -43,7 +43,7 @@ Skillsディレクトリが既に存在する場合は、上書きの確認が�
 
 > [!TIP]
 > Project Skillsを生成する場合は、大きなファイルのコミットを避けるため`.gitignore`への追加を検討してください：
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

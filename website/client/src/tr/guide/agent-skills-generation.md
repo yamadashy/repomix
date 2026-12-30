@@ -43,7 +43,7 @@ Beceriler dizini zaten mevcutsa, üzerine yazılmasını onaylamanız istenir.
 
 > [!TIP]
 > Proje Becerileri oluştururken büyük dosyaları commit etmemek için bunları `.gitignore`'a eklemeyi düşünün:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > При генерации проектных Skills рассмотрите добавление их в `.gitignore`, чтобы избежать коммита больших файлов:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
