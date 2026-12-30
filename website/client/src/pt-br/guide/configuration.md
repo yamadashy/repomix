@@ -274,7 +274,7 @@ Os padrões personalizados seguem as [regras do `.gitignore`](https://git-scm.co
 
 Esta abordagem permite uma configuração flexível de exclusão de arquivos com base nas necessidades do seu projeto. Ajuda a otimizar o tamanho do arquivo empacotado gerado, garantindo a exclusão de arquivos sensíveis à segurança e arquivos binários grandes, enquanto previne o vazamento de informações confidenciais.
 
-**Nota:** Os arquivos binários não são incluídos na saída empacotada por padrão, mas seus caminhos são listados na seção "Estrutura do Repositório" do arquivo de saída. Isso fornece uma visão completa da estrutura do repositório enquanto mantém o arquivo empacotado eficiente e baseado em texto. Veja [Tratamento de Arquivos Binários](#tratamento-de-arquivos-binarios) para mais detalhes.
+**Nota:** Os arquivos binários não são incluídos na saída empacotada por padrão, mas, ao empacotar uma pasta local, seus caminhos são listados na seção "Estrutura de Diretórios" do arquivo de saída. Isso fornece uma visão completa da estrutura do repositório enquanto mantém o arquivo empacotado eficiente e baseado em texto. Veja [Tratamento de Arquivos Binários](#tratamento-de-arquivos-binarios) para mais detalhes.
 
 Exemplo de `.repomixignore`:
 ```text
@@ -307,25 +307,25 @@ Para a lista completa, veja [defaultIgnore.ts](https://github.com/yamadashy/repo
 Arquivos binários (como imagens, PDFs, binários compilados, arquivos compactados, etc.) são tratados especialmente para manter uma saída eficiente baseada em texto:
 
 - **Conteúdos de arquivo**: Arquivos binários **não são incluídos** na saída empacotada para manter o arquivo baseado em texto e eficiente para processamento de IA
-- **Estrutura de diretórios**: Caminhos de arquivos binários **são listados** na seção de estrutura de diretórios, fornecendo uma visão completa do seu repositório
+- **Estrutura de diretórios**: Ao empacotar uma pasta local, os caminhos de arquivos binários **são listados** na seção de estrutura de diretórios, fornecendo uma visão completa do seu repositório
 
-Esta abordagem garante que você obtenha uma visão completa da estrutura do seu repositório enquanto mantém uma saída eficiente baseada em texto otimizada para consumo de IA.
+Esta abordagem garante que você obtenha uma visão completa da estrutura de uma pasta local enquanto mantém uma saída eficiente baseada em texto otimizada para consumo de IA. Ao empacotar um repositório do GitHub com `--remote`, arquivos com extensão binária, como `.png`, normalmente não aparecem na estrutura de diretórios.
 
 **Exemplo:**
 
-Se o seu repositório contém `logo.png` e `app.jar`:
+Se a sua pasta local contém `logo.png` e `app.jar`:
 - Eles aparecerão na seção Estrutura de Diretórios
 - Seus conteúdos não serão incluídos na seção Arquivos
 
 **Saída de Estrutura de Diretórios:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 Dessa forma, as ferramentas de IA podem entender que esses arquivos binários existem na estrutura do seu projeto sem processar seus conteúdos binários.

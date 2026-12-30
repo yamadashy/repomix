@@ -34,7 +34,7 @@ Or in `repomix.config.json`:
 
 ## Security Measures
 
-1. **Binary File Handling**: Binary file contents are excluded from output, but their paths are listed in the directory structure for complete repository overview
+1. **Binary File Handling**: Binary file contents are excluded from output. When you pack a local folder, their paths are still listed in the directory structure for a complete repository overview
 2. **Git-Aware**: Respects `.gitignore` patterns
 3. **Automated Detection**: Scans for common security issues:
   - AWS credentials
@@ -125,13 +125,16 @@ Under `--stdout`, or when stdout is redirected, the prompt cannot be displayed. 
 
 Example output:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Best Practices

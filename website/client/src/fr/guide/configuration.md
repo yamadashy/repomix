@@ -274,7 +274,7 @@ Les motifs personnalisés suivent les [règles de `.gitignore`](https://git-scm.
 
 Cette approche permet une configuration flexible de l'exclusion de fichiers en fonction des besoins de votre projet. Elle aide à optimiser la taille du fichier empaqueté généré en garantissant l'exclusion des fichiers sensibles à la sécurité et des gros fichiers binaires, tout en empêchant la fuite d'informations confidentielles.
 
-**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais leurs chemins sont listés dans la section "Structure du dépôt" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
+**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais, lorsque vous empaquetez un dossier local, leurs chemins sont listés dans la section "Structure des répertoires" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
 
 Exemple de `.repomixignore` :
 ```text
@@ -307,25 +307,25 @@ Pour la liste complète, voir [defaultIgnore.ts](https://github.com/yamadashy/re
 Les fichiers binaires (tels que les images, les PDF, les binaires compilés, les archives, etc.) sont traités de manière spéciale pour maintenir une sortie efficace basée sur du texte :
 
 - **Contenus de fichiers** : Les fichiers binaires **ne sont pas inclus** dans la sortie empaquetée pour garder le fichier basé sur du texte et efficace pour le traitement IA
-- **Structure des répertoires** : Les chemins de fichiers binaires **sont listés** dans la section de structure des répertoires, fournissant un aperçu complet de votre dépôt
+- **Structure des répertoires** : Lorsque vous empaquetez un dossier local, les chemins de fichiers binaires **sont listés** dans la section de structure des répertoires, fournissant un aperçu complet de votre dépôt
 
-Cette approche garantit que vous obtenez une vue complète de la structure de votre dépôt tout en maintenant une sortie efficace basée sur du texte optimisée pour la consommation par l'IA.
+Cette approche garantit que vous obtenez une vue complète de la structure d'un dossier local tout en maintenant une sortie efficace basée sur du texte optimisée pour la consommation par l'IA. Lorsque vous empaquetez un dépôt GitHub avec `--remote`, les fichiers dont l'extension est binaire, comme `.png`, sont normalement absents de la structure des répertoires.
 
 **Exemple :**
 
-Si votre dépôt contient `logo.png` et `app.jar` :
+Si votre dossier local contient `logo.png` et `app.jar` :
 - Ils apparaîtront dans la section Structure des répertoires
 - Leurs contenus ne seront pas inclus dans la section Fichiers
 
 **Sortie de structure des répertoires :**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 De cette façon, les outils d'IA peuvent comprendre que ces fichiers binaires existent dans la structure de votre projet sans traiter leurs contenus binaires.

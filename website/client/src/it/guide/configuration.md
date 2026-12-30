@@ -274,7 +274,7 @@ I pattern personalizzati seguono le [regole di `.gitignore`](https://git-scm.com
 
 Questo approccio permette una configurazione flessibile dell'esclusione dei file in base alle esigenze del progetto. Aiuta a ottimizzare la dimensione del file impacchettato generato garantendo l'esclusione di file sensibili alla sicurezza e grandi file binari, mentre previene la fuga di informazioni confidenziali.
 
-**Nota:** I file binari non sono inclusi nell'output impacchettato per impostazione predefinita, ma i loro percorsi sono elencati nella sezione "Struttura del Repository" del file di output. Questo fornisce una panoramica completa della struttura del repository mantenendo il file impacchettato efficiente e basato su testo. Vedi [Gestione File Binari](#gestione-file-binari) per dettagli.
+**Nota:** I file binari non sono inclusi nell'output impacchettato per impostazione predefinita, ma, quando impacchetti una cartella locale, i loro percorsi sono elencati nella sezione "Struttura Directory" del file di output. Questo fornisce una panoramica completa della struttura del repository mantenendo il file impacchettato efficiente e basato su testo. Vedi [Gestione File Binari](#gestione-file-binari) per dettagli.
 
 Esempio di `.repomixignore`:
 ```text
@@ -307,25 +307,25 @@ Per la lista completa, vedi [defaultIgnore.ts](https://github.com/yamadashy/repo
 I file binari (come immagini, PDF, binari compilati, archivi, ecc.) sono trattati in modo speciale per mantenere un output efficiente basato su testo:
 
 - **Contenuti dei file**: I file binari **non sono inclusi** nell'output impacchettato per mantenere il file basato su testo ed efficiente per l'elaborazione IA
-- **Struttura delle directory**: I percorsi dei file binari **sono elencati** nella sezione struttura directory, fornendo una panoramica completa del repository
+- **Struttura delle directory**: Quando impacchetti una cartella locale, i percorsi dei file binari **sono elencati** nella sezione struttura directory, fornendo una panoramica completa del repository
 
-Questo approccio garantisce che ottieni una vista completa della struttura del repository mantenendo un output efficiente basato su testo ottimizzato per il consumo dell'IA.
+Questo approccio garantisce che ottieni una vista completa della struttura di una cartella locale mantenendo un output efficiente basato su testo ottimizzato per il consumo dell'IA. Quando impacchetti un repository GitHub con `--remote`, i file con un'estensione binaria, come `.png`, normalmente non compaiono nella struttura delle directory.
 
 **Esempio:**
 
-Se il tuo repository contiene `logo.png` e `app.jar`:
+Se la tua cartella locale contiene `logo.png` e `app.jar`:
 - Appariranno nella sezione Struttura Directory
 - I loro contenuti non saranno inclusi nella sezione File
 
 **Output struttura directory:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 In questo modo, gli strumenti IA possono capire che questi file binari esistono nella struttura del progetto senza elaborare i loro contenuti binari.

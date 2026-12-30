@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## Меры безопасности
 
-1. **Обработка бинарных файлов**: Содержимое бинарных файлов исключается из вывода, но их пути перечислены в структуре директорий для полного обзора репозитория
+1. **Обработка бинарных файлов**: Содержимое бинарных файлов исключается из вывода. При упаковке локальной папки их пути по-прежнему перечисляются в структуре директорий для полного обзора репозитория
 2. **Интеграция с Git**: Учитывает паттерны `.gitignore`
 3. **Автоматическое обнаружение**: Сканирует на типичные проблемы безопасности:
   - Учётные данные AWS
@@ -125,13 +125,16 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 Пример вывода:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Лучшие практики

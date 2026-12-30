@@ -274,7 +274,7 @@ Los patrones personalizados siguen las [reglas de `.gitignore`](https://git-scm.
 
 Este enfoque permite una configuración flexible de exclusión de archivos basada en las necesidades de su proyecto. Ayuda a optimizar el tamaño del archivo empaquetado generado asegurando la exclusión de archivos sensibles a la seguridad y archivos binarios grandes, mientras previene la fuga de información confidencial.
 
-**Nota:** Los archivos binarios no se incluyen en la salida empaquetada por defecto, pero sus rutas se listan en la sección "Estructura del Repositorio" del archivo de salida. Esto proporciona una visión completa de la estructura del repositorio mientras mantiene el archivo empaquetado eficiente y basado en texto. Consulte [Manejo de archivos binarios](#manejo-de-archivos-binarios) para más detalles.
+**Nota:** Los archivos binarios no se incluyen en la salida empaquetada por defecto, pero, al empaquetar una carpeta local, sus rutas se listan en la sección "Estructura de Directorios" del archivo de salida. Esto proporciona una visión completa de la estructura del repositorio mientras mantiene el archivo empaquetado eficiente y basado en texto. Consulte [Manejo de archivos binarios](#manejo-de-archivos-binarios) para más detalles.
 
 Ejemplo de `.repomixignore`:
 ```text
@@ -307,25 +307,25 @@ Para la lista completa, vea [defaultIgnore.ts](https://github.com/yamadashy/repo
 Los archivos binarios (como imágenes, PDFs, binarios compilados, archivos, etc.) se manejan de manera especial para mantener una salida eficiente basada en texto:
 
 - **Contenidos de archivo**: Los archivos binarios **no se incluyen** en la salida empaquetada para mantener el archivo basado en texto y eficiente para el procesamiento de IA
-- **Estructura de directorios**: Las rutas de archivos binarios **se listan** en la sección de estructura de directorios, proporcionando una visión completa de su repositorio
+- **Estructura de directorios**: Al empaquetar una carpeta local, las rutas de archivos binarios **se listan** en la sección de estructura de directorios, proporcionando una visión completa de su repositorio
 
-Este enfoque garantiza que obtenga una vista completa de la estructura de su repositorio mientras mantiene una salida eficiente basada en texto optimizada para el consumo de IA.
+Este enfoque garantiza que obtenga una vista completa de la estructura de una carpeta local mientras mantiene una salida eficiente basada en texto optimizada para el consumo de IA. Al empaquetar un repositorio de GitHub con `--remote`, los archivos con una extensión binaria, como `.png`, normalmente no aparecen en la estructura de directorios.
 
 **Ejemplo:**
 
-Si su repositorio contiene `logo.png` y `app.jar`:
+Si su carpeta local contiene `logo.png` y `app.jar`:
 - Aparecerán en la sección Estructura de Directorios
 - Sus contenidos no se incluirán en la sección Archivos
 
 **Salida de Estructura de Directorios:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 De esta manera, las herramientas de IA pueden entender que estos archivos binarios existen en la estructura de su proyecto sin procesar sus contenidos binarios.

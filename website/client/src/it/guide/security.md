@@ -34,7 +34,7 @@ O in `repomix.config.json`:
 
 ## Misure di Sicurezza
 
-1. **Gestione file binari**: I contenuti dei file binari sono esclusi dall'output, ma i loro percorsi sono elencati nella struttura delle directory per una panoramica completa del repository
+1. **Gestione file binari**: I contenuti dei file binari sono esclusi dall'output. Quando impacchetti una cartella locale, i loro percorsi restano elencati nella struttura delle directory per una panoramica completa del repository
 2. **Compatibile con Git**: Rispetta i pattern `.gitignore`
 3. **Rilevamento automatizzato**: Analizza i problemi di sicurezza comuni:
     - Credenziali AWS
@@ -125,13 +125,16 @@ Con `--stdout`, o quando lo stdout viene reindirizzato, il prompt non può esser
 
 Esempio di output:
 ```bash
-🔍 Controllo sicurezza:
-────────────────────────────
-2 file sospetti rilevati ed esclusi:
+🔎 Security Check:
+──────────────────
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Chiave di accesso AWS trovata
-2. .env.local
-  - Password del database trovata
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Best Practice
