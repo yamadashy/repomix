@@ -1,5 +1,5 @@
 import { logger } from '../../shared/logger.js';
-import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js';
+import { type MetricsTaskRunner, type MetricsWorkerDeps, runTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
 import { contentCacheKey, getCached, isCacheDisabled, setCached } from './tokenCountCache.js';
 
@@ -61,7 +61,7 @@ export const calculateOutputMetrics = async (
   content: string,
   encoding: TokenEncoding,
   path: string | undefined,
-  deps: { taskRunner: MetricsTaskRunner },
+  deps: MetricsWorkerDeps,
 ): Promise<number> => {
   const shouldRunInParallel = content.length > MIN_CONTENT_LENGTH_FOR_PARALLEL;
 
@@ -109,6 +109,7 @@ export const calculateOutputMetrics = async (
 
     return result;
   } catch (error) {
+    deps.signal?.throwIfAborted();
     logger.error('Error during token count:', error);
     throw error;
   }
