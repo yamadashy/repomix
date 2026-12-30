@@ -122,6 +122,7 @@ a fresh directory. An unexpected exit code or failed content check fails the run
 | stdin | `--stdin` with `src/app.ts`, `README.md` | `README.md` packed, `src/greet.ts` absent |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
+| git-over-limit | `"$repos/over-limit" --include small.txt --include-diffs` | head warns once and omits the staged diff above 64 MiB while keeping the worktree diff |
 | no-security | `--no-security-check` | fake RSA key and GCP service account JSON included |
 | config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
