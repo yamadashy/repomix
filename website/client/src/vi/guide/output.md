@@ -279,8 +279,7 @@ Mỗi định dạng đều hoạt động tốt với các mô hình AI, nhưng
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
