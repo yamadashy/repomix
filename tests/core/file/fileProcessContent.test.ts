@@ -55,7 +55,7 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(removeComments).toHaveBeenCalledWith(rawFile.content);
-    expect(result).toBe('const x = 1; \nconst y = 2;');
+    expect(result).toBe('const x = 1;\nconst y = 2;');
   });
 
   it('should compress content using Tree-sitter when configured', async () => {
@@ -75,6 +75,18 @@ describe('processContent', () => {
     const result = await processContent(rawFile, config, undefined, deps);
     expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
     expect(result).toBe('parsed content');
+  });
+
+  it('passes blank lines to base64 truncation before dropping them and numbering the result', async () => {
+    const rawFile = { path: 'a.ts', content: 'first  // note\n\nsecond' };
+    const config = {
+      output: { removeComments: true, removeEmptyLines: true, truncateBase64: true, showLineNumbers: true },
+    } as RepomixConfigMerged;
+    const truncateBase64Content = vi.fn(() => 'short  \n\nsecond');
+
+    const result = await processContent(rawFile, config, 'full', { ...deps, truncateBase64Content });
+    expect(truncateBase64Content).toHaveBeenCalledWith('first\n\nsecond');
+    expect(result).toBe('1: short  \n2: second');
   });
 
   it('drops empty lines only after per-file compression, including when it falls back', async () => {
@@ -164,7 +176,8 @@ describe('processContent', () => {
 
     const result = await processContent(rawFile, config, undefined, deps);
     expect(removeComments).toHaveBeenCalledWith(rawFile.content);
-    expect(result).toBe('const x = 1; \nconst y = 2;');
+    expect(parseFile).toHaveBeenCalledWith('const x = 1;\nconst y = 2;', rawFile.path, config);
+    expect(result).toBe('const x = 1;\nconst y = 2;');
   });
 
   it('should handle files without a comment remover', async () => {

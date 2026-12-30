@@ -1,17 +1,18 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import {
-  type CommentRemover,
-  getCommentRemover,
   removeEmptyLines,
   rtrimLines,
   supportedCommentExtensions,
   supportedCommentFileNames,
   tidyLines,
 } from '../../../src/core/file/fileManipulate.js';
+import { processContent } from '../../../src/core/file/fileProcessContent.js';
+import { getFixtureRemover } from '../../testing/commentRemoval.js';
+import { createMockConfig } from '../../testing/testUtils.js';
 
-const removerFor = (filePath: string): CommentRemover => {
-  const removeComments = getCommentRemover(filePath);
+const removerFor = (filePath: string) => {
+  const removeComments = getFixtureRemover(filePath);
   if (removeComments === null) {
     throw new Error(`No comment remover registered for ${filePath}`);
   }
@@ -115,11 +116,13 @@ describe('removeComments (property)', () => {
     'Dockerfile.js',
   ];
 
-  test.each(paths)('%s honors dropEmptyLines', async (filePath) => {
+  const config = createMockConfig({ output: { removeComments: true, removeEmptyLines: true } });
+  test.each(paths)('%s matches separate comment and blank-line removal', async (filePath) => {
     const remove = removerFor(filePath);
     await fc.assert(
-      fc.property(contentArb, (content) => {
-        expect(remove(content, true)).toBe(removeEmptyLines(remove(content)));
+      fc.property(contentArb, async (content) => {
+        const actual = await processContent({ path: filePath, content }, config);
+        expect(actual).toBe(removeEmptyLines(remove(content)).trim());
       }),
       { examples: [['a  \n\nb'], ['FROM scratch\n\n# note']] },
     );

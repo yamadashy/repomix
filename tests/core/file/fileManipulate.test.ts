@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { getCommentRemover, removeEmptyLines, tidyLines } from '../../../src/core/file/fileManipulate.js';
+import { getCommentRemover as lookup, removeEmptyLines, tidyLines } from '../../../src/core/file/fileManipulate.js';
+import { getFixtureRemover as getCommentRemover } from '../../testing/commentRemoval.js';
 
 describe('fileManipulate', () => {
+  test('registered removers leave line handling to the caller', () => {
+    expect(lookup('script.js')?.('a  // note\nb')).toBe('a  \nb');
+    expect(lookup('page.php')?.('a  \nb')).toBe('a  \nb');
+    expect(lookup('map.mm')?.('<map>  \n</map>')).toBeNull();
+  });
+
   const testCases = [
     {
       name: 'C comment removal',
@@ -1754,7 +1761,7 @@ const url = 'http://example.com';
         '.rb',
       ]),
     ])('matches %s by basename', (name, extension) => {
-      expect(getCommentRemover(name)).toBe(getCommentRemover(`example${extension}`));
+      expect(lookup(name)).toBe(lookup(`example${extension}`));
     });
 
     test.each([

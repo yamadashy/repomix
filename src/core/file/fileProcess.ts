@@ -4,10 +4,9 @@ import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
-import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { removeEmptyLines, shouldRemoveEmptyLinesInWorker } from './fileManipulate.js';
+import { resolveFileLevel } from './fileLevelResolve.js';
+import { processContent } from './fileProcessContent.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
-import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
 
 const BATCH_SIZE = 50;
@@ -80,74 +79,6 @@ export const getFileProcessMaxWorkerThreads = (
   return Math.max(1, Math.min(threadsForTasks, Math.ceil(processConcurrency / 2)));
 };
 
-/**
- * Apply the remaining transforms on the main thread.
- *
- * Transform order: removeComments → compress → truncateBase64 → removeEmptyLines → trim or showLineNumbers
- * - showLineNumbers drops surrounding blank lines itself but labels each line with its source line number.
- * - removeEmptyLines runs after removeComments so that empty lines created by comment removal are cleaned up.
- */
-export const applyLightweightTransforms = (
-  files: ProcessedFile[],
-  config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback,
-  // Optional precomputed inclusion levels keyed by file path. When provided,
-  // the showLineNumbers guard reuses them instead of recomputing via
-  // resolveFileLevel; callers without the map fall back to recomputing.
-  fileLevels?: Map<string, FileInclusionLevel>,
-  phase: 'main-only' | 'after-worker' = 'main-only',
-): ProcessedFile[] => {
-  const totalFiles = files.length;
-  const results: ProcessedFile[] = Array.from({ length: totalFiles }) as ProcessedFile[];
-  const workerRemovedEmptyLines = phase === 'after-worker' && shouldRemoveEmptyLinesInWorker(config.output);
-
-  for (let i = 0; i < totalFiles; i++) {
-    const file = files[i];
-    let content = file.content;
-
-    if (config.output.truncateBase64) {
-      content = truncateBase64Content(content);
-    }
-
-    if (config.output.removeEmptyLines && !workerRemovedEmptyLines) {
-      content = removeEmptyLines(content);
-    }
-
-    // Line numbers are suppressed for compressed files (their content is
-    // restructured signatures, not line-faithful source), matching the global
-    // compress behavior on a per-file basis.
-    const level = fileLevels?.get(file.path) ?? resolveFileLevel(file.path, config.output);
-    if (config.output.showLineNumbers && level !== 'compress') {
-      // Drop leading blank lines without trim() so the first line keeps its
-      // indentation, and start numbering after them so line N stays labelled N.
-      // A blank line holds only whitespace as trim() defines it (\s, CR included).
-      const leadingBlankLines = content.match(/^(?:[^\S\n]*\n)*/)?.[0] ?? '';
-      const body = content.slice(leadingBlankLines.length).trimEnd();
-      const firstLineNumber = body === '' ? 1 : leadingBlankLines.split('\n').length;
-      const lines = body.split('\n');
-      const padding = (firstLineNumber + lines.length - 1).toString().length;
-      const numberedLines = lines.map(
-        (line, idx) => `${(firstLineNumber + idx).toString().padStart(padding)}: ${line}`,
-      );
-      content = numberedLines.join('\n');
-    } else {
-      content = content.trim();
-    }
-
-    results[i] = { path: file.path, content };
-
-    if ((i + 1) % 50 === 0 || i === totalFiles - 1) {
-      progressCallback(`Processing file... (${i + 1}/${totalFiles}) ${pc.dim(file.path)}`);
-    }
-  }
-
-  return results;
-};
-
-/**
- * Use workers for comment removal and compression. When possible, they also
- * remove empty lines before sending the content back to the main thread.
- */
 export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
@@ -160,18 +91,11 @@ export const processFiles = async (
   const startTime = process.hrtime.bigint();
   let files: ProcessedFile[];
 
-  // Use each file's inclusion level, normally precomputed by the packager against
-  // the per-root-relative path (the same basis include/ignore use) and threaded on
-  // rawFile.level, falling back to resolving it from the path for callers that
-  // build RawFiles directly. Files at the 'directory-only' level are dropped from
-  // the content output entirely — their paths still appear in the directory
-  // structure, which is built from the search results rather than from
-  // processedFiles. The levels are cached by path and reused by
-  // applyLightweightTransforms so the glob matching is not repeated.
-  const fileLevels = new Map<string, FileInclusionLevel>();
+  // The packager resolves levels before rewriting paths for display. Callers
+  // that build RawFiles directly can omit the level. Directory-only files stay
+  // in the directory tree, which is built from the search results.
   const leveledFiles = rawFiles.flatMap((rawFile) => {
     const level = rawFile.level ?? resolveFileLevel(rawFile.path, config.output);
-    fileLevels.set(rawFile.path, level);
     return level !== 'directory-only' ? [{ rawFile, level }] : [];
   });
 
@@ -183,7 +107,6 @@ export const processFiles = async (
   const useWorkers = needsCompression || config.output.removeComments;
 
   if (useWorkers) {
-    // Phase 1: Heavy processing via workers (removeComments, compress)
     logger.trace(`Starting file processing for ${leveledFiles.length} files using worker pool`);
 
     if (needsCompression) {
@@ -237,14 +160,16 @@ export const processFiles = async (
     } finally {
       await taskRunner.cleanup();
     }
-
-    // Phase 2: Lightweight transforms (no progress - already reported by workers)
-    files = applyLightweightTransforms(files, config, () => {}, fileLevels, 'after-worker');
   } else {
-    // No heavy processing needed - apply lightweight transforms directly
     logger.trace(`Starting file processing for ${leveledFiles.length} files in main thread (lightweight mode)`);
-    const inputFiles = leveledFiles.map(({ rawFile }) => ({ path: rawFile.path, content: rawFile.content }));
-    files = applyLightweightTransforms(inputFiles, config, progressCallback, fileLevels);
+    files = [];
+    for (const { rawFile, level } of leveledFiles) {
+      const content = await processContent(rawFile, config, level);
+      files.push({ path: rawFile.path, content });
+      if (files.length % 50 === 0 || files.length === leveledFiles.length) {
+        progressCallback(`Processing file... (${files.length}/${leveledFiles.length}) ${pc.dim(rawFile.path)}`);
+      }
+    }
   }
 
   const endTime = process.hrtime.bigint();

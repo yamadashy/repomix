@@ -1,13 +1,8 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
-import type { RepomixConfigMerged } from '../../config/configSchema.js';
 
-// With dropEmptyLines, every remover must also discard blank lines, even if it keeps comments.
-export type CommentRemover = (content: string, dropEmptyLines?: boolean) => string;
-
-// Base64 truncation runs on the main thread and must precede empty-line removal.
-export const shouldRemoveEmptyLinesInWorker = (output: RepomixConfigMerged['output']): boolean =>
-  output.removeEmptyLines && !output.truncateBase64;
+// null leaves the original content intact, including trailing whitespace.
+export type CommentRemover = (content: string) => string | null;
 
 // Copy unchanged runs together. A line is blank exactly when trimEnd() leaves nothing,
 // even when we need to keep trailing whitespace (including CR) on nonblank lines.
@@ -47,8 +42,8 @@ export const removeEmptyLines = (content: string): string =>
 
 const stripWith =
   (language: string): CommentRemover =>
-  (content, dropEmptyLines) =>
-    rtrimLines(strip(content, { language, preserveNewlines: true }), dropEmptyLines);
+  (content) =>
+    strip(content, { language, preserveNewlines: true });
 
 // The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
 // literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
@@ -59,13 +54,13 @@ const stripWith =
 // in JavaScript).
 const stripWithJsScanner =
   (options: { jsx: boolean; typescript: boolean }): CommentRemover =>
-  (content, dropEmptyLines) =>
-    rtrimLines(strip(content, { language: 'js-scanner', ...options, preserveNewlines: true }), dropEmptyLines);
+  (content) =>
+    strip(content, { language: 'js-scanner', ...options, preserveNewlines: true });
 
 const stripPhp = stripWith('php');
-const removePhpComments: CommentRemover = (content, dropEmptyLines) => {
-  // Without an opening tag the whole file is markup, where `//` and `#` are literal text.
-  return content.includes('<?') ? stripPhp(content, dropEmptyLines) : rtrimLines(content, dropEmptyLines);
+const removePhpComments: CommentRemover = (content) => {
+  // Markup without an opening tag keeps literal // and # but still gets its line ends trimmed.
+  return content.includes('<?') ? stripPhp(content) : content;
 };
 
 // Keys starting with a dot are extensions. Other keys match the entire basename.
@@ -139,11 +134,8 @@ register(['.tsx', '.mtsx'], stripWithJsScanner({ jsx: true, typescript: true }))
 // Decide only when stripping comments so ambiguous files can pass through unchanged.
 const byContent =
   (select: (content: string) => CommentRemover | null): CommentRemover =>
-  (content, dropEmptyLines) => {
-    const remove = select(content);
-    if (remove) return remove(content, dropEmptyLines);
-    return dropEmptyLines ? removeEmptyLines(content) : content;
-  };
+  (content) =>
+    select(content)?.(content) ?? null;
 
 const cpp = stripWith('cpp');
 register(['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.hlsl', '.hlsli', '.cu', '.ino'], cpp);
