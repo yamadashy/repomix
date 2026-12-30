@@ -734,3 +734,63 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
     });
   },
 );
+
+// execFile rejects once a command prints more than its maxBuffer, 1 MiB by
+// default. These run the exported functions with their own execFile, against a
+// repository whose diff and history are both larger than that.
+describe('gitCommand — output larger than the default execFile buffer', () => {
+  const ONE_MIB = 1024 * 1024;
+  let repoDir: string;
+
+  beforeAll(async () => {
+    repoDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-git-large-'));
+    const git = (args: string[], input?: string) =>
+      execFileSync('git', ['-C', repoDir, ...args], { input, stdio: 'pipe' })
+        .toString()
+        .trim();
+    git(['init', '-q']);
+    git(['config', 'user.email', 'a@b.c']);
+    git(['config', 'user.name', 'a']);
+    git(['config', 'core.autocrlf', 'false']);
+
+    // Stage the paths straight into the index, so the test does not have to
+    // write thousands of files. The next commit drops them again, which lists
+    // every path a second time.
+    await fs.writeFile(path.join(repoDir, 'data.txt'), 'before\n');
+    git(['add', 'data.txt']);
+    const dataTree = git(['write-tree']);
+    const blob = git(['hash-object', '-w', '--stdin'], 'x\n');
+    const paths = Array.from({ length: 4000 }, (_, i) => `generated/${'long-name-'.repeat(15)}${i}.txt`);
+    git(['update-index', '--add', '--index-info'], paths.map((name) => `100644 ${blob}\t${name}\n`).join(''));
+    git(['commit', '-q', '-m', 'add generated files']);
+    git(['read-tree', dataTree]);
+    git(['commit', '-q', '-m', 'drop generated files']);
+
+    await fs.writeFile(path.join(repoDir, 'data.txt'), 'changed line\n'.repeat(100_000));
+  });
+
+  afterAll(async () => {
+    await fs.rm(repoDir, { recursive: true, force: true });
+  });
+
+  test('execGitDiff returns the whole diff', async () => {
+    const diff = (await execGitDiff(repoDir)) ?? '';
+
+    expect(diff.length).toBeGreaterThan(ONE_MIB);
+    expect(diff.match(/^\+changed line$/gm)).toHaveLength(100_000);
+  });
+
+  test('execGitLog returns the whole log', async () => {
+    const log = (await execGitLog(repoDir, 50, '%x00')) ?? '';
+
+    expect(log.length).toBeGreaterThan(ONE_MIB);
+    expect(log).toContain('drop generated files');
+    expect(log).toContain('add generated files');
+  });
+
+  test('execGitLogFilenames returns every path', async () => {
+    const files = await execGitLogFilenames(repoDir);
+
+    expect(files).toHaveLength(8001);
+  });
+});

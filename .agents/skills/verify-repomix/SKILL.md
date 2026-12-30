@@ -121,6 +121,7 @@ failed content check:
 | exclude-absolute | `--include "!$VERIFY_RUN/sample/src/**"` | keeps `README.md` and skips `src/` with only an absolute exclusion |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | `README.md` packed, `src/greet.ts` absent |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
+| git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
 | no-security | `--no-security-check` | fake key included |
 | config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |

@@ -387,6 +387,17 @@ EOF
     printf 'export const uncommitted = true;\n' >>src/greet.ts
     code_md '```' new >docs/code.md
   )
+  # A diff above execFile's default 1 MiB maxBuffer must not be dropped. Its own repo keeps the other diffs small.
+  local l="$VERIFY_RUN/large-diff"
+  rm -rf "$l" && mkdir -p "$l"
+  (
+    cd "$l"
+    git init -q -b main .
+    printf 'small\n' >small.txt
+    printf 'first\n' >large.txt
+    git add -A && git -c user.name=verify -c user.email=verify@example.invalid -c commit.gpgsign=false commit -qm 'feat: Large file'
+    awk 'BEGIN { for (i = 1; i <= 40000; i++) print "verify-marker: large diff line " i }' >>large.txt
+  )
   echo "$s"
 }
 
@@ -537,6 +548,7 @@ cmd_cli() {
   run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
+  run_case git-large-diff   0 - ../large-diff --include small.txt --include-diffs
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
@@ -704,6 +716,7 @@ cmd_cli() {
     expect git-partial   lacks 'Git logs ('
     expect git-partial   lacks 'Files are sorted by Git change count'
     expect git-filtered  lacks '+export const uncommitted = true;'
+    expect git-large-diff  has   '+verify-marker: large diff line 40000'
   fi
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
@@ -916,7 +929,7 @@ cmd_run() {
 
 cmd_cleanup() {
   need_run
-  # Keep evidence/; remove the baseline checkout, sample repo and repomix temp state.
+  # Keep evidence/; remove the baseline checkout, sample repos and repomix temp state.
   find "$VERIFY_RUN" -mindepth 1 -maxdepth 1 ! -name evidence -exec rm -rf {} +
   echo "kept evidence: $VERIFY_RUN/evidence ($(find "$VERIFY_RUN/evidence" -type f | wc -l | tr -d ' ') files)"
 }

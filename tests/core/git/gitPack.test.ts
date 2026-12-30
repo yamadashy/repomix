@@ -34,7 +34,7 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
     if (scenario !== 'no commits') git(['add', 'file.txt']);
 
     if (scenario === 'oversized log') {
-      // Two tree snapshots exceed execFile's 1 MiB limit without creating thousands of files.
+      // Two tree snapshots exceed execFile's default 1 MiB limit without creating thousands of files.
       const blob = git(['hash-object', '-w', 'file.txt']);
       const entries = Array.from({ length: 4100 }, (_, i) => `100644 blob ${blob}\t${'x'.repeat(135)}${i}\n`);
       const large = git(['mktree'], entries.join(''));
@@ -62,24 +62,21 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
       const result = pack([root], config, undefined, {
         createMetricsTaskRunner: createMetricsTaskRunnerDouble().createMetricsTaskRunner,
       });
-      if (mode === 'logs' && scenario !== 'oversized diff') {
-        if (scenario === 'oversized log') {
-          await expect(result).rejects.toThrow('Failed to get git logs: stdout maxBuffer length exceeded');
-        } else {
-          await expect(result).rejects.toThrow(
-            `Failed to get git logs: Command failed: git -C ${root} --no-pager -c safe.bareRepository=explicit`,
-          );
-          await expect(result).rejects.toThrow(
-            scenario === 'broken HEAD' ? 'fatal: bad object HEAD' : 'does not have any commits yet',
-          );
-        }
+      if (mode === 'logs' && (scenario === 'no commits' || scenario === 'broken HEAD')) {
+        await expect(result).rejects.toThrow(
+          `Failed to get git logs: Command failed: git -C ${root} --no-pager -c safe.bareRepository=explicit`,
+        );
+        await expect(result).rejects.toThrow(
+          scenario === 'broken HEAD' ? 'fatal: bad object HEAD' : 'does not have any commits yet',
+        );
       } else {
         await result;
         const xml = await fs.readFile(filePath, 'utf8');
         expect(xml).toContain('Files are sorted by Git change count');
         expect(xml.includes('<git_diffs>')).toBe(mode === 'diffs');
         expect(xml.includes('<git_logs>')).toBe(mode === 'logs');
-        if (scenario === 'oversized diff') expect(xml).not.toContain('diff --git');
+        if (scenario === 'oversized log') expect(xml.includes(`${'x'.repeat(135)}4099`)).toBe(mode === 'logs');
+        if (scenario === 'oversized diff') expect(xml.includes('diff --git')).toBe(mode === 'diffs');
       }
       expect(warn).not.toHaveBeenCalled();
     }

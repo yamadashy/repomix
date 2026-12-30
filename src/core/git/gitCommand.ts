@@ -8,6 +8,11 @@ import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
 
 const execFileAsync = promisify(execFile);
 
+// Cap on a git command's stdout. execFile's default is 1 MiB, which a large diff
+// or a long history passes easily; the command then fails, and a diff or the
+// change counts behind output.git.sortByChanges would be dropped silently.
+const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+
 const targetEnv = {
   GIT_OPTIONAL_LOCKS: '0',
   GIT_NO_LAZY_FETCH: '1',
@@ -72,7 +77,10 @@ const runTargetGit = (
       ...targetFlags[command], // Last so caller options cannot re-enable drivers.
       ...(workTreeDiff ? workTreeFlags : []),
     ],
-    { env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}), ...(locale && { LC_ALL: locale }) } },
+    {
+      env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}), ...(locale && { LC_ALL: locale }) },
+      maxBuffer: GIT_MAX_BUFFER,
+    },
   );
 };
 
@@ -146,7 +154,7 @@ const readLog = async (run: typeof execFileAsync, directory: string, args: strin
 
 const GIT_REMOTE_TIMEOUT = 30000;
 const gitRemoteEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
-const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv };
+const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv, maxBuffer: GIT_MAX_BUFFER };
 
 // Opts for the automatic existence probe. It can be triggered by a mistyped local path,
 // so it must fail fast on slow/offline networks and must never block on credential
