@@ -127,28 +127,32 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         capture.statements = [context.fileContent.slice(start.startIndex, signatureEnd).trimEnd()];
         capture.statementRow = start.startPosition.row;
       }
-      // Only the printed span covers nested captures. Decorators and function bodies
-      // can have their own comments outside that span.
-      if (isDeclaration(capture) && capture.statements?.length === 1) {
-        printedStart = start.startIndex;
-        printedEnd = printedStart + capture.statements[0].length;
-      }
       const row = start.startPosition.row;
-      const trailing = trailingRows.get(row);
+      const wrapper = trailingRows.size && name === CaptureType.Class ? node.parent : null;
+      const sharedRow = wrapper?.firstChild?.type === 'decorator' ? wrapper.startPosition.row : row;
+      const trailing = trailingRows.get(sharedRow);
       if (trailing) {
         // Keep only the continuation. For grouped imports, only the last can span several rows.
         const chunk = capture.statements?.at(-1) ?? this.parseCapture(capture, context.lines, new Set(), context);
-        if (chunk && typeof chunk !== 'string' && chunk.startRow > row) {
+        if (row > sharedRow || (chunk && typeof chunk !== 'string' && chunk.startRow > row)) {
           // The decorator collector prints this whole row before the declaration.
           trailing[0] = trailing[0].slice(0, trailing[0].lastIndexOf('\n'));
         } else {
           const text = typeof chunk === 'string' ? chunk : chunk?.content;
           if (!text?.includes('\n')) continue;
-          const rest = text.slice(text.indexOf('\n'));
+          // A nested comment and its container may cover the same continuation.
+          const lineEnd = start.startIndex - start.startPosition.column + context.lines[row].trimEnd().length;
+          const rest = text.slice(text.indexOf('\n') + Math.max(0, printedEnd - lineEnd));
           trailing[0] += rest;
-          if (!isDeclaration(capture)) printedEnd += rest.length;
+          printedEnd += rest.length;
           continue;
         }
+      }
+      // Only the printed span covers nested captures. Decorators and function bodies
+      // can have their own comments outside that span.
+      if (isDeclaration(capture) && capture.statements?.length === 1) {
+        printedStart = start.startIndex;
+        printedEnd = printedStart + capture.statements[0].length;
       }
       const group = rows.get(row);
       if (group) group.push(capture);
