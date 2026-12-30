@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import nodeFs from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -182,6 +183,17 @@ describe('custom ignore patterns', () => {
     expect(await list([`${root}/a/x/`, `${root}/b/x/`])).toEqual(listWithGit(tmpDir, ['a/x/', 'b/x/']));
   });
 
+  it('skips reading ignored directories during both ignore-file discovery and file search', async () => {
+    await writeFixture(tmpDir, { 'pkg/node_modules/lib/index.js': 'skip', 'pkg/target/debug/bin': 'skip' });
+    const read = vi.spyOn(nodeFs, 'readdir');
+    await list(['**/x/**']);
+    const directories = read.mock.calls.map(([dir]) => toPosixPath(path.relative(tmpDir, String(dir))));
+    expect(directories).toContain('pkg');
+    expect(directories).not.toContain('b/x');
+    expect(directories).not.toContain('pkg/node_modules');
+    expect(directories).not.toContain('pkg/target');
+  });
+
   it('applies default directory patterns below the root for absolute includes', async () => {
     const root = path.join(tmpDir, 'target');
     await writeFixture(root, { build: 'keep', 'vendor/test': 'skip', 'pkg/target': 'keep' });
@@ -189,6 +201,15 @@ describe('custom ignore patterns', () => {
     for (const include of [[`${prefix}/**`], [`${prefix}/build`, `${prefix}/vendor/test`, `${prefix}/pkg/target`]]) {
       expect(await list([], { include }, root)).toEqual([`${prefix}/build`, `${prefix}/pkg/target`]);
     }
+  });
+
+  it('keeps any-depth default exclusions for absolute includes outside the root', async () => {
+    const root = path.join(tmpDir, 'target');
+    await fs.mkdir(root);
+    await writeFixture(tmpDir, { 'pkg/target': 'keep', 'pkg/crate/target/debug/bin': 'skip' });
+    const prefix = toPosixPath(tmpDir);
+    const include = [`${prefix}/pkg/**`, `${prefix}/pkg/crate/target/debug/bin`];
+    expect(await list([], { include }, root)).toEqual([`${prefix}/pkg/target`]);
   });
 
   it.skipIf(process.platform === 'win32')('keeps absolute dot segments at the filesystem root', async () => {
@@ -462,7 +483,10 @@ describe('custom ignore patterns', () => {
 
   it('keeps files named by converted directory-only groups and literal exclamations', async () => {
     await writeFixture(tmpDir, { '!lit': 'keep' });
-    for (const patterns of [['/!lit/', '/(x|src)/'], ['/!lit/', '/(x|src)/', '!absent']]) {
+    for (const patterns of [
+      ['/!lit/', '/(x|src)/'],
+      ['/!lit/', '/(x|src)/', '!absent'],
+    ]) {
       const files = await list(patterns);
       expect(files).toEqual(expect.arrayContaining(['!lit', 'x']));
       expect(files).not.toContain('src/main.ts');
