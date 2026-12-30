@@ -124,7 +124,7 @@ describe('defaultAction', () => {
   it('should migrate legacy files when local config is used', async () => {
     await buildMergedConfig('/tmp/local-repository', {}, configDeps);
 
-    expect(configDeps.runMigrationAction).toHaveBeenCalledWith('/tmp/local-repository');
+    expect(configDeps.runMigrationAction).toHaveBeenCalledWith('/tmp/local-repository', 'prompt');
   });
 
   it('reserves stdin for file paths and rejects a pending migration before reading the list', async () => {

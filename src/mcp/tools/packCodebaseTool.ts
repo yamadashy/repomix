@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { braceExpand } from 'minimatch';
 import { z } from 'zod';
+import { runMigrationAction } from '../../cli/actions/migrationAction.js';
 import type { CliOptions } from '../../cli/types.js';
 import { defaultFilePathMap } from '../../config/configSchema.js';
 import { splitPatterns } from '../../shared/patternUtils.js';
@@ -89,6 +90,7 @@ export const registerPackCodebaseTool = (
     formatPackToolResponse,
     removeToolWorkspace,
     runCliPreservingLogLevel,
+    runMigrationAction,
   },
 ) => {
   const inputSchema = packCodebaseInputSchema.extend({
@@ -150,6 +152,9 @@ export const registerPackCodebaseTool = (
           } catch {
             return buildMcpToolErrorResponse({ errorMessage: `Error: directory not found: ${directory}` });
           }
+        } else {
+          // Reject before creating a workspace. Stdin carries JSON-RPC.
+          await deps.runMigrationAction(targetDirectory, 'reject');
         }
 
         tempDir = await deps.createToolWorkspace();
@@ -166,6 +171,7 @@ export const registerPackCodebaseTool = (
           securityCheck: true,
           topFilesLen: topFilesLength,
           quiet: true,
+          skipMigration: true,
           signal,
           // Untrusted-workspace lockdown — one set, all gated on --sandbox:
           //  - skip EVERY config file: the workspace's repomix.config.* AND the
