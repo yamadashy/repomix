@@ -7,6 +7,10 @@ import { isPathWithin } from '../../shared/pathUtils.js';
 type ReadCallback<T> = (error: NodeJS.ErrnoException | null, entries: T[]) => void;
 type ReadArgs = [ReadCallback<string>] | [{ withFileTypes: true }, ReadCallback<GlobEntry['dirent']>];
 
+// A globstar cannot consume `..`. Stand in for each parent segment without exposing
+// the names of ancestors above the search root to relative rules.
+export const hideParents = (value: string): string => value.replace(/(^|\/)\.\.(?=\/|$)/g, '$1\0');
+
 // fast-glob tests the same bare path for a file and for deciding whether to descend
 // into a directory. An ignore glob that spares the file therefore cannot also stop
 // the walk. Check the directory at readdir, including globby's search for ignore files.
@@ -31,16 +35,14 @@ export const pruneDirectoryReads = async (
     readdir(directory: string, ...args: ReadArgs) {
       const base = realRoot !== rootDir && !isPathWithin(rootDir, directory) ? realRoot : rootDir;
       const relative = path.relative(base, directory).split(path.sep).join('/');
-      // A globstar cannot consume `..`. Use the absolute spelling for any-depth
-      // patterns when an include starts outside the search root.
       const absolute = `${directory.split(path.sep).join('/')}/`;
       const candidate = `${relative}/`;
-      const outside = relative.startsWith('../');
+      const outside = relative.startsWith('../') ? hideParents(candidate) : undefined;
       const ignored =
         relative &&
         directories.some((matcher) => {
-          const useAbsolute = path.isAbsolute(matcher.pattern) || (outside && matcher.pattern.startsWith('**/'));
-          return matcher.match(useAbsolute ? absolute : candidate);
+          if (path.isAbsolute(matcher.pattern)) return matcher.match(absolute);
+          return matcher.match(outside && matcher.pattern.startsWith('**/') ? outside : candidate);
         });
       if (ignored) {
         const done = args.length === 1 ? args[0] : args[1];

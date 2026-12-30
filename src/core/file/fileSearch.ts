@@ -11,7 +11,7 @@ import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import { redactUrl } from '../../shared/urlRedact.js';
-import { pruneDirectoryReads } from './directoryIgnore.js';
+import { hideParents, pruneDirectoryReads } from './directoryIgnore.js';
 import { sortPaths } from './filePathSort.js';
 import { type GitInfoExclude, loadGitInfoExclude } from './gitInfoExclude.js';
 import { checkDirectoryPermissions, type PermissionCheckResult, PermissionError } from './permissionCheck.js';
@@ -297,8 +297,6 @@ export const createOrderedIgnoreFilter = (
   config: RepomixConfigMerged,
   listingDirectories = false,
 ): ((filePath: string) => boolean) => {
-  // `**` does not match the `..` that an include can start with, so another name stands for it
-  const hideParents = (value: string): string => value.replace(/(^|\/)\.\.(?=\/|$)/g, '$1\0');
   // fast-glob also reads a class of plain characters as a name, so `[id]` matches `i`, `d` and `[id]`
   const matchClassNames = (glob: string): string =>
     glob.replace(/(?<![\\[])\[(?!!)([^\\/\-*+?.^${}(|)[\]]+)\]/g, '@([$1]|\\[$1\\])');

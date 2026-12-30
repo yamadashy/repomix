@@ -212,6 +212,19 @@ describe('custom ignore patterns', () => {
     expect(await list([], { include }, root)).toEqual([`${prefix}/pkg/target`]);
   });
 
+  it('ignores target inside a sibling include without matching an ancestor named target', async () => {
+    const parent = path.join(tmpDir, 'target');
+    const root = path.join(parent, 'src');
+    await fs.mkdir(root, { recursive: true });
+    await writeFixture(parent, { 'pkg/keep.ts': 'keep', 'pkg/target/debug/bin': 'skip' });
+
+    for (const prefix of ['../pkg', `${toPosixPath(parent)}/pkg`]) {
+      for (const include of [`${prefix}/**`, `${prefix}/keep.ts`]) {
+        expect(await list([], { include: [include] }, root)).toEqual([`${prefix}/keep.ts`]);
+      }
+    }
+  });
+
   it.skipIf(process.platform === 'win32')('keeps absolute dot segments at the filesystem root', async () => {
     expect(await list(['/../'])).toEqual([]);
     expect(await list(['/./', '!absent'])).toEqual([]);
