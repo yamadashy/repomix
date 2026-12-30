@@ -92,7 +92,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         if (comment && previous && previous.startPosition.row < row && previous.endPosition.row === row) {
           if (comment.statements || node.childForFieldName('name')?.type !== 'identifier') continue;
           if (!commentEnds.has(row)) {
-            const outer = group.find((part) => part.name === CaptureType.Class)?.node;
+            const outer = group.find((c) => c.name === CaptureType.Class && c.node.endIndex > node.endIndex)?.node;
             if ((outer?.childForFieldName('body')?.startIndex ?? 0) > node.startIndex) continue;
             const line = context.lines[row].trim();
             const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;

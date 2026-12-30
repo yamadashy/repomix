@@ -259,6 +259,13 @@ test('keeps the heritage of the second class expression after a comment and expo
   expect(output).toContain('f(class A{},class B\nextends VeryLongComponentBase');
 });
 
+test('uses the enclosing class when another declaration precedes a mixin', async () => {
+  const source = 'export const\nx=1; /*t*/ class A{} class X extends f(class D\nextends BaseComponent {}) {}';
+  const output = await compress(source, 'js');
+  expect(output).toContain('class X extends f(class D\nextends BaseComponent {})');
+  expect(output?.match(/extends BaseComponent/g)).toHaveLength(1);
+});
+
 test('preserves a longer comment row when the named class method already shows its heritage', async () => {
   const source = 'export const\nx=1; /* trailing comment */ const C=class D\nextends Base { f() {} };';
   const output = await compress(source, 'js');
