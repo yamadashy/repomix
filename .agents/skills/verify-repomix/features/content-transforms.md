@@ -37,7 +37,6 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Vue.** In `compress`, `src/Panel.vue` keeps `defineProps`, `defineEmits`, `function closePanel(): void` and the `<slot>` tag, and drops the function body and the `<section>` markup.
 - **Python headers (#2104).** In `compress`, check that `src/util.py` keeps `@route(` and `def items[T](value: T) -> T` and drops `return value`.
 - **Comments.** Case `remove-comments`: `has export class Counter`, `lacks Line comment` and `lacks Docstring`.
-- **Numbered transforms.** In `transform-lines`, check that `src/payload.ts` keeps the label on line 1 and the shortened data URI on line 2. The trailing comment and the base64 suffix visible in `xml` must be absent.
 - **Comment-like text (#1752, #1912).** Same case: `has base=${name##*/}`, `has count=$#`, `lacks shell comment` (`src/run.sh`); `has url(http://example.com/logo.png)`, `lacks css comment` (`src/style.css`).
 - **Shebang and file names.** In `remove-comments`, keep the first line `#!/bin/sh` in `src/run.sh`. Match `Dockerfile` by name, keep `ENV LABEL="a # literal"` and drop `Dockerfile comment`.
 - **Shell and YAML literals.** In `remove-comments`, keep `V="$(sed "s/ #.*//" "$f")"` in `src/run.sh` and the indented `# embedded script` under `UserData: !Sub |` in `src/template.yaml`, and the `# there` inside the quoted template string. Drop both `YAML comment` texts.
@@ -45,6 +44,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Scala XML and dbt SQL.** In `remove-comments`, keep `<url>https://github.com/x</url>` in `build.sbt` and `{#-- note --#}` in `src/model.sql`. Drop the trailing `Scala comment` and `SQL comment`.
 - **Lua and Elixir.** In the same case, keep `[[ -- keep ]]` in `src/message.lua` and `~S|# keep|` in `src/message.exs`. Drop the trailing `Lua comment` and `Elixir comment`.
 - **Rust (#2060) and PHP.** In `remove-comments`, keep `"can't reach https://example.com"` after a lifetime and `r#"say "hi" // twice"#` in `src/lib.rs`, drop both trailing comments, and keep `#[Route('/users')]` in `src/routes.php`.
+- **Numbered transforms.** In `transform-lines`, check that `src/payload.ts` keeps the label on line 1 and the shortened data URI on line 2. The trailing comment and the base64 suffix visible in `xml` must be absent.
 - **Language changes.** For a parser or query change in `src/core/treeSitter/`, add a sample file in that language to `cmd_sample`, a `run_case`, and compare against base: the diff hunk for that file is the proof.
 
 ## Gotchas
