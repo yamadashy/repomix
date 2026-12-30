@@ -194,6 +194,31 @@ This tool fetches, clones, and packages a GitHub repository into a consolidated 
 }
 ```
 
+### attach_packed_output
+
+This tool opens an output file that Repomix has already created, so the assistant can read and search it without packing again. It returns the metrics, the directory structure and an `outputId` for `read_repomix_output` and `grep_repomix_output`. It is not available in [sandbox mode](#sandbox-mode).
+
+**Parameters:**
+
+| Parameter | Required | Default | Description |
+|-----------|----------|---------|-------------|
+| `path` | Yes | — | Path to a packed file (`.xml`, `.md`, `.txt` or `.json`), or to a directory that contains one under its default name, such as `repomix-output.xml` |
+| `topFilesLength` | No | `10` | Number of largest files by size to display in the metrics summary |
+
+**Features:**
+- Accepts all four output formats
+- Estimates token counts from the number of characters, so they differ from the counts of `pack_codebase`
+- Refuses to return the content if the file contains a known secret format
+- Refreshes the metrics when you call it again after the file has changed, and returns a new `outputId`
+
+**Example:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 This tool reads the contents of a Repomix-generated output file. Supports partial reading with line range specification for large files. This tool is designed for environments where direct file system access is limited.
@@ -249,6 +274,45 @@ This tool searches for patterns in a Repomix output file using grep-like functio
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+This tool creates a [Claude Agent Skill](/guide/agent-skills-generation) from a local code directory, so Claude can use the code as a reference in later sessions. It writes the skill to `.claude/skills/<skill-name>/` inside that directory. It is not available in [sandbox mode](#sandbox-mode).
+
+**Parameters:**
+
+| Parameter | Required | Default | Description |
+|-----------|----------|---------|-------------|
+| `directory` | Yes | — | Absolute path to the directory to pack |
+| `skillName` | No | `repomix-reference-<folder-name>` | Name of the skill, up to 64 characters. Converted to kebab-case (e.g., `MyProject Reference` becomes `my-project-reference`). |
+| `compress` | No | `false` | Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details |
+| `includePatterns` | No | — | Files to include using fast-glob patterns. Comma-separated (e.g., `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | No | — | Additional files to exclude using `.gitignore` patterns. Comma-separated (e.g., `"test/**,*.spec.js"`). Supplements `.gitignore` and built-in exclusions. Patterns that start with `!` have no effect. |
+
+**Output:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # if detected
+```
+
+If a skill with the same name already exists, the tool returns an error and leaves the existing skill unchanged. Like `pack_codebase`, it loads and trusts the `repomix.config.*` in the directory.
+
+**Example:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

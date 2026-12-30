@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### ディレクトリ構造だけを出力
+
+`--no-files`を使うと、コードを渡さずに、プロジェクトの構成だけをAIに見せられます。
+
+```bash
+repomix --no-files
+
+# 先頭の概要も省く
+repomix --no-files --no-file-summary
+
+# クローンしていないGitHubリポジトリ
+repomix --remote user/repo --no-files
+```
+
+### 選んだファイルと全体のディレクトリ構造を出力
+
+`--include`を使うと、通常はディレクトリ構造にも選んだファイルだけが表示されます。`--include-full-directory-structure`を付けると、プロジェクトのほかのファイルもディレクトリ構造に表示されます。
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+除外対象のファイルは、ディレクトリ構造にも表示されません。
+
+### 変更した部分だけを出力
+
+リポジトリのルートで実行してください。
+
+```bash
+# コミットしていない変更の差分とディレクトリ構造
+repomix --no-files --include-diffs
+
+# mainブランチと異なるファイルの内容全体
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+新しいファイルの内容は、`git add`するまでどちらのコマンドでも出力されません。
+
 ### 出力を複数ファイルに分割
 
 大規模なコードベースを扱う際、パックされた出力が一部のAIツールのファイルサイズ制限を超える場合があります（例: Google AI Studioの1MB制限）。`--split-output`を使用して出力を自動的に複数のファイルに分割できます:

@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Pack Only the Directory Tree
+
+Use `--no-files` to show the AI how a project is organized without sending any code:
+
+```bash
+repomix --no-files
+
+# Leave out the summary at the top too
+repomix --no-files --no-file-summary
+
+# A GitHub repository you have not cloned
+repomix --remote user/repo --no-files
+```
+
+### Pack Selected Files With the Full Directory Tree
+
+With `--include`, the directory tree normally lists only the selected files. Add `--include-full-directory-structure` to show the rest of the project in the tree as well:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Ignored files stay out of the tree.
+
+### Pack Only Your Changes
+
+Run these from the root of the repository:
+
+```bash
+# Uncommitted changes as a diff, with the directory tree
+repomix --no-files --include-diffs
+
+# Full content of the files that differ from the main branch
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Neither command includes the content of new files until you run `git add` on them.
+
 ### Split Output Into Multiple Files
 
 When working with large codebases, the packed output may exceed file size limits imposed by some AI tools (e.g., Google AI Studio's 1MB limit). Use `--split-output` to automatically split the output into multiple files:
