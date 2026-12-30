@@ -30,6 +30,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Empaquetar solo el árbol de directorios
+
+Usa `--no-files` para mostrar a la IA cómo está organizado un proyecto sin enviar el contenido de los archivos:
+
+```bash
+repomix --no-files
+
+# Omitir también el resumen del principio
+repomix --no-files --no-file-summary
+
+# Un repositorio de GitHub que no has clonado
+repomix --remote user/repo --no-files
+```
+
+Si `output.git.includeDiffs` es `true` en tu archivo de configuración, una ejecución local sigue añadiendo tus cambios sin commit como diffs. Ponlo en `false` para omitirlos.
+
+### Empaquetar archivos seleccionados con el árbol de directorios completo
+
+Con `--include`, el árbol de directorios normalmente solo muestra los archivos seleccionados. Añade `--include-full-directory-structure` para mostrar también el resto del proyecto en el árbol:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Los archivos ignorados no aparecen en el árbol.
+
+### Empaquetar solo tus cambios
+
+Ejecuta estos comandos desde la raíz del repositorio:
+
+```bash
+# Cambios sin commit como diff, con el árbol de directorios
+repomix --no-files --include-diffs
+
+# Contenido completo de los archivos que difieren de la rama main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Ninguno de los dos comandos incluye el contenido de los archivos nuevos hasta que ejecutas `git add` sobre ellos.
+
+El segundo comando también empaqueta los archivos que coinciden con `include` en tu archivo de configuración. Para empaquetar solo los archivos modificados, usa una configuración sin `include`.
+
 ### Dividir Salida en Múltiples Archivos
 
 Al trabajar con grandes bases de código, la salida empaquetada puede exceder los límites de tamaño de archivo impuestos por algunas herramientas de IA (por ejemplo, el límite de 1MB de Google AI Studio). Use `--split-output` para dividir automáticamente la salida en múltiples archivos:

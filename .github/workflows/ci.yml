@@ -9,22 +9,43 @@ on:
       - '.github/releases/**'
       - 'website/**'
       - 'browser/**'
+  # Filter PRs in the workflow so the required CI result never stays pending on ignored paths.
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'LICENSE'
-      - '.github/releases/**'
-      - 'website/**'
-      - 'browser/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Check changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_ci: ${{ steps.filter.outputs.run_ci }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: filter
+        run: |
+          run_ci=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Compare the merge commit to its base and count moves into ignored paths as deletions.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD -- \
+              ':(exclude,glob)**/*.md' ':(exclude)LICENSE' ':(exclude).github/releases/**' \
+              ':(exclude)website/**' ':(exclude)browser/**')
+            if [[ -z "$files" ]]; then run_ci=false; fi
+          fi
+          echo "run_ci=$run_ci" >> "$GITHUB_OUTPUT"
+
   lint-biome:
     name: Lint Biome
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,6 +61,8 @@ jobs:
 
   lint-oxlint:
     name: Lint oxlint
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -55,6 +78,8 @@ jobs:
 
   lint-ts:
     name: Lint TypeScript
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -70,6 +95,8 @@ jobs:
 
   lint-secretlint:
     name: Lint Secretlint
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -85,6 +112,8 @@ jobs:
 
   test:
     name: Test
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -105,6 +134,8 @@ jobs:
 
   test-bun:
     name: Test with Bun
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -125,6 +156,8 @@ jobs:
 
   test-coverage:
     name: Test coverage
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,6 +190,8 @@ jobs:
 
   build-and-run:
     name: Build and run
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -190,6 +225,8 @@ jobs:
 
   build-and-run-bun:
     name: Build and run with Bun
+    needs: changes
+    if: needs.changes.outputs.run_ci == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -215,3 +252,31 @@ jobs:
         with:
           name: repomix-output-bun-${{ matrix.os }}-${{ matrix.bun-version }}.txt
           path: repomix-output.txt
+
+  ci-result:
+    name: CI result
+    if: always()
+    # Add every new job to this list so CI result checks it.
+    needs:
+      - changes
+      - lint-biome
+      - lint-oxlint
+      - lint-ts
+      - lint-secretlint
+      - test
+      - test-bun
+      - test-coverage
+      - build-and-run
+      - build-and-run-bun
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '
+            .changes.result == "success" and (
+              (.changes.outputs.run_ci == "true" and all(.[]; .result == "success")) or
+              (.changes.outputs.run_ci == "false" and (del(.changes) | all(.[]; .result == "skipped")))
+            )
+          ' <<< "$NEEDS"

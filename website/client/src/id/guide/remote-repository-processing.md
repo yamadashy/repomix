@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 `owner/repo` juga berfungsi jika Git sudah dapat mengkloning repositori melalui HTTPS. Jika tidak, gunakan alamat SSH seperti di atas. Repomix tidak meminta kata sandi. Jika Anda sudah memiliki salinan repositori, jalankan `repomix` di dalam folder tersebut.
 
+## Repositori di luar GitHub
+
+`--remote` juga berfungsi dengan GitLab, Bitbucket, dan Codeberg, serta GitLab yang di-host sendiri. Gunakan URL lengkap, karena `owner/repo` selalu berarti GitHub:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# Branch, tag, atau commit
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+Untuk GitLab dan Bitbucket, Anda juga dapat menempelkan alamat daftar file dari sebuah branch atau tag:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix mengkloning repositori ini, jadi Git harus terinstal.
+
+repomix.com juga menerima URL `https://` repositori publik di host-host ini.
+
 ## Kontrol Output
 
 ```bash

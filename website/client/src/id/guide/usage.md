@@ -30,6 +30,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Mengemas Pohon Direktori Saja
+
+Gunakan `--no-files` untuk menunjukkan susunan proyek kepada AI tanpa mengirim isi file:
+
+```bash
+repomix --no-files
+
+# Hilangkan juga ringkasan di bagian awal
+repomix --no-files --no-file-summary
+
+# Repositori GitHub yang belum Anda kloning
+repomix --remote user/repo --no-files
+```
+
+Jika `output.git.includeDiffs` bernilai `true` di file konfigurasi Anda, eksekusi lokal tetap menambahkan perubahan yang belum di-commit sebagai diff. Ubah menjadi `false` agar tidak disertakan.
+
+### Mengemas File Pilihan dengan Pohon Direktori Lengkap
+
+Dengan `--include`, pohon direktori biasanya hanya menampilkan file yang dipilih. Tambahkan `--include-full-directory-structure` untuk menampilkan juga bagian lain proyek di pohon tersebut:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+File yang diabaikan tidak muncul di pohon direktori.
+
+### Mengemas Perubahan Anda Saja
+
+Jalankan perintah ini dari root repositori:
+
+```bash
+# Perubahan yang belum di-commit sebagai diff, dengan pohon direktori
+repomix --no-files --include-diffs
+
+# Isi lengkap file yang berbeda dari branch main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Kedua perintah ini tidak menyertakan isi file baru sampai Anda menjalankan `git add` untuk file tersebut.
+
+Perintah kedua juga mengemas file yang cocok dengan `include` di file konfigurasi Anda. Untuk mengemas file yang berubah saja, gunakan konfigurasi tanpa `include`.
+
 ### Membagi Output Menjadi Beberapa File
 
 Saat bekerja dengan basis kode besar, output yang dikemas dapat melebihi batas ukuran file yang diberlakukan oleh beberapa alat AI (misalnya, batas 1MB Google AI Studio). Gunakan `--split-output` untuk membagi output menjadi beberapa file secara otomatis:

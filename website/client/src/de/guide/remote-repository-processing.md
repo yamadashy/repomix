@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 `owner/repo` funktioniert auch, wenn Git das Repository bereits über HTTPS klonen kann. Verwenden Sie andernfalls wie oben die SSH-Adresse. Repomix fragt nicht nach einem Passwort. Wenn Sie bereits eine Kopie des Repositorys haben, führen Sie stattdessen `repomix` in diesem Ordner aus.
 
+## Repositories außerhalb von GitHub
+
+`--remote` funktioniert auch mit GitLab, Bitbucket und Codeberg sowie mit selbst gehostetem GitLab. Verwenden Sie die vollständige URL, denn `owner/repo` steht immer für GitHub:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# Branch, Tag oder Commit
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+Bei GitLab und Bitbucket können Sie auch die Adresse der Dateiliste eines Branches oder Tags einfügen:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix klont diese Repositories, daher muss Git installiert sein.
+
+repomix.com akzeptiert ebenfalls die `https://`-URL eines öffentlichen Repositorys auf diesen Hosts.
+
 ## Ausgabekontrolle
 
 ```bash
