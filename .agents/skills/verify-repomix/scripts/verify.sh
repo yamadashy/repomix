@@ -177,6 +177,10 @@ EOF
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
   # #2237: a directory-only pattern must keep a file with the same name.
   printf 'verify-marker: docs-file\n' >"$s/src/docs"
+  printf 'verify-marker: root-cache\n' >"$s/state.cache"
+  printf 'verify-marker: nested-cache\n' >"$s/src/state.cache"
+  printf 'verify-marker: root-plain\n' >"$s/.hgignore"
+  printf 'verify-marker: nested-plain\n' >"$s/src/.hgignore"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
   # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
@@ -469,6 +473,8 @@ cmd_cli() {
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
   run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
+  run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
+  run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case no-security      0 - --no-security-check
@@ -582,6 +588,13 @@ cmd_cli() {
   expect include-outside has   'verify-marker: outside-include'
   expect include-parent-relative has   'verify-marker: outside-include'
   expect include-parent-relative lacks 'verify-marker: outside-drop'
+  expect include-absolute lacks 'verify-marker: root-plain'
+  expect include-absolute lacks 'verify-marker: root-cache'
+  expect include-absolute has   '<file path="src/state.cache">'
+  expect include-absolute has   'verify-marker: nested-plain'
+  expect include-absolute has   'verify-marker: nested-cache'
+  expect exclude-absolute has   '<file path="README.md">'
+  expect exclude-absolute lacks 'verify-marker: nested-cache'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'

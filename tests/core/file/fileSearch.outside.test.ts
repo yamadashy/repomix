@@ -46,10 +46,56 @@ describe('absolute includes outside the search root', () => {
   });
 
   test('keeps inside paths and names starting with two dots or an exclamation mark', async () => {
+    await writeFixture(root, { '!keep.ts': 'x' });
     expect(await files([`${root}/!missing.ts`])).toEqual([]);
-    expect(await files([`${root}/..cache/**`, `${outside}/b.ts`])).toEqual(
-      ['../outside/b.ts', `${root}/..cache/x`].sort(),
-    );
+    expect(await files([`${root}/!keep.ts`])).toEqual([`${root}/!keep.ts`]);
+    expect(await files([`${root}/!*.ts`])).toEqual([`${root}/!keep.ts`]);
+    expect(await files(['**', `!${root}/!keep.ts`])).toEqual(['..cache/x', 'a.ts']);
+    expect(await files([`${root}/..cache/**`, `${outside}/b.ts`])).toEqual(['../outside/b.ts', '..cache/x'].sort());
+    await writeFixture(root, { '!dir/a.ts': 'x' });
+    for (const pattern of ['!dir', '!dir/**', '!dir/a.ts']) {
+      expect(await files([`${root}/${pattern}`])).toEqual([`${root}/!dir/a.ts`]);
+    }
+  });
+
+  test('applies absolute exclusions and later additions in order to a relative search', async () => {
+    await writeFixture(root, { 'src/a.ts': 'x', 'src/b.ts': 'x' });
+    expect(await files([`!${root}/src/**`])).toEqual(await files(['!src/**']));
+    expect(await files(['**', `!${root}/src/**`])).toEqual(['..cache/x', 'a.ts']);
+    expect(await files(['**', `${outside}/b.ts`, `!${root}/**/*.ts`])).toEqual(['../outside/b.ts', '..cache/x']);
+    expect(await files(['**', `!${root}/src/**`, `${root}/src/b.ts`])).toEqual(['..cache/x', 'a.ts', 'src/b.ts']);
+    expect(await files([`${root}/**`, `!${root}/**`])).toEqual([]);
+    expect(await files([root])).toEqual(await files(['**']));
+    expect(await files([`${root}/**/`])).toEqual(await files(['**/']));
+    expect(await files(['**', `!${parent}/**/*.ts`])).toEqual(['..cache/x']);
+  });
+
+  test('treats glob characters in the root as literal in both includes and exclusions', async () => {
+    const cwd = `${parent}/pkg{1,2}`;
+    await writeFixture(cwd, { 'a.ts': 'keep', 'src/skip.ts': 'drop' });
+    expect(await files([`${cwd}/**`, `${outside}/b.ts`, `!${cwd}/src/*.ts`], cwd)).toEqual(['../outside/b.ts', 'a.ts']);
+  });
+
+  test('assigns absolute globs to one root and keeps relative globs on every root', async () => {
+    const second = `${parent}/second`;
+    await writeFixture(second, { 'second.ts': 'x' });
+    const perRoot = (roots: string[], include: string[]) =>
+      Promise.all(
+        roots.map(async (cwd) => {
+          const result = await searchFiles(cwd, createMockConfig({ cwd, include }), undefined, false, undefined, roots);
+          return result.filePaths.sort();
+        }),
+      );
+    const roots = [root, second];
+    expect(await perRoot(roots, [`${second}/**`, '!missing'])).toEqual([[], ['second.ts']]);
+    expect(await perRoot(roots, ['*.ts', `${outside}/b.ts`])).toEqual([['../outside/b.ts', 'a.ts'], ['second.ts']]);
+    expect(await perRoot(roots, [`${outside}/b.ts`])).toEqual([['../outside/b.ts'], []]);
+    const nested = `${root}/..cache`;
+    expect(await perRoot([root, nested], [`${nested}/**`])).toEqual([[], ['x']]);
+    expect(await perRoot([nested, root], [`${nested}/**`])).toEqual([['x'], []]);
+    const siblings = [`${parent}/pkg{1,2}`, `${parent}/pkg1`];
+    await writeFixture(parent, { 'pkg{1,2}/a.ts': 'x', 'pkg1/a.ts': 'x' });
+    expect(await perRoot(siblings, ['**', `!${siblings[0]}/*.ts`])).toEqual([[], ['a.ts']]);
   });
 
   test('keeps root-anchored negations alongside absolute negations', async () => {
@@ -95,6 +141,9 @@ describe('absolute includes outside the search root', () => {
     expect(filePaths).toContain(`${root}/a.ts`);
     expect(filePaths).toContain(`${outside}/b.ts`);
     expect(filePaths.some((file) => file.endsWith('/priv/s.ts'))).toBe(false);
+    expect(await files([...include, `!${root}/a.ts`])).toEqual(
+      (await files(include)).filter((file) => file !== `${root}/a.ts`),
+    );
     expect(await files(['../**'])).toContain('../project/priv/s.ts');
   });
 
@@ -149,9 +198,12 @@ describe('absolute includes outside the search root', () => {
     const alias = `${parent}/alias`;
     await fs.symlink(root, alias, 'junction');
     await fs.symlink(outside, path.join(root, 'link'), 'junction');
-    expect(await files([`${root}/a.ts`], alias)).toEqual([`${root}/a.ts`]);
-    expect(await files([`${alias}/a.ts`])).toEqual([`${alias}/a.ts`]);
-    expect(await files([`${root}/link/b.ts`])).toEqual([`${root}/link/b.ts`]);
+    expect(await files([`${root}/a.ts`], alias)).toEqual(['a.ts']);
+    expect(await files([`${alias}/a.ts`])).toEqual(['a.ts']);
+    expect(await files(['**', `!${alias}/a.ts`])).not.toContain('a.ts');
+    expect(await files([`${root}/link/b.ts`])).toEqual(['link/b.ts']);
+    expect(await files([`${root}/link/b.ts`], alias)).toEqual(['link/b.ts']);
+    expect(await files([`${root}/link/b.ts`], root, true)).toEqual([]);
     expect(await files([`${outside}/b.ts`], alias)).toEqual(['../outside/b.ts']);
   });
 });

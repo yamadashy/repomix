@@ -228,9 +228,7 @@ describe('fileSearch', () => {
       const relative = await searchFiles(root, createMockConfig({ cwd: root, include: ['**/*'] }));
       const absolute = await searchFiles(root, createMockConfig({ cwd: root, include: [`${toPosixPath(root)}/**/*`] }));
       expect(relative.filePaths).toContain('nested/sample.cache');
-      expect(absolute.filePaths.map((file) => toPosixPath(path.relative(root, file))).sort()).toEqual(
-        relative.filePaths.sort(),
-      );
+      expect(absolute.filePaths.sort()).toEqual(relative.filePaths.sort());
     });
 
     test('preserves how plain names and globs match directories and explicit files', async () => {
@@ -241,7 +239,7 @@ describe('fileSearch', () => {
       const search = async (useDefaultPatterns: boolean) => {
         const config = createMockConfig({ cwd: root, include, ignore: { useDefaultPatterns } });
         const { filePaths } = await searchFiles(root, config);
-        return filePaths.map((file) => toPosixPath(path.relative(root, file))).sort();
+        return filePaths.sort();
       };
       expect(await search(true)).toEqual(['nested/.hgignore/child.ts', 'sample.cache/child.ts']);
       expect(await search(false)).toEqual(files.sort());

@@ -38,6 +38,8 @@ const files = [
   'draft/sub/keep.ts',
   '#comment.ts',
   'outside.md',
+  'state.cache',
+  'pkg/state.cache',
 ];
 
 const ignoreFiles = ['.gitignore', '.ignore', '.repomixignore', '.git/info/exclude'] as const;
@@ -49,6 +51,7 @@ const rulesArb = fc
     crlf: fc.boolean(),
     include: fc.constantFrom('', '**/*.ts', '**/*.{ts,md},files/**', 'src/**,pkg/**'),
     absolute: fc.boolean(),
+    absoluteInside: fc.boolean(),
     // Excluding the parent blocks !draft/keep.ts. Excluding just its contents permits it.
     parent: fc.constantFrom('draft/', 'draft/*', 'draft/**'),
     ordered: fc.boolean(),
@@ -100,6 +103,7 @@ const rulesArb = fc
       crlf: input.crlf,
       include: input.include,
       absolute: input.absolute,
+      absoluteInside: input.absoluteInside,
       patterns: combine([...common, ...(custom && spelling !== 'separate' ? [group] : alternatives)]),
       gitPatterns: combine([...common, ...alternatives]),
     };
@@ -159,6 +163,10 @@ test('searchFiles agrees with Git on ordered ignores intersected with includes (
           source === 'config' ? { ignore: { customPatterns: patterns } } : {},
           buildCliConfig({ include, ignore: source === 'cli' ? patterns.join(', ') : undefined }),
         );
+        if (input.absoluteInside) {
+          const globs = config.include.length ? config.include : ['**/*'];
+          config.include = globs.map((glob) => `${toPosixPath(cwd)}/${glob}`);
+        }
         if (input.absolute) {
           if (config.include.length === 0) config.include.push('**');
           config.include.push(`${toPosixPath(parent)}/outside/**`);
@@ -174,6 +182,7 @@ test('searchFiles agrees with Git on ordered ignores intersected with includes (
             'ls-files',
             '--others',
             '-z',
+            '--exclude=/*.cache', // The default glob applies at the root only.
             ...(custom ? gitPatterns.map((rule) => `--exclude=${rule}`) : [`--exclude-from=${source}`]),
           ),
           searchFiles(cwd, config),
