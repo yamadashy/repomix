@@ -19,6 +19,7 @@
       "!**/website/client/.vitepress/.temp",
       "!**/website/client/.vitepress/dist",
       "!**/website/client/.vitepress/cache",
+      "!**/website/client/stats.html",
       "!**/website/server/dist",
       "!**/website/bench/dist",
       "!**/browser/dist",
