@@ -234,7 +234,7 @@ Repomix ofrece características poderosas para casos de uso avanzados. Aquí tie
 
 - **[Servidor MCP](./guide/mcp-server)** - Integración del Protocolo de Contexto de Modelo para asistentes de IA
 - **[GitHub Actions](./guide/github-actions)** - Automatiza el empaquetado de código base en flujos de trabajo CI/CD
-- **[Compresión de Código](./guide/code-compress)** - Compresión inteligente basada en Tree-sitter (~70% de reducción de tokens)
+- **[Compresión de Código](./guide/code-compress)** - Conserva la estructura del código y omite la mayor parte de la implementación (hasta un 70% menos de tokens)
 - **[Usar como Biblioteca](./guide/development/using-repomix-as-a-library)** - Integra Repomix en tus aplicaciones Node.js
 - **[Instrucciones Personalizadas](./guide/custom-instructions)** - Añade prompts e instrucciones personalizadas a las salidas
 - **[Características de Seguridad](./guide/security)** - Integración incorporada de Secretlint y verificaciones de seguridad

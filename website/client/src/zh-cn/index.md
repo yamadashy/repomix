@@ -234,7 +234,7 @@ Repomix 提供了许多面向进阶用户的强大功能，以下是一些实用
 
 - **[MCP 服务器](./guide/mcp-server)** - AI 助手的 Model Context Protocol 集成
 - **[GitHub Actions](./guide/github-actions)** - 在 CI/CD 工作流中自动化代码库打包
-- **[代码压缩](./guide/code-compress)** - 基于 Tree-sitter 的智能压缩（可减少约 70% Token）
+- **[代码压缩](./guide/code-compress)** - 保留代码结构，省略大部分实现（最多可减少 70% 的 Token）
 - **[作为库使用](./guide/development/using-repomix-as-a-library)** - 将 Repomix 集成到你的 Node.js 应用程序中
 - **[自定义指令](./guide/custom-instructions)** - 为输出添加自定义提示和指令
 - **[安全功能](./guide/security)** - 内置 Secretlint 集成和安全检查
