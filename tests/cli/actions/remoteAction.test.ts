@@ -520,10 +520,11 @@ describe('remoteAction functions', () => {
     });
 
     test.each([
-      ['src/**', false],
-      ['src/*.ts', true],
-    ])('warns about a /tree/ path with --include %s only if the pattern differs', async (include, shouldWarn) => {
-      await runRemoteAction('https://gitlab.com/o/r/-/tree/main/src', { include }, undefined, {
+      ['src', 'src/**', undefined],
+      ['src', 'src/*.ts', 'The path "src" in the remote URL is ignored. Files are selected using --include.'],
+      ['a%22b', 'src/*.ts', 'The path in the remote URL is ignored. Files are selected using --include.'],
+    ])('explains which files are selected for /tree/main/%s with --include %s', async (path, include, warning) => {
+      await runRemoteAction(`https://gitlab.com/o/r/-/tree/main/${path}`, { include }, undefined, {
         isGitInstalled: async () => true,
         execGitShallowClone: vi.fn(),
         getRemoteRefs: async () => ['main'],
@@ -532,11 +533,33 @@ describe('remoteAction functions', () => {
         Spinner: MockSpinner,
       });
 
-      if (shouldWarn) {
-        expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('--include "src/**"'));
+      if (warning) {
+        expect(logger.warn).toHaveBeenCalledExactlyOnceWith(warning);
       } else {
         expect(logger.warn).not.toHaveBeenCalled();
       }
+    });
+
+    test('names includePatterns when a quiet caller selects other files', async () => {
+      const onRemoteWarning = vi.fn();
+      await runRemoteAction(
+        'https://gitlab.com/o/r/-/tree/main/src',
+        { quiet: true, include: 'docs/**', onRemoteWarning },
+        undefined,
+        {
+          isGitInstalled: async () => true,
+          getRemoteRefs: async () => ['main'],
+          execGitShallowClone: vi.fn(),
+          runDefaultAction: async () => createMockDefaultActionResult(),
+          copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+          Spinner: MockSpinner,
+        },
+      );
+
+      expect(onRemoteWarning).toHaveBeenCalledExactlyOnceWith(
+        'The path "src" in the remote URL is ignored. Files are selected using includePatterns.',
+      );
+      expect(logger.warn).not.toHaveBeenCalled();
     });
 
     test('warns about a path in the URL when the archive download succeeds', async () => {
@@ -1143,11 +1166,46 @@ describe('remoteAction functions', () => {
     });
   });
 
-  describe('cloneRepository credential redaction', () => {
+  describe('cloneRepository errors', () => {
     // Assembled from parts so the fixture does not read as a real basic-auth
     // literal to secret scanners.
     const token = 'ghp_secrettoken';
     const credentialedUrl = `https://oauth2:${token}@github.com/owner/repo.git`;
+
+    test.each([
+      [undefined, { killed: true, signal: 'SIGTERM', code: null }, 'cloning the repository'],
+      ['main', { timedOut: true, killed: true, signal: 'SIGTERM', code: null }, 'fetching the requested ref'],
+    ] as const)('explains a Git timeout with ref %s without echoing the URL', async (ref, fields, operation) => {
+      const error = Object.assign(new Error(`Command failed: git clone -- ${credentialedUrl}`), fields);
+      await expect(
+        cloneRepository(credentialedUrl, '/temp/dir', ref, { execGitShallowClone: vi.fn().mockRejectedValue(error) }),
+      ).rejects.toMatchObject({
+        message: `Git timed out after 30 seconds while ${operation}. Clone the repository manually and run repomix in that directory.`,
+      });
+    });
+
+    test.each([
+      { killed: false, signal: 'SIGTERM', code: null },
+      { killed: false, signal: null, code: 128 },
+      { code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' },
+      { killed: true, signal: 'SIGTERM', code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' },
+      { timedOut: false, killed: true, signal: 'SIGTERM' },
+    ])('keeps a non-timeout Git error with %o', async (fields) => {
+      const error = Object.assign(new Error('Git failed'), fields);
+      await expect(
+        cloneRepository(credentialedUrl, '/temp/dir', undefined, {
+          execGitShallowClone: vi.fn().mockRejectedValue(error),
+        }),
+      ).rejects.toThrow('Failed to clone repository: Git failed');
+    });
+
+    test('preserves the cancellation reason when Git is stopped', async () => {
+      const reason = new OperationCancelledError('Cancelled');
+      const execGitShallowClone = vi.fn().mockRejectedValue(Object.assign(new Error(), { code: 'ABORT_ERR' }));
+      await expect(
+        cloneRepository(credentialedUrl, '/temp/dir', undefined, { execGitShallowClone }, AbortSignal.abort(reason)),
+      ).rejects.toBe(reason);
+    });
 
     test('should not log credentials embedded in the repository URL', async () => {
       await cloneRepository(credentialedUrl, '/temp/dir', undefined, {
