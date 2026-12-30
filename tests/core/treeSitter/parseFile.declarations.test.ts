@@ -266,10 +266,10 @@ test('uses the enclosing class when another declaration precedes a mixin', async
   expect(output?.match(/extends BaseComponent/g)).toHaveLength(1);
 });
 
-test('keeps the end of a block comment in a nested class header once', async () => {
-  const source = 'export const\nx=1; /*t*/ class A{} class X {p=class D /*\n*/ extends B {}}';
+test.each(['*/', 'end */'])('keeps the comment ending %s in a nested class header once', async (end) => {
+  const source = `export const\nx=1; /*t*/ class A{} class X {p=class D /*\n${end} extends B {}}`;
   const output = await compress(source, 'js');
-  expect(output).toContain('p=class D /*\n*/ extends B');
+  expect(output).toContain(`p=class D /*\n${end} extends B`);
   expect(output?.match(/\*\/ extends B/g)).toHaveLength(1);
   expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
 });

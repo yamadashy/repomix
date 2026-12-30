@@ -457,8 +457,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     // Keep the declaration fallback for members without a query capture, e.g. quoted methods.
     if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
-      if (!nextLine.startsWith('*/') && (nextLine.includes('extends') || nextLine.includes('implements'))) {
-        selectedLines.push(nextLine);
+      if (nextLine.includes('extends') || nextLine.includes('implements')) {
+        const first = classNode?.descendantForPosition?.({ row: startRow + 1, column: 0 });
+        if (first?.type !== 'comment' || first.startPosition.row > startRow) selectedLines.push(nextLine);
       }
     }
 
