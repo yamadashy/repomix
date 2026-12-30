@@ -316,7 +316,7 @@ Se esiste già una skill con lo stesso nome, lo strumento restituisce un errore 
 
 ### file_system_read_file e file_system_read_directory
 
-Questi due strumenti per il file system sono disponibili solo in [modalità sandbox](#modalità-sandbox) (`--sandbox`), dove la radice della directory di lavoro delimita ciò che possono raggiungere. Senza `--sandbox` non vengono registrati.
+Questi due strumenti per il file system sono disponibili solo in [modalità sandbox](#modalita-sandbox) (`--sandbox`), dove la radice della directory di lavoro delimita ciò che possono raggiungere. Senza `--sandbox` non vengono registrati.
 
 1. `file_system_read_file`
   - Legge il contenuto di un file a un percorso relativo alla radice della directory di lavoro (ad es. `src/index.ts`)
