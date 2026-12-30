@@ -36,7 +36,7 @@ const SIMPLE_GIT_ESCAPES: Readonly<Record<string, number>> = {
   v: 0x0b,
 };
 
-const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
+const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export const unquoteGitPath = (line: string): string | null => {
   if (line.length < 2 || !line.startsWith('"') || !line.endsWith('"')) {

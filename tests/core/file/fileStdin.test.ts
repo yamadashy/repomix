@@ -48,6 +48,7 @@ describe('fileStdin', () => {
     it('should decode Git C-quoted octal UTF-8 sequences', () => {
       expect(unquoteGitPath('"\\351\\205\\215\\347\\275\\256.ts"')).toBe('配置.ts');
       expect(unquoteGitPath('"caf\\303\\251.ts"')).toBe('café.ts');
+      expect(unquoteGitPath('"\\357\\273\\277example.ts"')).toBe('\ufeffexample.ts');
     });
 
     it('should decode standard C escape sequences emitted by git ls-files', () => {
@@ -163,6 +164,16 @@ describe('fileStdin', () => {
       const result = resolveAndDeduplicatePaths([invalidQuoted], cwd, (filePath) => existing.has(filePath));
 
       expect(result).toEqual([path.resolve(cwd, invalidQuoted)]);
+    });
+
+    it('should preserve a leading U+FEFF instead of matching the unprefixed filename', () => {
+      const bomQuoted = '"\\357\\273\\277example.ts"';
+      const plainPath = path.resolve(cwd, 'example.ts');
+      const existing = new Set([plainPath]);
+
+      const result = resolveAndDeduplicatePaths([bomQuoted], cwd, (filePath) => existing.has(filePath));
+
+      expect(result).toEqual([path.resolve(cwd, bomQuoted)]);
     });
   });
 
