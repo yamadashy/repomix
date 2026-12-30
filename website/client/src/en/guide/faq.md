@@ -159,7 +159,7 @@ See [Custom Instructions](/guide/custom-instructions) for examples.
 
 Pack only the folders your question is about, then shrink what is left. If your AI tool reports too many tokens, or the file does not fit in the context window, follow these steps in order and stop as soon as it fits.
 
-1. **Measure.** `repomix --token-count-tree 1000` shows the folders and files with 1,000 or more tokens. The total is under **Pack Summary**.
+1. **Measure.** `repomix --token-count-tree 1000` shows the folders and files with 1,000 or more tokens. The total is under **Pack Summary**. Repomix counts tokens with an OpenAI encoding (`o200k_base`) by default. For Claude, Gemini and other models the number is an estimate, so leave some room.
 2. **Narrow.** Keep what the question needs, and leave out tests, generated files and data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
 3. **Compress.** `--compress` keeps the structure of the code and leaves out most function bodies. It can cut the tokens of your code by up to 70%, but most whole repositories save less. Do not use it when the model has to read the logic, for example to find a bug or rewrite a function. You can also [compress only some folders](/guide/configuration#per-file-inclusion-levels).
 4. **Remove comments.** Add `--remove-comments` if the comments do not tell the model anything it needs.
@@ -225,7 +225,7 @@ Only send code that your organization allows you to share with that AI provider.
 
 ### Why are files missing from the output?
 
-Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git.
+Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git. Common lock files are ignored by default. Repomix also leaves out the contents of binary files, files over 50 MB and files in which the security check finds a secret.
 
 ### Why does `--include` not include files from `node_modules`, build directories, or ignored paths?
 
