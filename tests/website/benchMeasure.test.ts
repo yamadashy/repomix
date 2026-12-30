@@ -67,8 +67,11 @@ test('PR comments retain both measurements when archiving a long history', () =>
       `<!-- bench-history-json-start ${JSON.stringify(old)} bench-history-json-end -->`,
     );
     const pending = render('bench-pending.mjs', 'abc1235', body);
+    const samples = { main: 10, pr: 1, total: 10 };
+    writeFileSync(join(result, 'bench-result.json'), JSON.stringify({ ...warm, cold: { ...cold, samples } }));
     const next = render('bench-comment.mjs', 'abc1235', pending);
     expect(next.length).toBeLessThan(65_536);
+    expect(next).toContain('Cold</strong> Too few successful runs (main 10/10, PR 1/10 succeeded)');
     expect(next.split('<summary>History</summary>')[1]).toMatch(
       /abc1234 Pack[\s\S]*Warm.*0\.50s.*Cold.*0\.91s.*500 → 450 MiB/,
     );

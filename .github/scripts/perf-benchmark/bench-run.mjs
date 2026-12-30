@@ -53,6 +53,9 @@ function compare(count, cold) {
   console.error(`${mode} main median: ${main.median}ms (±${main.iqr}ms)`);
 
   const result = { pr: pr.median, prIqr: pr.iqr, main: main.median, mainIqr: main.iqr };
+  if (mainRuns.length < count || prRuns.length < count) {
+    result.samples = { main: mainRuns.length, pr: prRuns.length, total: count };
+  }
   if (mainMemory && prMemory) {
     result.mainPeakMiB = mainMemory.median;
     result.prPeakMiB = prMemory.median;
