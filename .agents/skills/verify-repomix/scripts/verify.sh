@@ -101,15 +101,15 @@ end = 2; /* range
 */ export const count = 3;
 export const
   base = 1; /* base */ import 'helpers'; import { /* note
-*/ helper
-} from 'extra';
+*/ helper } from 'extra'; ready();
+export const z = 3;
 export const
 limit = 2; /* limit */ function check(
   value) {}
 export const
 flag = 3; /* end
 */ @Flagged()
-class Flag
+export class Flag
 extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
@@ -495,7 +495,8 @@ cmd_cli() {
     expect compress        once  'end = 2; /* range'
     expect compress        has   '*/ export const count = 3;'
     expect compress        has   "} from 'extra';"
-    expect compress        once  '*/ helper'
+    expect compress        once  "*/ helper } from 'extra'; ready();"
+    expect compress        has   'export const z = 3;'
     expect compress        once  '*/ @Flagged()'
     expect compress        once  'limit = 2; /* limit */ function check('
   fi
