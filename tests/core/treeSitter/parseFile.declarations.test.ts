@@ -165,6 +165,11 @@ test.each(['js', 'ts'])('keeps a class below an export omitted on a long import 
   expect(output).toContain('C=class Named\nx');
 });
 
+test.each(['js', 'ts'])('keeps the export below a long row that ends a comment in .%s', async (ext) => {
+  const source = `/*a\n*/ export const b = '${'x'.repeat(85)}'; export const\nc = 2;`;
+  expect(await compress(source, ext)).toContain('export const\nc = 2;');
+});
+
 test('does not mistake a field for part of its class name', async () => {
   expect(await compress('class Color { r; g; b; a; }', 'js')).toBe('class Color\nr\ng\nb\na');
 });

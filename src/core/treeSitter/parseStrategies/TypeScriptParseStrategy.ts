@@ -101,7 +101,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         }
         // A discarded export cannot cover nested declarations or a trailing comment.
         const row = node.startPosition.row;
-        if (context.lines[row].length > lineLimit && (rows.has(row) || bindings.length > 1)) continue;
+        if (context.lines[row].length > lineLimit && (bindings.length > 1 || (rows.has(row) && !commentEnds.has(row))))
+          continue;
         // Mixed declarations already emit the arrow and its name as part of the constant.
         if (bindings.length > 1 && declaration) {
           handled.add(declaration.id);
