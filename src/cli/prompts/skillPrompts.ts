@@ -15,12 +15,12 @@ const onCancelOperation = (cancelFn: (message?: string) => void): never => {
   throw new OperationCancelledError('Skill generation cancelled');
 };
 
-/**
- * Prompt user for skill location and handle overwrite confirmation.
- */
+type SkillPromptDeps = Pick<typeof import('@clack/prompts'), 'select' | 'confirm' | 'isCancel' | 'cancel'> &
+  Pick<typeof fs, 'access' | 'rm'>;
+
 // Lazy-load @clack/prompts (~16ms) to build default deps.
 // Only called in production; tests always pass deps directly.
-const createPromptDeps = async () => {
+const createPromptDeps = async (): Promise<SkillPromptDeps> => {
   const p = await import('@clack/prompts');
   return {
     select: p.select,
@@ -32,10 +32,13 @@ const createPromptDeps = async () => {
   };
 };
 
+/**
+ * Prompt user for skill location and handle overwrite confirmation.
+ */
 export const promptSkillLocation = async (
   skillName: string,
   cwd: string,
-  deps?: Awaited<ReturnType<typeof createPromptDeps>>,
+  deps?: SkillPromptDeps,
 ): Promise<SkillPromptResult> => {
   const resolvedDeps = deps ?? (await createPromptDeps());
   // Step 1: Ask for skill location

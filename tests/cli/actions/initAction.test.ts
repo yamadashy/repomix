@@ -13,7 +13,9 @@ const createMockPrompts = () => ({
   confirm: vi.fn(),
   group: vi.fn(),
   select: vi.fn(),
-  text: vi.fn<(options: { message: string; initialValue?: string; validate: (value: string) => unknown }) => unknown>(),
+  text: vi.fn<
+    (options: { message: string; initialValue?: string; validate: (value: string | undefined) => unknown }) => unknown
+  >(),
   isCancel: vi.fn().mockReturnValue(false),
   cancel: vi.fn(),
   log: { info: vi.fn(), success: vi.fn() },
@@ -194,6 +196,7 @@ describe('initAction', () => {
 
       const { validate } = mockPrompts.text.mock.calls[0][0];
       expect(validate('')).toBe('Output file path is required');
+      expect(validate(undefined)).toBe('Output file path is required');
       expect(validate('out.json')).toBeUndefined();
     });
   });
