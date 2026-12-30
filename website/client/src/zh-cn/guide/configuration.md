@@ -227,7 +227,7 @@ Repomix 按以下顺序查找配置文件：
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-对于同一设置，命令行的值优先于配置文件中的值。`--include` 和 `--ignore` 指定的模式会追加到配置文件中的相应列表。[在 Node.js 中调用 `runCli`](/zh-cn/guide/development/using-repomix-as-a-library) 时传入的选项也遵循同样的规则。
+对于同一设置，命令行的值优先于配置文件中的值。`--include` 和 `--ignore` 指定的模式会追加到配置文件中的相应列表。[在 Node.js 中调用 `runCli`](/zh-cn/guide/development/using-repomix-as-a-library) 时传入的选项也遵循同样的规则，但部分布尔选项只能关闭或只能开启某项设置。例如，配置文件中有 `output.files: false` 时，传入 `files: true` 不会重新开启它。
 
 ## 包含模式
 

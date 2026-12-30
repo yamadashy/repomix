@@ -44,7 +44,7 @@ Contoh di atas menggunakan operator `?.` karena `runCli` tidak mengembalikan nil
 - `fileCharCounts` - Jumlah karakter per file berdasarkan jalur file
 - `fileTokenCounts` - Jumlah token per file berdasarkan jalur file
 
-Untuk direktori lokal, `runCli` juga memuat [file konfigurasi](/id/guide/configuration) di direktori kerja. Untuk pengaturan yang sama, opsi yang Anda berikan lebih diutamakan.
+Untuk direktori lokal, `runCli` juga memuat file konfigurasi seperti CLI: secara default file di direktori kerja, atau file global jika tidak ada. Lihat [Konfigurasi](/id/guide/configuration) untuk mengetahui cara file tersebut digabungkan dengan opsi yang Anda berikan.
 
 Dalam `CliOptions`, gunakan `removeComments` untuk menghapus komentar, `outputShowLineNumbers` untuk menambahkan nomor baris, `topFilesLen` untuk menentukan jumlah file terbesar dalam ringkasan, dan `copy` untuk menyalin output ke clipboard. Secara default, Repomix mengikuti aturan `.gitignore` dan menjalankan pemeriksaan keamanan. Anda bisa mengecualikan file lain dengan mencantumkan pola yang dipisahkan koma dalam opsi `ignore`.
 

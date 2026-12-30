@@ -85,7 +85,7 @@ KI-gesteuerter Repository-Analyse-Agent, der Codebases intelligent mit Repomix C
 2. Nutzt Grep- und Read-Tools zur effizienten Durchsuchung der Ausgabe
 3. Bietet umfassende Analyse ohne übermäßigen Kontextverbrauch
 
-Um Repositorys auf diese Weise auch mit anderen KI-Assistenten zu erkunden, installieren Sie den [Repomix Explorer Skill](/de/guide/repomix-explorer-skill).
+Um Repositorys auf diese Weise auch mit anderen KI-Assistenten zu erkunden, die das Agent-Skills-Format unterstützen, installieren Sie den [Repomix Explorer Skill](/de/guide/repomix-explorer-skill).
 
 ## Verwendungsbeispiele
 

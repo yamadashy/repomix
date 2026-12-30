@@ -85,7 +85,7 @@ AI 驅動的儲存庫分析代理，使用 Repomix CLI 智慧探索程式碼庫�
 2. 使用 Grep 和 Read 工具高效搜尋輸出
 3. 提供全面分析而不消耗過多上下文
 
-如果想在其他 AI 助手中以這種方式探索儲存庫，請安裝 [Repomix Explorer 技能](/zh-tw/guide/repomix-explorer-skill)。
+如果想在支援 Agent Skills 格式的其他 AI 助手中以這種方式探索儲存庫，請安裝 [Repomix Explorer 技能](/zh-tw/guide/repomix-explorer-skill)。
 
 ## 使用範例
 

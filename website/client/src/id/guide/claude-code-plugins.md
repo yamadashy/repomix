@@ -85,7 +85,7 @@ Agen analisis repositori berbasis AI yang mengeksplorasi codebase secara cerdas 
 2. Menggunakan alat Grep dan Read untuk mencari output secara efisien
 3. Memberikan analisis komprehensif tanpa mengkonsumsi konteks berlebihan
 
-Untuk menjelajahi repositori dengan cara ini di asisten AI lain, instal [skill Repomix Explorer](/id/guide/repomix-explorer-skill).
+Untuk menjelajahi repositori dengan cara ini di asisten AI lain yang mendukung format Agent Skills, instal [skill Repomix Explorer](/id/guide/repomix-explorer-skill).
 
 ## Contoh Penggunaan
 

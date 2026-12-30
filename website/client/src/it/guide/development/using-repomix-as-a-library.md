@@ -45,7 +45,7 @@ Il `result.packResult` contiene informazioni sui file elaborati, inclusi:
 - `fileCharCounts`: Conteggio caratteri per file
 - `fileTokenCounts`: Conteggio token per file
 
-Per le directory locali, `runCli` carica anche il [file di configurazione](/it/guide/configuration) nella directory di lavoro. Per la stessa impostazione prevalgono le opzioni che passi.
+Per le directory locali, `runCli` carica anche un file di configurazione, come la CLI: per impostazione predefinita quello nella directory di lavoro o, se manca, quello globale. Consulta [Configurazione](/it/guide/configuration) per sapere come il file si combina con le opzioni che passi.
 
 ## Elaborazione di Repository Remoti
 

@@ -45,7 +45,7 @@ async function packProject() {
 - `fileCharCounts`：每個文件的字符數
 - `fileTokenCounts`：每個文件的令牌數
 
-處理本機目錄時，`runCli` 也會載入工作目錄中的[設定檔](/zh-tw/guide/configuration)。對於同一設定，傳入的選項優先。
+處理本機目錄時，`runCli` 也會像 CLI 一樣載入設定檔：預設使用工作目錄中的設定檔，如果沒有，則使用全域設定檔。設定檔與傳入的選項如何結合，請參閱[設定](/zh-tw/guide/configuration)。
 
 ## 處理遠端倉庫
 

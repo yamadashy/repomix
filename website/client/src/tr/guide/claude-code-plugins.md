@@ -85,7 +85,7 @@ Repomix CLI kullanarak kod tabanlarını akıllıca keşfeden AI destekli depo a
 2. Çıktıyı verimli şekilde aramak için Grep ve Read araçlarını kullanır
 3. Aşırı bağlam tüketmeden kapsamlı analiz sağlar
 
-Depoları diğer AI asistanlarında da bu şekilde keşfetmek için [Repomix Explorer becerisini](/tr/guide/repomix-explorer-skill) kurun.
+Depoları Agent Skills formatını destekleyen diğer AI asistanlarında da bu şekilde keşfetmek için [Repomix Explorer becerisini](/tr/guide/repomix-explorer-skill) kurun.
 
 ## Kullanım Örnekleri
 

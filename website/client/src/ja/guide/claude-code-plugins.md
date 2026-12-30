@@ -85,7 +85,7 @@ Repomix CLIを使用してコードベースをインテリジェントに探索
 2. GrepとReadツールを使用して効率的に出力を検索
 3. 過度なコンテキスト消費なしで包括的な分析を提供
 
-ほかのAIアシスタントで同じようにリポジトリを探索するには、[Repomix Explorerスキル](/ja/guide/repomix-explorer-skill)をインストールします。
+Agent Skills形式に対応したほかのAIアシスタントで同じようにリポジトリを探索するには、[Repomix Explorerスキル](/ja/guide/repomix-explorer-skill)をインストールします。
 
 ## 使用例
 

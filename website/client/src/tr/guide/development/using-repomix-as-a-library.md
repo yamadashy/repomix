@@ -45,7 +45,7 @@ async function packProject() {
 - `fileCharCounts`: Dosya başına karakter sayısı
 - `fileTokenCounts`: Dosya başına token sayısı
 
-Yerel dizinlerde `runCli`, çalışma dizinindeki [yapılandırma dosyasını](/tr/guide/configuration) da yükler. Aynı ayar için verdiğiniz seçenekler önceliklidir.
+Yerel dizinlerde `runCli`, CLI gibi bir yapılandırma dosyası da yükler: varsayılan olarak çalışma dizinindekini, o yoksa genel yapılandırma dosyasını. Dosyanın verdiğiniz seçeneklerle nasıl birleştiğini öğrenmek için [Yapılandırma](/tr/guide/configuration) sayfasına bakın.
 
 ## Uzak Depoları İşleme
 

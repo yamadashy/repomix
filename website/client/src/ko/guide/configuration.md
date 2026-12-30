@@ -227,7 +227,7 @@ Repomix는 다음 순서로 설정 파일을 찾습니다:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-같은 설정을 양쪽에 지정하면 CLI 값이 설정 파일의 값보다 우선합니다. `--include`와 `--ignore`로 지정한 패턴은 설정 파일의 패턴에 추가됩니다. [Node.js에서 `runCli`를 호출](/ko/guide/development/using-repomix-as-a-library)할 때 전달하는 옵션에도 같은 규칙이 적용됩니다.
+같은 설정을 양쪽에 지정하면 CLI 값이 설정 파일의 값보다 우선합니다. `--include`와 `--ignore`로 지정한 패턴은 설정 파일의 패턴에 추가됩니다. [Node.js에서 `runCli`를 호출](/ko/guide/development/using-repomix-as-a-library)할 때 전달하는 옵션에도 같은 규칙이 적용되지만, 일부 불리언 옵션은 설정을 끄기만 하거나 켜기만 할 수 있습니다. 예를 들어 설정 파일에 `output.files: false`가 있으면 `files: true`를 전달해도 다시 켜지지 않습니다.
 
 ## 포함 패턴
 

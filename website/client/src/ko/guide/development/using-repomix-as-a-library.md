@@ -45,7 +45,7 @@ async function packProject() {
 - `fileCharCounts`: 파일별 문자 수
 - `fileTokenCounts`: 파일별 토큰 수
 
-로컬 디렉터리를 처리할 때 `runCli`는 작업 디렉터리의 [설정 파일](/ko/guide/configuration)도 불러옵니다. 같은 설정을 양쪽에 지정하면 전달한 옵션이 우선합니다.
+로컬 디렉터리를 처리할 때 `runCli`는 CLI와 마찬가지로 설정 파일도 불러옵니다. 기본적으로 작업 디렉터리의 설정 파일을 사용하고, 없으면 전역 설정 파일을 사용합니다. 설정 파일과 전달한 옵션이 어떻게 결합되는지는 [설정](/ko/guide/configuration)을 참조하세요.
 
 ## 원격 저장소 처리
 
