@@ -13,17 +13,17 @@ npm install
 
 ```bash
 # Quick memory leak check
-npm run leak:quick
+npm run test
 
 # Detailed analysis
-npm run leak:analyze
+npm run test:full
 ```
 
 ## Available Scripts
 
-- `npm run leak:quick` - Fast leak detection (20 iterations)
-- `npm run leak:watch` - Continuous monitoring  
-- `npm run leak:analyze` - Comprehensive analysis with reports
+- `npm run test` - Fast leak detection (20 iterations)
+- `npm run test:continuous` - Continuous monitoring  
+- `npm run test:full` - Comprehensive analysis with reports
 
 ## Understanding Results
 
