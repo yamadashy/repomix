@@ -40,6 +40,11 @@ describe('absolute includes outside the search root', () => {
     expect(await files([`${outside}/!missing.ts`])).toEqual([]);
   });
 
+  test('preserves the glob suffix when a parent step or trailing slash follows a wildcard', async () => {
+    expect(await files([`${outside}/no*/../b.ts`])).toEqual([]);
+    expect(await files([`${outside}/**/`])).toEqual([]);
+  });
+
   test('keeps inside paths and names starting with two dots or an exclamation mark', async () => {
     expect(await files([`${root}/!missing.ts`])).toEqual([]);
     expect(await files([`${root}/..cache/**`, `${outside}/b.ts`])).toEqual(
