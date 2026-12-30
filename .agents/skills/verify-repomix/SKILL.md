@@ -109,6 +109,7 @@ failed content check:
 | markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
 | parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | nonempty output |
 | compress | `--compress` | `⋮----`, imports, signatures and CSS selectors kept, bodies dropped. Extra annotation, JS/TS and C/C++ checks on head |
+| flow-stripped | `--include src/flow.js --remove-comments --compress` | keeps the `RecordId` type and the `lookup` signature, drops the `lookup` body |
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | transform-lines | `--include src/payload.ts --remove-comments --remove-empty-lines --truncate-base64 --output-show-line-numbers` | label on line 1, truncated data URI on line 2, comment and payload suffix gone |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
