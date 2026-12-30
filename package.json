@@ -83,7 +83,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@repomix/strip-comments": "^2.9.3",
     "@repomix/tree-sitter-wasms": "^0.1.20",
-    "@secretlint/core": "^14.1.0",
+    "@secretlint/core": "^15.1.0",
     "chokidar": "^6.0.1",
     "commander": "^15.1.0",
     "git-url-parse": "^17.0.0",
@@ -107,7 +107,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@secretlint/types": "^14.1.0",
+    "@secretlint/types": "^15.1.0",
     "@types/node": "^26.6.12",
     "@valibot/to-json-schema": "^1.8.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -116,14 +116,14 @@
     "git-up": "^9.0.0",
     "oxlint": "^1.99.0",
     "rimraf": "^6.1.6",
-    "secretlint": "^14.1.0",
+    "secretlint": "^15.1.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=22.18.0",
     "yarn": ">=1.22.22"
   }
 }

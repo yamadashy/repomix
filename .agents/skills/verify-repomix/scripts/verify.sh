@@ -152,7 +152,40 @@ namespace metrics {
 class Counter {
  public:
   int value() const;
+  struct State;
 };
+struct Counter::State {
+  int samples[
+    2]; /* kept
+    across rows */
+  union
+  alignas(8) {
+    long total;
+  };
+};
+extern const
+class Counter
+*current;
+auto read_total()
+  -> long;
+template<class T> struct Reading;
+template<>
+struct Reading<int> {
+  [[nodiscard]]
+  int read()
+    const;
+};
+static union {
+  int raw;
+} measurement;
+#if ENABLED
+int enabled;
+#elifdef LEGACY
+using LegacyCount = int;
+extern int legacy [[deprecated]];
+#else
+int disabled;
+#endif
 }
 EOF
   cat > "$s/src/counter.cc" <<'EOF'
@@ -531,6 +564,16 @@ cmd_cli() {
     expect compress        has   'Iterator* NewEmptyIterator();'
     expect compress        lacks 'result_ = {};'
     expect compress        has   'namespace metrics {'
+    expect compress        has   'struct Counter::State {'
+    expect compress        has   'across rows */'
+    expect compress        has   'alignas(8) {'
+    expect compress        has   'extern const'
+    expect compress        has   '-> long;'
+    expect compress        has   'using LegacyCount = int;'
+    expect compress        has   'struct Reading<int> {'
+    expect compress        has   'static union {'
+    expect compress        has   'extern int legacy [[deprecated]];'
+    expect compress        has   'int disabled;'
     expect compress        has   'int metrics::Counter::value() const'
     expect compress        lacks 'return counter_value;'
   fi

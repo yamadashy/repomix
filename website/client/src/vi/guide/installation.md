@@ -7,6 +7,8 @@ description: Cài đặt Repomix bằng npx, npm, Yarn, Bun, Homebrew, Docker, e
 
 Có nhiều cách để cài đặt và sử dụng Repomix. Chọn phương pháp phù hợp nhất với quy trình làm việc của bạn.
 
+Repomix CLI yêu cầu Node.js 22.18.0 trở lên.
+
 ## Sử dụng npx (Không cần cài đặt)
 
 Cách đơn giản nhất để sử dụng Repomix mà không cần cài đặt là thông qua `npx`:

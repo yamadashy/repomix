@@ -3,6 +3,7 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
+import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
 import { removeEmptyLines, shouldRemoveEmptyLinesInWorker } from './fileManipulate.js';
 import type { ProcessedFile, RawFile } from './fileTypes.js';
@@ -151,7 +152,7 @@ export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
   progressCallback: RepomixProgressCallback,
-  deps = {
+  deps: { initTaskRunner: typeof initTaskRunner; avoidWasmWrapperCrash?: typeof avoidWasmWrapperCrash } = {
     initTaskRunner,
   },
   signal?: AbortSignal,
@@ -184,6 +185,10 @@ export const processFiles = async (
   if (useWorkers) {
     // Phase 1: Heavy processing via workers (removeComments, compress)
     logger.trace(`Starting file processing for ${leveledFiles.length} files using worker pool`);
+
+    if (needsCompression) {
+      await (deps.avoidWasmWrapperCrash ?? avoidWasmWrapperCrash)();
+    }
 
     const taskRunner = deps.initTaskRunner<FileProcessTask, ProcessedFile[]>({
       numOfTasks: leveledFiles.length,
