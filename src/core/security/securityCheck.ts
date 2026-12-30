@@ -4,6 +4,7 @@ import {
   getProcessConcurrency as defaultGetProcessConcurrency,
   initTaskRunner,
 } from '../../shared/processConcurrency.js';
+import { wrapProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import type { RawFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
@@ -62,7 +63,7 @@ export const getSecurityCheckMaxWorkerThreads = (
 
 export const runSecurityCheck = async (
   rawFiles: RawFile[],
-  progressCallback: RepomixProgressCallback = () => {},
+  onProgress: RepomixProgressCallback = () => {},
   gitDiffResult?: GitDiffResult,
   gitLogResult?: GitLogResult,
   deps = {
@@ -71,6 +72,7 @@ export const runSecurityCheck = async (
   },
   signal?: AbortSignal,
 ): Promise<SuspiciousFileResult[]> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const gitDiffItems: SecurityCheckItem[] = [];
   const gitLogItems: SecurityCheckItem[] = [];
 
