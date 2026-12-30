@@ -4,9 +4,12 @@ import { isPathWithin, toPosixPath } from '../../shared/pathUtils.js';
 const asGlob = (pattern: string, paths = path) =>
   paths.sep === '\\' && !pattern.includes('/') ? toPosixPath(pattern) : pattern;
 
-const literalBase = (pattern: string) => {
-  const index = pattern.search(/[\\*?{]/);
-  return index === -1 ? pattern : pattern.slice(0, pattern.lastIndexOf('/', index) + 1);
+const literalBase = (pattern: string, root = '') => {
+  // A glob character in the shared root prefix is part of its literal name.
+  let start = 0;
+  while (start < root.length && root[start] === pattern[start]) start++;
+  const index = pattern.slice(start).search(/[\\*?{]/);
+  return index === -1 ? pattern : pattern.slice(0, pattern.lastIndexOf('/', start + index) + 1);
 };
 
 export const relativeOutsideInclude = (root: string, pattern: string, paths = path): string => {
@@ -16,12 +19,11 @@ export const relativeOutsideInclude = (root: string, pattern: string, paths = pa
   const volume = (value: string) => paths.parse(paths.resolve(value)).root.toLowerCase();
   if (volume(root) !== volume(pattern)) return pattern;
 
-  // Strip the common prefix literally, even if the root contains glob characters.
-  // Keep escapes out of path.relative on Windows, which treats them as separators.
+  // path.relative would collapse wildcard/.. and drop the trailing slash of **/.
   const glob = asGlob(pattern, paths);
-  const base = paths.sep === '\\' && glob.includes('\\') ? literalBase(glob) : glob;
+  const base = literalBase(glob, paths.resolve(root).split(paths.sep).join('/'));
   const relative = paths.relative(root, base).split(paths.sep).join('/');
-  return base === glob ? relative : `${relative}/${glob.slice(base.length)}`;
+  return [relative, glob.slice(base.length)].filter(Boolean).join('/');
 };
 
 // Fast-glob can merge a relative search and an absolute search into a single
