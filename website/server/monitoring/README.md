@@ -10,6 +10,10 @@ Follow the [Terraform workflow](../../terraform/README.md#review-and-apply-a-cha
 to review and apply changes. Direct edits in the Google Cloud console or with
 gcloud cause drift.
 
+Each key in `local.metrics` is also the metric name. Renaming a key makes
+Terraform plan to delete the existing metric and create a new one. The new
+metric starts without the old metric's history.
+
 ## Turnstile siteverify metrics
 
 The "Turnstile siteverify latency" and "Turnstile siteverify outcomes" widgets
