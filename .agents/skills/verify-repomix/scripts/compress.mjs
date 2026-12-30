@@ -65,13 +65,15 @@ function inputs([language, repo, sha, ...patterns]) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[a-f0-9]{40}$/.test(sha) || !patterns.length) {
     throw new Error(`Invalid pin for ${repo}`);
   }
-  const key = createHash('sha256').update([language, repo, sha, ...patterns].join(' ')).digest('hex');
+  // Bump the cache version when changing the sampling rules in download().
+  const key = createHash('sha256').update(['v1', language, repo, sha, ...patterns].join(' ')).digest('hex');
   const file = join(cache, key + '.json');
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   const dir = fs.mkdtempSync(join(run, 'fetch-'));
   const files = download(dir, repo, sha, patterns);
   fs.writeFileSync(join(dir, 'sample.json'), JSON.stringify(files));
   fs.renameSync(join(dir, 'sample.json'), file);
+  fs.rmSync(dir, { recursive: true, force: true });
   return files;
 }
 
@@ -92,13 +94,15 @@ function pack(label, dir, files) {
     fs.closeSync(fd);
   }
   const packed = JSON.parse(fs.readFileSync(output, 'utf8')).files;
-  // A successful signature can equal the entire source. Use the CLI's fallback messages instead.
+  // An inner C parser can warn while the outer C++ parser still returns compressed output.
+  // Conversely, a successful signature can equal the entire source. Require both signals.
   const fallback = new Set();
   const warning = /(?:Could not|Failed to) compress (\d+\.\w+)[.,] [Uu]sing uncompressed content/g;
   for (const match of fs.readFileSync(log, 'utf8').matchAll(warning)) fallback.add(match[1]);
-  return files.map(({ name }) => {
+  return files.map(({ name, source }) => {
     const text = packed[name];
-    const status = text === undefined ? 'missing' : fallback.has(name) ? 'fallback' : 'ok';
+    const uncompressed = fallback.has(name) && text === source.trim();
+    const status = text === undefined ? 'missing' : uncompressed ? 'fallback' : 'ok';
     return { status, text };
   });
 }
@@ -132,21 +136,25 @@ for (const row of rows) {
   fs.writeFileSync(join(dir, 'config.json'), '{}');
   for (const [i, file] of files.entries()) {
     const ext = extname(file.path);
-    if (!/^\.\w+$/.test(ext)) throw new Error('Invalid extension');
+    if (!/^\.\w+$/.test(ext)) throw new Error(`Invalid extension in ${repo}/${file.path}`);
     file.name = i + ext;
     fs.writeFileSync(join(dir, 'src', file.name), file.source);
   }
 
   const before = pack('base', dir, files);
   const after = pack('head', dir, files);
-  summary[language] ??= { files: 0, changed: 0, lost: 0, repeated: 0, added: 0, statusDiff: 0, bytes: 0 };
+  summary[language] ??= {
+    files: 0, paired: 0, bothFallback: 0, changed: 0, lost: 0, repeated: 0, added: 0, statusDiff: 0, bytes: 0,
+  };
   const total = summary[language];
-  const start = total.files;
+  total.files += files.length;
+  const start = total.paired;
   for (const [i, { path, source }] of files.entries()) {
     const base = before[i];
     const head = after[i];
     if (base.status === 'missing' && head.status === 'missing') throw new Error(`Both builds skipped ${repo}/${path}`);
-    if (base.status !== 'missing' && head.status !== 'missing') total.files++;
+    if (base.status === 'fallback' && head.status === 'fallback') total.bothFallback++;
+    else if (base.status !== 'missing' && head.status !== 'missing') total.paired++;
     if (base.status === head.status && base.text === head.text) continue;
     total.changed++;
     if (base.status !== head.status) total.statusDiff++;
@@ -165,10 +173,7 @@ for (const row of rows) {
     changes.push({ id, language, url, base: base.status, head: head.status, lost, repeated, added });
     fs.writeFileSync(join(evidence, id + '.json'), JSON.stringify({ url, source, base, head }, null, 2));
   }
-  if (total.files === start) throw new Error(`No files compared in ${repo}`);
-  if (before.every((file, i) => file.status === 'fallback' && after[i].status === 'fallback')) {
-    throw new Error(`Neither build could compress a file in ${repo}`);
-  }
+  if (total.paired === start) throw new Error(`No usable comparison in ${repo}`);
 }
 
 changes.sort((a, b) => b.lost.length - a.lost.length || b.repeated.length - a.repeated.length);
@@ -180,4 +185,5 @@ const head = git('rev-parse', 'HEAD') + (git('status', '--porcelain') ? ' +uncom
 fs.writeFileSync(join(evidence, 'summary.json'), JSON.stringify({ base, head, rows, summary }, null, 2));
 console.table(summary);
 const count = Object.values(summary).reduce((sum, row) => sum + row.files, 0);
-console.log(count, 'files compared,', changes.length, 'changed');
+const complete = Object.values(summary).every((row) => row.paired === row.files);
+console.log(count, complete ? 'files compared,' : 'files sampled,', changes.length, 'changed');

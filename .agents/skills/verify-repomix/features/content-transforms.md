@@ -30,9 +30,13 @@ link. `lost` and `added` count occurrences of trimmed nonblank lines, excluding 
 For lines printed at least twice in head, `repeated` counts occurrences beyond the larger
 of the source and base counts. If the source has one copy and base has two, head must print
 three to flag one new repeat. Shortened signatures can still look like repeats.
-`statusDiff` flags a missing file or a logged fallback on just one side. `bytes` is head
-minus base across file contents. Check additions too. A new field can appear without
-its class header even when no line was lost.
+
+`files` counts the whole sample, including missing outputs. A `paired` file has both outputs
+and at least one successful compression. Each pin needs at least one such file.
+`bothFallback` counts files left uncompressed on both sides. A fallback requires both a log
+message and output matching the trimmed source. `statusDiff` flags a one-sided fallback or
+omission. `bytes` is head minus base across file contents. Check additions too. A new field
+can appear without its class header even when no line was lost.
 
 ## Driving it with verify.sh
 
