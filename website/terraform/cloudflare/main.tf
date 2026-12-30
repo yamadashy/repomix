@@ -24,7 +24,8 @@ data "cloudflare_zone" "website" {
 
 locals {
   zone_settings = {
-    ssl                      = "full"
+    ssl                      = "strict"
+    min_tls_version          = "1.2"
     always_use_https         = "on"
     automatic_https_rewrites = "off"
     ipv6                     = "on"
