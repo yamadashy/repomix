@@ -281,8 +281,7 @@ Définissez le format par défaut dans `repomix.config.json`:
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```

@@ -277,8 +277,7 @@ Her format AI modelleriyle iyi çalışır, ancak şunları göz önünde bulund
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```

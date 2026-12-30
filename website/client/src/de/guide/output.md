@@ -279,8 +279,7 @@ Setzen Sie das Standardformat in `repomix.config.json`:
 ```json
 {
   "output": {
-    "style": "json",
-    "filePath": "output.json"
+    "style": "json"
   }
 }
 ```
