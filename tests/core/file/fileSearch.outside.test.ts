@@ -103,6 +103,25 @@ describe('absolute includes outside the search root', () => {
     expect(result).toEqual(await files([`${parent}/**`]));
   });
 
+  test('combines root and parent searches once per file under either spelling of the parent', async () => {
+    await writeFixture(root, { 'sample.cache': 'ignored', 'nested/sample.cache': 'keep' });
+    const alias = `${toPosixPath(await createTempDir('repomix-alias-', { realpath: true }))}/parent`;
+    await fs.symlink(parent, alias, 'junction');
+    const absolute = (paths: string[]) => paths.map((file) => path.resolve(root, file)).sort();
+    const local = await files(['**']);
+    expect(local).toContain('nested/sample.cache');
+    expect(local).not.toContain('sample.cache');
+    for (const dir of [root, parent, alias]) {
+      const include = `${dir}/**`;
+      const single = await files([include]);
+      expect(single.some((file) => file.endsWith('/project/sample.cache'))).toBe(false);
+      const expected = [...new Set(absolute([...local, ...single]))].sort();
+      expect(absolute(await files(['**', include]))).toEqual(expected);
+      expect(absolute(await files([include, '**']))).toEqual(expected);
+    }
+    expect(await files(['**', `${alias}/**`])).toEqual(await files(['**', `${parent}/**`]));
+  });
+
   test('keeps the root boundary for both spellings of an outside include', async () => {
     for (const prefix of [outside, '../outside']) {
       const include = ['a.ts', `${prefix}/b.ts`];
