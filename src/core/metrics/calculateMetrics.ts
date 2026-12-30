@@ -45,6 +45,11 @@ export interface MetricsTaskRunnerWithWarmup {
 // wasted ~225ms gpt-tokenizer BPE parse for no real work.
 const METRICS_WARM_LIKELY_PREWARM = 1;
 
+// Tokenizing creates mostly short-lived garbage, and V8 lets the young generation of every
+// worker grow with it, up to 96 MB on 64-bit Node.js 26. With one worker per core that adds up
+// to hundreds of megabytes, while a small young generation costs almost no extra time.
+const METRICS_MAX_YOUNG_GENERATION_MB = 8;
+
 /**
  * Create a metrics task runner and warm up a bounded number of worker threads
  * by triggering gpt-tokenizer initialization in parallel. The warm-up
@@ -89,6 +94,7 @@ export const createMetricsTaskRunner = (
     numOfTasks,
     workerType: 'calculateMetrics',
     runtime: 'worker_threads',
+    maxYoungGenerationSizeMb: METRICS_MAX_YOUNG_GENERATION_MB,
     signal,
   });
 
@@ -174,6 +180,7 @@ export const calculateMetrics = async (
       numOfTasks: processedFiles.length,
       workerType: 'calculateMetrics',
       runtime: 'worker_threads',
+      maxYoungGenerationSizeMb: METRICS_MAX_YOUNG_GENERATION_MB,
       signal,
     });
 
