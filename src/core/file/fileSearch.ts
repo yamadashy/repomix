@@ -14,6 +14,7 @@ import { redactUrl } from '../../shared/urlRedact.js';
 import { hideParents, pruneDirectoryReads } from './directoryIgnore.js';
 import { sortPaths } from './filePathSort.js';
 import { type GitInfoExclude, loadGitInfoExclude } from './gitInfoExclude.js';
+import { includesForRoot, searchByBase } from './includePatterns.js';
 import { checkDirectoryPermissions, type PermissionCheckResult, PermissionError } from './permissionCheck.js';
 
 // A leading `!` marks a negation; `\!` is an escaped literal `!` and is not one. Like fast-glob,
@@ -391,7 +392,7 @@ const filterDeferredIgnoredFiles = (
 // Get all file paths considering the config
 export const searchFiles = async (
   rootDir: string,
-  config: RepomixConfigMerged,
+  inputConfig: RepomixConfigMerged,
   explicitFiles?: string[],
   confineToBaseDir = false,
   deps: FileSearchDeps = defaultFileSearchDeps,
@@ -444,8 +445,8 @@ export const searchFiles = async (
   }
 
   try {
-    const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs } =
-      await prepareIgnoreContext(rootDir, config, deps, confineToBaseDir);
+    const { config, adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs } =
+      await prepareIgnoreContext(rootDir, inputConfig, deps, confineToBaseDir);
 
     logger.trace('Ignore patterns:', adjustedIgnorePatterns);
     logger.trace('Ignore file patterns:', ignoreFilePatterns);
@@ -501,6 +502,7 @@ export const searchFiles = async (
     logger.debug('[globby] Starting file search...');
     const globbyStartTime = Date.now();
 
+    const options = createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs);
     let filePaths: string[];
     let emptyDirPaths: string[] = [];
 
@@ -512,13 +514,9 @@ export const searchFiles = async (
       // by their Dirent type in one pass. We use `dirent.isFile()` (not `!isDirectory()`)
       // to match the previous `onlyFiles: true` semantics for symlinks and other non-file
       // non-directory entries (which are excluded in both implementations).
-      const entries: GlobEntry[] = await deps
-        .globby(includePatterns, {
-          ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
-          onlyFiles: false,
-          objectMode: true,
-        })
-        .catch(handleGlobbyError);
+      const entries: GlobEntry[] = await searchByBase(rootDir, includePatterns, (patterns) =>
+        deps.globby(patterns, { ...options, onlyFiles: false, objectMode: true }),
+      ).catch(handleGlobbyError);
 
       const files: string[] = [];
       const directories: string[] = [];
@@ -543,12 +541,9 @@ export const searchFiles = async (
     } else {
       filePaths = filterDeferredIgnoredFiles(
         rootDir,
-        await deps
-          .globby(includePatterns, {
-            ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
-            onlyFiles: true,
-          })
-          .catch(handleGlobbyError),
+        await searchByBase(rootDir, includePatterns, (patterns) =>
+          deps.globby(patterns, { ...options, onlyFiles: true }),
+        ).catch(handleGlobbyError),
         deferredIgnorePatterns,
         gitInfoExclude,
         config,
@@ -628,21 +623,23 @@ export const searchFiles = async (
  * This logic is shared across searchFiles, listDirectories, and listFiles.
  *
  * @param rootDir The root directory to search
- * @param config The merged configuration
- * @returns Object containing adjusted ignore patterns and ignore file patterns
+ * @param inputConfig The merged configuration
+ * @returns Configuration and ignore patterns for this search root
  */
 const prepareIgnoreContext = async (
   rootDir: string,
-  config: RepomixConfigMerged,
+  inputConfig: RepomixConfigMerged,
   deps: FileSearchDeps,
   confineToBaseDir = false,
 ): Promise<{
+  config: RepomixConfigMerged;
   adjustedIgnorePatterns: string[];
   ignoreFilePatterns: string[];
   deferredIgnorePatterns: string[];
   gitInfoExclude: GitInfoExclude | undefined;
   globbyFs: GlobbyOptions['fs'];
 }> => {
+  const config = { ...inputConfig, include: await includesForRoot(rootDir, inputConfig.include, deps.realpath) };
   const [ignorePatterns, ignoreFilePatterns, gitInfoExclude] = await Promise.all([
     getIgnorePatterns(rootDir, config),
     getIgnoreFilePatterns(config),
@@ -688,7 +685,7 @@ const prepareIgnoreContext = async (
   }
 
   const globbyFs = await pruneDirectoryReads(rootDir, ignorePatterns, gitInfoExclude?.fs);
-  return { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs };
+  return { config, adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs };
 };
 
 /**
@@ -772,12 +769,22 @@ const getOutputIgnorePatterns = (rootDir: string, config: RepomixConfigMerged): 
 
 export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMerged): Promise<string[]> => {
   const ignorePatterns = new Set<string>();
+  const absoluteInclude = config.include.some(path.isAbsolute);
 
   // Add default ignore patterns
   if (config.ignore.useDefaultPatterns) {
     logger.trace('Adding default ignore patterns');
+    // Escape the root as a directory, leaving the glob in the final segment intact.
+    const prefix = absoluteInclude
+      ? escapeGlobLiteralPath(path.join(path.resolve(rootDir), path.sep).split(path.sep).join('/'))
+      : '';
     for (const pattern of defaultIgnoreList) {
       ignorePatterns.add(pattern);
+      // Fast-glob tests absolute includes against the full path. Plain names and
+      // globs apply only at the root, unlike the same patterns in custom ignores.
+      if (prefix && !pattern.includes('/')) {
+        ignorePatterns.add(prefix + pattern);
+      }
     }
   }
 
@@ -791,7 +798,6 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
   const { customPatterns } = config.ignore;
   logger.trace('Adding custom ignore patterns:', customPatterns);
   const orderedCount = countOrderedPatterns(config);
-  const absoluteInclude = config.include.some(path.isAbsolute);
   let hasExclusion = false;
   for (const [index, pattern] of customPatterns.entries()) {
     if (isNegatedIgnorePattern(pattern)) {
@@ -823,15 +829,19 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
  * This function does not apply include patterns - it returns the full directory set subject to ignore rules.
  *
  * @param rootDir The root directory to scan
- * @param config The merged configuration
+ * @param inputConfig The merged configuration
  * @returns Array of directory paths relative to rootDir
  */
 export const listDirectories = async (
   rootDir: string,
-  config: RepomixConfigMerged,
+  inputConfig: RepomixConfigMerged,
   deps: FileSearchDeps = defaultFileSearchDeps,
 ): Promise<string[]> => {
-  const { adjustedIgnorePatterns, ignoreFilePatterns, globbyFs } = await prepareIgnoreContext(rootDir, config, deps);
+  const { config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs } = await prepareIgnoreContext(
+    rootDir,
+    inputConfig,
+    deps,
+  );
 
   const directories = await deps.globby(['**/*'], {
     ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
@@ -846,16 +856,16 @@ export const listDirectories = async (
  * This function does not apply include patterns - it returns the full file set subject to ignore rules.
  *
  * @param rootDir The root directory to scan
- * @param config The merged configuration
+ * @param inputConfig The merged configuration
  * @returns Array of file paths relative to rootDir
  */
 export const listFiles = async (
   rootDir: string,
-  config: RepomixConfigMerged,
+  inputConfig: RepomixConfigMerged,
   deps: FileSearchDeps = defaultFileSearchDeps,
 ): Promise<string[]> => {
-  const { adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs } =
-    await prepareIgnoreContext(rootDir, config, deps);
+  const { config, adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs } =
+    await prepareIgnoreContext(rootDir, inputConfig, deps);
 
   const files = await deps.globby(['**/*'], {
     ...createBaseGlobbyOptions(rootDir, config, adjustedIgnorePatterns, ignoreFilePatterns, globbyFs),
