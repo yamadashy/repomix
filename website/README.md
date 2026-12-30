@@ -24,10 +24,12 @@ The maintainers will handle translations to other languages.
 
 ## Building for Production
 
-To build the website for production:
+With Node.js and npm installed, run these commands from the `website/` directory.
 
 ```bash
-npm run website:build
+cd client
+npm ci
+npm run docs:build
 ```
 
-The built files will be available in the `client/dist` directory. 
+VitePress writes the built site to `website/client/.vitepress/dist`.

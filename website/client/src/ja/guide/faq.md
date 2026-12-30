@@ -13,6 +13,38 @@ description: Repomixのプライベートリポジトリ、C#やPython対応、M
 
 Repomixはリポジトリを1つのAIフレンドリーなファイルにまとめます。ChatGPT、Claude、Geminiなどにコードベース全体の文脈を渡し、コードレビュー、バグ調査、リファクタリング、ドキュメント作成、オンボーディングに使えます。
 
+### Claude CodeやGrok Build（旧Cursor）、GitHubコネクタがあっても、Repomixは必要ですか？
+
+不要なことも多いです。Claude CodeやGrok Build（旧Cursor）などのコーディングエージェントは、作業しながらプロジェクト内のファイルを検索して読みます。普段の編集やデバッグのために、先にパックしておく必要はありません。コードがGitHubにあり、使っているAIチャットから接続できるなら、コネクタで足りることもあります。
+
+Repomixが役立つのは、次のような場合です。
+
+- **AIがコードを読みに行けない**：コネクタのないチャットやローカルモデルを使う場合や、コードがGitHubにない場合です。
+- **モデルに読ませる範囲を自分で決めたい**：同じ内容を複数のモデルや人に渡したいときにも向いています。
+- **コードベース全体について聞きたい**：アーキテクチャの質問などです。パックしたファイルがコンテキストウィンドウに収まることが条件です。
+
+パックしたファイルの内容は、作成した時点のものです。コードを変更したら、パックし直してください。
+
+併用もできます。[MCPサーバー](/ja/guide/mcp-server)や[Claude Codeプラグイン](/ja/guide/claude-code-plugins)を使うと、エージェントが自分でRepomixを実行できます。たとえば、クローンしていないGitHubリポジトリを読ませることができます。
+
+### gitingestとの違いは何ですか？
+
+どちらも、リポジトリやローカルのフォルダを、LLMに渡せるテキストにまとめるツールです。違うのは、使い方と、ほかにできることです。公開GitHubリポジトリをざっと見るだけなら、どちらでも足ります。
+
+[Gitingest](https://github.com/coderamp-labs/gitingest)が向いているのは、次のような場合です。
+
+- GitHubのURLの `hub` を `ingest` に変えるだけで開きたい
+- GitHubのフォルダのURLを指定して、そのフォルダだけをまとめたい（RepomixはURL内のフォルダを無視するので、`--include` が必要です）
+- GitHubのトークンを使って、ブラウザでプライベートリポジトリを読み込みたい（repomix.comでURLを指定できるのは公開リポジトリだけです）
+- PythonやJupyter Notebookから呼び出したい
+
+Repomixが向いているのは、次のような場合です。
+
+- [`--compress`](/ja/guide/code-compress) でコードを構造だけに減らしたい、または出力を複数のファイルに分けたい
+- コマンドの実行時に、[機密情報](/ja/guide/security)が含まれていないかチェックしたい
+- XML、Markdown、JSON、プレーンテキストから形式を選びたい
+- [MCPサーバー](/ja/guide/mcp-server)を通じて、AIエージェントにコードのパックや検索をさせたい
+
 ### プライベートリポジトリでも使えますか？
 
 はい。ローカルでアクセスできるチェックアウト内でRepomixを実行します。
@@ -32,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+GitHubのURLでは、ブランチ、タグ、コミットを指定できます。URLにサブフォルダのパスが含まれている場合、CLIは警告を出してそのパスを無視し、リポジトリ全体をパックします。フォルダを選ぶには `--include "path/**"` を使ってください。
+
 ### どの出力形式を選べばよいですか？
 
 迷ったらデフォルトのXMLを使ってください。読みやすさを重視する会話ではMarkdown、自動処理ではJSON、最大限の互換性が必要な場合はプレーンテキストが向いています。
@@ -43,24 +77,46 @@ repomix --style json
 
 詳しくは[出力フォーマット](/ja/guide/output)を参照してください。
 
+### 出力形式を変えるには？
+
+`--style` オプションを使います。
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+各形式の違いは[出力フォーマット](/ja/guide/output)を参照してください。
+
+### AIアシスタントへの指示を出力に追加できますか？
+
+はい。`repomix.config.json` の `output.instructionFilePath` で指示を書いたファイルを指定するか、ヘッダーテキストを設定すると、プロジェクト固有の指示が出力に入ります。コーディング規約、アーキテクチャの説明、レビューの目的、回答の条件などを伝えるのに便利です。
+
+例は[カスタム指示](/ja/guide/custom-instructions)を参照してください。
+
 ## トークン使用量の削減
 
 ### 生成ファイルが大きすぎます。どうすればよいですか？
 
-対象範囲を絞ります。
+質問に関係するフォルダだけをパックし、それでも大きければ中身を減らします。AIツールに「トークン数が多すぎる」と表示されたときや、コンテキストウィンドウに収まらないときは、次の順に試し、収まったところで止めてください。
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-大きなリポジトリでは、include/ignoreパターンとコード圧縮を組み合わせるのが有効です。
+1. **測る**：`repomix --token-count-tree 1000` で、1,000トークン以上のフォルダとファイルがわかります。合計は **Pack Summary** に表示されます。既定ではOpenAIのエンコーディング（`o200k_base`）で数えます。ClaudeやGeminiなどでは目安と考え、余裕を持たせてください。
+2. **絞る**：質問に必要なものだけを残し、テスト、自動生成されたファイル、データを外します。例：`repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
+3. **圧縮する**：`--compress` は、コードの構造を残し、関数の中身をほとんど省きます。コードのトークン数を最大70%削減できますが、リポジトリ全体ではこれより小さくなることがほとんどです。対応していない言語のファイルは圧縮されません。バグ探しや関数の書き直しなど、モデルが処理の中身を読む必要があるときは使わないでください。[一部のフォルダだけを圧縮する](/ja/guide/configuration#ファイルごとのインクルードレベル)こともできます。
+4. **コメントを削除する**：モデルに必要な情報がコメントになければ、`--remove-comments` を付けます。
+5. **分割する**：`--split-output 1mb` は、ファイルのサイズ（MB）が理由でツールに受け付けられないときに使います。すべてまとめて送る場合、トークンの節約にはなりません。
+6. **上限を決める**：`--token-budget 100000` を付けると、Repomixは出力を書き出したあと、合計が10万トークンを超えていればエラーで終了します。スクリプトやCIで、出力が大きくなりすぎたことに気づけます。
 
 ### `--compress` は何をしますか？
 
 `--compress` はimport、export、クラス、関数、インターフェースなどの重要な構造を残しつつ、多くの実装詳細を省きます。モデルにアーキテクチャや全体像を理解させたい場合に便利です。
+
+### コメントは削除したほうがよいですか？
+
+コメントが多くて邪魔なときや、トークンを使いすぎているときは、`--remove-comments` で削除します。業務知識、APIの仕様、警告、実装の重要な理由が書かれている場合は、残してください。
+
+対応言語などは[コメント削除](/ja/guide/comment-removal)を参照してください。
 
 ## セキュリティとプライバシー
 
@@ -72,11 +128,25 @@ Repomix CLIはローカルで実行され、出力ファイルを手元のマシ
 
 RepomixはSecretlintベースの安全チェックを使います。ただし補助的な防御として考え、出力内容は必ず自分で確認してください。
 
+### 非公開のコードベース全体をAIアシスタントに送ってもよいですか？
+
+送ってよいのは、そのAIサービスへの共有を所属組織が認めているコードだけです。機密性の高いプロジェクトでは、`--include` で範囲を絞り、不要なファイルを外し、生成されたファイルの中身を確認してください。できれば、企業向けの管理機能か、チームが承認したローカルモデルを使ってください。
+
 ## トラブルシューティング
 
 ### 出力にファイルが含まれません。
 
-Repomixは`.gitignore`、既定のignoreルール、カスタムignoreパターンを尊重します。`repomix.config.json`、`--ignore`、gitのignore設定を確認してください。
+Repomixは`.gitignore`、既定のignoreルール、カスタムignoreパターンを尊重します。`repomix.config.json`、`--ignore`、gitのignore設定を確認してください。一般的なロックファイルは既定で除外されます。バイナリファイル、50MB（既定の上限。`input.maxFileSize` で変更可）を超えるファイル、セキュリティチェックで機密情報が見つかったファイルの内容も出力されません。
+
+### 不要なファイルまで出力に含まれます。
+
+除外パターンを追加します。
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+毎回同じパターンを使うなら、`repomix.config.json` に保存してください。
 
 ### チームで同じ出力を再現するには？
 
@@ -86,11 +156,17 @@ Repomixは`.gitignore`、既定のignoreルール、カスタムignoreパター�
 repomix --init
 ```
 
+### CIでRepomixを使うには？
+
+GitHub Actions用のアクションを使うと、ワークフローの中でリポジトリをパックできます。自動レビュー、アーティファクトの作成、管理されたパイプラインでのAI分析に便利です。公式のアクションは既定でコードを圧縮するため、関数の中身はほとんど省かれます。圧縮を止めるには、`compress: false` を指定し、設定ファイルの `output.compress` と `output.patterns` でも有効になっていないことを確認してください。
+
+設定方法は[GitHub ActionsでRepomixを使う](/ja/guide/github-actions)を参照してください。
+
 ## 追加のよくある質問
 
 ### RepomixはC#、Python、Java、Go、Rustなどのリポジトリでも使えますか？
 
-はい。Repomixはプロジェクト内のファイルを読み取り、AIツール向けに整形するため、任意のプログラミング言語のリポジトリをパックできます。CLIの実行にはNode.js 22以降が必要です。一部の高度な機能、たとえばTree-sitterベースのコード圧縮は、言語パーサーの対応状況によって結果が異なる場合があります。
+はい。Repomixはプロジェクト内のファイルを読み取り、AIツール向けに整形するため、任意のプログラミング言語のリポジトリをパックできます。CLIの実行にはNode.js 22.18.0以降が必要です。一部の高度な機能、たとえばTree-sitterベースのコード圧縮は、言語パーサーの対応状況によって結果が異なる場合があります。
 
 ### Hermes Agent、OpenClaw、その他のMCP対応エージェントで使えますか？
 
@@ -110,6 +186,15 @@ mcp_servers:
 ```
 
 OpenClawなどのMCP対応エージェントでは、外部stdio MCPサーバーを設定できる箇所で同じcommand/argsを使います。Agent Skills形式に対応している場合は、[Repomix Explorer Skill](/ja/guide/repomix-explorer-skill)も利用できます。
+
+Claude Codeでは、代わりに専用のRepomix Explorerプラグインを使います。
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+`/repomix-explorer:explore-local` のようなスラッシュコマンドを使えます。詳しくは[Claude Codeプラグイン](/ja/guide/claude-code-plugins)をご覧ください。
 
 ### 新しいライブラリやフレームワークをAIアシスタントに理解させるには？
 

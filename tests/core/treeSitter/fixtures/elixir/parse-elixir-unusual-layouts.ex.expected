@@ -1,0 +1,75 @@
+defmodule Foo,
+⋮----
+def bar(x) do
+⋮----
+defimpl Size,
+for: Map do
+def size(m), do: map_size(m)
+⋮----
+defp(
+foo(x)
+⋮----
+defmodule(
+# A module whose name is on its own line
+Bar
+⋮----
+def(
+# A head after a comment
+baz(x)
+⋮----
+defmodule(
+Qux
+⋮----
+@moduledoc false
+⋮----
+defmodule MyAppWeb.ConditionalRouter do
+use Phoenix.Router
+⋮----
+if Mix.env() == :dev do
+get "/dev", DevController, :index
+⋮----
+get "/prod", ProdController, :index
+⋮----
+defmodule MyApp.KeywordBodyTest do
+use ExUnit.Case
+⋮----
+test "works",
+⋮----
+plug Plug.Static,
+    at: "/",
+    from: :my_app
+⋮----
+defmodule MyApp.KeywordEdgeCases do
+test "unicode key", café: 1,
+⋮----
+scope "/",
+as: :admin,
+"host": "example.com",
+⋮----
+test "tab before do",
+⋮----
+defmodule MyApp.ColonInNameTest do
+use ExUnit.Case
+⋮----
+test(
+"HTTP: GET
+    returns data",
+⋮----
+defmodule MyApp.Runner do
+def run do
+⋮----
+defmodule MyApp.KeywordFormRunner do
+def run, do: (
+⋮----
+test "escaped key", "a\"b": 1,
+⋮----
+defmodule MyApp.EscapedNewlineKeyTest do
+test "works", "a\
+b": 1,
+⋮----
+defmodule MyApp.InterpolatedNameTest do
+test "#{": "}", do: (assert false)
+⋮----
+test(
+"first\
+#{": status"} result",

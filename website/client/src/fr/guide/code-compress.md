@@ -5,7 +5,7 @@ description: "Utilisez la compression de code basée sur Tree-sitter dans Repomi
 
 # Compression de code
 
-La compression de code est une fonctionnalité puissante qui extrait intelligemment les structures de code essentielles tout en supprimant les détails d'implémentation. C'est particulièrement utile pour réduire le nombre de tokens tout en conservant les informations structurelles importantes de votre base de code.
+La compression de code conserve la structure de votre code et omet la majeure partie de l'implémentation. Utilisez-la lorsqu'un modèle doit comprendre l'organisation d'une base de code sans en lire chaque ligne.
 
 > [!NOTE]  
 > Il s'agit d'une fonctionnalité expérimentale que nous améliorerons activement en fonction des retours utilisateurs et de l'usage réel
@@ -26,19 +26,34 @@ repomix --remote user/repo --compress
 
 ## Fonctionnement
 
-L'algorithme de compression traite le code en utilisant l'analyse tree-sitter pour extraire et préserver les éléments structurels essentiels tout en supprimant les détails d'implémentation.
+Repomix analyse chaque fichier avec Tree-sitter, conserve les déclarations et omet la majeure partie du code situé dans les fonctions.
 
-La compression préserve:
+La compression conserve:
+- Les imports
 - Les signatures de fonctions et de méthodes
-- Les définitions d'interfaces et de types
-- Les structures de classes et leurs propriétés
-- Les éléments structurels importants
+- Les classes, interfaces et types, avec leurs champs
+- Les constantes et les valeurs d'énumération
+- La première ligne des valeurs plus longues, comme les tableaux et les objets
+- Les commentaires, y compris la plupart de ceux situés dans les fonctions
 
-Tout en supprimant:
-- Les implémentations de fonctions et de méthodes
-- Les détails de logique des boucles et conditions
-- Les déclarations de variables internes
-- Le code spécifique à l'implémentation
+La compression supprime:
+- Le corps des fonctions et des méthodes
+- Les boucles et les conditions
+- La plupart des variables locales
+- Les autres lignes des valeurs plus longues
+
+`⋮----` sépare les parties extraites.
+
+### Différences entre les langages
+
+Les listes ci-dessus décrivent le résultat habituel. Par exemple, une fonction écrite sur une seule ligne peut être conservée en entier.
+
+- **JavaScript et TypeScript**: les constantes de premier niveau ne sont conservées que si elles sont exportées. Les déclarations de fonctions et les fonctions fléchées nommées sont conservées dans tous les cas.
+- **Python**: la plupart des affectations aux variables locales sont aussi conservées, mais seulement leur première ligne.
+- **Go et Elixir**: les valeurs longues des variables de package et des attributs de module sont généralement conservées en entier.
+- **Kotlin**: les constantes et les propriétés sont conservées sans leur valeur.
+- **Lua**: les constantes locales simples, comme les nombres et les chaînes, sont omises.
+- **CSS**: les sélecteurs sont conservés. Les déclarations placées sur leur propre ligne sont omises.
 
 ### Exemple
 
@@ -46,6 +61,19 @@ Code TypeScript original:
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+
 /**
  * Calculate the total price of shopping items
  */
@@ -58,6 +86,7 @@ const calculateTotal = (
   }
   return total;
 }
+
 // Shopping item interface
 interface Item {
   name: string;
@@ -71,12 +100,21 @@ Après compression:
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -85,6 +123,22 @@ interface Item {
   quantity: number;
 }
 ```
+
+## Économie de tokens
+
+La compression peut réduire le nombre de tokens de votre code jusqu'à 70%, selon le langage et le style du code. C'est un ordre de grandeur et non une limite fixe, et la plupart des dépôts traités en entier économisent moins.
+
+Nous avons traité dix dépôts open source en entier, avec et sans `--compress`, et neuf d'entre eux ont économisé 35 à 65%. Pour le dixième, LocalSend, l'économie était de 23%, car son code Dart se compose en majorité de fichiers de traduction générés.
+
+Les fichiers de test diminuent souvent plus que le reste du code. Les fichiers écrits dans des langages non pris en charge ne diminuent pas. Pour connaître le résultat sur votre projet, comparez le nombre total de tokens avec et sans `--compress`.
+
+## Langages pris en charge
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+Repomix identifie le langage à partir de l’extension du fichier.
+
+Dans les fichiers Vue, Repomix traite séparément les blocs `script`, `style` et `template`. Les fichiers écrits dans d’autres langages sont inclus en intégralité.
 
 ## Configuration
 

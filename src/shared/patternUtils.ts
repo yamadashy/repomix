@@ -21,18 +21,19 @@ export const splitPatterns = (patterns?: string): string[] => {
       braceLevel--;
       currentPattern += char;
     } else if (char === ',' && braceLevel === 0) {
-      // Only split on commas when not inside braces
-      if (currentPattern) {
+      // Only split on commas when not inside braces. Whitespace-only segments are dropped like
+      // empty ones: an empty pattern would match every file.
+      if (currentPattern.trim()) {
         result.push(currentPattern.trim());
-        currentPattern = '';
       }
+      currentPattern = '';
     } else {
       currentPattern += char;
     }
   }
 
   // Add the last pattern
-  if (currentPattern) {
+  if (currentPattern.trim()) {
     result.push(currentPattern.trim());
   }
 

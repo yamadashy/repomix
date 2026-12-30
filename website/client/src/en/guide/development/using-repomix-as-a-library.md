@@ -17,24 +17,26 @@ npm install repomix
 
 ## Basic Usage
 
-The simplest way to use Repomix is through the `runCli` function, which provides the same functionality as the command-line interface:
+Call `runCli` with an array of directories to pack, the working directory, and your options.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Process current directory with custom options
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+The example uses `?.` because `runCli` returns no value for options such as `version: true`.
 
 The `result.packResult` contains information about the processed files, including:
 - `totalFiles`: Number of files processed
@@ -45,18 +47,18 @@ The `result.packResult` contains information about the processed files, includin
 
 ## Processing Remote Repositories
 
-You can clone and process a remote repository:
+To download and pack a remote repository, set `remote` to its URL.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Clone and process a GitHub repo
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Download and process a GitHub repo
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
+  };
 
   return await runCli(['.'], process.cwd(), options);
 }
@@ -69,18 +71,20 @@ async function processRemoteRepo(repoUrl) {
 
 For more control, you can use Repomix's low-level APIs directly:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Find and collect files
-  const { filePaths } = await searchFiles(directory, { /* config */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* config */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // Count tokens
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // Return analysis results
   return processedFiles.map(file => ({
     path: file.path,
@@ -104,4 +108,4 @@ For a working example, see [website/server/scripts/bundle.mjs](https://github.co
 
 ## Real-World Example
 
-The Repomix website ([repomix.com](https://repomix.com)) uses Repomix as a library to process remote repositories. You can see the implementation in [website/server/src/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/remoteRepo.ts). 
+The Repomix website ([repomix.com](https://repomix.com)) uses Repomix as a library to process remote repositories. You can see the implementation in [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts). 

@@ -9,12 +9,24 @@ describe('gitRepositoryHandle', () => {
   });
 
   describe('getFileChangeCount', () => {
+    test('does not read history outside a worktree', async () => {
+      const execGitLogFilenames = vi.fn();
+      const counts = await getFileChangeCount('/test/dir', 5, {
+        isGitRepository: async () => false,
+        execGitLogFilenames,
+      });
+
+      expect(counts).toEqual({});
+      expect(execGitLogFilenames).not.toHaveBeenCalled();
+    });
+
     test('should count file changes correctly', async () => {
       const mockFilenames = ['file1.ts', 'file2.ts', 'file1.ts', 'file3.ts', 'file2.ts'];
 
       const mockExecGitLogFilenames = vi.fn().mockResolvedValue(mockFilenames);
 
       const result = await getFileChangeCount('/test/dir', 5, {
+        isGitRepository: async () => true,
         execGitLogFilenames: mockExecGitLogFilenames,
       });
 
@@ -28,10 +40,11 @@ describe('gitRepositoryHandle', () => {
 
     test('should count files named after Object.prototype members', async () => {
       const result = await getFileChangeCount('/test/dir', 5, {
+        isGitRepository: async () => true,
         execGitLogFilenames: vi.fn().mockResolvedValue(['constructor', '__proto__', 'constructor', 'toString']),
       });
 
-      expect(Object.entries(result)).toEqual([
+      expect(Object.entries(result ?? {})).toEqual([
         ['constructor', 2],
         ['__proto__', 1],
         ['toString', 1],
@@ -42,6 +55,7 @@ describe('gitRepositoryHandle', () => {
       const mockExecGitLogFilenames = vi.fn().mockRejectedValue(new Error('git command failed'));
 
       const result = await getFileChangeCount('/test/dir', 5, {
+        isGitRepository: async () => true,
         execGitLogFilenames: mockExecGitLogFilenames,
       });
 
@@ -53,6 +67,7 @@ describe('gitRepositoryHandle', () => {
       const mockExecGitLogFilenames = vi.fn().mockResolvedValue([]);
 
       const result = await getFileChangeCount('/test/dir', 5, {
+        isGitRepository: async () => true,
         execGitLogFilenames: mockExecGitLogFilenames,
       });
 
@@ -71,6 +86,10 @@ describe('gitRepositoryHandle', () => {
 
       expect(result).toBe(true);
       expect(mockExecGitRevParse).toHaveBeenCalledWith('/test/dir');
+    });
+
+    test('checks the rev-parse result even when Git exits successfully', async () => {
+      expect(await isGitRepository('/test/dir', { execGitRevParse: async () => 'false\n' })).toBe(false);
     });
 
     test('should return false when directory is not a git repository', async () => {

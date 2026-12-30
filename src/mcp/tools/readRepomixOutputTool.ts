@@ -17,10 +17,14 @@ const readRepomixOutputInputSchema = z.object({
   outputId: z.string().describe('ID of the Repomix output file to read'),
   startLine: z.coerce
     .number()
+    .int()
+    .min(1)
     .optional()
     .describe('Starting line number (1-based, inclusive). If not specified, reads from beginning.'),
   endLine: z.coerce
     .number()
+    .int()
+    .min(1)
     .optional()
     .describe('Ending line number (1-based, inclusive). If not specified, reads to end.'),
 });
@@ -157,7 +161,7 @@ export const registerReadRepomixOutputTool = (
           totalLines,
           linesRead,
           startLine: startLine || actualStartLine,
-          endLine: endLine || actualEndLine,
+          endLine: actualEndLine,
         } satisfies z.infer<typeof readRepomixOutputOutputSchema>);
       } catch (error) {
         logger.error(`Error reading Repomix output: ${error}`);

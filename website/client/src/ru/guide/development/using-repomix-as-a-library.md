@@ -17,24 +17,26 @@ npm install repomix
 
 ## Базовое использование
 
-Самый простой способ использовать Repomix — через функцию `runCli`, которая предоставляет ту же функциональность, что и интерфейс командной строки:
+Передайте в `runCli` массив путей к директориям для упаковки, рабочую директорию и параметры.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Обработка текущей директории с пользовательскими опциями
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
+  };
 
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+В примере используется `?.`, потому что с такими параметрами, как `version: true`, функция `runCli` не возвращает значения.
 
 `result.packResult` содержит информацию об обработанных файлах, включая:
 - `totalFiles`: Количество обработанных файлов
@@ -45,18 +47,18 @@ async function packProject() {
 
 ## Обработка удалённых репозиториев
 
-Вы можете клонировать и обработать удалённый репозиторий:
+Чтобы скачать и упаковать удалённый репозиторий, укажите его URL в параметре `remote`.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Клонировать и обработать GitHub-репозиторий
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Скачать и обработать репозиторий с GitHub
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
+  };
 
   return await runCli(['.'], process.cwd(), options);
 }
@@ -69,17 +71,19 @@ async function processRemoteRepo(repoUrl) {
 
 Для большего контроля вы можете использовать низкоуровневые API Repomix напрямую:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Найти и собрать файлы
-  const { filePaths } = await searchFiles(directory, { /* config */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* config */ });
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
 
   // Подсчитать токены
   const tokenCounter = new TokenCounter('o200k_base');
+  await tokenCounter.init();
 
   // Вернуть результаты анализа
   return processedFiles.map(file => ({
@@ -104,4 +108,4 @@ async function analyzeFiles(directory) {
 
 ## Реальный пример
 
-Сайт Repomix ([repomix.com](https://repomix.com)) использует Repomix как библиотеку для обработки удалённых репозиториев. Вы можете увидеть реализацию в [website/server/src/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/remoteRepo.ts).
+Сайт Repomix ([repomix.com](https://repomix.com)) использует Repomix как библиотеку для обработки удалённых репозиториев. Вы можете увидеть реализацию в [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts).

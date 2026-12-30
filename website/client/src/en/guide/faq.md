@@ -15,13 +15,41 @@ Repomix packs a repository into a single AI-friendly file so you can give an AI 
 
 ### Does Repomix work with C#, Python, Java, Go, Rust, or other languages?
 
-Yes. Repomix can pack repositories written in any programming language because it reads files from your project and formats them for AI tools. Repomix itself runs on Node.js, so you need Node.js 22 or later when using the CLI. Some advanced features, such as Tree-sitter code compression, depend on language parser support and may vary by language.
+Yes. Repomix can pack repositories written in any programming language because it reads files from your project and formats them for AI tools. Repomix itself runs on Node.js, so you need Node.js 22.18.0 or later when using the CLI. Some advanced features, such as Tree-sitter code compression, depend on language parser support and may vary by language.
 
 See [Installation](/guide/installation) for runtime requirements.
 
-### When should I use Repomix instead of an IDE extension or MCP server?
+### Do I still need Repomix with Claude Code, Grok Build (formerly Cursor) or a GitHub connector?
 
-Use the CLI when you want a portable file that works with any AI tool, including ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, or local LLM workflows. Use the MCP server or Claude Code plugins when you want an assistant to request repository context directly from your local environment during an interactive coding session.
+Often not. Coding agents such as Claude Code and Grok Build (formerly Cursor) search and read the files in your project as they work, so you do not need to pack it first for everyday editing and debugging. If your code is on GitHub and your AI chat can connect to it, the connector may be enough too.
+
+Repomix is useful when:
+
+- **The AI cannot reach the code.** For example, you use a chat without a connector or a local model, or the code is not on GitHub.
+- **You want to choose exactly what the model reads**, or give the same input to several models or people.
+- **The question is about the whole codebase**, such as its architecture, and the packed file fits in the context window.
+
+The packed file is a snapshot, so pack again after the code changes.
+
+You can also use both: with the [MCP server](/guide/mcp-server) or the [Claude Code plugins](/guide/claude-code-plugins), an agent can run Repomix itself, for example to read a GitHub repository you have not cloned.
+
+### How is Repomix different from gitingest?
+
+Both turn a repository or a local folder into text for an LLM. They differ in how you run them and in what else they can do. For a quick look at a public GitHub repository, either one does the job.
+
+[Gitingest](https://github.com/coderamp-labs/gitingest) is the better choice when you want to:
+
+- open a repository by changing `hub` to `ingest` in its GitHub URL
+- pack one folder by giving its GitHub URL (Repomix ignores the folder in a URL and needs `--include`)
+- read a private repository in the browser with a GitHub token (repomix.com accepts only public repository URLs)
+- call it from Python or a Jupyter notebook
+
+Repomix is the better choice when you want to:
+
+- reduce code to its structure with [`--compress`](/guide/code-compress), or split the output into several files
+- have files checked for [secrets](/guide/security) when you run the command
+- choose between XML, Markdown, JSON and plain text
+- let an AI agent pack and search code through an [MCP server](/guide/mcp-server)
 
 ### Can I use Repomix with Hermes Agent, OpenClaw, or other MCP-compatible agents?
 
@@ -76,7 +104,7 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
-You can also target a branch, tag, commit, or subdirectory from a supported GitHub URL.
+A GitHub URL can specify a branch, tag or commit. If it includes a subfolder path, the CLI warns you, ignores the path and packs the whole repository. Use `--include "path/**"` to select a folder.
 
 ### How do I use Repomix to help an AI assistant understand a new library or framework?
 
@@ -129,16 +157,14 @@ See [Custom Instructions](/guide/custom-instructions) for examples.
 
 ### The generated file is too large. What should I do?
 
-Narrow the packed context before sending it to an AI assistant:
+Pack only the folders your question is about, then shrink what is left. If your AI tool reports too many tokens, or the file does not fit in the context window, follow these steps in order and stop as soon as it fits.
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-For large repositories, combine include and ignore patterns with code compression. You can also split the output or focus on the subsystem related to your question.
+1. **Measure.** `repomix --token-count-tree 1000` shows the folders and files with 1,000 or more tokens. The total is under **Pack Summary**. Repomix counts tokens with an OpenAI encoding (`o200k_base`) by default. For Claude, Gemini and other models the number is an estimate, so leave some room.
+2. **Narrow.** Keep what the question needs, and leave out tests, generated files and data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
+3. **Compress.** `--compress` keeps the structure of the code and leaves out most function bodies. It can cut the tokens of your code by up to 70%, but most whole repositories save less. Files in unsupported languages are not compressed. Do not use it when the model has to read the logic, for example to find a bug or rewrite a function. You can also [compress only some folders](/guide/configuration#per-file-inclusion-levels).
+4. **Remove comments.** Add `--remove-comments` if the comments do not tell the model anything it needs.
+5. **Split.** `--split-output 1mb` helps when the tool rejects the file because of its size in MB. Sending all parts together does not save tokens.
+6. **Set a limit.** With `--token-budget 100000`, Repomix writes the output and then ends with an error if the total exceeds 100,000 tokens. Use it in scripts and CI to notice when the output grows too large.
 
 ### How do I exclude CSS, tests, build output, or other noisy files?
 
@@ -199,7 +225,7 @@ Only send code that your organization allows you to share with that AI provider.
 
 ### Why are files missing from the output?
 
-Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git.
+Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git. Common lock files are ignored by default. Repomix also leaves out the contents of binary files, files over 50 MB (the default limit, set by `input.maxFileSize`) and files in which the security check finds a secret.
 
 ### Why does `--include` not include files from `node_modules`, build directories, or ignored paths?
 
@@ -229,7 +255,7 @@ Then run `repomix` from the same project root in local development or CI.
 
 ### How can I use Repomix in CI?
 
-Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines.
+Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. To turn this off, set `compress: false` and make sure that `output.compress` and `output.patterns` in your config file do not turn it on again.
 
 See [Using Repomix with GitHub Actions](/guide/github-actions).
 

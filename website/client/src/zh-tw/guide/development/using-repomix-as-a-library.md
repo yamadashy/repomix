@@ -17,24 +17,26 @@ npm install repomix
 
 ## 基本用法
 
-使用 Repomix 最簡單的方法是通過 `runCli` 函數，它提供與命令行界面相同的功能：
+呼叫 `runCli` 時，依序傳入要打包的目錄路徑陣列、工作目錄和選項。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // 使用自定義選項處理當前目錄
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+指定 `version: true` 等選項時，`runCli` 不會回傳值，因此範例中使用了 `?.`。
 
 `result.packResult` 包含有關處理文件的信息，包括：
 - `totalFiles`：處理的文件數量
@@ -45,19 +47,19 @@ async function packProject() {
 
 ## 處理遠端倉庫
 
-您可以克隆並處理遠端倉庫：
+若要下載並打包遠端倉庫，請將 `remote` 設為倉庫的 URL。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// 克隆並處理 GitHub 倉庫
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// 下載並處理 GitHub 倉庫
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -69,18 +71,20 @@ async function processRemoteRepo(repoUrl) {
 
 要獲得更多控制，您可以直接使用 Repomix 的低級 API：
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // 查找並收集文件
-  const { filePaths } = await searchFiles(directory, { /* 配置 */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* 配置 */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // 計算令牌
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // 返回分析結果
   return processedFiles.map(file => ({
     path: file.path,
@@ -104,4 +108,4 @@ async function analyzeFiles(directory) {
 
 ## 實際示例
 
-Repomix 網站（[repomix.com](https://repomix.com)）使用 Repomix 作為庫來處理遠端倉庫。您可以在 [website/server/src/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/remoteRepo.ts) 中查看實現。
+Repomix 網站（[repomix.com](https://repomix.com)）使用 Repomix 作為庫來處理遠端倉庫。您可以在 [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts) 中查看實現。

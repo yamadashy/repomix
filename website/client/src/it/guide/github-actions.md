@@ -78,7 +78,7 @@ Per rendere il file impacchettato disponibile per gli step successivi o per il d
 |--------------------|-----------------------------------------------|-------------------|
 | `directories`      | Lista delle cartelle da impacchettare (separate da spazio) | `.`           |
 | `include`          | Pattern glob da includere (separati da virgola) | `""`           |
-| `ignore`           | Pattern glob da escludere (separati da virgola) | `""`           |
+| `ignore`           | Pattern `.gitignore` da escludere (separati da virgola) | `""`           |
 | `output`           | Percorso del file di output                   | `repomix-output.xml`     |
 | `style`            | Stile di output (xml, markdown, json, plain)        | `xml`             |
 | `compress`         | Abilita la compressione intelligente           | `true`            |

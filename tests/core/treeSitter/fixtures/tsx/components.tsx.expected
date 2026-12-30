@@ -1,0 +1,7 @@
+export const Message = (text: string) =>
+⋮----
+export class Greeting extends React.Component
+⋮----
+render()
+⋮----
+export const identity = <T,>(x: T) =>

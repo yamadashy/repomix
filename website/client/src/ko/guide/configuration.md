@@ -90,7 +90,7 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 
 | 옵션                             | 설명                                                                                                                         | 기본값                 |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | 처리할 최대 파일 크기(바이트). 이 크기를 초과하는 파일은 건너뜁니다. 큰 바이너리 파일이나 데이터 파일을 제외하는 데 유용합니다 | `50000000`            |
+| `input.maxFileSize`              | 처리할 최대 파일 크기(바이트). 이 크기를 초과하는 파일은 건너뜁니다. 큰 바이너리 파일이나 데이터 파일을 제외하는 데 유용합니다 | `52428800`            |
 | `input.processors`               | 매칭되는 파일을 패키징하기 전에 외부 명령을 실행하여 변환하는 `{ pattern, command, timeout?, onError? }` 항목의 순서가 있는 배열입니다(예: JSON→TOON). 처음으로 일치하는 glob이 우선합니다. 임의의 명령을 실행하므로 로컬 CLI 실행(및 `--remote-trust-config`를 사용하는 원격 저장소)에서만 실행됩니다. [파일 프로세서](#파일-프로세서)를 참조하세요 | 미설정                 |
 | `output.filePath`                | 출력 파일 이름. XML, Markdown, 일반 텍스트 형식을 지원합니다                                                                | `"repomix-output.xml"` |
 | `output.style`                   | 출력 스타일(`xml`, `markdown`, `json`, `plain`). 각 형식은 다른 AI 도구에 대해 서로 다른 장점이 있습니다                          | `"xml"`                |
@@ -98,8 +98,8 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 | `output.parsableStyle`           | 선택한 스타일 스키마에 따라 출력을 이스케이프할지 여부. 더 나은 구문 분석이 가능하지만 토큰 수가 증가할 수 있습니다      | `false`                |
 | `output.compress`                | Tree-sitter를 사용하여 구조를 유지하면서 토큰 수를 줄이기 위해 지능적인 코드 추출을 수행할지 여부                         | `false`                |
 | `output.patterns`                | 파일별 포함 수준. `{ pattern, compress?, directoryStructureOnly? }` 항목의 순서가 있는 배열이며, 처음으로 일치하는 glob이 우선하여 해당 파일에 대한 전역 `output.compress`를 덮어씁니다. [파일별 포함 수준](#파일별-포함-수준)을 참조하세요 | 미설정                 |
-| `output.headerText`              | 파일 헤더에 포함할 사용자 정의 텍스트. AI 도구에 컨텍스트나 지침을 제공하는 데 유용합니다                                | `null`                 |
-| `output.instructionFilePath`     | AI 처리를 위한 상세한 사용자 정의 지침이 포함된 파일 경로                                                                  | `null`                 |
+| `output.headerText`              | 파일 헤더에 포함할 사용자 정의 텍스트. AI 도구에 컨텍스트나 지침을 제공하는 데 유용합니다                                | 미설정 |
+| `output.instructionFilePath`     | AI 처리를 위한 상세한 사용자 정의 지침이 포함된 파일 경로                                                                  | 미설정 |
 | `output.fileSummary`             | 출력 시작 부분에 파일 수, 크기 및 기타 메트릭을 보여주는 요약 섹션을 포함할지 여부                                        | `true`                 |
 | `output.directoryStructure`      | 출력에 디렉토리 구조를 포함할지 여부. AI가 프로젝트 구성을 이해하는 데 도움이 됩니다                                     | `true`                 |
 | `output.files`                   | 출력에 파일 내용을 포함할지 여부. false로 설정하면 구조와 메타데이터만 포함됩니다                                         | `true`                 |
@@ -109,22 +109,23 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 | `output.truncateBase64`          | 토큰 수를 줄이기 위해 긴 base64 데이터 문자열(예: 이미지)을 자를지 여부                                                  | `false`                |
 | `output.copyToClipboard`         | 파일 저장 외에도 출력을 시스템 클립보드에 복사할지 여부                                                                    | `false`                |
 | `output.splitOutput`             | 파트당 최대 크기로 출력을 여러 번호가 매겨진 파일로 분할합니다 (예: ~1MB의 경우 `1000000`). CLI는 `500kb` 또는 `2mb`와 같이 읽기 쉬운 크기를 허용합니다. 각 파일이 제한 이하로 유지되고 단일 소스 파일이 파트 간에 분할되는 것을 방지합니다 | 미설정 |
-| `output.tokenBudget`             | 패키징된 출력이 이 토큰 수를 초과하면 0이 아닌 종료 코드로 실패합니다. CI/에이전트 컨텍스트 제한에 대한 가드 역할을 합니다. 출력은 여전히 생성됩니다 | 미설정 |
+| `output.tokenCountTree`          | `true`로 설정하면 토큰 수가 표시된 트리를 볼 수 있습니다. 최소 토큰 수는 숫자 또는 숫자로만 된 문자열로 지정할 수 있습니다. | `false`                |
+| `output.tokenBudget`             | 토큰 한도를 초과하면 Repomix가 출력을 기록한 뒤 0이 아닌 종료 코드로 종료됩니다. `--watch`를 사용하면 오류를 표시하고 감시를 계속합니다. | 미설정 |
 | `output.topFilesLength`          | 요약에 표시할 상위 파일 수. 0으로 설정하면 요약이 표시되지 않습니다                                                        | `5`                    |
 | `output.includeEmptyDirectories` | 저장소 구조에 빈 디렉토리를 포함할지 여부                                                                                  | `false`                |
 | `output.includeFullDirectoryStructure` | `include` 패턴 사용 시, 포함된 파일만 처리하면서 완전한 디렉토리 트리(무시 패턴 준수)를 표시할지 여부. AI 분석을 위한 전체 저장소 컨텍스트 제공 | `false`                |
 | `output.git.sortByChanges`       | Git 변경 횟수로 파일을 정렬할지 여부. 변경이 많은 파일이 하단에 표시됩니다                                               | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Git 변경을 분석할 때 분석할 최대 커밋 수. 성능을 위해 이력 깊이를 제한합니다                                         | `100`                  |
-| `output.git.includeDiffs`        | 출력에 Git 차이를 포함할지 여부. 작업 트리와 스테이징된 변경 사항을 별도로 표시합니다                                    | `false`                |
+| `output.git.includeDiffs`        | 처음 지정한 디렉터리가 속한 저장소의 변경 사항을 스테이징 여부에 따라 나누어 표시합니다. Git diff에는 `--include`나 `--ignore`로 제외한 파일의 변경 사항도 포함될 수 있습니다. | `false`                |
 | `output.git.includeLogs`         | 출력에 Git 로그를 포함할지 여부. 커밋 히스토리의 날짜, 메시지, 파일 경로를 표시합니다                                   | `false`                |
 | `output.git.includeLogsCount`    | 포함할 Git 로그 커밋 수. 개발 패턴을 이해하기 위한 히스토리 깊이를 제한합니다                                          | `50`                   |
 | `include`                        | 포함할 파일 패턴([glob 패턴](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) 사용)                 | `[]`                   |
 | `ignore.useGitignore`            | 프로젝트의 `.gitignore` 파일의 패턴을 사용할지 여부                                                                        | `true`                 |
 | `ignore.useDotIgnore`            | 프로젝트의 `.ignore` 파일의 패턴을 사용할지 여부                                                                          | `true`                 |
 | `ignore.useDefaultPatterns`      | 기본 무시 패턴(node_modules, .git 등)을 사용할지 여부                                                                     | `true`                 |
-| `ignore.customPatterns`          | 추가 무시 패턴([glob 패턴](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) 사용)                   | `[]`                   |
+| `ignore.customPatterns`          | 추가 무시 패턴([`.gitignore` 패턴](https://git-scm.com/docs/gitignore#_pattern_format) 사용)                   | `[]`                   |
 | `security.enableSecurityCheck`   | Secretlint를 사용하여 민감한 정보를 감지하는 보안 검사를 수행할지 여부                                                    | `true`                 |
-| `tokenCount.encoding`            | OpenAI 호환 토큰 카운트 인코딩 (GPT-4o는 `o200k_base`, GPT-4/3.5는 `cl100k_base`). [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer) 사용. | `"o200k_base"`         |
+| `tokenCount.encoding`            | OpenAI 호환 토큰 카운트 인코딩 (GPT-4o는 `o200k_base`, GPT-4/3.5는 `cl100k_base`). [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) 사용. | `"o200k_base"`         |
 
 설정 파일은 [JSON5](https://json5.org/) 구문을 지원하며, 다음을 허용합니다:
 - 주석(한 줄 및 여러 줄)
@@ -156,7 +157,7 @@ JavaScript 설정 파일은 TypeScript와 동일하게 작동하며 `defineConfi
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ Repomix는 다음 순서로 설정 파일을 찾습니다:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-명령줄 옵션은 설정 파일의 설정보다 우선합니다.
+같은 설정을 양쪽에 지정하면 CLI 값이 설정 파일의 값보다 우선합니다. `--include`와 `--ignore`로 지정한 패턴은 설정 파일의 패턴에 추가됩니다.
 
 ## 포함 패턴
 
@@ -244,7 +245,7 @@ Repomix는 [glob 패턴](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#
 }
 ```
 
-또는 일회성 필터링을 위해 `--include` 명령줄 옵션을 사용합니다.
+이번 실행에만 패턴을 추가하려면 `--include`를 사용하세요.
 
 ## 무시 패턴
 
@@ -254,7 +255,7 @@ Repomix는 패키징 프로세스 중에 특정 파일이나 디렉토리를 제
 - **.ignore**: 프로젝트 루트에 `.gitignore`와 동일한 형식의 `.ignore` 파일을 사용할 수 있습니다. 이 파일은 ripgrep 및 the silver searcher와 같은 도구에서도 사용되어 여러 무시 파일을 관리할 필요성을 줄입니다. 이 동작은 `ignore.useDotIgnore` 설정 또는 `--no-dot-ignore` CLI 옵션으로 제어할 수 있습니다.
 - **기본 패턴**: Repomix에는 일반적으로 제외되는 파일 및 디렉토리의 기본 목록(예: node_modules, .git, 바이너리 파일)이 포함되어 있습니다. 이 기능은 `ignore.useDefaultPatterns` 설정 또는 `--no-default-patterns` CLI 옵션으로 제어할 수 있습니다. 자세한 내용은 [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts)를 참조하세요.
 - **.repomixignore**: 프로젝트 루트에 `.repomixignore` 파일을 생성하여 Repomix 전용 무시 패턴을 정의할 수 있습니다. 이 파일은 `.gitignore`와 동일한 형식을 따릅니다.
-- **사용자 정의 패턴**: 설정 파일의 `ignore.customPatterns` 옵션을 사용하여 추가 무시 패턴을 지정할 수 있습니다. 이 설정은 `-i, --ignore` 명령줄 옵션으로 덮어쓸 수 있습니다.
+- **사용자 정의 패턴**: Repomix는 `-i` 또는 `--ignore`로 지정한 패턴을 `ignore.customPatterns` 끝에 추가합니다.
 
 **우선순위** (높은 순서에서 낮은 순서):
 
@@ -263,6 +264,13 @@ Repomix는 패키징 프로세스 중에 특정 파일이나 디렉토리를 제
    - 중첩된 디렉터리에 있는 경우, 더 깊은 디렉터리의 파일이 더 높은 우선순위를 가집니다
    - 같은 디렉터리에 있는 경우, 이러한 파일들은 특정 순서 없이 병합됩니다
 3. 기본 패턴(`ignore.useDefaultPatterns`가 true이고 `--no-default-patterns`가 사용되지 않은 경우)
+
+사용자 정의 패턴은 패킹 대상 디렉터리의 루트에 있는 `.gitignore` 파일에 작성한 것처럼 [`.gitignore` 규칙](https://git-scm.com/docs/gitignore#_pattern_format)을 따릅니다:
+
+- `README.md`에는 슬래시가 없으므로 모든 수준에서 일치합니다
+- `/README.md`(또는 `./README.md`)는 루트에서만 일치합니다
+- `*.md` 뒤에 `!README.md`를 쓰면 앞의 사용자 정의 패턴이 제외한 파일을 다시 포함합니다. 제외된 폴더 안의 파일이나 무시 파일 또는 기본 패턴이 제외한 파일은 다시 포함하지 않습니다
+- `**/*.{png,jpg}`와 같은 중괄호도 사용할 수 있습니다
 
 이 접근 방식을 통해 프로젝트의 필요에 따라 유연한 파일 제외 설정이 가능합니다. 보안에 민감한 파일과 대용량 바이너리 파일의 제외를 보장하면서 기밀 정보 유출을 방지하여 생성된 팩 파일의 크기를 최적화하는 데 도움이 됩니다.
 
@@ -341,7 +349,7 @@ build/
 
 ### 파일별 포함 수준
 
-`output.compress`는 모든 파일에 단일 수준을 적용하지만, `output.patterns`를 사용하면 설정 파일에서 **glob별로** 세부 수준을 제어할 수 있습니다. 각 항목은 glob으로 파일을 대상으로 지정하며(`include`/`ignore`와 동일한 방식으로 매칭됨), 일치하는 파일에 대해 전역 `output.compress` 설정을 덮어씁니다.
+`output.compress`는 모든 파일에 단일 수준을 적용하지만, `output.patterns`를 사용하면 설정 파일에서 **glob별로** 세부 수준을 제어할 수 있습니다. 각 항목은 glob으로 파일을 대상으로 지정하며([minimatch](https://github.com/isaacs/minimatch) 구문, 루트 기준 상대 경로: `README.md`는 루트에서만, `**/README.md`는 모든 수준에서 매칭됨), 일치하는 파일에 대해 전역 `output.compress` 설정을 덮어씁니다.
 
 ```json5
 {
@@ -372,7 +380,7 @@ build/
 
 ### 파일 프로세서
 
-`input.processors`는 파일이 패키징되기 **전에** 외부 명령을 실행하여 파일 내용을 변환합니다. 각 항목은 glob으로 파일을 대상으로 지정하며(`include`/`ignore`와 동일한 방식으로 매칭됨), 일치하는 파일의 내용을 명령의 표준 출력으로 대체합니다. 이는 토큰 수를 줄이거나 형식을 변환하는 데 유용합니다. 예를 들어 JSON을 [TOON](https://github.com/toon-format/toon)으로 변환하거나, SVG를 압축하거나, 노트북을 일반 스크립트로 변환하는 경우입니다.
+`input.processors`는 파일이 패키징되기 **전에** 외부 명령을 실행하여 파일 내용을 변환합니다. 각 항목은 glob으로 파일을 대상으로 지정하며([minimatch](https://github.com/isaacs/minimatch) 구문, 루트 기준 상대 경로: `README.md`는 루트에서만, `**/README.md`는 모든 수준에서 매칭됨), 일치하는 파일의 내용을 명령의 표준 출력으로 대체합니다. 이는 토큰 수를 줄이거나 형식을 변환하는 데 유용합니다. 예를 들어 JSON을 [TOON](https://github.com/toon-format/toon)으로 변환하거나, SVG를 압축하거나, 노트북을 일반 스크립트로 변환하는 경우입니다.
 
 ```json5
 {
@@ -432,7 +440,7 @@ build/
 
 - `sortByChanges`: true로 설정하면 파일이 Git 변경 횟수(해당 파일을 수정한 커밋 수)로 정렬됩니다. 변경이 많은 파일이 출력 하단에 나타납니다. 이는 더 활발하게 개발되는 파일을 우선시하는 데 도움이 됩니다. 기본값: `true`
 - `sortByChangesMaxCommits`: 파일 변경 횟수를 계산할 때 분석할 최대 커밋 수. 기본값: `100`
-- `includeDiffs`: true로 설정하면 Git 차이를 출력에 포함합니다(작업 트리와 스테이징된 변경 사항을 별도로 포함). 이를 통해 독자는 저장소의 대기 중인 변경 사항을 볼 수 있습니다. 기본값: `false`
+- `includeDiffs`: 처음 지정한 디렉터리가 속한 저장소의 변경 사항을 스테이징 여부에 따라 나누어 표시합니다. Git diff에는 `--include`나 `--ignore`로 제외한 파일의 변경 사항도 포함될 수 있습니다. 기본값: `false`
 - `includeLogs`: true로 설정하면 Git 로그를 출력에 포함합니다. 커밋 히스토리의 날짜, 메시지, 파일 경로가 표시되어 AI가 어떤 파일들이 일반적으로 함께 변경되는지 이해할 수 있습니다. 기본값: `false`
 - `includeLogsCount`: 포함할 Git 로그 커밋 수입니다. 개발 패턴 분석에 사용되는 히스토리 깊이를 제어합니다. 기본값: `50`
 
@@ -473,7 +481,7 @@ build/
 
 ## 관련 리소스
 
-- [명령행 옵션](/ko/guide/command-line-options) - 전체 CLI 레퍼런스 (CLI 옵션이 설정 파일 설정보다 우선)
+- [명령행 옵션](/ko/guide/command-line-options) - 전체 CLI 레퍼런스
 - [출력 형식](/ko/guide/output) - 각 출력 형식의 상세 정보
 - [보안](/ko/guide/security) - Repomix의 민감한 정보 감지 방식
 - [코드 압축](/ko/guide/code-compress) - Tree-sitter로 토큰 수 줄이기

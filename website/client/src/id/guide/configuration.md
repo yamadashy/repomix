@@ -90,7 +90,7 @@ File konfigurasi JavaScript bekerja sama seperti TypeScript, mendukung `defineCo
 
 | Opsi                             | Deskripsi                                                                                                                    | Default                |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Ukuran file maksimum dalam byte untuk diproses. File yang lebih besar akan dilewati. Berguna untuk mengecualikan file biner besar atau file data | `50000000`            |
+| `input.maxFileSize`              | Ukuran file maksimum dalam byte untuk diproses. File yang lebih besar akan dilewati. Berguna untuk mengecualikan file biner besar atau file data | `52428800`            |
 | `input.processors`               | Array berurutan berisi entri `{ pattern, command, timeout?, onError? }` yang menjalankan perintah eksternal untuk mentransformasi file yang cocok sebelum dikemas (mis. JSON→TOON). Glob pertama yang cocok yang menang. Menjalankan perintah arbitrer, sehingga hanya dijalankan untuk proses CLI lokal (dan repositori remote dengan `--remote-trust-config`). Lihat [Prosesor File](#prosesor-file) | Tidak diatur            |
 | `output.filePath`                | Nama file output. Mendukung format XML, Markdown, dan teks biasa                                                            | `"repomix-output.xml"` |
 | `output.style`                   | Gaya output (`xml`, `markdown`, `json`, `plain`). Setiap format memiliki keunggulan tersendiri untuk berbagai alat AI               | `"xml"`                |
@@ -98,8 +98,8 @@ File konfigurasi JavaScript bekerja sama seperti TypeScript, mendukung `defineCo
 | `output.parsableStyle`           | Apakah akan escape output berdasarkan skema gaya yang dipilih. Memungkinkan parsing yang lebih baik tetapi dapat meningkatkan jumlah token | `false`                |
 | `output.compress`                | Apakah akan melakukan ekstraksi kode cerdas menggunakan Tree-sitter untuk mengurangi jumlah token sambil mempertahankan struktur | `false`                |
 | `output.patterns`                | Level penyertaan per-file. Sebuah array terurut berisi entri `{ pattern, compress?, directoryStructureOnly? }`; glob pertama yang cocok yang menang dan menimpa `output.compress` global untuk file tersebut. Lihat [Level Penyertaan Per-file](#level-penyertaan-per-file) | Tidak diatur           |
-| `output.headerText`              | Teks kustom untuk disertakan dalam header file. Berguna untuk memberikan konteks atau instruksi untuk alat AI              | `null`                 |
-| `output.instructionFilePath`     | Path ke file yang berisi instruksi kustom rinci untuk pemrosesan AI                                                         | `null`                 |
+| `output.headerText`              | Teks kustom untuk disertakan dalam header file. Berguna untuk memberikan konteks atau instruksi untuk alat AI              | Tidak diatur |
+| `output.instructionFilePath`     | Path ke file yang berisi instruksi kustom rinci untuk pemrosesan AI                                                         | Tidak diatur |
 | `output.fileSummary`             | Apakah akan menyertakan bagian ringkasan di awal yang menampilkan jumlah file, ukuran, dan metrik lainnya                  | `true`                 |
 | `output.directoryStructure`      | Apakah akan menyertakan struktur direktori dalam output. Membantu AI memahami organisasi proyek                            | `true`                 |
 | `output.files`                   | Apakah akan menyertakan konten file dalam output. Setel ke false untuk hanya menyertakan struktur dan metadata            | `true`                 |
@@ -109,22 +109,23 @@ File konfigurasi JavaScript bekerja sama seperti TypeScript, mendukung `defineCo
 | `output.truncateBase64`          | Apakah akan memotong string data base64 yang panjang (misalnya, gambar) untuk mengurangi jumlah token                      | `false`                |
 | `output.copyToClipboard`         | Apakah akan menyalin output ke clipboard sistem selain menyimpan file                                                       | `false`                |
 | `output.splitOutput`             | Membagi output menjadi beberapa file bernomor berdasarkan ukuran maksimum per bagian (mis., `1000000` untuk ~1MB). CLI menerima ukuran yang dapat dibaca seperti `500kb` atau `2mb`. Menjaga setiap file di bawah batas dan menghindari pemisahan file sumber antar bagian | Tidak diatur |
-| `output.tokenBudget`             | Gagal dengan kode keluar bukan nol saat output yang dikemas melebihi jumlah token ini. Berfungsi sebagai pengaman untuk batas konteks CI/agen; output tetap dihasilkan | Tidak diatur |
+| `output.tokenCountTree`          | Gunakan `true` untuk menampilkan pohon file beserta jumlah token, atau tetapkan jumlah token minimum sebagai angka atau string berisi digit. | `false`                |
+| `output.tokenBudget`             | Jika batas token terlampaui, Repomix menulis output lalu berhenti dengan kode keluar selain nol. Dengan `--watch`, Repomix melaporkan kesalahan dan terus memantau perubahan. | Tidak diatur |
 | `output.topFilesLength`          | Jumlah file teratas untuk ditampilkan dalam ringkasan. Jika diset ke 0, tidak akan ada ringkasan yang ditampilkan         | `5`                    |
 | `output.includeEmptyDirectories` | Apakah akan menyertakan direktori kosong dalam struktur repository                                                          | `false`                |
 | `output.includeFullDirectoryStructure` | Saat menggunakan pola `include`, apakah akan menampilkan pohon direktori lengkap (sesuai dengan pola ignore) sambil tetap hanya memproses file yang disertakan. Menyediakan konteks repository lengkap untuk analisis AI | `false`                |
 | `output.git.sortByChanges`       | Apakah akan mengurutkan file berdasarkan jumlah perubahan git. File dengan lebih banyak perubahan muncul di bagian bawah  | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Jumlah maksimum commit untuk dianalisis saat menghitung perubahan git. Membatasi kedalaman riwayat untuk performa     | `100`                  |
-| `output.git.includeDiffs`        | Apakah akan menyertakan perbedaan git dalam output. Menampilkan perubahan work tree dan staged secara terpisah            | `false`                |
+| `output.git.includeDiffs`        | Tampilkan perubahan yang sudah dan belum di-stage secara terpisah untuk repositori dari direktori pertama yang ditentukan. Diff Git dapat memuat perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`. | `false`                |
 | `output.git.includeLogs`         | Apakah akan menyertakan log git dalam output. Menampilkan riwayat commit dengan tanggal, pesan, dan jalur file            | `false`                |
 | `output.git.includeLogsCount`    | Jumlah commit log git yang akan disertakan dalam output                                                                    | `50`                   |
 | `include`                        | Pola file untuk disertakan menggunakan [pola glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)  | `[]`                   |
 | `ignore.useGitignore`            | Apakah akan menggunakan pola dari file `.gitignore` proyek                                                                  | `true`                 |
 | `ignore.useDotIgnore`            | Apakah akan menggunakan pola dari file `.ignore` proyek                                                                     | `true`                 |
 | `ignore.useDefaultPatterns`      | Apakah akan menggunakan pola ignore default (node_modules, .git, dll.)                                                     | `true`                 |
-| `ignore.customPatterns`          | Pola tambahan untuk diabaikan menggunakan [pola glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Pola tambahan untuk diabaikan menggunakan [pola `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Apakah akan melakukan pemeriksaan keamanan menggunakan Secretlint untuk mendeteksi informasi sensitif                      | `true`                 |
-| `tokenCount.encoding`            | Encoding penghitungan token yang kompatibel dengan OpenAI (misalnya, `o200k_base` untuk GPT-4o, `cl100k_base` untuk GPT-4/3.5). Menggunakan [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer). | `"o200k_base"`         |
+| `tokenCount.encoding`            | Encoding penghitungan token yang kompatibel dengan OpenAI (misalnya, `o200k_base` untuk GPT-4o, `cl100k_base` untuk GPT-4/3.5). Menggunakan [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
 File konfigurasi mendukung sintaks [JSON5](https://json5.org/), yang memungkinkan:
 - Komentar (baik single-line maupun multi-line)
@@ -156,7 +157,7 @@ Berikut adalah contoh file konfigurasi lengkap (`repomix.config.json`):
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ Repomix mencari file konfigurasi dalam urutan berikut:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Opsi baris perintah memiliki prioritas lebih tinggi daripada pengaturan file konfigurasi.
+Untuk pengaturan yang sama, nilai dari CLI menggantikan nilai dalam file konfigurasi. Pola dari `--include` dan `--ignore` ditambahkan ke pola dalam file konfigurasi.
 
 ## Pola Ignore
 
@@ -236,7 +237,7 @@ Repomix menyediakan beberapa cara untuk menentukan file mana yang harus diabaika
 - **.ignore**: Anda dapat menggunakan file `.ignore` di direktori root proyek, mengikuti format yang sama dengan `.gitignore`. File ini digunakan oleh alat seperti ripgrep dan the silver searcher, mengurangi kebutuhan untuk memelihara beberapa file ignore. Perilaku ini dapat dikontrol dengan pengaturan `ignore.useDotIgnore` atau opsi CLI `--no-dot-ignore`.
 - **Pola default**: Repomix menyertakan daftar default file dan direktori yang biasanya dikecualikan (misalnya node_modules, .git, file biner). Fitur ini dapat dikontrol dengan pengaturan `ignore.useDefaultPatterns` atau opsi CLI `--no-default-patterns`. Silakan lihat [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts) untuk detail lebih lanjut.
 - **.repomixignore**: Anda dapat membuat file `.repomixignore` di direktori root proyek untuk mendefinisikan pola ignore khusus Repomix. File ini mengikuti format yang sama dengan `.gitignore`.
-- **Pola kustom**: Pola ignore tambahan dapat ditentukan menggunakan opsi `ignore.customPatterns` dalam file konfigurasi. Anda dapat menimpa pengaturan ini dengan opsi baris perintah `-i, --ignore`.
+- **Pola kustom**: Repomix menambahkan pola dari `-i` atau `--ignore` di akhir daftar `ignore.customPatterns`.
 
 **Urutan prioritas** (dari tinggi ke rendah):
 
@@ -245,6 +246,13 @@ Repomix menyediakan beberapa cara untuk menentukan file mana yang harus diabaika
    - Ketika berada di direktori bersarang, file di direktori yang lebih dalam memiliki prioritas lebih tinggi
    - Ketika berada di direktori yang sama, file-file ini digabungkan tanpa urutan tertentu
 3. Pola default (jika `ignore.useDefaultPatterns` adalah true dan tidak menggunakan `--no-default-patterns`)
+
+Pola kustom mengikuti [aturan `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), seolah-olah ditulis dalam file `.gitignore` di root direktori yang dikemas:
+
+- `README.md` tidak memiliki garis miring, sehingga cocok di setiap tingkat
+- `/README.md` (atau `./README.md`) hanya cocok di root
+- `!README.md` setelah `*.md` mengembalikan file yang dikecualikan oleh pola kustom sebelumnya. File di dalam folder yang dikecualikan, atau yang dikecualikan oleh file ignore atau pola default, tidak dikembalikan
+- Kurung kurawal seperti `**/*.{png,jpg}` juga berfungsi
 
 Contoh `.repomixignore`:
 ```text
@@ -289,7 +297,7 @@ Untuk detail dan contoh lebih lanjut, lihat [Panduan Kompresi Kode](code-compres
 
 ### Level Penyertaan Per-file
 
-Sementara `output.compress` menerapkan satu level tunggal ke setiap file, `output.patterns` memungkinkan Anda mengontrol level detail **per glob** dari file konfigurasi Anda. Setiap entri menargetkan file berdasarkan glob (dicocokkan dengan cara yang sama seperti `include`/`ignore`) dan menimpa pengaturan `output.compress` global untuk file yang cocok.
+Sementara `output.compress` menerapkan satu level tunggal ke setiap file, `output.patterns` memungkinkan Anda mengontrol level detail **per glob** dari file konfigurasi Anda. Setiap entri menargetkan file berdasarkan glob (sintaks [minimatch](https://github.com/isaacs/minimatch), relatif terhadap root: `README.md` hanya cocok di root, `**/README.md` di semua tingkat) dan menimpa pengaturan `output.compress` global untuk file yang cocok.
 
 ```json5
 {
@@ -320,7 +328,7 @@ Opsi ini hanya tersedia di file konfigurasi; tidak ada opsi CLI yang setara.
 
 ### Prosesor File
 
-`input.processors` menjalankan perintah eksternal untuk mentransformasi konten file **sebelum** dikemas. Setiap entri menargetkan file berdasarkan glob (dicocokkan dengan cara yang sama seperti `include`/`ignore`) dan mengganti konten file yang cocok dengan output standar dari perintah tersebut. Ini berguna untuk transformasi yang mengurangi token atau mengonversi format, misalnya mengonversi JSON ke [TOON](https://github.com/toon-format/toon), meminifikasi SVG, atau mengonversi notebook menjadi skrip biasa.
+`input.processors` menjalankan perintah eksternal untuk mentransformasi konten file **sebelum** dikemas. Setiap entri menargetkan file berdasarkan glob (sintaks [minimatch](https://github.com/isaacs/minimatch), relatif terhadap root: `README.md` hanya cocok di root, `**/README.md` di semua tingkat) dan mengganti konten file yang cocok dengan output standar dari perintah tersebut. Ini berguna untuk transformasi yang mengurangi token atau mengonversi format, misalnya mengonversi JSON ke [TOON](https://github.com/toon-format/toon), meminifikasi SVG, atau mengonversi notebook menjadi skrip biasa.
 
 ```json5
 {
@@ -380,7 +388,7 @@ Konfigurasi `output.git` menyediakan fitur Git-aware yang kuat:
 
 - `sortByChanges`: Ketika true, file diurutkan berdasarkan jumlah perubahan Git (commit yang memodifikasi file). File dengan lebih banyak perubahan muncul di bagian bawah output. Ini membantu memprioritaskan file yang lebih aktif dikembangkan. Default: `true`
 - `sortByChangesMaxCommits`: Jumlah maksimum commit untuk dianalisis saat menghitung perubahan file. Default: `100`
-- `includeDiffs`: Ketika true, menyertakan perbedaan Git dalam output (termasuk perubahan work tree dan staged secara terpisah). Ini memungkinkan pembaca melihat perubahan yang tertunda di repository. Default: `false`
+- `includeDiffs`: Tampilkan perubahan yang sudah dan belum di-stage secara terpisah untuk repositori dari direktori pertama yang ditentukan. Diff Git dapat memuat perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`. Default: `false`
 - `includeLogs`: Ketika true, menyertakan riwayat commit Git dalam output. Menampilkan tanggal commit, pesan, dan jalur file untuk setiap commit. Ini membantu AI memahami pola pengembangan dan hubungan file. Default: `false`
 - `includeLogsCount`: Jumlah commit terbaru yang akan disertakan dalam log git. Default: `50`
 
@@ -421,7 +429,7 @@ Untuk bahasa yang didukung dan contoh detail, lihat [Panduan Penghapusan Komenta
 
 ## Sumber Daya Terkait
 
-- [Opsi Baris Perintah](/id/guide/command-line-options) - Referensi CLI lengkap (opsi CLI menimpa pengaturan file konfigurasi)
+- [Opsi Baris Perintah](/id/guide/command-line-options) - Referensi CLI lengkap
 - [Format Output](/id/guide/output) - Detail tentang setiap format output
 - [Keamanan](/id/guide/security) - Bagaimana Repomix mendeteksi informasi sensitif
 - [Kompresi Kode](/id/guide/code-compress) - Kurangi jumlah token dengan Tree-sitter

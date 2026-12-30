@@ -1,0 +1,5 @@
+#ifndef LIMIT_H
+#define LIMIT_H
+
+int limit(int value);
+#endif

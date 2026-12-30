@@ -1,65 +1,70 @@
-export const queryJavascript = `
+export const functionExpressions = '[(arrow_function) (function_expression) (generator_function)]';
+
+export const queryModuleStatements = `
+(import_statement) @definition.import
+(program (export_statement declaration: (lexical_declaration "const")) @definition.constant)
+(export_statement "*" source: (string)) @definition.import
+(export_statement (namespace_export)) @definition.import
+(export_statement (export_clause)) @definition.import
+(export_statement "default" value: (identifier)) @definition.import
+(export_statement "default" value: ${functionExpressions}) @definition.assignment
+(export_statement "default" value: (class !name) @definition.class)
+`;
+
+const queryRequire = `
+; Only direct top-level calls.
+(
+  (program
+    [
+      (lexical_declaration (variable_declarator
+        value: (call_expression function: (identifier) @callee)))
+      (variable_declaration (variable_declarator
+        value: (call_expression function: (identifier) @callee)))
+      (expression_statement (call_expression function: (identifier) @callee))
+    ] @definition.require)
+  (#eq? @callee "require")
+)
+`;
+
+const queryJavascriptBase = `
+${queryModuleStatements}
+${queryRequire}
+
 (comment) @comment
 
-(
-  (comment)* @doc
-  .
-  (method_definition
-    name: (property_identifier) @name.definition.method) @definition.method
-  (#not-eq? @name.definition.method "constructor")
-  (#strip! @doc "^[\\s\\*/]+|^[\\s\\*/]$")
-  (#select-adjacent! @doc @definition.method)
-)
+(field_definition) @definition.property
+(class !name body: (class_body . (_))) @definition.class
 
-(
-  (comment)* @doc
-  .
-  [
-    (class
-      name: (_) @name.definition.class)
-    (class_declaration
-      name: (_) @name.definition.class)
-  ] @definition.class
-  (#strip! @doc "^[\\s\\*/]+|^[\\s\\*/]$")
-  (#select-adjacent! @doc @definition.class)
-)
+(method_definition
+  name: (property_identifier) @name.definition.method) @definition.method
 
-(
-  (comment)* @doc
-  .
-  [
-    (function_declaration
-      name: (identifier) @name.definition.function)
-    (generator_function
-      name: (identifier) @name.definition.function)
-    (generator_function_declaration
-      name: (identifier) @name.definition.function)
-  ] @definition.function
-  (#strip! @doc "^[\\s\\*/]+|^[\\s\\*/]$")
-  (#select-adjacent! @doc @definition.function)
-)
+[
+  (class
+    name: (_) @name.definition.class)
+  (class_declaration
+    name: (_) @name.definition.class)
+] @definition.class
 
-(
-  (comment)* @doc
-  .
-  (lexical_declaration
-    (variable_declarator
-      name: (identifier) @name.definition.function
-      value: [(arrow_function) (function_declaration)]) @definition.function)
-  (#strip! @doc "^[\\s\\*/]+|^[\\s\\*/]$")
-  (#select-adjacent! @doc @definition.function)
-)
+[
+  (function_declaration
+    name: (identifier) @name.definition.function)
+  (generator_function
+    name: (identifier) @name.definition.function)
+  (generator_function_declaration
+    name: (identifier) @name.definition.function)
+] @definition.function
 
-(
-  (comment)* @doc
-  .
-  (variable_declaration
-    (variable_declarator
-      name: (identifier) @name.definition.function
-      value: [(arrow_function) (function_declaration)]) @definition.function)
-  (#strip! @doc "^[\\s\\*/]+|^[\\s\\*/]$")
-  (#select-adjacent! @doc @definition.function)
-)
+(variable_declarator
+  name: (identifier)
+  value: ${functionExpressions}) @definition.function
+`;
+
+const queryAssignments = `
+(program
+  (expression_statement
+    (assignment_expression
+      left: [(member_expression) (subscript_expression index: (string))]
+      right: [(function_expression) (generator_function)]) @definition.assignment))
 
 (assignment_expression
   left: [
@@ -73,18 +78,16 @@ export const queryJavascript = `
 (pair
   key: (property_identifier) @name.definition.function
   value: [(arrow_function) (function_declaration)]) @definition.function
+`;
 
-(
-  (call_expression
-    function: (identifier) @name.reference.call) @reference.call
-  (#not-match? @name.reference.call "^(require)$")
-)
+export const queryJavascript = queryJavascriptBase + queryAssignments;
 
-(call_expression
-  function: (member_expression
-    property: (property_identifier) @name.reference.call)
-  arguments: (_) @reference.call)
-
-(new_expression
-  constructor: (_) @name.reference.class) @reference.class
+export const queryFlowExtras = `
+${queryRequire}
+${queryAssignments}
+; TSX can leave intact exported aliases inside an error after unsupported Flow syntax.
+(ERROR "export" . "type" . (identifier) @name.definition.type . "=")
+(generator_function_declaration) @definition.function
+(generator_function name: (identifier)) @definition.function
+(object_assignment_pattern right: (arrow_function)) @definition.assignment
 `;

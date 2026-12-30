@@ -90,7 +90,7 @@ JavaScript設定ファイルはTypeScriptと同様に機能し、`defineConfig`�
 
 | オプション                        | 説明                                                                                                                         | デフォルト値           |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | 処理する最大ファイルサイズ（バイト）。これより大きいファイルはスキップされます。大きなバイナリファイルやデータファイルを除外するのに便利です | `50000000`            |
+| `input.maxFileSize`              | 処理する最大ファイルサイズ（バイト）。これより大きいファイルはスキップされます。大きなバイナリファイルやデータファイルを除外するのに便利です | `52428800`            |
 | `input.processors`               | `{ pattern, command, timeout?, onError? }`エントリの順序付き配列で、パッキング前に外部コマンドを実行してマッチしたファイルを変換します（例：JSON→TOON）。最初にマッチしたglobが優先されます。任意のコマンドを実行するため、ローカルCLI実行時(および`--remote-trust-config`を指定したリモートリポジトリ)でのみ実行されます。[ファイルプロセッサー](#ファイルプロセッサー)を参照してください | 未設定                 |
 | `output.filePath`                | 出力ファイル名。XML、Markdown、プレーンテキスト形式をサポートしています                                                      | `"repomix-output.xml"` |
 | `output.style`                   | 出力形式（`xml`、`markdown`、`json`、`plain`）。各形式はAIツールに応じて異なる利点があります                                        | `"xml"`                |
@@ -98,8 +98,8 @@ JavaScript設定ファイルはTypeScriptと同様に機能し、`defineConfig`�
 | `output.parsableStyle`           | 選択したスタイルスキーマに基づいて出力をエスケープするかどうか。より良い解析が可能になりますが、トークン数が増加する可能性があります | `false`                |
 | `output.compress`                | Tree-sitterを使用してインテリジェントなコード抽出を実行し、構造を保持しながらトークン数を削減するかどうか                  | `false`                |
 | `output.patterns`                | ファイルごとのインクルードレベル。`{ pattern, compress?, directoryStructureOnly? }`エントリの順序付き配列で、最初にマッチしたglobが優先され、そのファイルに対するグローバルな`output.compress`を上書きします。[ファイルごとのインクルードレベル](#ファイルごとのインクルードレベル)を参照してください | 未設定                 |
-| `output.headerText`              | ファイルヘッダーに含めるカスタムテキスト。AIツールにコンテキストや指示を提供するのに便利です                              | `null`                 |
-| `output.instructionFilePath`     | AI処理用の詳細なカスタム指示を含むファイルへのパス                                                                          | `null`                 |
+| `output.headerText`              | ファイルヘッダーに含めるカスタムテキスト。AIツールにコンテキストや指示を提供するのに便利です                              | 未設定 |
+| `output.instructionFilePath`     | AI処理用の詳細なカスタム指示を含むファイルへのパス                                                                          | 未設定 |
 | `output.fileSummary`             | ファイル数、サイズ、その他のメトリクスを示す要約セクションを出力の先頭に含めるかどうか                                    | `true`                 |
 | `output.directoryStructure`      | 出力にディレクトリ構造を含めるかどうか。AIがプロジェクトの構成を理解するのに役立ちます                                    | `true`                 |
 | `output.files`                   | 出力にファイル内容を含めるかどうか。falseに設定すると、構造とメタデータのみが含まれます                                   | `true`                 |
@@ -109,22 +109,23 @@ JavaScript設定ファイルはTypeScriptと同様に機能し、`defineConfig`�
 | `output.truncateBase64`          | 長いbase64データ文字列（例：画像）を切り詰めてトークン数を削減するかどうか                                                | `false`                |
 | `output.copyToClipboard`         | ファイルの保存に加えて、出力をシステムクリップボードにコピーするかどうか                                                   | `false`                |
 | `output.splitOutput`             | パートあたりの最大サイズで出力を複数の番号付きファイルに分割します（例：`1000000`で約1MB）。CLIは`500kb`や`2mb`のような読みやすいサイズを受け付けます。各ファイルが制限以下に保たれ、単一のソースファイルがパート間で分割されることを防ぎます | 未設定 |
-| `output.tokenBudget`             | パックした出力がこのトークン数を超えた場合、ゼロ以外の終了コードで失敗します。CI/エージェントのコンテキスト制限に対するガードとして機能します。出力自体は生成されます | 未設定 |
+| `output.tokenCountTree`          | `true`で各ファイルのトークン数をツリー形式で表示します。表示する最小トークン数は数値または数字だけの文字列で指定できます。 | `false`                |
+| `output.tokenBudget`             | トークン数が上限を超えると、出力を書き込んだ後にゼロ以外の終了コードを返します。`--watch`ではエラーを表示して監視を続けます。 | 未設定 |
 | `output.topFilesLength`          | 要約に表示するトップファイルの数。0に設定すると、要約は表示されません                                                       | `5`                    |
 | `output.includeEmptyDirectories` | リポジトリ構造に空のディレクトリを含めるかどうか                                                                           | `false`                |
 | `output.includeFullDirectoryStructure` | `include`パターンを使用する際、includeされたファイルのみを処理しながら、完全なディレクトリツリー（ignoreパターンに従う）を表示するかどうか。AI分析のための完全なリポジトリコンテキストを提供します | `false`                |
 | `output.git.sortByChanges`       | Gitの変更回数でファイルをソートするかどうか。変更が多いファイルが下部に表示されます                                       | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Gitの変更を分析する最大コミット数。パフォーマンスのために履歴の深さを制限します                                       | `100`                  |
-| `output.git.includeDiffs`        | 出力にGitの差分を含めるかどうか。作業ツリーとステージング済みの変更を別々に表示します                                     | `false`                |
+| `output.git.includeDiffs`        | 最初に指定したディレクトリが属するリポジトリで、ステージ済みと未ステージの変更を分けて表示します。Gitの差分には、`--include`や`--ignore`で対象外にしたファイルの変更も含まれることがあります。 | `false`                |
 | `output.git.includeLogs`         | 出力にGitログを含めるかどうか。コミット履歴の日時、メッセージ、ファイルパスを表示します                                   | `false`                |
 | `output.git.includeLogsCount`    | 含めるGitログのコミット数。開発パターンを理解するための履歴の深さを制限します                                           | `50`                   |
 | `include`                        | 含めるファイルのパターン（[globパターン](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)を使用）    | `[]`                   |
 | `ignore.useGitignore`            | プロジェクトの`.gitignore`ファイルのパターンを使用するかどうか                                                             | `true`                 |
 | `ignore.useDotIgnore`            | プロジェクトの`.ignore`ファイルのパターンを使用するかどうか                                                                | `true`                 |
 | `ignore.useDefaultPatterns`      | デフォルトの除外パターン（node_modules、.gitなど）を使用するかどうか                                                       | `true`                 |
-| `ignore.customPatterns`          | 追加の除外パターン（[globパターン](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)を使用）          | `[]`                   |
+| `ignore.customPatterns`          | 追加の除外パターン（[`.gitignore`パターン](https://git-scm.com/docs/gitignore#_pattern_format)を使用）          | `[]`                   |
 | `security.enableSecurityCheck`   | Secretlintを使用して機密情報を検出するセキュリティチェックを実行するかどうか                                               | `true`                 |
-| `tokenCount.encoding`            | OpenAI互換のトークンカウントエンコーディング（GPT-4oの場合は`o200k_base`、GPT-4/3.5の場合は`cl100k_base`）。[gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer)を使用。 | `"o200k_base"`         |
+| `tokenCount.encoding`            | OpenAI互換のトークンカウントエンコーディング（GPT-4oの場合は`o200k_base`、GPT-4/3.5の場合は`cl100k_base`）。[gpt-tokenizer](https://github.com/niieani/gpt-tokenizer)を使用。 | `"o200k_base"`         |
 
 設定ファイルは[JSON5](https://json5.org/)構文をサポートしており、以下が可能です：
 - コメント（単一行および複数行）
@@ -156,7 +157,7 @@ JavaScript設定ファイルはTypeScriptと同様に機能し、`defineConfig`�
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ Repomixは以下の順序で設定ファイルを探します：
      - JavaScript: `~/.config/repomix/repomix.config.js`、`.mjs`、`.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`、`.jsonc`、`.json`
 
-コマンドラインオプションは設定ファイルの設定よりも優先されます。
+同じ設定を両方で指定した場合は、CLIの値が設定ファイルの値より優先されます。`--include`と`--ignore`のパターンは設定ファイルの指定に追加されます。
 
 ## インクルードパターン
 
@@ -244,7 +245,7 @@ Repomixは[globパターン](https://github.com/mrmlnc/fast-glob?tab=readme-ov-f
 }
 ```
 
-または、一時的なフィルタリングには`--include`コマンドラインオプションを使用します。
+今回の実行だけパターンを追加するには、`--include`を使います。
 
 ## 除外パターン
 
@@ -254,7 +255,7 @@ Repomixは、パッキングプロセス中に特定のファイルやディレ�
 - **.ignore**: プロジェクトルートに`.ignore`ファイルを使用できます。`.gitignore`と同じ形式に従います。このファイルはripgrepやthe silver searcherなどのツールでも尊重されるため、複数の除外ファイルを維持する必要が減ります。この動作は`ignore.useDotIgnore`設定または`--no-dot-ignore` CLIオプションで制御できます。
 - **デフォルトパターン**: Repomixには、一般的に除外されるファイルとディレクトリのデフォルトリスト（例：node_modules、.git、バイナリファイル）が含まれています。この機能は`ignore.useDefaultPatterns`設定または`--no-default-patterns` CLIオプションで制御できます。詳細は[defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts)を参照してください。
 - **.repomixignore**: プロジェクトルートに`.repomixignore`ファイルを作成して、Repomix固有の除外パターンを定義できます。このファイルは`.gitignore`と同じ形式に従います。
-- **カスタムパターン**: 設定ファイルの`ignore.customPatterns`オプションを使用して、追加の除外パターンを指定できます。この設定は`-i, --ignore`コマンドラインオプションで上書きできます。
+- **カスタムパターン**: `-i`または`--ignore`で指定したパターンは`ignore.customPatterns`の末尾に追加されます。
 
 **優先順位**（高い順）：
 
@@ -263,6 +264,13 @@ Repomixは、パッキングプロセス中に特定のファイルやディレ�
    - ネストされたディレクトリにある場合、より深いディレクトリのファイルが優先されます
    - 同じディレクトリにある場合、これらのファイルは順不同でマージされます
 3. デフォルトパターン（`ignore.useDefaultPatterns`がtrueで`--no-default-patterns`が使用されていない場合）
+
+カスタムパターンは、パック対象ディレクトリのルートにある`.gitignore`に書いた場合と同じように、[`.gitignore`のルール](https://git-scm.com/docs/gitignore#_pattern_format)に従います。
+
+- `README.md`はスラッシュを含まないため、すべての階層で一致します
+- `/README.md`（または`./README.md`）はルートだけで一致します
+- `*.md`の後に`!README.md`と書くと、前のカスタムパターンで除外されたファイルを対象に戻せます。除外されたフォルダの中のファイルや、除外ファイルまたはデフォルトパターンで除外されたファイルは戻せません
+- `**/*.{png,jpg}`のような波括弧も使えます
 
 このアプローチにより、プロジェクトのニーズに基づいて柔軟なファイル除外設定が可能になります。セキュリティ上機密性の高いファイルや大きなバイナリファイルの除外を確実にし、機密情報の漏洩を防ぎながら、生成されるパックファイルのサイズを最適化するのに役立ちます。
 
@@ -341,7 +349,7 @@ build/
 
 ### ファイルごとのインクルードレベル
 
-`output.compress`はすべてのファイルに単一のレベルを適用しますが、`output.patterns`を使用すると、設定ファイルから**globごと**に詳細レベルを制御できます。各エントリはglob（`include`/`ignore`と同じ方法でマッチします）でファイルを対象とし、マッチしたファイルに対するグローバルな`output.compress`設定を上書きします。
+`output.compress`はすべてのファイルに単一のレベルを適用しますが、`output.patterns`を使用すると、設定ファイルから**globごと**に詳細レベルを制御できます。各エントリはglob（[minimatch](https://github.com/isaacs/minimatch)の構文で、ルートからの相対パスです。`README.md`はルートだけに、`**/README.md`はすべての階層にマッチします）でファイルを対象とし、マッチしたファイルに対するグローバルな`output.compress`設定を上書きします。
 
 ```json5
 {
@@ -372,7 +380,7 @@ build/
 
 ### ファイルプロセッサー
 
-`input.processors`は、パッキングされる**前に**ファイルの内容を外部コマンドで変換します。各エントリはglob（`include`/`ignore`と同じ方法でマッチします）でファイルを対象とし、マッチしたファイルの内容をコマンドの標準出力で置き換えます。これは、JSONを[TOON](https://github.com/toon-format/toon)に変換したり、SVGを最小化したり、notebookをプレーンなスクリプトに変換したりするなど、トークン削減やフォーマット変換に役立ちます。
+`input.processors`は、パッキングされる**前に**ファイルの内容を外部コマンドで変換します。各エントリはglob（[minimatch](https://github.com/isaacs/minimatch)の構文で、ルートからの相対パスです。`README.md`はルートだけに、`**/README.md`はすべての階層にマッチします）でファイルを対象とし、マッチしたファイルの内容をコマンドの標準出力で置き換えます。これは、JSONを[TOON](https://github.com/toon-format/toon)に変換したり、SVGを最小化したり、notebookをプレーンなスクリプトに変換したりするなど、トークン削減やフォーマット変換に役立ちます。
 
 ```json5
 {
@@ -432,7 +440,7 @@ build/
 
 - `sortByChanges`: trueに設定すると、ファイルはGitの変更回数（そのファイルを変更したコミット数）でソートされます。変更が多いファイルが出力の下部に表示されます。これは、より活発に開発されているファイルを優先するのに役立ちます。デフォルト: `true`
 - `sortByChangesMaxCommits`: ファイルの変更回数を数える際に分析する最大コミット数。デフォルト: `100`
-- `includeDiffs`: trueに設定すると、Git差分を出力に含めます（ワークツリーとステージング済みの変更を別々に含みます）。これにより、リポジトリの保留中の変更を確認できます。デフォルト: `false`
+- `includeDiffs`: 最初に指定したディレクトリが属するリポジトリで、ステージ済みと未ステージの変更を分けて表示します。Gitの差分には、`--include`や`--ignore`で対象外にしたファイルの変更も含まれることがあります。デフォルト: `false`
 - `includeLogs`: trueに設定すると、Gitログを出力に含めます。コミット履歴の日時、メッセージ、ファイルパスが表示され、AIがどのファイルが一緒に変更される傾向があるかを理解できます。デフォルト: `false`
 - `includeLogsCount`: 含めるGitログのコミット数。開発パターンの分析に使用する履歴の深さを制御します。デフォルト: `50`
 
@@ -473,7 +481,7 @@ build/
 
 ## 関連リソース
 
-- [コマンドラインオプション](/ja/guide/command-line-options) - CLIリファレンス（CLIオプションは設定ファイルより優先）
+- [コマンドラインオプション](/ja/guide/command-line-options) - CLIリファレンス
 - [出力フォーマット](/ja/guide/output) - 各出力形式の詳細
 - [セキュリティ](/ja/guide/security) - 機密情報検出の仕組み
 - [コード圧縮](/ja/guide/code-compress) - Tree-sitterによるトークン数削減

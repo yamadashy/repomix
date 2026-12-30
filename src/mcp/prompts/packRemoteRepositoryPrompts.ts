@@ -22,7 +22,7 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
           .string()
           .optional()
           .describe(
-            'Comma-separated list of glob patterns to ignore (e.g., "**/*.test.js,**/*.spec.js"). It is recommended to pack only necessary files.',
+            'Comma-separated list of .gitignore patterns to ignore (e.g., "**/*.test.js,**/*.spec.js"). Patterns that start with "!" have no effect. It is recommended to pack only necessary files.',
           ),
       }),
     },
@@ -36,7 +36,7 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
               text: `Please analyze the GitHub repository at ${repository}.
 
 First, use the pack_remote_repository tool with these parameters:
-- repository: "${repository}"
+- remote: "${repository}"
 ${includePatterns ? `- includePatterns: "${includePatterns}"` : ''}
 ${ignorePatterns ? `- ignorePatterns: "${ignorePatterns}"` : ''}
 

@@ -43,7 +43,7 @@ Skills 디렉토리가 이미 존재하면 덮어쓰기 확인 메시지가 표�
 
 > [!TIP]
 > Project Skills를 생성할 때는 대용량 파일의 커밋을 피하기 위해 `.gitignore`에 추가하는 것을 고려하세요:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate` 옵션은 다음과 함께 사용할 수 없습니다:
 - `--stdout` - Skills 출력은 파일 시스템에 쓰기가 필요함
 - `--copy` - Skills 출력은 디렉토리이므로 클립보드에 복사할 수 없음
+- `--split-output` - Skills는 디렉터리에 저장됩니다
+- `--watch` - 감시 모드에서는 Skills를 생성할 수 없습니다
 
 ## 생성된 Skills 사용
 

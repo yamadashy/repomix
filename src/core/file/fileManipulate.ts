@@ -1,340 +1,225 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
 
-export interface FileManipulator {
-  removeComments(content: string): string;
-  removeEmptyLines(content: string): string;
-}
+// null leaves the original content intact, including trailing whitespace.
+export type CommentRemover = (content: string) => string | null;
 
-const rtrimLines = (content: string): string =>
-  content
-    .split('\n')
-    .map((line) => line.trimEnd())
-    .join('\n');
-
-class BaseManipulator implements FileManipulator {
-  removeComments(content: string): string {
-    return content;
+// Copy unchanged runs together. A line is blank exactly when trimEnd() leaves nothing,
+// even when we need to keep trailing whitespace (including CR) on nonblank lines.
+const tidyLines = (content: string, operation: 'trimEnds' | 'removeEmpty') => {
+  let result = '';
+  let copyFrom = 0;
+  let start = 0;
+  while (start < content.length) {
+    const newline = content.indexOf('\n', start);
+    const end = newline === -1 ? content.length : newline;
+    const line = content.slice(start, end);
+    const body = line.trimEnd();
+    if (operation === 'removeEmpty' && body === '') {
+      result += content.slice(copyFrom, start);
+      copyFrom = end + 1;
+    } else if (operation === 'trimEnds' && body.length !== line.length) {
+      result += content.slice(copyFrom, start) + body;
+      copyFrom = end;
+    }
+    start = end + 1;
   }
-
-  removeEmptyLines(content: string): string {
-    return content
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .join('\n');
-  }
-}
-
-class StripCommentsManipulator extends BaseManipulator {
-  private language: string;
-
-  constructor(language: string) {
-    super();
-    this.language = language;
-  }
-
-  removeComments(content: string): string {
-    const result = strip(content, {
-      language: this.language,
-      preserveNewlines: true,
-    });
-    return rtrimLines(result);
-  }
-}
-
-// CSS has no `//` line comments, but its strip profile is the JavaScript one, so a bare
-// `//` — most often an unquoted `url(http://...)` — was cut as a comment together with the
-// rest of the line. Strip block comments only.
-const stripCssComments = (content: string): string =>
-  strip.block(content, {
-    language: 'css',
-    preserveNewlines: true,
-  });
-
-// Scans block comments, quoted strings, unquoted `url(...)` calls and `//` line comments in
-// source order; only the `url(...)` calls are masked. Consuming block comments first means a
-// `url(` mentioned inside one cannot swallow the comment's `*/` and take the code after it
-// along, while a real URL may still contain `*/`. Consuming a line comment keeps a `url(` in it
-// unmasked, so a call spanning lines cannot carry the comment's line break into a placeholder
-// that the comment then removes. The `\s` in the lookahead stops `\s*` from backtracking into a
-// quoted `url( "...")`, whose body the strip profile already treats as a string. An unclosed
-// `/*` runs to the end of input, so the scan stays linear instead of re-searching from every `/*`.
-const CSS_URL_SCAN =
-  /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|url\(\s*(?!['"\s])[^)\n]*\)|\/\/[^\n]*/gi;
-
-// SCSS, Sass and Less do have `//` line comments, so block-only stripping is not an option,
-// but their strip profile cuts at the `//` of an unquoted `url(http://...)` or `url(//cdn...)`.
-// Mask those calls with placeholders made only of word characters (never read as a comment
-// or a string), strip, then restore. The marker is grown until it does not occur in the
-// content, so every marker seen afterwards is one of ours.
-const stripCssPreprocessorComments = (content: string): string => {
-  let marker = '__REPOMIX_URL_';
-  while (content.includes(marker)) {
-    marker += '_';
-  }
-  const urls: string[] = [];
-  const masked = content.replace(CSS_URL_SCAN, (match) =>
-    /^url\(/i.test(match) ? `${marker}${urls.push(match) - 1}__` : match,
-  );
-  // `sass` and `less` are the same JavaScript-based profile in strip-comments.
-  const stripped = strip(masked, {
-    language: 'sass',
-    preserveNewlines: true,
-  });
-  // A placeholder inside a removed comment is simply gone; the rest are put back.
-  return stripped.replace(
-    new RegExp(`${marker}(\\d+)__`, 'g'),
-    (placeholder, index) => urls[Number(index)] ?? placeholder,
-  );
+  result += content.slice(copyFrom);
+  // A final LF belongs to the last kept line, even if blank lines followed it.
+  return operation === 'removeEmpty' && result.endsWith('\n') ? result.slice(0, -1) : result;
 };
 
-class CssManipulator extends BaseManipulator {
-  removeComments(content: string): string {
-    return rtrimLines(stripCssComments(content));
-  }
-}
+export const rtrimLines = (content: string): string => tidyLines(content, 'trimEnds');
 
-class CssPreprocessorManipulator extends BaseManipulator {
-  removeComments(content: string): string {
-    return rtrimLines(stripCssPreprocessorComments(content));
-  }
-}
+// Language-agnostic, so output.removeEmptyLines also applies to files that have no
+// comment remover (Markdown, JSON, plain text, ...).
+export const removeEmptyLines = (content: string): string => tidyLines(content, 'removeEmpty');
 
-// Matches a shell heredoc opener (`<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`), excluding the
-// `<<<` herestring operator via the lookaround guards.
-const HEREDOC_START = /(?<!<)<<(?!<)(-?)\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/;
-// Matches a YAML block scalar opener (`key: |`, `- >-`, etc.) — the `|`/`>` indicator must
-// sit at a value position (right after a `:` or `-` introducer) and be the last non-comment
-// token on the line, so a plain scalar that merely ends in `|`/`>` isn't mistaken for one.
-const YAML_BLOCK_SCALAR_START = /[:-]\s+[|>][+-]?\d*\s*(#.*)?$/;
+const stripWith =
+  (language: string): CommentRemover =>
+  (content) =>
+    strip(content, { language, preserveNewlines: true });
 
-// Shell and YAML use `#` line comments, but a `#` is only a comment at the start of a
-// line or after whitespace — never inside `${x#y}`, `$#`, `a/b#c`, or a quoted string.
-// The generic `perl` profile treats every unquoted `#` as a comment, silently corrupting
-// these files (e.g. `${name##*/}` -> `${name`), so strip them with a boundary-aware scan.
-// Shell heredoc bodies and YAML block-scalar bodies are literal content, not comments —
-// tracked separately per line since they're line/indentation-based, not character-based.
-class HashCommentManipulator extends BaseManipulator {
-  private language: 'shell' | 'yaml';
+// The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
+// literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
+// rest of the line (#2044). The opt-in `js-scanner` scans those constructs instead. `jsx`
+// must be off for `.ts`/`.mts`/`.cts`, where `<T>value` is a type assertion, not JSX.
+// `typescript` is set for every TypeScript source, JSX or not, so TypeScript-only readings
+// apply (`f<T>/x` is type arguments and a division in TypeScript, a comparison and a regex
+// in JavaScript).
+const stripWithJsScanner =
+  (options: { jsx: boolean; typescript: boolean }): CommentRemover =>
+  (content) =>
+    strip(content, { language: 'js-scanner', ...options, preserveNewlines: true });
 
-  constructor(language: 'shell' | 'yaml') {
-    super();
-    this.language = language;
-  }
-
-  removeComments(content: string): string {
-    const lines = content.split('\n');
-    const output: string[] = [];
-    let inSingle = false;
-    let inDouble = false;
-    let heredocDelimiter: string | null = null;
-    let heredocStripLeadingTabs = false;
-    let heredocCrlf = false;
-    let blockScalarIndent: number | null = null;
-
-    for (const line of lines) {
-      if (heredocDelimiter !== null) {
-        output.push(line);
-        // A heredoc opened on a CRLF line closes at `EOF\r`; in an LF file that CR is body text.
-        const bareLine = heredocCrlf && line.endsWith('\r') ? line.slice(0, -1) : line;
-        const compareLine = heredocStripLeadingTabs ? bareLine.replace(/^\t+/, '') : bareLine;
-        if (compareLine === heredocDelimiter) heredocDelimiter = null;
-        continue;
-      }
-
-      if (blockScalarIndent !== null) {
-        const indent = line.match(/^[ \t]*/)?.[0].length ?? 0;
-        if (line.trim() !== '' && indent <= blockScalarIndent) {
-          blockScalarIndent = null;
-          // Not a body line — fall through and process it normally below.
-        } else {
-          output.push(line);
-          continue;
-        }
-      }
-
-      const processed = this.stripLineComment(line, inSingle, inDouble);
-      inSingle = processed.inSingle;
-      inDouble = processed.inDouble;
-      output.push(processed.text);
-
-      if (this.language === 'shell' && !inSingle && !inDouble) {
-        const match = line.match(HEREDOC_START);
-        if (match) {
-          heredocStripLeadingTabs = match[1] === '-';
-          heredocCrlf = line.endsWith('\r');
-          heredocDelimiter = match[3];
-        }
-      } else if (this.language === 'yaml' && !inSingle && !inDouble && YAML_BLOCK_SCALAR_START.test(processed.text)) {
-        blockScalarIndent = line.match(/^[ \t]*/)?.[0].length ?? 0;
-      }
-    }
-
-    return rtrimLines(output.join('\n'));
-  }
-
-  // Strips a trailing `#` comment from a single line, carrying quote state across lines
-  // (shell/YAML both allow quoted strings to span multiple lines).
-  private stripLineComment(line: string, inSingleIn: boolean, inDoubleIn: boolean) {
-    let result = '';
-    let inSingle = inSingleIn;
-    let inDouble = inDoubleIn;
-
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-
-      if (inSingle) {
-        result += char;
-        if (char === "'") inSingle = false;
-        continue;
-      }
-      if (inDouble) {
-        if (char === '\\' && i + 1 < line.length) {
-          result += char + line[i + 1];
-          i++;
-        } else {
-          result += char;
-          if (char === '"') inDouble = false;
-        }
-        continue;
-      }
-
-      if (char === '\\' && i + 1 < line.length) {
-        result += char + line[i + 1];
-        i++;
-        continue;
-      }
-      if (char === "'" || char === '"') {
-        // Shell opens a quoted string on any unescaped quote. YAML only starts a quoted
-        // scalar when the quote sits at a value boundary — an apostrophe inside a plain
-        // scalar (`note: it's fine  # x`) is literal and must not swallow the comment.
-        const opensString = this.language === 'shell' || i === 0 || ' \t:-,[{'.includes(line[i - 1]);
-        if (opensString) {
-          if (char === "'") inSingle = true;
-          else inDouble = true;
-        }
-        result += char;
-        continue;
-      }
-
-      if (char === '#') {
-        const prev = line[i - 1];
-        if (i === 0 || prev === ' ' || prev === '\t') {
-          // Rest of the line is a comment — drop it.
-          break;
-        }
-      }
-
-      result += char;
-    }
-
-    return { text: result, inSingle, inDouble };
-  }
-}
-
-// Matches, in source order, either an HTML comment or a `<script>`/`<style>` element.
-// Comments are matched too so a commented-out `<script>` stays part of the markup. The
-// tag name must end at whitespace, `/` or `>` so `<style-preview>` is not a style block. The
-// opening tag's attributes may contain a quoted `>` (e.g. Vue's `generic="T extends Foo<T>"`),
-// and a self-closing `<script ... />` is rejected by the lookbehind since it has no body.
-const SFC_SECTION =
-  /<!--[\s\S]*?-->|<(script|style)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)(?<!\/)>([\s\S]*?)(<\/\1\s*>)/gi;
-const STYLE_LANG_ATTR = /\blang\s*=\s*["']?([\w-]+)/i;
-
-// Vue and Svelte single-file components mix three languages. Running each language's
-// stripper over the whole file let the JavaScript one cut every `//` in the markup
-// (`Visit http://example.com`, `<img src=http://...>`) and in `<style>`, so strip each
-// section with its own language instead: script bodies as JavaScript, style bodies as CSS
-// (or SCSS/Sass/Less per `lang`), and the markup around them for HTML comments only.
-// Opening and closing tags are copied through untouched.
-class SfcManipulator extends BaseManipulator {
-  removeComments(content: string): string {
-    let result = '';
-    let markupStart = 0;
-
-    for (const match of content.matchAll(SFC_SECTION)) {
-      const [section, tagName, attributes, body, closeTag] = match;
-      if (tagName === undefined) continue; // An HTML comment, stripped with the markup.
-
-      const openTag = section.slice(0, section.length - body.length - closeTag.length);
-      result += this.stripMarkup(content.slice(markupStart, match.index));
-      result += openTag + this.stripSection(tagName.toLowerCase(), attributes, body) + closeTag;
-      markupStart = match.index + section.length;
-    }
-    result += this.stripMarkup(content.slice(markupStart));
-
-    // Trim once at the end; trimming each section would also drop the indentation that
-    // precedes a closing tag on its own line.
-    return rtrimLines(result);
-  }
-
-  private stripMarkup(markup: string): string {
-    return strip(markup, { language: 'html', preserveNewlines: true });
-  }
-
-  private stripSection(tagName: string, attributes: string, body: string): string {
-    if (tagName === 'script') {
-      return strip(body, { language: 'javascript', preserveNewlines: true });
-    }
-    const lang = attributes.match(STYLE_LANG_ATTR)?.[1].toLowerCase();
-    if (lang === 'scss' || lang === 'sass' || lang === 'less') {
-      return stripCssPreprocessorComments(body);
-    }
-    return stripCssComments(body);
-  }
-}
-
-const manipulators: Record<string, FileManipulator> = {
-  '.c': new StripCommentsManipulator('c'),
-  '.h': new StripCommentsManipulator('c'),
-  '.hpp': new StripCommentsManipulator('cpp'),
-  '.cpp': new StripCommentsManipulator('cpp'),
-  '.cc': new StripCommentsManipulator('cpp'),
-  '.cxx': new StripCommentsManipulator('cpp'),
-  '.cs': new StripCommentsManipulator('csharp'),
-  '.css': new CssManipulator(),
-  '.dart': new StripCommentsManipulator('c'),
-  '.go': new StripCommentsManipulator('go'),
-  '.html': new StripCommentsManipulator('html'),
-  '.java': new StripCommentsManipulator('java'),
-  '.js': new StripCommentsManipulator('javascript'),
-  '.jsx': new StripCommentsManipulator('javascript'),
-  '.mjs': new StripCommentsManipulator('javascript'),
-  '.cjs': new StripCommentsManipulator('javascript'),
-  '.mjsx': new StripCommentsManipulator('javascript'),
-  '.kt': new StripCommentsManipulator('c'),
-  '.less': new CssPreprocessorManipulator(),
-  '.php': new StripCommentsManipulator('php'),
-  '.py': new StripCommentsManipulator('python'),
-  '.rb': new StripCommentsManipulator('ruby'),
-  '.rs': new StripCommentsManipulator('c'),
-  '.sass': new CssPreprocessorManipulator(),
-  '.scss': new CssPreprocessorManipulator(),
-  '.sh': new HashCommentManipulator('shell'),
-  '.sol': new StripCommentsManipulator('c'),
-  '.sql': new StripCommentsManipulator('sql'),
-  '.swift': new StripCommentsManipulator('swift'),
-  '.ts': new StripCommentsManipulator('javascript'),
-  '.tsx': new StripCommentsManipulator('javascript'),
-  '.mts': new StripCommentsManipulator('javascript'),
-  '.cts': new StripCommentsManipulator('javascript'),
-  '.mtsx': new StripCommentsManipulator('javascript'),
-  '.xml': new StripCommentsManipulator('xml'),
-  '.yaml': new HashCommentManipulator('yaml'),
-  '.yml': new HashCommentManipulator('yaml'),
-
-  '.vue': new SfcManipulator(),
-  '.svelte': new SfcManipulator(),
+const stripPhp = stripWith('php');
+const removePhpComments: CommentRemover = (content) => {
+  // Markup without an opening tag keeps literal // and # but still gets its line ends trimmed.
+  return content.includes('<?') ? stripPhp(content) : content;
 };
 
-// Extensions with a comment-removing manipulator, for tests that cover every language.
-export const supportedCommentExtensions: readonly string[] = Object.keys(manipulators);
+// Keys starting with a dot are extensions. Other keys match the entire basename.
+const languages: Record<string, string[]> = {
+  batch: ['.bat', '.cmd'],
+  cmake: ['.cmake', 'CMakeLists.txt'],
+  csharp: ['.cs'],
+  css: ['.css'],
+  dart: ['.dart'],
+  dockerfile: ['.dockerfile', 'Dockerfile', 'Containerfile'],
+  elixir: ['.ex', '.exs'],
+  go: ['.go'],
+  graphql: ['.graphql', '.gql'],
+  groovy: ['.groovy', '.gradle', 'Jenkinsfile'],
+  haskell: ['.hs'],
+  hcl: ['.tf', '.tfvars', '.hcl'],
+  html: ['.html', '.htm'],
+  // Java's quoted strings and escapes protect comment markers in JSON strings.
+  java: ['.java', '.jsonc', '.json5'],
+  kotlin: ['.kt', '.kts'],
+  less: ['.less'],
+  lua: ['.lua'],
+  makefile: ['.mk', 'Makefile', 'GNUmakefile', 'Makefile.am'],
+  nix: ['.nix'],
+  powershell: ['.ps1', '.psm1', '.psd1'],
+  python: ['.py', '.pyi', '.gd'],
+  ruby: [
+    '.rb',
+    '.rake',
+    '.gemspec',
+    '.podspec',
+    'config.ru',
+    'Gemfile',
+    'Rakefile',
+    'Podfile',
+    'Vagrantfile',
+    'Brewfile',
+    'Fastfile',
+  ],
+  rust: ['.rs'],
+  sass: ['.sass', '.scss'],
+  scala: ['.scala', '.sbt', '.sc'],
+  shell: ['.sh', '.bash', '.ksh', '.zsh'],
+  sql: ['.sql'],
+  svelte: ['.svelte'],
+  swift: ['.swift'],
+  toml: ['.toml'],
+  vue: ['.vue'],
+  xml: ['.xml', '.xsl', '.xslt', '.svg'],
+  yaml: ['.yaml', '.yml'],
+  zig: ['.zig'],
+};
 
-export const getFileManipulator = (filePath: string): FileManipulator | null => {
-  // Match extensions case-insensitively so files with uppercase extensions
-  // (e.g. `Main.JS`, `style.CSS`, `App.PY`) still get their comments and empty
-  // lines stripped. This mirrors the lowercasing already done for tree-sitter
-  // language detection in languageParser.ts.
-  const ext = path.extname(filePath).toLowerCase();
-  return manipulators[ext] || null;
+const byExtension = new Map<string, CommentRemover>();
+const byName = new Map<string, CommentRemover>();
+const register = (keys: string[], removeComments: CommentRemover) => {
+  for (const key of keys) {
+    const table = key.startsWith('.') ? byExtension : byName;
+    table.set(key.toLowerCase(), removeComments);
+  }
+};
+
+for (const [language, keys] of Object.entries(languages)) {
+  register(keys, stripWith(language));
+}
+register(['.php'], removePhpComments);
+register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], stripWithJsScanner({ jsx: true, typescript: false }));
+register(['.ts', '.mts', '.cts'], stripWithJsScanner({ jsx: false, typescript: true }));
+register(['.tsx', '.mtsx'], stripWithJsScanner({ jsx: true, typescript: true }));
+
+// Decide only when stripping comments so ambiguous files can pass through unchanged.
+const byContent =
+  (select: (content: string) => CommentRemover | null): CommentRemover =>
+  (content) =>
+    select(content)?.(content) ?? null;
+
+const cpp = stripWith('cpp');
+register(['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.hlsl', '.hlsli', '.cu', '.ino'], cpp);
+// FreeMind maps and Objective-C++ share .mm.
+register(
+  ['.mm'],
+  byContent((content) => (/^\s*</.test(content) ? null : cpp)),
+);
+
+// Rez headers and preprocessed Dockerfile templates use # for directives as well as comments.
+const preprocessorConditional = /^[ \t]*#[ \t]*(?:ifn?def|endif)\b/m;
+
+const r = stripWith('r');
+const rezInclude = /^[ \t]*#[ \t]*include[ \t]*(?:"[^"\r\n\u2028\u2029]+"|<[^>\r\n\u2028\u2029]+>)/m;
+const rezResource = /^[ \t]*(?:resource|data|type|read)[ \t]+'.{4}'/m;
+const rebolHeader = /^[ \t]*REBOL\s*\[/im;
+register(
+  ['.r'],
+  byContent((content) =>
+    preprocessorConditional.test(content) ||
+    rezInclude.test(content) ||
+    rezResource.test(content) ||
+    rebolHeader.test(content)
+      ? null
+      : r,
+  ),
+);
+
+const c = stripWith('c');
+register(['.c', '.h', '.sol', '.proto', '.glsl', '.vert', '.frag', '.shader', '.cginc'], c);
+const matlab = stripWith('matlab');
+const objectiveC = /^[ \t]*(?:#[ \t]*(?:import|include)\b|@(?:implementation|interface|class|protocol)\b)/m;
+const mercuryDirective = /^[ \t]*:-[ \t]/m;
+const matlabDeclaration = /^[ \t]*(?:function|classdef)\b/m;
+const matlabComment = /^[ \t]*%(?:[ \t%{!]|$)/m;
+const cComment = /(?:^|[;{}])[ \t]*\/[*/]/m;
+register(
+  ['.m'],
+  byContent((content) => {
+    if (mercuryDirective.test(content)) return null;
+    if (objectiveC.test(content)) return c;
+    // A Wolfram comment. MATLAB has `(*.csv)` in file filters.
+    if (/^[^%\r\n\u2028\u2029]*\(\*(?![.)])/m.test(content)) return null;
+    // A percent line in a C block comment is not enough to identify MATLAB.
+    if (cComment.test(content)) return null;
+    // MATLAB help lines like %SQUARE resemble MUMPS labels outside a function or class.
+    const comment = matlabDeclaration.test(content) ? /^[ \t]*%/m : matlabComment;
+    return comment.test(content) ? matlab : null;
+  }),
+);
+
+const perl = stripWith('perl');
+const perlShebang = /^#!.*\bperl/;
+// A leading % is left out, because it starts a comment in Prolog.
+const perlStatement =
+  /^[ \t]*(?:(?:use|package|require|sub)[ \t].*[;{]|(?:my|our|local)[ \t]*(?:\([ \t]*)?[$@%]\S|[$@][a-zA-Z_])/m;
+// A clause with :-, a fact such as `parent(tom, bob).` or a block comment.
+const prolog = /^(?:[^#\r\n\u2028\u2029]*:-|[a-z]\w*\(.*\)\.[ \t]*$|[ \t]*\/\*)/m;
+register(['.pm'], perl);
+register(
+  ['.pl'],
+  byContent((content) => {
+    if (perlShebang.test(content)) return perl;
+    // Prolog uses # as an operator, so anything that looks like it stays as it is.
+    return perlStatement.test(content) && !prolog.test(content) ? perl : null;
+  }),
+);
+
+// The first instruction of a Dockerfile is always ARG or FROM.
+// Python can start with `from x import y` or assign to a variable named ARG.
+const isDockerfile = (content: string): boolean => {
+  const firstLine = /^[ \t]*([^\s#].*)/m.exec(content)?.[1] ?? '';
+  return /^(?:ARG[ \t]+(?:\w|\\$)|FROM(?![ \t]+\S+[ \t]+import\b)[ \t])/i.test(firstLine);
+};
+
+const dockerfile = byName.get('dockerfile') ?? null;
+const dockerfileVariant = byContent((content) => (preprocessorConditional.test(content) ? null : dockerfile));
+
+export const supportedCommentExtensions: readonly string[] = [...byExtension.keys()];
+export const supportedCommentFileNames: readonly string[] = [...byName.keys()];
+
+export const getCommentRemover = (filePath: string): CommentRemover | null => {
+  const name = path.basename(filePath).toLowerCase();
+  const ext = path.extname(name);
+  // Dockerfile.dev and Dockerfile.build.local are common, but Dockerfile.md is documentation.
+  if (/^dockerfile\..+/.test(name) && !['.md', '.mdx', '.rst', '.txt'].includes(ext)) {
+    const fallback = byExtension.get(ext);
+    // Syntax highlighters often ship a JavaScript module named dockerfile.js.
+    return fallback ? byContent((content) => (isDockerfile(content) ? dockerfile : fallback)) : dockerfileVariant;
+  }
+  return byName.get(name) ?? byExtension.get(ext) ?? null;
 };

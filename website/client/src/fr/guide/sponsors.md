@@ -21,6 +21,8 @@ Votre parrainage nous aide à :
 - Maintenir le projet gratuit et open source
 - Soutenir l'écosystème plus large des outils de développement IA
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Sponsors actuels
 
 <!--@include: ../../shared/sponsors-section.md-->

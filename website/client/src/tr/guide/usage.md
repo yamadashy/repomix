@@ -46,7 +46,7 @@ Bu seçenek aşağıdaki gibi numaralı dosyalar oluşturur:
 Boyut şu birimlerle belirtilebilir: `500kb`, `1mb`, `2mb`, `1.5mb` vb. Ondalık değerler desteklenir.
 
 > [!NOTE]
-> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya veya dizin, birden fazla çıktı dosyasına bölünmez.
+> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya hiçbir zaman birden fazla çıktı dosyasına bölünmez, ancak tek bir çıktı dosyasına sığmayacak kadar büyük bir dizin daha alt bir düzeyde bölünür. Tek bir dosyanın çıktısı bile bölme boyutundan büyükse Repomix hatayla durur ve hiçbir parça yazmaz.
 
 ### Uzak Depolar
 ```bash
@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Bu seçenek şu değerli bağlamları ekler:
-- **Son değişiklikler**: Git diff'leri kaydedilmemiş değişiklikleri gösterir
+- **Son değişiklikler**: Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardakiler de dahil olmak üzere henüz commit edilmemiş değişiklikleri gösterir.
 - **Geliştirme desenleri**: Git logları hangi dosyaların genellikle birlikte değiştirildiğini ortaya koyar
 - **Commit geçmişi**: Son commit mesajları geliştirme odağına ilişkin bilgi sağlar
 - **Dosya ilişkileri**: Hangi dosyaların aynı commit'lerde değiştirildiğini anlamayı kolaylaştırır

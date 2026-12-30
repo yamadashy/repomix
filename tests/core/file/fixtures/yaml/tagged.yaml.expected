@@ -1,0 +1,4 @@
+UserData: !Sub |
+  #!/bin/sh
+  echo ready # script text
+name: example

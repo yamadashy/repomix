@@ -90,7 +90,7 @@ JavaScript yapılandırma dosyaları, `defineConfig` ve dinamik değerleri deste
 
 | Seçenek                          | Açıklama                                                                                                                     | Varsayılan             |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | İşlenecek maksimum dosya boyutu (bayt). Bu boyutu aşan dosyalar atlanır. Büyük ikili dosyaları veya veri dosyalarını hariç tutmak için kullanışlıdır | `50000000`            |
+| `input.maxFileSize`              | İşlenecek maksimum dosya boyutu (bayt). Bu boyutu aşan dosyalar atlanır. Büyük ikili dosyaları veya veri dosyalarını hariç tutmak için kullanışlıdır | `52428800`            |
 | `input.processors`               | Paketlemeden **önce** eşleşen dosyaları dönüştürmek için harici bir komut çalıştıran `{ pattern, command, timeout?, onError? }` girdilerinden oluşan sıralı bir dizi (örn. JSON→TOON). Eşleşen ilk glob kazanır. Rastgele komutlar çalıştırdığından yalnızca yerel CLI çalıştırmalarında (ve `--remote-trust-config` ile uzak depolarda) çalışır. Bkz. [Dosya İşlemcileri](#dosya-islemcileri) | Ayarlanmamış            |
 | `output.filePath`                | Çıktı dosyasının adı. XML, Markdown ve düz metin formatlarını destekler                                                     | `"repomix-output.xml"` |
 | `output.style`                   | Çıktının stili (`xml`, `markdown`, `json`, `plain`). Her formatın farklı AI araçları için kendine özgü avantajları vardır   | `"xml"`                |
@@ -98,8 +98,8 @@ JavaScript yapılandırma dosyaları, `defineConfig` ve dinamik değerleri deste
 | `output.parsableStyle`           | Çıktının seçilen stil şemasına göre kaçış karakteriyle işlenip işlenmeyeceği. Daha iyi ayrıştırma sağlar ancak token sayısını artırabilir | `false`                |
 | `output.compress`                | Token sayısını azaltırken yapıyı korumak amacıyla Tree-sitter kullanarak akıllı kod çıkarma yapılıp yapılmayacağı            | `false`                |
 | `output.patterns`                | Dosya bazında dahil etme düzeyleri. `{ pattern, compress?, directoryStructureOnly? }` girdilerinden oluşan sıralı bir dizi; eşleşen ilk glob kazanır ve o dosya için global `output.compress` ayarını geçersiz kılar. Bkz. [Dosya Bazında Dahil Etme Düzeyleri](#dosya-bazında-dahil-etme-duzeyleri) | Ayarlanmamış           |
-| `output.headerText`              | Dosya başlığına dahil edilecek özel metin. AI araçları için bağlam veya talimat sağlamak için kullanışlıdır                  | `null`                 |
-| `output.instructionFilePath`     | AI işleme için ayrıntılı özel talimatlar içeren dosyanın yolu                                                               | `null`                 |
+| `output.headerText`              | Dosya başlığına dahil edilecek özel metin. AI araçları için bağlam veya talimat sağlamak için kullanışlıdır                  | Ayarlanmamış           |
+| `output.instructionFilePath`     | AI işleme için ayrıntılı özel talimatlar içeren dosyanın yolu                                                               | Ayarlanmamış           |
 | `output.fileSummary`             | Başlangıçta dosya sayıları, boyutları ve diğer metrikleri gösteren özet bölümünün dahil edilip edilmeyeceği                 | `true`                 |
 | `output.directoryStructure`      | Çıktıya dizin yapısının dahil edilip edilmeyeceği. AI'ın proje organizasyonunu anlamasına yardımcı olur                     | `true`                 |
 | `output.files`                   | Çıktıya dosya içeriklerinin dahil edilip edilmeyeceği. Yalnızca yapı ve meta veri dahil etmek için false olarak ayarlayın   | `true`                 |
@@ -109,22 +109,23 @@ JavaScript yapılandırma dosyaları, `defineConfig` ve dinamik değerleri deste
 | `output.truncateBase64`          | Token sayısını azaltmak için uzun base64 veri dizelerinin (örn. görseller) kırpılıp kırpılmayacağı                          | `false`                |
 | `output.copyToClipboard`         | Dosyayı kaydetmeye ek olarak çıktının sistem panosuna kopyalanıp kopyalanmayacağı                                           | `false`                |
 | `output.splitOutput`             | Çıktıyı parça başına maksimum boyuta göre numaralı birden fazla dosyaya böl (örn. yaklaşık 1MB için `1000000`). CLI, `500kb` veya `2mb` gibi insan tarafından okunabilir boyutları kabul eder. Her dosyayı sınırın altında tutar ve dosyaların parçalar arasında bölünmesini önler | Ayarlanmamış           |
-| `output.tokenBudget`             | Paketlenmiş çıktı bu kadar tokeni aştığında sıfır olmayan bir çıkış koduyla başarısız ol. CI/ajan bağlam sınırları için bir koruma görevi görür; çıktı yine de oluşturulur | Ayarlanmamış           |
+| `output.tokenCountTree`          | Token sayılarını ağaç görünümünde göstermek için `true` kullanın veya minimum token sayısını bir sayı ya da rakamlardan oluşan bir dize olarak belirtin. | `false`                |
+| `output.tokenBudget`             | Token sınırı aşılırsa Repomix çıktıyı yazar ve sıfırdan farklı bir kodla çıkar. `--watch` kullanıldığında Repomix hatayı bildirir ve izlemeye devam eder. | Ayarlanmamış           |
 | `output.topFilesLength`          | Özette gösterilecek en iyi dosya sayısı. 0 olarak ayarlanırsa özet gösterilmez                                              | `5`                    |
 | `output.includeEmptyDirectories` | Depo yapısına boş dizinlerin dahil edilip edilmeyeceği                                                                      | `false`                |
 | `output.includeFullDirectoryStructure` | `include` kalıpları kullanılırken yalnızca dahil edilen dosyaları işlerken tam dizin ağacının (yoksayma kalıplarına uyarak) görüntülenip görüntülenmeyeceği. AI analizi için tam depo bağlamı sağlar | `false`                |
 | `output.git.sortByChanges`       | Dosyaların git değişiklik sayısına göre sıralanıp sıralanmayacağı. Daha fazla değişikliğe sahip dosyalar altta görünür      | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Git değişiklikleri için analiz edilecek maksimum commit sayısı. Performans için geçmiş derinliğini sınırlar            | `100`                  |
-| `output.git.includeDiffs`        | Git farklarının çıktıya dahil edilip edilmeyeceği. Hem çalışma ağacını hem de aşamalı değişiklikleri ayrı ayrı gösterir    | `false`                |
+| `output.git.includeDiffs`        | İlk belirtilen dizinin ait olduğu depoda, hazırlama alanına eklenen ve eklenmeyen değişiklikleri ayrı ayrı gösterir. Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardaki değişiklikleri de içerebilir. | `false`                |
 | `output.git.includeLogs`         | Git günlüklerinin çıktıya dahil edilip edilmeyeceği. Tarihler, mesajlar ve dosya yollarıyla commit geçmişini gösterir      | `false`                |
 | `output.git.includeLogsCount`    | Çıktıya dahil edilecek git günlüğü commit sayısı                                                                            | `50`                   |
 | `include`                        | [Glob kalıpları](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) kullanılarak dahil edilecek dosya kalıpları | `[]`                   |
 | `ignore.useGitignore`            | Projenin `.gitignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                   | `true`                 |
 | `ignore.useDotIgnore`            | Projenin `.ignore` dosyasındaki kalıpların kullanılıp kullanılmayacağı                                                      | `true`                 |
 | `ignore.useDefaultPatterns`      | Varsayılan yoksayma kalıplarının kullanılıp kullanılmayacağı (node_modules, .git vb.)                                       | `true`                 |
-| `ignore.customPatterns`          | [Glob kalıpları](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
+| `ignore.customPatterns`          | [`.gitignore` kalıpları](https://git-scm.com/docs/gitignore#_pattern_format) kullanılarak yoksayılacak ek kalıplar | `[]`                   |
 | `security.enableSecurityCheck`   | Hassas bilgileri tespit etmek için Secretlint kullanılarak güvenlik kontrollerinin yapılıp yapılmayacağı                    | `true`                 |
-| `tokenCount.encoding`            | OpenAI uyumlu token sayımı kodlaması (ör. GPT-4o için `o200k_base`, GPT-4/3.5 için `cl100k_base`). [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer) kullanır. | `"o200k_base"`         |
+| `tokenCount.encoding`            | OpenAI uyumlu token sayımı kodlaması (ör. GPT-4o için `o200k_base`, GPT-4/3.5 için `cl100k_base`). [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) kullanır. | `"o200k_base"`         |
 
 Yapılandırma dosyası [JSON5](https://json5.org/) sözdizimini destekler; bu şunlara olanak tanır:
 - Yorumlar (hem tek satırlı hem de çok satırlı)
@@ -156,7 +157,7 @@ Eksiksiz bir yapılandırma dosyası örneği (`repomix.config.json`):
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ Repomix, yapılandırma dosyalarını aşağıdaki sırayla arar:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Komut satırı seçenekleri, yapılandırma dosyası ayarlarından önce gelir.
+Aynı ayar için CLI değeri, yapılandırma dosyasındaki değerin yerine geçer. `--include` ve `--ignore` kalıpları yapılandırma dosyasındaki kalıplara eklenir.
 
 ## Dahil Etme Kalıpları
 
@@ -244,7 +245,7 @@ Yapılandırma dosyanızda dahil etme kalıplarını belirtebilirsiniz:
 }
 ```
 
-Ya da tek seferlik filtreleme için `--include` komut satırı seçeneğini kullanın.
+Tek bir çalıştırma için kalıp eklemek üzere `--include` kullanın.
 
 ## Yoksayma Kalıpları
 
@@ -254,7 +255,7 @@ Repomix, paketleme işlemi sırasında belirli dosyaları veya dizinleri hariç 
 - **.ignore**: Proje kökünüzde `.gitignore` ile aynı formatta bir `.ignore` dosyası kullanabilirsiniz. Bu dosya, ripgrep ve silver searcher gibi araçlar tarafından dikkate alınır ve birden fazla yoksayma dosyasını yönetme ihtiyacını azaltır. Bu davranış `ignore.useDotIgnore` ayarı veya `--no-dot-ignore` CLI seçeneğiyle kontrol edilebilir.
 - **Varsayılan kalıplar**: Repomix, yaygın olarak hariç tutulan dosya ve dizinlerin (örn. node_modules, .git, ikili dosyalar) varsayılan bir listesini içerir. Bu özellik `ignore.useDefaultPatterns` ayarı veya `--no-default-patterns` CLI seçeneğiyle kontrol edilebilir. Daha fazla ayrıntı için [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts) dosyasına bakın.
 - **.repomixignore**: Repomix'e özgü yoksayma kalıpları tanımlamak için proje kökünüzde `.repomixignore` dosyası oluşturabilirsiniz. Bu dosya `.gitignore` ile aynı formatı izler.
-- **Özel kalıplar**: Ek yoksayma kalıpları, yapılandırma dosyasındaki `ignore.customPatterns` seçeneği kullanılarak belirtilebilir. Bu ayarın üzerine `-i, --ignore` komut satırı seçeneğiyle yazabilirsiniz.
+- **Özel kalıplar**: Repomix, `-i` veya `--ignore` ile belirtilen kalıpları `ignore.customPatterns` listesinin sonuna ekler.
 
 **Öncelik Sırası** (en yüksekten en düşüğe):
 
@@ -263,6 +264,13 @@ Repomix, paketleme işlemi sırasında belirli dosyaları veya dizinleri hariç 
    - İç içe dizinlerde, daha derin dizinlerdeki dosyalar daha yüksek önceliğe sahiptir
    - Aynı dizinde ise bu dosyalar belirli bir sıra gözetilmeksizin birleştirilir
 3. Varsayılan kalıplar (`ignore.useDefaultPatterns` true ise ve `--no-default-patterns` kullanılmıyorsa)
+
+Özel kalıplar, paketlenen dizinin kökündeki bir `.gitignore` dosyasına yazılmış gibi [`.gitignore` kurallarına](https://git-scm.com/docs/gitignore#_pattern_format) uyar:
+
+- `README.md` eğik çizgi içermediği için her düzeyde eşleşir
+- `/README.md` (veya `./README.md`) yalnızca kökte eşleşir
+- `*.md` sonrasında yazılan `!README.md`, önceki bir özel kalıbın hariç tuttuğu dosyayı geri getirir. Hariç tutulan bir klasördeki dosyaları veya bir yoksayma dosyasının ya da varsayılan kalıpların hariç tuttuğu dosyaları geri getirmez
+- `**/*.{png,jpg}` gibi süslü parantezler de çalışır
 
 Bu yaklaşım, projenizin ihtiyaçlarına göre esnek dosya hariç tutma yapılandırmasına olanak tanır. Güvenlik açısından hassas dosyaların ve büyük ikili dosyaların hariç tutulmasını sağlayarak oluşturulan paket dosyasının boyutunu optimize etmeye ve gizli bilgilerin sızmasını önlemeye yardımcı olur.
 
@@ -341,7 +349,7 @@ Daha fazla ayrıntı ve örnek için [Kod Sıkıştırma Kılavuzu](code-compres
 
 ### Dosya Bazında Dahil Etme Düzeyleri
 
-`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
+`output.compress` her dosyaya tek bir düzey uygularken, `output.patterns` ayrıntı düzeyini yapılandırma dosyanızdan **glob bazında** kontrol etmenizi sağlar. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyalar için global `output.compress` ayarını geçersiz kılar.
 
 ```json5
 {
@@ -372,7 +380,7 @@ Bu seçenek yalnızca yapılandırma dosyasına özgüdür; eşdeğer bir CLI ba
 
 ### Dosya İşlemcileri
 
-`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler (`include`/`ignore` ile aynı şekilde eşleştirilir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
+`input.processors`, bir dosyanın içeriğini paketlenmeden **önce** dönüştürmek için harici bir komut çalıştırır. Her girdi, dosyaları glob ile hedefler ([minimatch](https://github.com/isaacs/minimatch) söz dizimi, köke göre: `README.md` yalnızca kökte, `**/README.md` her düzeyde eşleşir) ve eşleşen dosyaların içeriğini komutun standart çıktısıyla değiştirir. Bu, token azaltan veya format dönüştüren dönüşümler için kullanışlıdır; örneğin JSON'u [TOON](https://github.com/toon-format/toon) formatına dönüştürmek, SVG'leri küçültmek veya notebook'ları düz betiklere dönüştürmek gibi.
 
 ```json5
 {
@@ -432,7 +440,7 @@ Notlar:
 
 - `sortByChanges`: True olduğunda, dosyalar Git değişiklik sayısına (dosyayı değiştiren commit sayısı) göre sıralanır. Daha fazla değişikliğe sahip dosyalar çıktının altında görünür. Bu, daha aktif geliştirilen dosyalara öncelik verilmesine yardımcı olur. Varsayılan: `true`
 - `sortByChangesMaxCommits`: Dosya değişikliklerini sayarken analiz edilecek maksimum commit sayısı. Varsayılan: `100`
-- `includeDiffs`: True olduğunda, çıktıya Git farklarını dahil eder (hem çalışma ağacını hem de aşamalı değişiklikleri ayrı ayrı içerir). Bu, okuyucunun depodaki bekleyen değişiklikleri görmesini sağlar. Varsayılan: `false`
+- `includeDiffs`: İlk belirtilen dizinin ait olduğu depoda, hazırlama alanına eklenen ve eklenmeyen değişiklikleri ayrı ayrı gösterir. Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardaki değişiklikleri de içerebilir. Varsayılan: `false`
 - `includeLogs`: True olduğunda, çıktıya Git commit geçmişini dahil eder. Her commit için commit tarihlerini, mesajlarını ve dosya yollarını gösterir. Bu, AI'ın geliştirme kalıplarını ve dosya ilişkilerini anlamasına yardımcı olur. Varsayılan: `false`
 - `includeLogsCount`: Git günlüklerine dahil edilecek son commit sayısı. Varsayılan: `50`
 
@@ -473,7 +481,7 @@ Desteklenen diller ve ayrıntılı örnekler için [Yorum Kaldırma Kılavuzu](c
 
 ## İlgili Kaynaklar
 
-- [Komut Satırı Seçenekleri](/tr/guide/command-line-options) - Tam CLI referansı (CLI seçenekleri yapılandırma dosyası ayarlarını geçersiz kılar)
+- [Komut Satırı Seçenekleri](/tr/guide/command-line-options) - Tam CLI referansı
 - [Çıktı Formatları](/tr/guide/output) - Her çıktı formatının ayrıntıları
 - [Güvenlik](/tr/guide/security) - Repomix'in hassas bilgileri nasıl tespit ettiği
 - [Kod Sıkıştırma](/tr/guide/code-compress) - Tree-sitter ile token sayısını azaltın

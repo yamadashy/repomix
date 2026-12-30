@@ -1,0 +1,5 @@
+
+.card {
+  background: url(https://example.org/card.png);
+}
+.card::before { content: "/* avatar */"; }

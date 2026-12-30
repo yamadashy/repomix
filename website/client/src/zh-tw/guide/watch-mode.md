@@ -50,6 +50,8 @@ repomix --watch -o output.md --style markdown
 
 如果你將上述任一選項與 `--watch` 結合使用，Repomix 會結束並顯示說明該衝突的錯誤訊息。
 
+首次打包或重新打包時，若超過 `--token-budget` 的上限，Repomix 會寫入輸出、回報錯誤並繼續監看。
+
 ## 相關資源
 
 - [命令列選項](/zh-tw/guide/command-line-options) - 完整的 CLI 參考，包含 `--watch`

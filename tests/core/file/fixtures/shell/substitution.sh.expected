@@ -1,0 +1,7 @@
+V="$(sed "s/ #.*//" "$f")"
+cat <<FIRST <<'SECOND'
+# first body
+FIRST
+# second body
+SECOND
+echo done

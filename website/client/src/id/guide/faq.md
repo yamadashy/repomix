@@ -13,6 +13,38 @@ Halaman ini membantu memilih workflow Repomix yang tepat, mengurangi output besa
 
 Repomix mengemas repository menjadi satu file yang ramah AI. Anda dapat memberi ChatGPT, Claude, Gemini, atau asisten lain konteks codebase lengkap untuk code review, investigasi bug, refactoring, dokumentasi, dan onboarding.
 
+### Apakah saya masih memerlukan Repomix jika memakai Claude Code, Grok Build (sebelumnya Cursor), atau konektor GitHub?
+
+Sering kali tidak. Agen coding seperti Claude Code dan Grok Build (sebelumnya Cursor) mencari dan membaca sendiri file proyek Anda saat bekerja, jadi Anda tidak perlu mengemasnya lebih dulu untuk penyuntingan dan debugging sehari-hari. Jika kode Anda ada di GitHub dan chat AI Anda dapat terhubung ke sana, konektornya mungkin juga sudah cukup.
+
+Repomix berguna ketika:
+
+- **AI tidak dapat menjangkau kode.** Misalnya, Anda memakai chat tanpa konektor atau model lokal, atau kodenya tidak ada di GitHub.
+- **Anda ingin menentukan dengan tepat apa yang dibaca model**, atau memberikan input yang sama kepada beberapa model atau orang.
+- **Pertanyaannya menyangkut seluruh basis kode**, misalnya arsitekturnya, dan file hasil pengemasan muat dalam jendela konteks.
+
+File hasil pengemasan berisi kode pada saat dibuat, jadi kemas ulang setelah kode berubah.
+
+Anda juga dapat memakai keduanya: dengan [server MCP](/id/guide/mcp-server) atau [plugin Claude Code](/id/guide/claude-code-plugins), agen dapat menjalankan Repomix sendiri, misalnya untuk membaca repositori GitHub yang belum Anda clone.
+
+### Apa bedanya Repomix dengan gitingest?
+
+Keduanya mengubah repositori atau folder lokal menjadi teks untuk LLM. Perbedaannya ada pada cara menjalankannya dan hal lain yang dapat dilakukan. Untuk melihat sekilas repositori GitHub publik, keduanya bisa dipakai.
+
+[Gitingest](https://github.com/coderamp-labs/gitingest) adalah pilihan yang lebih baik jika Anda ingin:
+
+- membuka repositori dengan mengganti `hub` menjadi `ingest` di URL GitHub-nya
+- mengemas satu folder dengan memberikan URL GitHub-nya (Repomix mengabaikan folder di URL dan memerlukan `--include`)
+- membaca repositori privat di browser dengan token GitHub (repomix.com hanya menerima URL repositori publik)
+- memanggilnya dari Python atau notebook Jupyter
+
+Repomix adalah pilihan yang lebih baik jika Anda ingin:
+
+- meringkas kode menjadi strukturnya dengan [`--compress`](/id/guide/code-compress), atau membagi output menjadi beberapa file
+- memeriksa apakah file berisi [secret](/id/guide/security) saat menjalankan perintah
+- memilih antara XML, Markdown, JSON, dan teks biasa
+- membiarkan agen AI mengemas dan mencari kode melalui [server MCP](/id/guide/mcp-server)
+
 ### Apakah Repomix bekerja dengan repository privat?
 
 Ya. Jalankan Repomix secara lokal di checkout yang sudah dapat diakses mesin Anda:
@@ -32,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+URL GitHub dapat menentukan branch, tag, atau commit. Jika URL berisi path subfolder, CLI menampilkan peringatan, mengabaikan path itu, dan mengemas seluruh repositori. Gunakan `--include "path/**"` untuk memilih folder.
+
 ### Format output mana yang sebaiknya dipilih?
 
 Mulai dari XML default jika ragu. Gunakan Markdown untuk percakapan yang mudah dibaca, JSON untuk automation, dan plain text untuk kompatibilitas maksimum.
@@ -43,24 +77,46 @@ repomix --style json
 
 Lihat [Format Output](/id/guide/output).
 
+### Bagaimana cara mengubah format output?
+
+Gunakan opsi `--style`:
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+Lihat [Format Output](/id/guide/output) untuk perbandingan lengkap.
+
+### Bisakah saya menambahkan instruksi khusus untuk asisten AI?
+
+Ya. Gunakan `output.instructionFilePath` di `repomix.config.json` atau berikan teks header agar output memuat panduan khusus proyek. Ini berguna untuk standar penulisan kode, catatan arsitektur, tujuan review, dan persyaratan jawaban.
+
+Lihat [Instruksi Khusus](/id/guide/custom-instructions) untuk contohnya.
+
 ## Mengurangi penggunaan token
 
 ### File yang dihasilkan terlalu besar. Apa yang harus dilakukan?
 
-Persempit konteks:
+Kemas hanya folder yang berkaitan dengan pertanyaan Anda, lalu perkecil sisanya. Jika alat AI Anda melaporkan terlalu banyak token atau file tidak muat dalam jendela konteks, ikuti langkah-langkah ini secara berurutan dan berhenti begitu filenya muat.
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-Untuk repository besar, gabungkan pola include/ignore dengan kompresi kode.
+1. **Ukur.** `repomix --token-count-tree 1000` menampilkan folder dan file dengan 1.000 token atau lebih. Totalnya ada di bawah **Pack Summary**. Secara default, Repomix menghitung token dengan encoding OpenAI (`o200k_base`). Untuk Claude, Gemini, dan model lain, angka itu adalah perkiraan, jadi sisakan ruang.
+2. **Persempit.** Pertahankan yang diperlukan untuk pertanyaan Anda, dan tinggalkan test, file hasil generate, dan data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
+3. **Kompres.** `--compress` mempertahankan struktur kode dan menghilangkan sebagian besar isi fungsi. Opsi ini dapat mengurangi token kode Anda hingga 70%, tetapi kebanyakan repositori yang dikemas secara utuh menghemat lebih sedikit. File dalam bahasa yang tidak didukung tidak dikompresi. Jangan gunakan ketika model harus membaca logikanya, misalnya untuk mencari bug atau menulis ulang fungsi. Anda juga dapat [mengompresi beberapa folder saja](/id/guide/configuration#level-penyertaan-per-file).
+4. **Hapus komentar.** Tambahkan `--remove-comments` jika komentar tidak memuat hal yang diperlukan model.
+5. **Bagi.** `--split-output 1mb` membantu ketika alat menolak file karena ukurannya dalam MB. Mengirim semua bagian sekaligus tidak menghemat token.
+6. **Tetapkan batas.** Dengan `--token-budget 100000`, Repomix menulis output, lalu berakhir dengan error jika totalnya melebihi 100.000 token. Gunakan di skrip dan CI agar Anda tahu ketika output menjadi terlalu besar.
 
 ### Apa fungsi `--compress`?
 
 `--compress` mempertahankan struktur penting seperti imports, exports, class, function, dan interface, sambil menghapus banyak detail implementasi. Ini berguna untuk memahami arsitektur.
+
+### Apakah komentar sebaiknya dihapus?
+
+Gunakan `--remove-comments` ketika komentar mengganggu atau memakan terlalu banyak token. Pertahankan komentar yang berisi pengetahuan domain, kontrak API, peringatan, atau alasan implementasi yang penting.
+
+Lihat [Penghapusan Komentar](/id/guide/comment-removal) untuk perilaku yang didukung.
 
 ## Keamanan dan privasi
 
@@ -72,11 +128,25 @@ Repomix CLI berjalan lokal dan menulis file output di mesin Anda. Website dan ek
 
 Repomix menggunakan safety check berbasis Secretlint. Anggap ini sebagai perlindungan tambahan dan selalu tinjau output.
 
+### Apakah saya sebaiknya mengirim seluruh basis kode privat ke asisten AI?
+
+Kirim hanya kode yang boleh Anda bagikan kepada penyedia AI tersebut menurut organisasi Anda. Untuk proyek sensitif, persempit pola include, hapus file yang tidak perlu, dan tinjau output yang dihasilkan. Jika memungkinkan, gunakan kontrol enterprise atau model lokal yang disetujui tim Anda.
+
 ## Pemecahan masalah
 
 ### Mengapa ada file yang hilang dari output?
 
-Repomix mengikuti `.gitignore`, aturan ignore default, dan pola custom. Periksa `repomix.config.json`, `--ignore`, dan aturan git ignore.
+Repomix mengikuti `.gitignore`, aturan ignore default, dan pola custom. Periksa `repomix.config.json`, `--ignore`, dan aturan git ignore. File lock yang umum diabaikan secara default. Repomix juga tidak menyertakan isi file biner, file di atas 50 MB (batas default, diatur dengan `input.maxFileSize`), dan file yang menurut pemeriksaan keamanan berisi secret.
+
+### Mengapa Repomix menyertakan file yang tidak saya inginkan?
+
+Tambahkan pola ignore:
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+Agar selalu diterapkan, simpan pola ignore di `repomix.config.json`.
 
 ### Bagaimana membuat output reproducible untuk tim?
 
@@ -86,11 +156,17 @@ Buat dan commit konfigurasi bersama:
 repomix --init
 ```
 
+### Bagaimana cara menggunakan Repomix di CI?
+
+Gunakan integrasi GitHub Actions untuk menghasilkan output yang dikemas sebagai bagian dari workflow. Ini berguna untuk review otomatis, pembuatan artifact, atau analisis AI di pipeline yang terkontrol. Action resmi mengompresi kode secara default, sehingga sebagian besar isi fungsi dihilangkan. Untuk menonaktifkan kompresi, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkannya lagi.
+
+Lihat [GitHub Actions](/id/guide/github-actions).
+
 ## Pertanyaan umum tambahan
 
 ### Apakah Repomix bekerja dengan C#, Python, Java, Go, Rust, atau bahasa lain?
 
-Ya. Repomix membaca file dari project Anda dan memformatnya untuk tool AI, sehingga dapat mem-pack repository dalam bahasa pemrograman apa pun. CLI membutuhkan Node.js 22 atau lebih baru. Beberapa fitur lanjutan, seperti kompresi kode berbasis Tree-sitter, bergantung pada dukungan parser untuk setiap bahasa.
+Ya. Repomix membaca file dari project Anda dan memformatnya untuk tool AI, sehingga dapat mem-pack repository dalam bahasa pemrograman apa pun. CLI membutuhkan Node.js 22.18.0 atau lebih baru. Beberapa fitur lanjutan, seperti kompresi kode berbasis Tree-sitter, bergantung pada dukungan parser untuk setiap bahasa.
 
 ### Bisakah saya menggunakan Repomix dengan Hermes Agent, OpenClaw, atau agent lain yang kompatibel dengan MCP?
 
@@ -110,6 +186,15 @@ mcp_servers:
 ```
 
 Untuk OpenClaw atau agent lain yang kompatibel dengan MCP, gunakan command dan args yang sama di tempat agent tersebut mengizinkan konfigurasi external stdio MCP server. Jika assistant Anda mendukung Agent Skills, Anda juga dapat memakai [Repomix Explorer Skill](/id/guide/repomix-explorer-skill).
+
+Untuk Claude Code, gunakan plugin khusus Repomix Explorer sebagai gantinya:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Plugin ini menyediakan slash command seperti `/repomix-explorer:explore-local`. Lihat [Plugin Claude Code](/id/guide/claude-code-plugins).
 
 ### Bagaimana memakai Repomix agar AI assistant memahami library atau framework baru?
 

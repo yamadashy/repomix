@@ -1,5 +1,6 @@
-import type { Node, Query, Tree } from 'web-tree-sitter';
+import type { Node, Query, QueryCapture, Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../../config/configSchema.js';
+import type { LanguageParser } from '../languageParser.js';
 
 export interface ParseContext {
   fileContent: string;
@@ -9,13 +10,31 @@ export interface ParseContext {
   config: RepomixConfigMerged;
 }
 
+/**
+ * Text emitted for a capture. A strategy that starts the text on a row before
+ * the captured node (e.g. a C return type on the line above a function name)
+ * returns that row with it, so parseFile can tell which rows the chunk covers.
+ */
+export type CaptureResult = string | { content: string; startRow: number } | null;
+
 export interface ParseStrategy {
   parseCapture(
     capture: { node: Node; name: string },
     lines: string[],
     processedChunks: Set<string>,
     context: ParseContext,
-  ): string | null;
+  ): CaptureResult;
+
+  /**
+   * Swaps the file's captures for others before they are parsed, for files that embed
+   * other languages. Push every extra tree to `trees`; parseFile frees them.
+   */
+  expandCaptures?(
+    captures: QueryCapture[],
+    context: ParseContext,
+    languageParser: LanguageParser,
+    trees: Tree[],
+  ): Promise<Pick<QueryCapture, 'name' | 'node'>[]>;
 }
 
 /**
@@ -55,7 +74,7 @@ export abstract class BaseParseStrategy implements ParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     context: ParseContext,
-  ): string | null;
+  ): CaptureResult;
 
   /**
    * Helper method to get capture types from a capture name
@@ -83,10 +102,12 @@ export abstract class BaseParseStrategy implements ParseStrategy {
    * Check if content has been processed and add it if not
    * @param content - The content to check
    * @param processedChunks - Set of already processed chunks
+   * @param startRow - Scope functions, classes and types to their row. Omit for file-wide text deduplication
+   *   of assignments, Go variables and constants, comments and imports.
    * @returns true if content is new and was added, false if already processed
    */
-  protected checkAndAddToProcessed(content: string, processedChunks: Set<string>): boolean {
-    const normalized = content.trim();
+  protected checkAndAddToProcessed(content: string, processedChunks: Set<string>, startRow?: number): boolean {
+    const normalized = startRow === undefined ? content.trim() : `${startRow}:${content.trim()}`;
     if (processedChunks.has(normalized)) {
       return false;
     }

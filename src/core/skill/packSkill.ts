@@ -1,6 +1,6 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { withMemoryLogging } from '../../shared/memoryUtils.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { SkippedFileInfo } from '../file/fileCollect.js';
 import type { FilesByRoot } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
@@ -94,7 +94,7 @@ export const generateSkillReferences = async (
   const skillDescription = generateSkillDescription(normalizedSkillName, projectName);
 
   // Sort processed files by git change count if enabled
-  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config);
+  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config, rootDirs);
 
   // Build output generator context with markdown style
   const markdownConfig: RepomixConfigMerged = {
@@ -182,7 +182,7 @@ export interface PackSkillParams {
   suspiciousGitLogResults: SuspiciousFileResult[];
   safeFilePaths: string[];
   skippedFiles: SkippedFileInfo[];
-  progressCallback: RepomixProgressCallback;
+  progressCallback: WrappedProgressCallback;
   // Per-root file lists for the multi-root directory tree (undefined when roots are unlabeled)
   filePathsByRoot?: FilesByRoot[];
 }

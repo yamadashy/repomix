@@ -90,7 +90,7 @@ JavaScript設定檔的工作方式與TypeScript相同，支援`defineConfig`和�
 
 | 選項                             | 說明                                                                                                                         | 預設值                 |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | 要處理的最大檔案大小（位元組）。超過此大小的檔案將被跳過。用於排除大型二進位檔案或資料檔案                                | `50000000`            |
+| `input.maxFileSize`              | 要處理的最大檔案大小（位元組）。超過此大小的檔案將被跳過。用於排除大型二進位檔案或資料檔案                                | `52428800`            |
 | `input.processors`               | 依序排列的 `{ pattern, command, timeout?, onError? }` 項目陣列，會在打包前執行外部命令來轉換符合的檔案內容（例如 JSON→TOON）。第一個符合的 glob 優先。因為會執行任意命令，所以僅在本地 CLI 執行時（以及使用 `--remote-trust-config` 的遠端儲存庫）啟用。請參閱[檔案處理器](#檔案處理器) | 未設定                 |
 | `output.filePath`                | 輸出檔案名。支援XML、Markdown和純文字格式                                                                                   | `"repomix-output.xml"` |
 | `output.style`                   | 輸出樣式（`xml`、`markdown`、`json`、`plain`）。每種格式對不同的AI工具都有其優勢                                                   | `"xml"`                |
@@ -98,8 +98,8 @@ JavaScript設定檔的工作方式與TypeScript相同，支援`defineConfig`和�
 | `output.parsableStyle`           | 是否根據所選樣式模式轉義輸出。可以提供更好的解析，但可能會增加令牌數量                                                    | `false`                |
 | `output.compress`                | 是否使用Tree-sitter執行智慧程式碼提取，在保持結構的同時減少令牌數量                                                       | `false`                |
 | `output.patterns`                | 每個檔案的包含層級。一個有序的 `{ pattern, compress?, directoryStructureOnly? }` 項目陣列；第一個符合的 glob 優先，並覆寫該檔案的全域 `output.compress` 設定。請參閱[每個檔案的包含層級](#每個檔案的包含層級) | 未設定                 |
-| `output.headerText`              | 要包含在檔案頭部的自訂文字。對於為AI工具提供上下文或指令很有用                                                            | `null`                 |
-| `output.instructionFilePath`     | 包含用於AI處理的詳細自訂指令的檔案路徑                                                                                     | `null`                 |
+| `output.headerText`              | 要包含在檔案頭部的自訂文字。對於為AI工具提供上下文或指令很有用                                                            | 未設定 |
+| `output.instructionFilePath`     | 包含用於AI處理的詳細自訂指令的檔案路徑                                                                                     | 未設定 |
 | `output.fileSummary`             | 是否在輸出開頭包含顯示檔案計數、大小和其他指標的摘要部分                                                                   | `true`                 |
 | `output.directoryStructure`      | 是否在輸出中包含目錄結構。幫助AI理解專案組織                                                                               | `true`                 |
 | `output.files`                   | 是否在輸出中包含檔案內容。設定為false時只包含結構和元資料                                                                  | `true`                 |
@@ -109,22 +109,23 @@ JavaScript設定檔的工作方式與TypeScript相同，支援`defineConfig`和�
 | `output.truncateBase64`          | 是否截斷長的base64數據字符串（例如圖像）以減少令牌數量                                                                      | `false`                |
 | `output.copyToClipboard`         | 是否除了儲存檔案外還將輸出複製到系統剪貼簿                                                                                 | `false`                |
 | `output.splitOutput`             | 按每部分最大大小將輸出拆分為多個編號檔案（例如，`1000000` 表示約1MB）。CLI 接受可讀大小如 `500kb` 或 `2mb`。使每個檔案保持在限制以下，並避免跨部分拆分來源檔案 | 未設定 |
-| `output.tokenBudget`             | 當打包輸出超過此權杖數量時以非零退出碼失敗。作為 CI/agent 上下文限制的防護；輸出仍會產生 | 未設定 |
+| `output.tokenCountTree`          | 設為 `true` 即可顯示附有權杖數量的檔案樹。也可以用數字或純數字字串指定最低權杖數。 | `false`                |
+| `output.tokenBudget`             | 超過權杖上限時，Repomix 會寫入輸出並以非零狀態碼結束。使用 `--watch` 時，Repomix 會回報錯誤並繼續監看。 | 未設定 |
 | `output.topFilesLength`          | 在摘要中顯示的頂部檔案數量。如果設定為0，則不顯示摘要                                                                      | `5`                    |
 | `output.includeEmptyDirectories` | 是否在儲存庫結構中包含空目錄                                                                                               | `false`                |
 | `output.includeFullDirectoryStructure` | 使用`include`模式時，是否顯示完整的目錄樹（遵守ignore模式）同時僅處理包含的檔案。為AI分析提供完整的儲存庫上下文 | `false`                |
 | `output.git.sortByChanges`       | 是否按Git更改次數對檔案進行排序。更改較多的檔案顯示在底部                                                                 | `true`                 |
 | `output.git.sortByChangesMaxCommits` | 分析Git更改時要分析的最大提交數。限制歷史深度以提高效能                                                               | `100`                  |
-| `output.git.includeDiffs`        | 是否在輸出中包含Git差異。分別顯示工作樹和暫存區的更改                                                                     | `false`                |
+| `output.git.includeDiffs`        | 分別顯示第一個指定目錄所屬儲存庫中已暫存和未暫存的變更。Git 差異中也可能包含被 `--include` 或 `--ignore` 排除的檔案變更。 | `false`                |
 | `output.git.includeLogs`         | 是否在輸出中包含Git記錄。顯示提交歷史包括日期、訊息和檔案路徑                                                            | `false`                |
 | `output.git.includeLogsCount`    | 在輸出中包含的git記錄提交數量                                                                                        | `50`                   |
 | `include`                        | 要包含的檔案模式（使用[glob模式](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)）                 | `[]`                   |
 | `ignore.useGitignore`            | 是否使用專案的`.gitignore`檔案中的模式                                                                                     | `true`                 |
 | `ignore.useDotIgnore`            | 是否使用專案的`.ignore`檔案中的模式                                                                                       | `true`                 |
 | `ignore.useDefaultPatterns`      | 是否使用預設忽略模式（node_modules、.git等）                                                                              | `true`                 |
-| `ignore.customPatterns`          | 額外的忽略模式（使用[glob模式](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)）                   | `[]`                   |
+| `ignore.customPatterns`          | 額外的忽略模式（使用[`.gitignore`模式](https://git-scm.com/docs/gitignore#_pattern_format)）                   | `[]`                   |
 | `security.enableSecurityCheck`   | 是否使用Secretlint執行安全檢查以檢測敏感資訊                                                                              | `true`                 |
-| `tokenCount.encoding`            | OpenAI相容的令牌計數編碼（GPT-4o使用`o200k_base`，GPT-4/3.5使用`cl100k_base`）。使用 [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer)。 | `"o200k_base"`         |
+| `tokenCount.encoding`            | OpenAI相容的令牌計數編碼（GPT-4o使用`o200k_base`，GPT-4/3.5使用`cl100k_base`）。使用 [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer)。 | `"o200k_base"`         |
 
 設定檔支援[JSON5](https://json5.org/)語法，允許：
 - 註解（單行和多行）
@@ -156,7 +157,7 @@ JavaScript設定檔的工作方式與TypeScript相同，支援`defineConfig`和�
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ Repomix按以下順序尋找設定檔：
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-命令列選項優先於設定檔設定。
+對於同一設定，命令列的值優先於設定檔中的值。`--include` 和 `--ignore` 指定的模式會附加到設定檔中的對應清單。
 
 ## 包含模式
 
@@ -244,7 +245,7 @@ Repomix支援使用[glob模式](https://github.com/mrmlnc/fast-glob?tab=readme-o
 }
 ```
 
-或使用`--include`命令列選項進行一次性過濾。
+使用 `--include` 即可只為這次執行新增模式。
 
 ## 忽略模式
 
@@ -254,7 +255,7 @@ Repomix提供多種方法來設定忽略模式，以在打包過程中排除特�
 - **.ignore**：您可以在專案根目錄中使用`.ignore`檔案，格式與`.gitignore`相同。ripgrep和the silver searcher等工具也會使用此檔案，減少維護多個忽略檔案的需求。此行為可以透過`ignore.useDotIgnore`設定或`--no-dot-ignore` CLI選項控制。
 - **預設模式**：Repomix包含常見排除檔案和目錄的預設清單（例如node_modules、.git、二進制檔案）。此功能可以透過`ignore.useDefaultPatterns`設定或`--no-default-patterns` CLI選項控制。有關詳細資訊，請參閱[defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts)。
 - **.repomixignore**：您可以在專案根目錄中建立`.repomixignore`檔案來定義Repomix特定的忽略模式。此檔案遵循與`.gitignore`相同的格式。
-- **自訂模式**：可以使用設定檔中的`ignore.customPatterns`選項指定其他忽略模式。您可以使用`-i, --ignore`命令列選項覆寫此設定。
+- **自訂模式**：Repomix 會將 `-i` 或 `--ignore` 指定的模式加入 `ignore.customPatterns` 清單末尾。
 
 **優先順序**（從高到低）：
 
@@ -263,6 +264,13 @@ Repomix提供多種方法來設定忽略模式，以在打包過程中排除特�
    - 在巢狀目錄中時，更深層目錄中的檔案具有更高優先順序
    - 在同一目錄中時，這些檔案以不特定的順序合併
 3. 預設模式（如果`ignore.useDefaultPatterns`為true且未使用`--no-default-patterns`）
+
+自訂模式遵循[`.gitignore`規則](https://git-scm.com/docs/gitignore#_pattern_format)，就像寫在打包目錄根目錄下的`.gitignore`檔案中一樣：
+
+- `README.md`不含斜線，因此在每一層都符合
+- `/README.md`（或`./README.md`）只在根目錄符合
+- 在`*.md`之後寫`!README.md`，會恢復被前面的自訂模式排除的檔案。它不會恢復被排除資料夾中的檔案，也不會恢復被忽略檔案或預設模式排除的檔案
+- 也可以使用`**/*.{png,jpg}`這樣的大括號
 
 這種方法允許根據專案需求靈活設定檔案排除。它透過確保排除安全敏感檔案和大型二進制檔案來幫助優化產生的打包檔案的大小，同時防止機密資訊外洩。
 
@@ -341,7 +349,7 @@ build/
 
 ### 每個檔案的包含層級
 
-`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並針對符合的檔案覆寫全域 `output.compress` 設定。
+`output.compress` 會對每個檔案套用單一層級，而 `output.patterns` 則讓您可以從設定檔中**依 glob** 控制細節層級。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並針對符合的檔案覆寫全域 `output.compress` 設定。
 
 ```json5
 {
@@ -372,7 +380,7 @@ build/
 
 ### 檔案處理器
 
-`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（比對方式與 `include`/`ignore` 相同），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
+`input.processors` 會執行外部命令，在檔案內容被打包**之前**進行轉換。每個項目透過 glob 鎖定檔案（使用 [minimatch](https://github.com/isaacs/minimatch) 語法，相對於根目錄：`README.md` 只比對根目錄，`**/README.md` 比對所有層級），並以該命令的標準輸出取代符合檔案的內容。這對於縮減令牌數量或轉換格式的處理很有用，例如將 JSON 轉換為 [TOON](https://github.com/toon-format/toon)、壓縮 SVG，或將 notebook 轉換為純腳本。
 
 ```json5
 {
@@ -432,7 +440,7 @@ build/
 
 - `sortByChanges`：當設定為true時，檔案按Git更改次數（修改該檔案的提交數）排序。更改次數較多的檔案出現在輸出的底部。這有助於優先處理更活躍開發的檔案。預設值：`true`
 - `sortByChangesMaxCommits`：計算檔案更改次數時要分析的最大提交數。預設值：`100`
-- `includeDiffs`：當設定為true時，在輸出中包含Git差異（同時分別包含工作樹和暫存區的更改）。這允許讀者查看儲存庫中的待處理更改。預設值：`false`
+- `includeDiffs`: 分別顯示第一個指定目錄所屬儲存庫中已暫存和未暫存的變更。Git 差異中也可能包含被 `--include` 或 `--ignore` 排除的檔案變更。預設值：`false`
 - `includeLogs`：當設定為true時，在輸出中包含Git記錄。顯示提交歷史包括日期、訊息和檔案路徑。這有助於AI理解開發模式和檔案關係。預設值：`false`
 - `includeLogsCount`：在git記錄中包含的最近提交數量。預設值：`50`
 
@@ -473,7 +481,7 @@ build/
 
 ## 相關資源
 
-- [命令列選項](/zh-tw/guide/command-line-options) - 完整的 CLI 參考（CLI 選項優先於設定檔設定）
+- [命令列選項](/zh-tw/guide/command-line-options) - 完整的 CLI 參考
 - [輸出格式](/zh-tw/guide/output) - 各種輸出格式的詳細說明
 - [安全](/zh-tw/guide/security) - Repomix 如何偵測敏感資訊
 - [程式碼壓縮](/zh-tw/guide/code-compress) - 透過 Tree-sitter 減少令牌數量

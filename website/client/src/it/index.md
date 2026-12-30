@@ -135,7 +135,8 @@ Per impacchettare un repository remoto:
 # Usando il formato abbreviato
 npx repomix --remote yamadashy/repomix
 
-# Usando l'URL completo (supporta branch e percorsi specifici)
+# URL completo del repository o del branch
+# La CLI mostra un avviso, ignora la sottocartella nell’URL e impacchetta l’intero repository. Per selezionare una cartella, usa --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -228,7 +229,7 @@ Repomix offre funzionalità potenti per casi d'uso avanzati. Ecco alcune guide e
 
 - **[Server MCP](./guide/mcp-server)** - Integrazione del Model Context Protocol per assistenti IA
 - **[GitHub Actions](./guide/github-actions)** - Automatizza l'impacchettamento delle codebase nei workflow CI/CD
-- **[Compressione Codice](./guide/code-compress)** - Compressione intelligente basata su Tree-sitter (~70% di riduzione token)
+- **[Compressione Codice](./guide/code-compress)** - Mantiene la struttura del codice e omette gran parte dell'implementazione (fino al 70% di token in meno)
 - **[Usare come Libreria](./guide/development/using-repomix-as-a-library)** - Integra Repomix nelle tue applicazioni Node.js
 - **[Istruzioni Personalizzate](./guide/custom-instructions)** - Aggiungi prompt e istruzioni personalizzate agli output
 - **[Funzionalità di Sicurezza](./guide/security)** - Integrazione Secretlint incorporata e controlli di sicurezza

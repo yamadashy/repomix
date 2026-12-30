@@ -1,0 +1,5 @@
+
+fun title(name: String): String {
+
+    return "$name // guide"
+}

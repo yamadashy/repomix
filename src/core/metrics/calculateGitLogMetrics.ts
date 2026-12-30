@@ -1,7 +1,7 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
-import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js';
+import { type MetricsWorkerDeps, runTokenCount } from './metricsWorkerRunner.js';
 
 /**
  * Calculate token count for git logs if included
@@ -9,7 +9,7 @@ import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js'
 export const calculateGitLogMetrics = async (
   config: RepomixConfigMerged,
   gitLogResult: GitLogResult | undefined,
-  deps: { taskRunner: MetricsTaskRunner },
+  deps: MetricsWorkerDeps,
 ): Promise<{ gitLogTokenCount: number }> => {
   // Return zero token count if git logs are disabled or no result
   if (!config.output.git?.includeLogs || !gitLogResult) {
@@ -42,6 +42,7 @@ export const calculateGitLogMetrics = async (
       gitLogTokenCount: result,
     };
   } catch (error) {
+    deps.signal?.throwIfAborted();
     logger.error('Failed to calculate git log metrics:', error);
     return {
       gitLogTokenCount: 0,

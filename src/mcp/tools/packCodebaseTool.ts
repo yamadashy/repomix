@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { braceExpand } from 'minimatch';
 import { z } from 'zod';
+import { runMigrationAction } from '../../cli/actions/migrationAction.js';
 import type { CliOptions } from '../../cli/types.js';
 import { defaultFilePathMap } from '../../config/configSchema.js';
 import { splitPatterns } from '../../shared/patternUtils.js';
@@ -15,9 +16,11 @@ import {
   convertErrorToJson,
   createToolWorkspace,
   formatPackToolResponse,
+  ignorePatternsSchema,
   outputPatternsSchema,
   removeToolWorkspace,
   runCliPreservingLogLevel,
+  withoutNegations,
 } from './mcpToolRuntime.js';
 
 /**
@@ -44,7 +47,7 @@ const packCodebaseInputSchema = z.object({
     .boolean()
     .default(false)
     .describe(
-      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
+      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
     ),
   includePatterns: z
     .string()
@@ -52,12 +55,7 @@ const packCodebaseInputSchema = z.object({
     .describe(
       'Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed. Useful for focusing on specific parts of the codebase.',
     ),
-  ignorePatterns: z
-    .string()
-    .optional()
-    .describe(
-      'Specify additional files to exclude using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore and built-in exclusions.',
-    ),
+  ignorePatterns: ignorePatternsSchema,
   outputPatterns: outputPatternsSchema,
   topFilesLength: z
     .number()
@@ -92,6 +90,7 @@ export const registerPackCodebaseTool = (
     formatPackToolResponse,
     removeToolWorkspace,
     runCliPreservingLogLevel,
+    runMigrationAction,
   },
 ) => {
   const inputSchema = packCodebaseInputSchema.extend({
@@ -153,6 +152,9 @@ export const registerPackCodebaseTool = (
           } catch {
             return buildMcpToolErrorResponse({ errorMessage: `Error: directory not found: ${directory}` });
           }
+        } else {
+          // Reject before creating a workspace. Stdin carries JSON-RPC.
+          await deps.runMigrationAction(targetDirectory, 'reject');
         }
 
         tempDir = await deps.createToolWorkspace();
@@ -162,13 +164,14 @@ export const registerPackCodebaseTool = (
         const cliOptions: CliOptions = {
           compress,
           include: includePatterns,
-          ignore: ignorePatterns,
+          ignore: withoutNegations(ignorePatterns),
           outputPatterns,
           output: outputFilePath,
           style,
           securityCheck: true,
           topFilesLen: topFilesLength,
           quiet: true,
+          skipMigration: true,
           signal,
           // Untrusted-workspace lockdown — one set, all gated on --sandbox:
           //  - skip EVERY config file: the workspace's repomix.config.* AND the
@@ -177,10 +180,7 @@ export const registerPackCodebaseTool = (
           //    agent-visible output, or input.processors to run commands;
           //  - confine the file search to the root, a syntax-agnostic backstop behind
           //    the include/ignore pattern guard;
-          //  - disable git-based sort: sortByChanges (on by default) runs
-          //    `git -C <workspace> log`, which reads the untrusted workspace's
-          //    .git/config (e.g. gpg.program via log.showSignature) — a host
-          //    command-execution vector.
+          //  - disable the default Git sort so packing never reads the workspace's Git configuration.
           ...(config.sandboxed
             ? { skipLocalConfig: true, skipGlobalConfig: true, confineToBaseDir: true, gitSortByChanges: false }
             : {}),

@@ -13,6 +13,38 @@ Questa pagina aiuta a scegliere il workflow Repomix corretto, ridurre output tro
 
 Repomix impacchetta un repository in un singolo file adatto all'IA. Puoi fornire a ChatGPT, Claude, Gemini o altri assistenti il contesto completo della codebase per review, debug, refactoring, documentazione e onboarding.
 
+### Mi serve ancora Repomix se uso Claude Code, Grok Build (in precedenza Cursor) o un connettore GitHub?
+
+Spesso no. Gli agenti di programmazione come Claude Code e Grok Build (in precedenza Cursor) cercano e leggono i file del tuo progetto mentre lavorano, quindi non devi impacchettarlo prima per le modifiche e il debug di tutti i giorni. Se il tuo codice è su GitHub e la tua chat IA può collegarsi, può bastare anche il connettore.
+
+Repomix è utile quando:
+
+- **L'IA non può raggiungere il codice.** Per esempio, usi una chat senza connettore o un modello locale, oppure il codice non è su GitHub.
+- **Vuoi scegliere esattamente cosa legge il modello**, o dare lo stesso input a più modelli o persone.
+- **La domanda riguarda l'intera codebase**, per esempio la sua architettura, e il file impacchettato rientra nella finestra di contesto.
+
+Il file impacchettato è un'istantanea, quindi impacchetta di nuovo quando il codice cambia.
+
+Puoi anche usarli insieme: con il [server MCP](/it/guide/mcp-server) o i [plugin Claude Code](/it/guide/claude-code-plugins) un agente può eseguire Repomix da solo, per esempio per leggere un repository GitHub che non hai clonato.
+
+### In cosa Repomix è diverso da gitingest?
+
+Entrambi trasformano un repository o una cartella locale in testo per un LLM. Cambiano il modo in cui li esegui e le altre cose che possono fare. Per dare un'occhiata veloce a un repository GitHub pubblico vanno bene entrambi.
+
+[Gitingest](https://github.com/coderamp-labs/gitingest) è la scelta migliore quando vuoi:
+
+- aprire un repository sostituendo `hub` con `ingest` nel suo URL GitHub
+- impacchettare una sola cartella indicando il suo URL GitHub (Repomix ignora la cartella nell'URL e richiede `--include`)
+- leggere un repository privato nel browser con un token GitHub (repomix.com accetta solo URL di repository pubblici)
+- richiamarlo da Python o da un notebook Jupyter
+
+Repomix è la scelta migliore quando vuoi:
+
+- ridurre il codice alla sua struttura con [`--compress`](/it/guide/code-compress), o dividere l'output in più file
+- far controllare i file alla ricerca di [segreti](/it/guide/security) quando esegui il comando
+- scegliere tra XML, Markdown, JSON e testo semplice
+- far impacchettare il codice e cercare al suo interno a un agente IA tramite un [server MCP](/it/guide/mcp-server)
+
 ### Repomix funziona con repository privati?
 
 Sì. Esegui Repomix localmente in un checkout a cui la tua macchina ha già accesso:
@@ -32,6 +64,8 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
+Un URL GitHub può indicare un branch, un tag o un commit. Se include il percorso di una sottocartella, la CLI mostra un avviso, ignora il percorso e impacchetta tutto il repository. Usa `--include "path/**"` per selezionare una cartella.
+
 ### Quale formato di output scegliere?
 
 Usa XML come default. Usa Markdown per conversazioni leggibili, JSON per automazione e testo semplice per massima compatibilità. Cambia formato con `--style`:
@@ -43,24 +77,46 @@ repomix --style json
 
 Vedi [Formati di output](/it/guide/output).
 
+### Come cambio il formato di output?
+
+Usa l'opzione `--style`:
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+Vedi [Formati di Output](/it/guide/output) per un confronto dettagliato.
+
+### Posso aggiungere istruzioni personalizzate per l'assistente IA?
+
+Sì. Usa `output.instructionFilePath` in `repomix.config.json` o fornisci un testo di intestazione, così l'output include indicazioni specifiche del progetto. È utile per standard di codice, note sull'architettura, obiettivi di review e requisiti per le risposte.
+
+Vedi [Istruzioni Personalizzate](/it/guide/custom-instructions) per gli esempi.
+
 ## Ridurre i token
 
 ### Il file generato è troppo grande. Cosa fare?
 
-Restringi il contesto:
+Impacchetta solo le cartelle che riguardano la tua domanda, poi riduci ciò che resta. Se il tuo strumento IA segnala troppi token o il file non rientra nella finestra di contesto, segui questi passaggi in ordine e fermati appena rientra.
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-Combina pattern include e ignore con compressione del codice per repository grandi.
+1. **Misura.** `repomix --token-count-tree 1000` mostra le cartelle e i file con almeno 1.000 token. Il totale è sotto **Pack Summary**. Per impostazione predefinita Repomix conta i token con una codifica OpenAI (`o200k_base`). Per Claude, Gemini e altri modelli il numero è una stima, quindi lascia un po' di margine.
+2. **Restringi.** Tieni ciò che serve alla domanda e lascia fuori test, file generati e dati: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
+3. **Comprimi.** `--compress` mantiene la struttura del codice e omette il corpo della maggior parte delle funzioni. Può ridurre i token del tuo codice fino al 70%, ma la maggior parte dei repository elaborati per intero risparmia meno. I file in linguaggi non supportati non vengono compressi. Non usarlo quando il modello deve leggere la logica, per esempio per trovare un bug o riscrivere una funzione. Puoi anche [comprimere solo alcune cartelle](/it/guide/configuration#livelli-di-inclusione-per-file).
+4. **Rimuovi i commenti.** Aggiungi `--remove-comments` se i commenti non dicono al modello nulla che gli serva.
+5. **Dividi.** `--split-output 1mb` aiuta quando lo strumento rifiuta il file per la sua dimensione in MB. Inviare tutte le parti insieme non fa risparmiare token.
+6. **Imposta un limite.** Con `--token-budget 100000` Repomix scrive l'output e poi termina con un errore se il totale supera i 100.000 token. Usalo negli script e nella CI per accorgerti quando l'output cresce troppo.
 
 ### Cosa fa `--compress`?
 
 `--compress` conserva struttura importante come import, export, classi, funzioni e interfacce, rimuovendo molti dettagli implementativi. È utile quando il modello deve capire l'architettura.
+
+### Dovrei rimuovere i commenti?
+
+Usa `--remove-comments` quando i commenti disturbano o consumano troppi token. Conserva i commenti che contengono conoscenze di dominio, contratti API, avvisi o motivazioni importanti dell'implementazione.
+
+Vedi [Rimozione Commenti](/it/guide/comment-removal) per il comportamento supportato.
 
 ## Sicurezza e privacy
 
@@ -72,11 +128,25 @@ La CLI Repomix gira localmente e scrive un file di output sulla tua macchina. Si
 
 Repomix usa controlli basati su Secretlint. Considerali una protezione aggiuntiva e verifica sempre l'output.
 
+### Dovrei inviare un'intera codebase privata a un assistente IA?
+
+Invia solo il codice che la tua organizzazione ti permette di condividere con quel fornitore di IA. Per i progetti sensibili usa un pattern include più ristretto, rimuovi i file non necessari e controlla l'output generato. Se possibile, usa controlli aziendali o modelli locali approvati dal tuo team.
+
 ## Risoluzione dei problemi
 
 ### Perché mancano file nell'output?
 
-Repomix rispetta `.gitignore`, regole ignore predefinite e pattern personalizzati. Controlla `repomix.config.json`, `--ignore` e le regole git.
+Repomix rispetta `.gitignore`, regole ignore predefinite e pattern personalizzati. Controlla `repomix.config.json`, `--ignore` e le regole git. I file di lock più comuni sono ignorati per impostazione predefinita. Repomix omette anche il contenuto dei file binari, dei file oltre 50 MB (il limite predefinito, impostabile con `input.maxFileSize`) e dei file in cui il controllo di sicurezza trova un segreto.
+
+### Perché Repomix ha incluso file che non volevo?
+
+Aggiungi un pattern ignore:
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+Per applicarlo a ogni esecuzione, salva i pattern ignore in `repomix.config.json`.
 
 ### Come rendere l'output riproducibile in team?
 
@@ -86,11 +156,17 @@ Crea e versiona una configurazione condivisa:
 repomix --init
 ```
 
+### Come posso usare Repomix nella CI?
+
+Usa l'integrazione con GitHub Actions per generare l'output impacchettato all'interno di un workflow. È utile per review automatiche, creazione di artefatti o analisi IA in pipeline controllate. L'action ufficiale comprime il codice per impostazione predefinita, quindi omette il corpo della maggior parte delle funzioni. Per disattivare la compressione, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non la riattivino.
+
+Vedi [Usare Repomix con GitHub Actions](/it/guide/github-actions).
+
 ## Domande frequenti aggiuntive
 
 ### Repomix funziona con C#, Python, Java, Go, Rust o altri linguaggi?
 
-Sì. Repomix legge i file del progetto e li formatta per gli strumenti IA, quindi può impacchettare repository scritti in qualsiasi linguaggio. La CLI richiede Node.js 22 o superiore. Alcune funzionalità avanzate, come la compressione del codice basata su Tree-sitter, dipendono dal supporto del parser per ciascun linguaggio.
+Sì. Repomix legge i file del progetto e li formatta per gli strumenti IA, quindi può impacchettare repository scritti in qualsiasi linguaggio. La CLI richiede Node.js 22.18.0 o superiore. Alcune funzionalità avanzate, come la compressione del codice basata su Tree-sitter, dipendono dal supporto del parser per ciascun linguaggio.
 
 ### Posso usare Repomix con Hermes Agent, OpenClaw o altri agent compatibili con MCP?
 
@@ -110,6 +186,15 @@ mcp_servers:
 ```
 
 Per OpenClaw o altri agent compatibili con MCP, usa lo stesso command e gli stessi args dove l'agent permette di configurare un server MCP stdio esterno. Se il tuo assistente supporta Agent Skills, puoi usare anche [Repomix Explorer Skill](/it/guide/repomix-explorer-skill).
+
+Per Claude Code, usa invece il plugin dedicato Repomix Explorer:
+
+```text
+/plugin marketplace add yamadashy/repomix
+/plugin install repomix-explorer@repomix
+```
+
+Offre comandi slash come `/repomix-explorer:explore-local`. Vedi [Plugin Claude Code](/it/guide/claude-code-plugins).
 
 ### Come uso Repomix per aiutare un assistente IA a capire una nuova libreria o framework?
 

@@ -10,9 +10,9 @@ description: "Erfahren Sie, wie Repomix Secretlint und Sicherheitsprüfungen nut
 Repomix verwendet [Secretlint](https://github.com/secretlint/secretlint) zur Erkennung sensibler Informationen in Ihren Dateien:
 - API-Schlüssel
 - Zugangstoken
-- Anmeldedaten
+- AWS-Anmeldedaten
 - Private Schlüssel
-- Umgebungsvariablen
+- Datenbank-URLs mit Anmeldedaten
 
 ## Konfiguration
 

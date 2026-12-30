@@ -1,0 +1,6 @@
+#pragma once
+#include <string>
+
+struct Path {
+    std::string prefix = "//cdn";
+};

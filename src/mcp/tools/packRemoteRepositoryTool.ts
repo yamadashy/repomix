@@ -10,9 +10,11 @@ import {
   convertErrorToJson,
   createToolWorkspace,
   formatPackToolResponse,
+  ignorePatternsSchema,
   outputPatternsSchema,
   removeToolWorkspace,
   runCliPreservingLogLevel,
+  withoutNegations,
 } from './mcpToolRuntime.js';
 
 const packRemoteRepositoryInputSchema = z.object({
@@ -25,7 +27,7 @@ const packRemoteRepositoryInputSchema = z.object({
     .boolean()
     .default(false)
     .describe(
-      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
+      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
     ),
   includePatterns: z
     .string()
@@ -33,12 +35,7 @@ const packRemoteRepositoryInputSchema = z.object({
     .describe(
       'Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed. Useful for focusing on specific parts of the codebase.',
     ),
-  ignorePatterns: z
-    .string()
-    .optional()
-    .describe(
-      'Specify additional files to exclude using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore and built-in exclusions.',
-    ),
+  ignorePatterns: ignorePatternsSchema,
   outputPatterns: outputPatternsSchema,
   topFilesLength: z
     .number()
@@ -106,7 +103,7 @@ export const registerPackRemoteRepositoryTool = (
           remote,
           compress,
           include: includePatterns,
-          ignore: ignorePatterns,
+          ignore: withoutNegations(ignorePatterns),
           outputPatterns,
           output: outputFilePath,
           style,

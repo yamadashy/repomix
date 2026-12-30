@@ -13,7 +13,13 @@ export const reportTokenCountTree = (
   fileTokenCounts: Record<string, number>,
   config: RepomixConfigMerged,
 ) => {
-  const minTokenCount = typeof config.output.tokenCountTree === 'number' ? config.output.tokenCountTree : 0;
+  const tokenCountTree = config.output.tokenCountTree;
+  const minTokenCount =
+    typeof tokenCountTree === 'number'
+      ? tokenCountTree
+      : typeof tokenCountTree === 'string' && /^\d+$/.test(tokenCountTree)
+        ? Number(tokenCountTree)
+        : 0;
 
   const filesWithTokens: FileWithTokens[] = [];
   for (const file of processedFiles) {

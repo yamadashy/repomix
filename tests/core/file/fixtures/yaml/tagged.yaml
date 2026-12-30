@@ -1,0 +1,4 @@
+UserData: !Sub | # strip
+  #!/bin/sh
+  echo ready # script text
+name: example # strip

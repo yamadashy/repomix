@@ -90,7 +90,7 @@ Os arquivos de configuração JavaScript funcionam da mesma forma que TypeScript
 
 | Opção                           | Descrição                                                                                                                  | Padrão                |
 |----------------------------------|------------------------------------------------------------------------------------------------------------------------------|------------------------|
-| `input.maxFileSize`              | Tamanho máximo do arquivo em bytes para processar. Arquivos maiores serão ignorados. Útil para excluir arquivos binários grandes ou arquivos de dados | `50000000`            |
+| `input.maxFileSize`              | Tamanho máximo do arquivo em bytes para processar. Arquivos maiores serão ignorados. Útil para excluir arquivos binários grandes ou arquivos de dados | `52428800`            |
 | `input.processors`               | Array ordenado de entradas `{ pattern, command, timeout?, onError? }` que executa um comando externo para transformar os arquivos correspondentes antes do empacotamento (ex., JSON→TOON). O primeiro glob correspondente vence. Executa comandos arbitrários, por isso está habilitado apenas para execuções locais da CLI (e repositórios remotos com `--remote-trust-config`). Veja [Processadores de arquivos](#processadores-de-arquivos) | Não definido            |
 | `output.filePath`                | Nome do arquivo de saída. Suporta formatos XML, Markdown e texto simples                                                   | `"repomix-output.xml"` |
 | `output.style`                   | Estilo de saída (`xml`, `markdown`, `json`, `plain`). Cada formato tem suas próprias vantagens para diferentes ferramentas de IA   | `"xml"`                |
@@ -98,8 +98,8 @@ Os arquivos de configuração JavaScript funcionam da mesma forma que TypeScript
 | `output.parsableStyle`           | Indica se a saída deve ser escapada de acordo com o esquema de estilo escolhido. Permite melhor análise mas pode aumentar a contagem de tokens | `false`                |
 | `output.compress`                | Indica se deve realizar extração inteligente de código usando Tree-sitter para reduzir a contagem de tokens enquanto preserva a estrutura | `false`                |
 | `output.patterns`                | Níveis de inclusão por arquivo. Um array ordenado de entradas `{ pattern, compress?, directoryStructureOnly? }`; o primeiro glob correspondente vence e substitui o `output.compress` global para aquele arquivo. Veja [Níveis de inclusão por arquivo](#niveis-de-inclusao-por-arquivo) | Não definido           |
-| `output.headerText`              | Texto personalizado para incluir no cabeçalho do arquivo. Útil para fornecer contexto ou instruções para ferramentas de IA | `null`                 |
-| `output.instructionFilePath`     | Caminho para um arquivo contendo instruções personalizadas detalhadas para processamento de IA                            | `null`                 |
+| `output.headerText`              | Texto personalizado para incluir no cabeçalho do arquivo. Útil para fornecer contexto ou instruções para ferramentas de IA | Não definido |
+| `output.instructionFilePath`     | Caminho para um arquivo contendo instruções personalizadas detalhadas para processamento de IA                            | Não definido |
 | `output.fileSummary`             | Indica se deve incluir uma seção de resumo no início mostrando contagens de arquivos, tamanhos e outras métricas         | `true`                 |
 | `output.directoryStructure`      | Indica se deve incluir a estrutura de diretórios na saída. Ajuda a IA a entender a organização do projeto                | `true`                 |
 | `output.files`                   | Indica se deve incluir o conteúdo dos arquivos na saída. Defina como false para incluir apenas estrutura e metadados     | `true`                 |
@@ -109,22 +109,23 @@ Os arquivos de configuração JavaScript funcionam da mesma forma que TypeScript
 | `output.truncateBase64`          | Indica se deve truncar strings de dados base64 longas (por exemplo, imagens) para reduzir a contagem de tokens           | `false`                |
 | `output.copyToClipboard`         | Indica se deve copiar a saída para a área de transferência do sistema além de salvar o arquivo                           | `false`                |
 | `output.splitOutput`             | Dividir saída em múltiplos arquivos numerados por tamanho máximo por parte (ex., `1000000` para ~1MB). CLI aceita tamanhos legíveis como `500kb` ou `2mb`. Mantém cada arquivo abaixo do limite e evita dividir arquivos de origem entre as partes | Não definido |
-| `output.tokenBudget`             | Falhar com código de saída diferente de zero quando a saída empacotada exceder esta quantidade de tokens. Atua como proteção para limites de contexto de CI/agentes; a saída ainda é gerada | Não definido |
+| `output.tokenCountTree`          | Use `true` para mostrar uma árvore com a contagem de tokens ou especifique o mínimo de tokens como número ou sequência de dígitos. | `false`                |
+| `output.tokenBudget`             | Se o limite de tokens for excedido, o Repomix grava a saída e encerra a execução com um código diferente de zero. Com `--watch`, o Repomix informa o erro e continua monitorando as alterações. | Não definido |
 | `output.topFilesLength`          | Número de arquivos principais para exibir no resumo. Se definido como 0, nenhum resumo será exibido                      | `5`                    |
 | `output.includeEmptyDirectories` | Indica se deve incluir diretórios vazios na estrutura do repositório                                                     | `false`                |
 | `output.includeFullDirectoryStructure` | Ao usar padrões `include`, indica se deve exibir a árvore de diretórios completa (respeitando os padrões ignore) enquanto processa apenas os arquivos incluídos. Fornece contexto completo do repositório para análise de IA | `false`                |
 | `output.git.sortByChanges`       | Indica se deve ordenar arquivos por número de alterações git. Arquivos com mais alterações aparecem no final            | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Número máximo de commits para analisar ao contar alterações git. Limita a profundidade do histórico por desempenho  | `100`                  |
-| `output.git.includeDiffs`        | Indica se deve incluir as diferenças git na saída. Mostra separadamente as alterações da árvore de trabalho e as alterações preparadas | `false`                |
+| `output.git.includeDiffs`        | Mostrar separadamente as alterações preparadas e não preparadas do repositório do primeiro diretório informado. Os diffs do Git podem incluir arquivos excluídos por `--include` ou `--ignore`. | `false`                |
 | `output.git.includeLogs`         | Indica se deve incluir logs do git na saída. Mostra histórico de commits com datas, mensagens e caminhos de arquivos            | `false`                |
 | `output.git.includeLogsCount`    | Número de commits do log do git para incluir na saída                                                                          | `50`                   |
 | `include`                        | Padrões de arquivos para incluir usando [padrões glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
 | `ignore.useGitignore`            | Indica se deve usar os padrões do arquivo `.gitignore` do projeto                                                        | `true`                 |
 | `ignore.useDotIgnore`            | Indica se deve usar os padrões do arquivo `.ignore` do projeto                                                           | `true`                 |
 | `ignore.useDefaultPatterns`      | Indica se deve usar os padrões de ignorar padrão (node_modules, .git, etc.)                                            | `true`                 |
-| `ignore.customPatterns`          | Padrões adicionais para ignorar usando [padrões glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
+| `ignore.customPatterns`          | Padrões adicionais para ignorar usando [padrões do `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format) | `[]`                   |
 | `security.enableSecurityCheck`   | Indica se deve realizar verificações de segurança usando Secretlint para detectar informações sensíveis                  | `true`                 |
-| `tokenCount.encoding`            | Codificação de contagem de tokens compatível com OpenAI (por ex., `o200k_base` para GPT-4o, `cl100k_base` para GPT-4/3.5). Usa [gpt-tokenizer](https://github.com/nicolo-ribaudo/gpt-tokenizer). | `"o200k_base"`         |
+| `tokenCount.encoding`            | Codificação de contagem de tokens compatível com OpenAI (por ex., `o200k_base` para GPT-4o, `cl100k_base` para GPT-4/3.5). Usa [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer). | `"o200k_base"`         |
 
 O arquivo de configuração suporta a sintaxe [JSON5](https://json5.org/), que permite:
 - Comentários (tanto de uma linha quanto multilinha)
@@ -156,7 +157,7 @@ Aqui está um exemplo de um arquivo de configuração completo (`repomix.config.
 {
   "$schema": "https://repomix.com/schemas/latest/schema.json",
   "input": {
-    "maxFileSize": 50000000,
+    "maxFileSize": 52428800,
     // "processors": [
     //   { "pattern": "**/*.json", "command": "npx @toon-format/cli {file}" }
     // ]
@@ -226,7 +227,7 @@ O Repomix procura os arquivos de configuração na seguinte ordem:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-As opções de linha de comando têm precedência sobre as configurações do arquivo.
+Para a mesma configuração, o valor da CLI prevalece sobre o do arquivo de configuração. Os padrões de `--include` e `--ignore` são acrescentados aos do arquivo de configuração.
 
 ## Padrões de inclusão
 
@@ -244,7 +245,7 @@ Você pode especificar padrões de inclusão em seu arquivo de configuração:
 }
 ```
 
-Ou use a opção de linha de comando `--include` para filtragem única.
+Use `--include` para adicionar padrões em uma única execução.
 
 ## Padrões de ignorar
 
@@ -254,7 +255,7 @@ O Repomix oferece múltiplos métodos para definir padrões de ignorar para excl
 - **.ignore**: Você pode usar um arquivo `.ignore` na raiz do seu projeto, seguindo o mesmo formato que `.gitignore`. Este arquivo é respeitado por ferramentas como ripgrep e the silver searcher, reduzindo a necessidade de manter múltiplos arquivos de ignorar. Este comportamento pode ser controlado com a configuração `ignore.useDotIgnore` ou a opção CLI `--no-dot-ignore`.
 - **Padrões padrão**: O Repomix inclui uma lista padrão de arquivos e diretórios comumente excluídos (por exemplo, node_modules, .git, arquivos binários). Esta funcionalidade pode ser controlada com a configuração `ignore.useDefaultPatterns` ou a opção CLI `--no-default-patterns`. Por favor, consulte [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts) para mais detalhes.
 - **.repomixignore**: Você pode criar um arquivo `.repomixignore` na raiz do seu projeto para definir padrões de ignorar específicos do Repomix. Este arquivo segue o mesmo formato que `.gitignore`.
-- **Padrões personalizados**: Padrões de ignorar adicionais podem ser especificados usando a opção `ignore.customPatterns` no arquivo de configuração. Você pode sobrescrever esta configuração com a opção de linha de comando `-i, --ignore`.
+- **Padrões personalizados**: O Repomix acrescenta os padrões de `-i` ou `--ignore` ao fim de `ignore.customPatterns`.
 
 **Ordem de prioridade** (da mais alta para a mais baixa):
 
@@ -263,6 +264,13 @@ O Repomix oferece múltiplos métodos para definir padrões de ignorar para excl
    - Quando em diretórios aninhados, arquivos em diretórios mais profundos têm prioridade mais alta
    - Quando no mesmo diretório, esses arquivos são mesclados sem uma ordem particular
 3. Padrões padrão (se `ignore.useDefaultPatterns` for verdadeiro e `--no-default-patterns` não for usado)
+
+Os padrões personalizados seguem as [regras do `.gitignore`](https://git-scm.com/docs/gitignore#_pattern_format), como se estivessem escritos em um arquivo `.gitignore` na raiz do diretório empacotado:
+
+- `README.md` não contém barra, por isso corresponde em todos os níveis
+- `/README.md` (ou `./README.md`) corresponde apenas na raiz
+- `!README.md` depois de `*.md` traz de volta um arquivo excluído por um padrão personalizado anterior. Não traz de volta arquivos de uma pasta excluída nem os excluídos por um arquivo de ignorar ou pelos padrões padrão
+- Chaves como `**/*.{png,jpg}` também funcionam
 
 Esta abordagem permite uma configuração flexível de exclusão de arquivos com base nas necessidades do seu projeto. Ajuda a otimizar o tamanho do arquivo empacotado gerado, garantindo a exclusão de arquivos sensíveis à segurança e arquivos binários grandes, enquanto previne o vazamento de informações confidenciais.
 
@@ -341,7 +349,7 @@ Para mais detalhes e exemplos, consulte o [Guia de compressão de código](code-
 
 ### Níveis de inclusão por arquivo
 
-Enquanto `output.compress` aplica um único nível a cada arquivo, `output.patterns` permite controlar o nível de detalhe **por glob** a partir do seu arquivo de configuração. Cada entrada seleciona arquivos por glob (correspondidos da mesma forma que `include`/`ignore`) e substitui a configuração global `output.compress` para os arquivos correspondentes.
+Enquanto `output.compress` aplica um único nível a cada arquivo, `output.patterns` permite controlar o nível de detalhe **por glob** a partir do seu arquivo de configuração. Cada entrada seleciona arquivos por glob (sintaxe do [minimatch](https://github.com/isaacs/minimatch), relativa à raiz: `README.md` corresponde apenas na raiz e `**/README.md` em todos os níveis) e substitui a configuração global `output.compress` para os arquivos correspondentes.
 
 ```json5
 {
@@ -372,7 +380,7 @@ Esta opção é exclusiva do arquivo de configuração; não há opção de linh
 
 ### Processadores de arquivos
 
-`input.processors` executa um comando externo para transformar o conteúdo de um arquivo **antes** de ele ser empacotado. Cada entrada seleciona arquivos por glob (correspondidos da mesma forma que `include`/`ignore`) e substitui o conteúdo dos arquivos correspondentes pela saída padrão do comando. Isso é útil para transformações que reduzem tokens ou convertem formatos, por exemplo convertendo JSON para [TOON](https://github.com/toon-format/toon), minificando SVGs ou convertendo notebooks em scripts simples.
+`input.processors` executa um comando externo para transformar o conteúdo de um arquivo **antes** de ele ser empacotado. Cada entrada seleciona arquivos por glob (sintaxe do [minimatch](https://github.com/isaacs/minimatch), relativa à raiz: `README.md` corresponde apenas na raiz e `**/README.md` em todos os níveis) e substitui o conteúdo dos arquivos correspondentes pela saída padrão do comando. Isso é útil para transformações que reduzem tokens ou convertem formatos, por exemplo convertendo JSON para [TOON](https://github.com/toon-format/toon), minificando SVGs ou convertendo notebooks em scripts simples.
 
 ```json5
 {
@@ -432,7 +440,7 @@ A configuração `output.git` fornece recursos poderosos relacionados ao Git:
 
 - `sortByChanges`: Quando verdadeiro, os arquivos são ordenados por número de alterações Git (commits que modificaram o arquivo). Arquivos com mais alterações aparecem no final da saída. Isso ajuda a priorizar os arquivos mais ativamente desenvolvidos. Padrão: `true`
 - `sortByChangesMaxCommits`: O número máximo de commits para analisar ao contar alterações de arquivos. Padrão: `100`
-- `includeDiffs`: Quando verdadeiro, inclui as diferenças Git na saída (inclui separadamente as alterações da árvore de trabalho e as alterações preparadas). Isso permite que o leitor veja as alterações pendentes no repositório. Padrão: `false`
+- `includeDiffs`: Mostrar separadamente as alterações preparadas e não preparadas do repositório do primeiro diretório informado. Os diffs do Git podem incluir arquivos excluídos por `--include` ou `--ignore`. Padrão: `false`
 - `includeLogs`: Quando verdadeiro, inclui o histórico de commits Git na saída. Mostra datas de commit, mensagens e caminhos de arquivos para cada commit. Isso ajuda a IA a entender padrões de desenvolvimento e relacionamentos entre arquivos. Padrão: `false`
 - `includeLogsCount`: O número de commits recentes para incluir nos logs git. Padrão: `50`
 
@@ -473,7 +481,7 @@ Para os idiomas suportados e exemplos detalhados, consulte o [Guia de remoção 
 
 ## Recursos relacionados
 
-- [Opções de Linha de Comando](/pt-br/guide/command-line-options) - Referência completa da CLI (opções CLI substituem configurações do arquivo)
+- [Opções de Linha de Comando](/pt-br/guide/command-line-options) - Referência completa da CLI
 - [Formatos de Saída](/pt-br/guide/output) - Detalhes sobre cada formato de saída
 - [Segurança](/pt-br/guide/security) - Como o Repomix detecta informações sensíveis
 - [Compressão de Código](/pt-br/guide/code-compress) - Reduzir a contagem de tokens com Tree-sitter

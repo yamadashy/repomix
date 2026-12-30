@@ -1,0 +1,7 @@
+node_modules
+dist
+public/data.js
+public/auto-perf-tuning/data.js
+
+# The root .gitignore ignores every lib directory
+!src/lib/

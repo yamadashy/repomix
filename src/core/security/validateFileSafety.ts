@@ -1,6 +1,6 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { RawFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
@@ -12,7 +12,7 @@ import { runSecurityCheck, type SuspiciousFileResult } from './securityCheck.js'
 // even if they contain sensitive information
 export const validateFileSafety = async (
   rawFiles: RawFile[],
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   config: RepomixConfigMerged,
   gitDiffResult?: GitDiffResult,
   gitLogResult?: GitLogResult,

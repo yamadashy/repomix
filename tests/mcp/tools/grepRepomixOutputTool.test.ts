@@ -1,5 +1,6 @@
 import type fs from 'node:fs/promises';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
 import {
   createRegexPattern,
   formatSearchResults,
@@ -464,6 +465,16 @@ describe('grepRepomixOutputTool', () => {
         expect.any(Object), // tool spec
         expect.any(Function),
       );
+    });
+
+    it('should reject negative or fractional line counts in the input schema', () => {
+      const { inputSchema } = mockMcpServer.registerTool.mock.calls[0][1] as { inputSchema: z.ZodType };
+      for (const key of ['contextLines', 'beforeLines', 'afterLines']) {
+        expect(inputSchema.safeParse({ outputId: 'id', pattern: 'x', [key]: -1 }).success).toBe(false);
+        expect(inputSchema.safeParse({ outputId: 'id', pattern: 'x', [key]: 0.5 }).success).toBe(false);
+        expect(inputSchema.safeParse({ outputId: 'id', pattern: 'x', [key]: '2' }).success).toBe(true);
+        expect(inputSchema.safeParse({ outputId: 'id', pattern: 'x', [key]: 0 }).success).toBe(true);
+      }
     });
 
     it('should find matches and return them with line numbers', async () => {

@@ -7,6 +7,8 @@ description: Source files और supported language behavior सुरक्ष�
 
 Repomix आपको आउटपुट से कोड टिप्पणियां हटाने की अनुमति देता है। यह सुविधा टोकन उपयोग को कम करने और AI मॉडल के लिए आउटपुट को अधिक संक्षिप्त बनाने में मदद कर सकती है।
 
+Repomix Shell, PowerShell और Terraform में टिप्पणियाँ हटाता है। यह बिना एक्सटेंशन वाली फ़ाइलों `Dockerfile` और `Makefile` को उनके नाम से पहचानता है। स्क्रिप्ट की पहली पंक्ति `#!` से शुरू हो तो वह बनी रहती है।
+
 ## टिप्पणियां हटाने का उपयोग
 
 टिप्पणियां हटाने के लिए, `--remove-comments` विकल्प का उपयोग करें:
@@ -18,7 +20,7 @@ repomix --remove-comments
 आप इसे अन्य विकल्पों के साथ संयोजित कर सकते हैं:
 
 ```bash
-repomix --remove-comments --style markdown --output-file output.md
+repomix --remove-comments --style markdown --output output.md
 ```
 
 ## कॉन्फिगरेशन फाइल में टिप्पणियां हटाना
@@ -27,7 +29,7 @@ repomix --remove-comments --style markdown --output-file output.md
 
 ```json
 {
-  "processing": {
+  "output": {
     "removeComments": true
   }
 }

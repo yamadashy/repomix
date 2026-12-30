@@ -1,14 +1,14 @@
-export const queryTypescript = `
-(import_statement
-  (import_clause (identifier) @name.reference.module)) @definition.import
+import { functionExpressions, queryModuleStatements } from './queryJavascript.js';
 
-(import_statement
-  (import_clause
-    (named_imports
-      (import_specifier
-        name: (identifier) @name.reference.module))) @definition.import)
+export const queryTypescript = `
+${queryModuleStatements}
+(program (export_statement declaration: (ambient_declaration (lexical_declaration "const"))) @definition.constant)
+(import_alias) @definition.import
 
 (comment) @comment
+
+(public_field_definition) @definition.property
+(class body: (class_body . (_))) @definition.class
 
 (function_signature
   name: (identifier) @name.definition.function) @definition.function
@@ -27,12 +27,6 @@ export const queryTypescript = `
 
 (interface_declaration
   name: (type_identifier) @name.definition.interface) @definition.interface
-
-(type_annotation
-  (type_identifier) @name.reference.type) @reference.type
-
-(new_expression
-  constructor: (identifier) @name.reference.class) @reference.class
 
 (function_declaration
   name: (identifier) @name.definition.function) @definition.function
@@ -55,14 +49,14 @@ export const queryTypescript = `
 (lexical_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: ${functionExpressions}
     )
   ) @definition.function
 
 (variable_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: ${functionExpressions}
     )
 ) @definition.function
 

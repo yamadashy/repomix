@@ -1,0 +1,2 @@
+/** Render the site name. */
+export const Banner = () => <header>{/* brand */}News</header>;

@@ -1,8 +1,8 @@
 import pc from 'picocolors';
 import { logger } from '../../shared/logger.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
-import { type MetricsTaskRunner, runBatchTokenCount } from './metricsWorkerRunner.js';
+import { type MetricsWorkerDeps, runBatchTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
 import { contentCacheKey, getCached, setCached } from './tokenCountCache.js';
 import type { FileMetrics } from './workers/types.js';
@@ -20,8 +20,8 @@ export const calculateFileMetrics = async (
   processedFiles: ProcessedFile[],
   targetFilePaths: string[],
   tokenCounterEncoding: TokenEncoding,
-  progressCallback: RepomixProgressCallback,
-  deps: { taskRunner: MetricsTaskRunner },
+  progressCallback: WrappedProgressCallback,
+  deps: MetricsWorkerDeps,
 ): Promise<FileMetrics[]> => {
   const targetFileSet = new Set(targetFilePaths);
   const filesToProcess = processedFiles.filter((file) => targetFileSet.has(file.path));
@@ -34,10 +34,9 @@ export const calculateFileMetrics = async (
     const startTime = process.hrtime.bigint();
     logger.trace(`Starting file metrics calculation for ${filesToProcess.length} files using worker pool`);
 
-    // Resolve cache hits before dispatching to workers. MD5 hashing each file
-    // costs ~0.01 ms, far less than a worker round-trip. The key computed here
-    // is carried forward to the miss path so we never hash the same content
-    // twice.
+    // Resolve cache hits before dispatching to workers. Hashing each file
+    // costs far less than a worker round-trip. Reuse the key on a miss so
+    // we never hash the same content twice.
     //
     // Results are assembled by *index* into filesToProcess, not by path —
     // multi-root packs can include the same relative path from different roots
@@ -84,6 +83,7 @@ export const calculateFileMetrics = async (
           items: batch.map(({ file }) => ({ content: file.content, path: file.path })),
           encoding: tokenCounterEncoding,
         });
+        deps.signal?.throwIfAborted();
 
         batch.forEach(({ file, key, index }, i) => {
           const tokenCount = tokenCounts[i];
@@ -107,6 +107,7 @@ export const calculateFileMetrics = async (
 
     return allResults;
   } catch (error) {
+    deps.signal?.throwIfAborted();
     logger.error('Error during file metrics calculation:', error);
     throw error;
   }

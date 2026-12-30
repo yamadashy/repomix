@@ -19,12 +19,15 @@
       "!**/website/client/.vitepress/.temp",
       "!**/website/client/.vitepress/dist",
       "!**/website/client/.vitepress/cache",
+      "!**/website/client/stats.html",
       "!**/website/server/dist",
+      "!**/website/bench/dist",
       "!**/browser/dist",
       "!**/browser/.output",
       "!**/browser/.wxt",
       "!**/browser/packages",
       "!.claude/worktrees",
+      "!**/tests/core/file/fixtures",
       "!**/tests/core/treeSitter/fixtures",
       "!**/tests/core/output/outputStyles/fixtures",
       "!**/*.svg"
@@ -38,6 +41,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/**/*.ts", "tests/**/*.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noFloatingPromises": "error"
+          }
+        }
+      }
+    },
     {
       "includes": ["**/*.vue"],
       "linter": {
@@ -72,6 +85,11 @@
       "quoteStyle": "single",
       "trailingCommas": "all",
       "semicolons": "always"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
   "json": {

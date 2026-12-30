@@ -1,4 +1,5 @@
 import type { Stats } from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { minimatch } from 'minimatch';
@@ -9,16 +10,16 @@ import {
   expandIgnorePattern,
   getIgnoreFilePatterns,
   getIgnorePatterns,
-  gitExcludePatternToGlob,
   listDirectories,
   listFiles,
   normalizeGlobPattern,
-  parseIgnoreContent,
   searchFiles,
 } from '../../../src/core/file/fileSearch.js';
 import { PermissionError } from '../../../src/core/file/permissionCheck.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
-import { createMockConfig, isWindows } from '../../testing/testUtils.js';
+import { toPosixPath } from '../../../src/shared/pathUtils.js';
+import { createTempDir } from '../../testing/tempDir.js';
+import { createMockConfig, isWindows, writeFixture } from '../../testing/testUtils.js';
 
 type FileSearchDeps = NonNullable<Parameters<typeof searchFiles>[4]>;
 
@@ -156,6 +157,16 @@ describe('fileSearch', () => {
       expect(deps.globby).toHaveBeenCalledTimes(1);
     });
 
+    test('searches each parent depth once and keeps negations in order', async () => {
+      const include = ['../a/**', 'src/**', '!**/skip.ts', '../b/**', '../../c/**'];
+      await searchFiles('/mock/root', createMockConfig({ include }), undefined, false, deps);
+      expect(deps.globby.mock.calls.map(([patterns]) => patterns)).toEqual([
+        ['../a/**', '!**/skip.ts', '../b/**'],
+        ['src/**', '!**/skip.ts'],
+        ['!**/skip.ts', '../../c/**'],
+      ]);
+    });
+
     test('confineToBaseDir drops matches that resolve outside rootDir', async () => {
       // A glob pattern (absolute, brace-expanded, extglob, …) can make fast-glob
       // return paths outside rootDir regardless of cwd. With confineToBaseDir=true
@@ -199,6 +210,67 @@ describe('fileSearch', () => {
     });
   });
 
+  test('ignores dotenv files, local overrides and keys at every depth while keeping mode files and examples', async () => {
+    const cwd = await createTempDir('repomix-dotenv-');
+    const atBothLevels = (names: string[]) => names.flatMap((name) => [name, `pkg/${name}`]);
+    const ignored = atBothLevels(['.env', '.env.local', '.env.production.local', '.env.keys']);
+    const kept = atBothLevels([
+      '.env.example',
+      '.env.sample',
+      '.env.template',
+      '.env.production',
+      '.env.development',
+      '.env.test',
+      '.env.vault',
+      '.env.d.ts',
+      '.envrc',
+      'prod.env',
+    ]);
+    const files = [...ignored, ...kept, 'tools/.env/child.ts'];
+    await writeFixture(cwd, Object.fromEntries(files.map((file) => [file, 'x'])));
+
+    const defaults = await searchFiles(cwd, createMockConfig({ cwd }));
+    expect(defaults.filePaths.sort()).toEqual(kept.sort());
+    const all = await searchFiles(cwd, createMockConfig({ cwd, ignore: { useDefaultPatterns: false } }));
+    expect(all.filePaths.sort()).toEqual(files.sort());
+  });
+
+  describe('default ignore patterns with absolute includes', () => {
+    test('matches the relative include at the root and below it for every default pattern', async () => {
+      const root = await createTempDir('repomix-defaults-', { realpath: true });
+      // Share one tree and two searches across the list. Put a file inside each directory rule.
+      const files = defaultIgnoreList.flatMap((pattern) => {
+        const file = pattern
+          .replace(/^\*\*\//, '')
+          .replace(/\/\*\*$/, '/child.ts')
+          .replaceAll('*', 'sample')
+          .replace(/\[(.)[^\]]*\]/g, '$1');
+        expect(minimatch(file, pattern, { dot: true }), pattern).toBe(true);
+        return [file, `nested/${file}`];
+      });
+      await writeFixture(root, Object.fromEntries(files.map((file) => [file, 'x'])));
+
+      const relative = await searchFiles(root, createMockConfig({ cwd: root, include: ['**/*'] }));
+      const absolute = await searchFiles(root, createMockConfig({ cwd: root, include: [`${toPosixPath(root)}/**/*`] }));
+      expect(relative.filePaths).toContain('nested/sample.cache');
+      expect(absolute.filePaths.sort()).toEqual(relative.filePaths.sort());
+    });
+
+    test('preserves how plain names and globs match directories and explicit files', async () => {
+      const root = path.join(await createTempDir('repomix-defaults-', { realpath: true }), 'pkg[x]');
+      const files = ['.hgignore/child.ts', 'sample.cache/child.ts', 'nested/.hgignore/child.ts', 'sample.pid'];
+      await writeFixture(root, Object.fromEntries(files.map((file) => [file, 'x'])));
+      const include = files.map((file) => `${toPosixPath(root)}/${file}`);
+      const search = async (useDefaultPatterns: boolean) => {
+        const config = createMockConfig({ cwd: root, include, ignore: { useDefaultPatterns } });
+        const { filePaths } = await searchFiles(root, config);
+        return filePaths.sort();
+      };
+      expect(await search(true)).toEqual(['nested/.hgignore/child.ts', 'sample.cache/child.ts']);
+      expect(await search(false)).toEqual(files.sort());
+    });
+  });
+
   describe('getIgnorePatterns', () => {
     test('should return default patterns when useDefaultPatterns is true', async () => {
       const mockConfig = createMockConfig({
@@ -209,9 +281,9 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
-      // Default list first, then the default output file; .git/info/exclude is unreadable here
+      // Default list first, then the default output file
       expect(patterns).toEqual([...defaultIgnoreList, 'repomix-output.xml']);
       expect(patterns).toContain('**/node_modules/**');
     });
@@ -225,9 +297,9 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
-      expect(patterns).toEqual(['repomix-output.xml', '*.custom', 'temp/']);
+      expect(patterns).toEqual(['repomix-output.xml', '**/*.custom', '**/*.custom/**', '**/temp/']);
     });
 
     test('should combine default and custom patterns', async () => {
@@ -239,76 +311,45 @@ describe('fileSearch', () => {
         },
       });
 
-      const patterns = await getIgnorePatterns(process.cwd(), mockConfig, deps);
+      const patterns = await getIgnorePatterns(process.cwd(), mockConfig);
 
       expect(patterns).toContain('**/node_modules/**');
-      expect(patterns).toContain('*.custom');
-      expect(patterns).toContain('temp/');
+      expect(patterns).toContain('**/*.custom');
+      expect(patterns).toContain('**/temp/');
     });
 
-    test('should include patterns from .git/info/exclude when useGitignore is true', async () => {
-      const mockConfig = createMockConfig({
-        ignore: {
-          useGitignore: true,
-          useDefaultPatterns: false,
-          customPatterns: [],
-        },
+    test('should ignore split output parts of a name with glob syntax literally', async () => {
+      const rootDir = await createTempDir('repomix-split-literal-');
+      const files = ['notes{a,b}.xml', 'notes{a,b}.1.xml', 'notesa.1.xml', 'notesb.1.xml', 'notes{a,b}.0.xml'];
+      for (const filePath of files) {
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: 'notes{a,b}.xml', splitOutput: 9216 },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
       });
 
-      const mockExcludeContent = `
-# Test exclude file
-*.ignored
-temp-files/
-`;
-
-      deps.readFile.mockImplementation(async (filePath) => {
-        // Use path.join to create platform-specific path for testing
-        const excludePath = path.join('.git', 'info', 'exclude');
-        if (filePath.toString().endsWith(excludePath)) {
-          return mockExcludeContent;
-        }
-        return '';
-      });
-
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
-
-      // Only test for the exclude file patterns. Git matches them at any depth, so they
-      // reach globby with the depth prefix that makes that happen.
-      expect(patterns).toContain('**/*.ignored');
-      expect(patterns).toContain('**/temp-files/');
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths.sort()).toEqual(['notes{a,b}.0.xml', 'notesa.1.xml', 'notesb.1.xml'].sort());
     });
 
-    test('should keep anchored exclude patterns anchored and skip negated ones', async () => {
-      const mockConfig = createMockConfig({
-        ignore: {
-          useGitignore: true,
-          useDefaultPatterns: false,
-          customPatterns: [],
-        },
+    test('should ignore split output parts when only the extension has braces', async () => {
+      // Brace expansion strips a backtick anywhere in the pattern, so the directory escape must
+      // know about the braces in the extension
+      const rootDir = await createTempDir('repomix-split-backtick-');
+      await fs.mkdir(path.join(rootDir, '`x'));
+      for (const filePath of ['`x/n.{a,b}', '`x/n.1.{a,b}', '`x/n.0.{a,b}']) {
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: '`x/n.{a,b}', splitOutput: 9216 },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
       });
 
-      const mockExcludeContent = `
-/nested/secret.txt
-nested/other.txt
-!nested/keep.txt
-`;
-
-      deps.readFile.mockImplementation(async (filePath) => {
-        const excludePath = path.join('.git', 'info', 'exclude');
-        if (filePath.toString().endsWith(excludePath)) {
-          return mockExcludeContent;
-        }
-        return '';
-      });
-
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
-
-      // Patterns carrying a slash are anchored to the repository root, so they gain no
-      // `**/` prefix. Negations would exclude instead of re-include, so they are dropped.
-      expect(patterns).toContain('nested/secret.txt');
-      expect(patterns).toContain('nested/other.txt');
-      expect(patterns.some((pattern) => pattern.includes('keep.txt'))).toBe(false);
-      expect(patterns).not.toContain('**/nested/secret.txt');
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths).toEqual(['`x/n.0.{a,b}']);
     });
 
     test('should ignore numbered split output files without excluding similarly named files', async () => {
@@ -322,7 +363,7 @@ nested/other.txt
         },
       });
 
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
+      const patterns = await getIgnorePatterns('/mock/root', mockConfig);
       const splitPartPattern = patterns.find((pattern) => minimatch('docs/mycustom.1.xml', pattern));
 
       expect(patterns).toEqual(['docs/mycustom.xml', 'docs/mycustom.[1-9]*([0-9]).xml']);
@@ -333,6 +374,54 @@ nested/other.txt
       // Never generated: parts start at 1 and are not zero-padded.
       expect(minimatch('docs/mycustom.0.xml', splitPartPattern)).toBe(false);
       expect(minimatch('docs/mycustom.01.xml', splitPartPattern)).toBe(false);
+    });
+
+    test.each([
+      ['out(1).xml', ['out1.xml']],
+      ['notes{a,b}.xml', ['notesa.xml', 'notesb.xml']],
+      ['@(z).xml', ['z.xml']],
+      ['[R]EADME.md', ['README.md', 'R.md']],
+      ['docs/[x]/out(2).xml', ['docs/x/out2.xml', 'docs/[x]/out2.xml']],
+      // Named like an ignore-control file, so it is filtered after globby instead of by it
+      ['out(1)/.gitignore', ['out1/.gitignore']],
+    ])('should ignore the output file %s literally, not as a glob', async (outputPath, otherPaths) => {
+      const rootDir = await createTempDir('repomix-output-literal-');
+      for (const filePath of [outputPath, ...otherPaths]) {
+        await fs.mkdir(path.dirname(path.join(rootDir, filePath)), { recursive: true });
+        await fs.writeFile(path.join(rootDir, filePath), 'x');
+      }
+      const config = createMockConfig({
+        cwd: rootDir,
+        output: { filePath: outputPath },
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+      expect(filePaths.sort()).toEqual([...otherPaths].sort());
+
+      // Watch mode evaluates the same pattern with minimatch.
+      const patterns = await getIgnorePatterns(rootDir, config);
+      expect(patterns).toHaveLength(1);
+      expect(minimatch(outputPath, patterns[0], { dot: true })).toBe(true);
+      for (const otherPath of otherPaths) {
+        expect(minimatch(otherPath, patterns[0], { dot: true })).toBe(false);
+      }
+    });
+
+    // A leading `@(...)` group would make fast-glob start at `.`, where followSymbolicLinks: false
+    // does not enter the symlinked directory
+    (isWindows ? test.skip : test)('should select an explicit file below a symlinked [dir] on POSIX', async () => {
+      const rootDir = await createTempDir('repomix-explicit-symlink-');
+      await fs.mkdir(path.join(rootDir, 'real'));
+      await fs.writeFile(path.join(rootDir, 'real', 'a.ts'), 'x');
+      await fs.symlink(path.join(rootDir, 'real'), path.join(rootDir, '[link]'), 'dir');
+      const config = createMockConfig({
+        cwd: rootDir,
+        ignore: { useGitignore: false, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config, [path.join(rootDir, '[link]', 'a.ts')]);
+      expect(filePaths).toEqual(['[link]/a.ts']);
     });
 
     test('should use POSIX separators for a nested output file path (Windows)', async () => {
@@ -351,48 +440,10 @@ nested/other.txt
       // value would never match the output file and it would leak into itself.
       vi.spyOn(path, 'relative').mockReturnValueOnce('docs\\repomix-output.xml');
 
-      const patterns = await getIgnorePatterns('/mock/root', mockConfig, deps);
+      const patterns = await getIgnorePatterns('/mock/root', mockConfig);
 
       expect(patterns).toContain('docs/repomix-output.xml');
       expect(patterns).not.toContain('docs\\repomix-output.xml');
-    });
-  });
-
-  describe('parseIgnoreContent', () => {
-    test('should correctly parse ignore content', () => {
-      const content = `
-# Comment
-node_modules
-*.log
-
-.DS_Store
-      `;
-
-      const patterns = parseIgnoreContent(content);
-
-      expect(patterns).toEqual(['node_modules', '*.log', '.DS_Store']);
-    });
-
-    test('should handle mixed line endings', () => {
-      const content = 'node_modules\n*.log\r\n.DS_Store\r';
-
-      const patterns = parseIgnoreContent(content);
-
-      expect(patterns).toEqual(['node_modules', '*.log', '.DS_Store']);
-    });
-  });
-
-  describe('gitExcludePatternToGlob', () => {
-    test('should match git by making slash-free patterns apply at any depth', () => {
-      expect(gitExcludePatternToGlob('secret.txt')).toBe('**/secret.txt');
-      expect(gitExcludePatternToGlob('*.log')).toBe('**/*.log');
-      expect(gitExcludePatternToGlob('build/')).toBe('**/build/');
-    });
-
-    test('should keep patterns that git anchors to the exclude file directory', () => {
-      expect(gitExcludePatternToGlob('nested/secret.txt')).toBe('nested/secret.txt');
-      expect(gitExcludePatternToGlob('/secret.txt')).toBe('secret.txt');
-      expect(gitExcludePatternToGlob('/nested/secret.txt')).toBe('nested/secret.txt');
     });
   });
 
@@ -408,6 +459,15 @@ node_modules
         hasAllPermission: true,
         details: { read: true, write: true, execute: true },
       });
+    });
+
+    test.each(['src/**', 'src/*', 'src/a.ts'])('treats %s as a non-match when src is a file', async (pattern) => {
+      const cwd = await createTempDir('repomix-include-');
+      await writeFixture(cwd, { src: 'file', 'lib/b.ts': 'keep' });
+      const search = (include: string[]) => searchFiles(cwd, createMockConfig({ cwd, include }));
+
+      expect((await search([pattern])).filePaths).toEqual([]);
+      expect((await search([pattern, 'lib/**', 'src'])).filePaths.sort()).toEqual(['lib/b.ts', 'src']);
     });
 
     test('should call globby with correct parameters', async () => {
@@ -428,7 +488,7 @@ node_modules
         ['**/*.js'],
         expect.objectContaining({
           cwd: '/mock/root',
-          ignore: expect.arrayContaining(['*.custom']),
+          ignore: expect.arrayContaining(['**/*.custom']),
           gitignore: true,
           ignoreFiles: expect.arrayContaining(['**/.repomixignore']),
           onlyFiles: true,
@@ -870,8 +930,8 @@ node_modules
       const executeGlobbyCall = deps.globby.mock.calls[0];
       const ignorePatterns = executeGlobbyCall[1]?.ignore as string[];
 
-      // Verify .git/** is in ignore patterns for regular git repos
-      expect(ignorePatterns).toContain('.git/**');
+      // Require a directory separator for the regular repository's metadata.
+      expect(ignorePatterns).toContain('.git/@(*)/**');
       // Verify just .git is not in ignore patterns
       expect(ignorePatterns).not.toContain('.git');
 
@@ -995,6 +1055,11 @@ node_modules
     test('should not convert patterns that already have /**/*', () => {
       expect(normalizeGlobPattern('**/folder/**/*')).toBe('**/folder/**/*');
     });
+
+    test('should convert **/folder/ pattern to **/folder/**', () => {
+      expect(normalizeGlobPattern('**/folder/')).toBe('**/folder/**');
+      expect(normalizeGlobPattern('**/folder/')).toBe(normalizeGlobPattern('**/folder'));
+    });
   });
 
   describe('expandIgnorePattern', () => {
@@ -1009,6 +1074,70 @@ node_modules
       expect(expandIgnorePattern('**/*.log/**')).toEqual(['**/*.log/**']);
       expect(expandIgnorePattern('*.log')).toEqual(['*.log']);
       expect(expandIgnorePattern('bin/')).toEqual(['bin']);
+    });
+
+    test('keeps the previous file match when adding a directory glob for a trailing slash', () => {
+      expect(expandIgnorePattern('**/folder/')).toEqual(['**/folder', '**/folder/**']);
+      expect(expandIgnorePattern('**/assets\\/')).toEqual(['**/assets\\', '**/assets\\/**']);
+    });
+  });
+
+  describe('trailing-slash ignore patterns', () => {
+    test('keeps files excluded by a negative extglob when adding the directory glob', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-');
+      await writeFixture(rootDir, { package: 'keep', 'package.json': '{}' });
+      const config = createMockConfig({
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/!(package)/'],
+        },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(['package']);
+    });
+
+    test('excludes directory contents for a custom **/cmake-build-*/ pattern', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-');
+      await writeFixture(rootDir, {
+        'keep.ts': 'export {};\n',
+        'cmake-build-debug/secret.txt': 'secret\n',
+        'nested/cmake-build-release/secret.txt': 'secret\n',
+      });
+
+      const config = createMockConfig({
+        ignore: {
+          useGitignore: false,
+          useDotIgnore: false,
+          useDefaultPatterns: false,
+          customPatterns: ['**/cmake-build-*/'],
+        },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(['keep.ts']);
+    });
+
+    test('excludes directory contents for an *.egg-info/ line in .git/info/exclude', async () => {
+      const rootDir = await createTempDir('repomix-trailing-slash-exclude-');
+      await writeFixture(rootDir, {
+        'keep.ts': 'export {};\n',
+        '.git/info/exclude': '*.egg-info/\n',
+        'pkg.egg-info/PKG.txt': 'secret\n',
+      });
+
+      const config = createMockConfig({
+        ignore: { useGitignore: true, useDotIgnore: false, useDefaultPatterns: false, customPatterns: [] },
+      });
+
+      const { filePaths } = await searchFiles(rootDir, config);
+
+      expect(filePaths).toEqual(expect.arrayContaining(['keep.ts']));
+      expect(filePaths).not.toContain('pkg.egg-info/PKG.txt');
     });
   });
 
@@ -1213,7 +1342,7 @@ node_modules
         const options = call[1];
 
         const ignorePatterns = options?.ignore as string[];
-        expect(ignorePatterns).toEqual(expect.arrayContaining(customPatterns));
+        expect(ignorePatterns).toEqual(expect.arrayContaining(['**/*.custom', 'temp/@(*)/**']));
       }
     });
   });

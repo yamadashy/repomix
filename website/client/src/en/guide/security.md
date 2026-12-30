@@ -10,9 +10,9 @@ description: Learn how Repomix uses Secretlint and safety checks to detect secre
 Repomix uses [Secretlint](https://github.com/secretlint/secretlint) to detect sensitive information in your files:
 - API keys
 - Access tokens
-- Credentials
+- AWS credentials
 - Private keys
-- Environment variables
+- Database connection strings containing credentials
 
 ## Configuration
 

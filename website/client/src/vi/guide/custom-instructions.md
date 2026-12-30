@@ -25,7 +25,7 @@ Có hai cách chính để thêm hướng dẫn tùy chỉnh vào đầu ra Repo
 Cách được khuyến nghị là tạo một tệp hướng dẫn riêng biệt và tham chiếu đến nó khi chạy Repomix:
 
 ```bash
-repomix --instructions path/to/instructions.md
+repomix --instruction-file-path path/to/instructions.md
 ```
 
 Tệp hướng dẫn có thể ở bất kỳ định dạng nào (Markdown được khuyến nghị cho khả năng đọc), và nội dung của nó sẽ được thêm vào đầu ra.
@@ -38,16 +38,14 @@ Bạn cũng có thể chỉ định hướng dẫn trong tệp cấu hình Repom
 {
   "output": {
     "style": "xml",
-    "filePath": "repomix-output.xml"
-  },
-  "instructions": {
-    "content": "Đây là codebase của dự án X. Vui lòng tập trung vào...",
-    "filePath": "path/to/instructions.md"
+    "filePath": "repomix-output.xml",
+    "headerText": "Đây là codebase của dự án X. Vui lòng tập trung vào...",
+    "instructionFilePath": "path/to/instructions.md"
   }
 }
 ```
 
-Nếu cả `content` và `filePath` đều được chỉ định, `filePath` sẽ được ưu tiên.
+Dùng `output.headerText` để thêm ngữ cảnh ở đầu tệp và `output.instructionFilePath` để đưa nội dung tệp hướng dẫn vào đầu ra.
 
 ## Hướng dẫn tùy chỉnh trong thư mục
 

@@ -1,6 +1,7 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, type ParseResult } from './BaseParseStrategy.js';
+import { groupModuleStatements, type ModuleCapture } from './moduleStatements.js';
 
 enum CaptureType {
   Comment = 'comment',
@@ -11,12 +12,17 @@ enum CaptureType {
 }
 
 export class PythonParseStrategy extends BaseParseStrategy {
+  expandCaptures = groupModuleStatements;
+
   parseCapture(
-    capture: { node: Node; name: string },
+    capture: ModuleCapture,
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
+    if (capture.statements) {
+      return capture.statements.join('\n');
+    }
     const { node, name } = capture;
     const startRow = node.startPosition.row;
     const endRow = node.endPosition.row;
@@ -27,14 +33,13 @@ export class PythonParseStrategy extends BaseParseStrategy {
 
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
-    // Class definition
-    if (captureTypes.has(CaptureType.Class)) {
-      return this.parseClassDefinition(lines, startRow, processedChunks).content;
+    if (captureTypes.has(CaptureType.Class) || captureTypes.has(CaptureType.Function)) {
+      // The query captures both the definition and its name. Only the former owns the header.
+      return node.type === 'identifier' ? null : this.parseDefinition(node, lines, processedChunks);
     }
 
-    // Function definition
-    if (captureTypes.has(CaptureType.Function)) {
-      return this.parseFunctionDefinition(lines, startRow, processedChunks).content;
+    if (captureTypes.size === 0 || this.isInHeader(node)) {
+      return null;
     }
 
     // Docstring
@@ -55,62 +60,65 @@ export class PythonParseStrategy extends BaseParseStrategy {
     return null;
   }
 
-  private getDecorators(lines: string[], startRow: number): string[] {
-    const decorators: string[] = [];
-    let currentRow = startRow - 1;
+  private parseDefinition(node: Node, lines: string[], processedChunks: Set<string>): CaptureResult {
+    const range = this.headerRange(node);
+    if (!range) {
+      return null;
+    }
 
-    while (currentRow >= 0) {
-      const line = lines[currentRow].trim();
-      if (line.startsWith('@')) {
-        decorators.unshift(line); // Add to beginning to maintain order
-      } else {
-        break;
+    const parent = node.parent;
+    const decorated = parent?.type === 'decorated_definition' ? parent : null;
+    const startRow = (decorated ?? node).startPosition.row;
+    const header = lines.slice(startRow, range.endRow + 1);
+
+    // Keep the existing flush-left decorator style, including stacked method decorators.
+    // Continuation lines and the definition itself retain their original indentation.
+    if (decorated) {
+      for (const child of decorated.children) {
+        if (child?.type === 'decorator') {
+          const index = child.startPosition.row - startRow;
+          header[index] = header[index].trimStart();
+        }
       }
-      currentRow--;
     }
 
-    return decorators;
-  }
-
-  private getClassInheritance(lines: string[], startRow: number): string | null {
-    const line = lines[startRow];
-    const match = line.match(/class\s+\w+\s*\((.*?)\):/);
-    return match ? line.replace(/:\s*$/, '') : line.replace(/:\s*$/, '');
-  }
-
-  private getFunctionSignature(lines: string[], startRow: number): string | null {
-    const line = lines[startRow];
-    const match = line.match(/def\s+(\w+)\s*\((.*?)\)(\s*->\s*[^:]+)?:/);
-    if (!match) return null;
-    return line.replace(/:\s*$/, '');
-  }
-
-  private parseClassDefinition(lines: string[], startRow: number, processedChunks: Set<string>): ParseResult {
-    const decorators = this.getDecorators(lines, startRow);
-    const classDefinition = this.getClassInheritance(lines, startRow);
-    const fullDefinition = [...decorators, classDefinition].join('\n');
-
-    if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {
-      return this.createNullResult();
+    // Drop the definition's own colon, but not one that ends a trailing comment.
+    const { row, column } = range.colon.startPosition;
+    if (lines[row].slice(column + 1).trim() === '') {
+      header[row - startRow] = lines[row].slice(0, column);
     }
 
-    return this.createResult(fullDefinition);
+    const content = header.join('\n');
+    return this.checkAndAddToProcessed(content, processedChunks, node.startPosition.row) ? { content, startRow } : null;
   }
 
-  private parseFunctionDefinition(lines: string[], startRow: number, processedChunks: Set<string>): ParseResult {
-    const decorators = this.getDecorators(lines, startRow);
-    const signature = this.getFunctionSignature(lines, startRow);
-
-    if (!signature) {
-      return this.createNullResult();
+  private headerRange(node: Node): { colon: Node; endRow: number } | null {
+    // Colons in annotations and defaults belong to descendants, not the definition.
+    const colon = node.children.find((child) => child?.type === ':');
+    if (!colon) {
+      return null;
     }
 
-    const fullDefinition = [...decorators, signature].join('\n');
-    if (!this.checkAndAddToProcessed(fullDefinition, processedChunks)) {
-      return this.createNullResult();
-    }
+    // Keep an inline body whole, including any continuation lines.
+    const colonRow = colon.startPosition.row;
+    const body = node.childForFieldName('body');
+    const endRow = body?.startPosition.row === colonRow ? body.endPosition.row : colonRow;
+    return { colon, endRow };
+  }
 
-    return this.createResult(fullDefinition);
+  private isInHeader(node: Node): boolean {
+    // Decorator comments can be captured before the definition. Check containment
+    // in the AST instead of relying on which captures have already been processed.
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (parent.type === 'decorated_definition') {
+        return true;
+      }
+      if (parent.type === 'function_definition' || parent.type === 'class_definition') {
+        const endRow = this.headerRange(parent)?.endRow;
+        return endRow !== undefined && node.startPosition.row <= endRow;
+      }
+    }
+    return false;
   }
 
   private parseDocstringOrComment(

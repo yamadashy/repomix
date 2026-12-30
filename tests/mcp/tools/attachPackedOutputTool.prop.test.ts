@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import type { ProcessedFile } from '../../../src/core/file/fileTypes.js';
 import { createRenderContext, trimAndTerminateOutput } from '../../../src/core/output/outputGenerate.js';
@@ -67,8 +67,8 @@ const render = (renderer: (context: RenderContext) => string, files: ProcessedFi
 const endsWithCr = (file: ProcessedFile): boolean => file.content.endsWith('\r');
 
 describe('extractFileMetrics (property)', () => {
-  test('XML: recovers every path and content length', () => {
-    fc.assert(
+  test('XML: recovers every path and content length', async () => {
+    await fc.assert(
       fc.property(
         // The extractor cannot tell a `">` in a path from the end of the start tag,
         // nor a line `</file>` followed by another file or closing tag from the real end.
@@ -86,8 +86,8 @@ describe('extractFileMetrics (property)', () => {
     );
   });
 
-  test('Markdown: recovers every path and content length', () => {
-    fc.assert(
+  test('Markdown: recovers every path and content length', async () => {
+    await fc.assert(
       fc.property(
         filesArb.filter((files) => !files.some(endsWithCr)),
         (files) => {
@@ -99,8 +99,8 @@ describe('extractFileMetrics (property)', () => {
     );
   });
 
-  test('Plain: recovers every path and content length', () => {
-    fc.assert(
+  test('Plain: recovers every path and content length', async () => {
+    await fc.assert(
       fc.property(
         // The extractor cannot tell a blank line followed by a file header or a section
         // heading inside a content from the real end of that file.

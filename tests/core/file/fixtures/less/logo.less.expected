@@ -1,0 +1,5 @@
+@path: "//cdn.example.org";
+.logo {
+  background: url("@{path}/logo.svg");
+  mask: url(//example.org/mask.svg);
+}

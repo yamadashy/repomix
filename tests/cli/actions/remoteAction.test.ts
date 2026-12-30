@@ -1,12 +1,13 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { DefaultActionRunnerResult } from '../../../src/cli/actions/defaultAction.js';
+import { buildMergedConfig, type DefaultActionRunnerResult } from '../../../src/cli/actions/defaultAction.js';
 import {
   cloneRepository,
   copyOutputToCurrentDirectory,
   runRemoteAction,
 } from '../../../src/cli/actions/remoteAction.js';
+import { generateSummaryNotes } from '../../../src/core/output/outputStyleDecorate.js';
 import { OperationCancelledError } from '../../../src/shared/errorHandle.js';
 import { logger } from '../../../src/shared/logger.js';
 import { createMockSpinner } from '../../testing/cliDoubles.js';
@@ -46,6 +47,56 @@ describe('remoteAction functions', () => {
   });
 
   describe('runRemoteAction', () => {
+    test.each(['archive', 'clone'])('skips Git when packing a downloaded %s', async (method) => {
+      const writeSnapshot = async (directory: string) => {
+        const git = { sortByChanges: true, includeDiffs: true, includeLogs: true };
+        await fs.writeFile(path.join(directory, 'repomix.config.json'), JSON.stringify({ output: { git } }));
+      };
+      const result = await runRemoteAction(
+        'owner/repo',
+        { remoteTrustConfig: true, skipGlobalConfig: true, includeDiffs: true, includeLogs: true },
+        undefined,
+        {
+          isGitInstalled: async () => true,
+          getRemoteRefs: async () => [],
+          isArchiveDownloadSupported: () => method === 'archive',
+          downloadGitHubArchive: async (_, directory) => writeSnapshot(directory),
+          execGitShallowClone: async (_, directory) => writeSnapshot(directory),
+          confirmRemoteConfigTrust: vi.fn(),
+          runDefaultAction: async (_, cwd, options) => ({
+            ...createMockDefaultActionResult(),
+            config: await buildMergedConfig(cwd, options),
+          }),
+          copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+          Spinner: MockSpinner,
+        },
+      );
+
+      expect(result.config.output.git).toMatchObject({ sortByChanges: false, includeDiffs: false, includeLogs: false });
+      expect(generateSummaryNotes(result.config)).not.toMatch(/Git (change count|diffs|logs)/);
+    });
+
+    test('avoids the WASM wrapper crash before downloading an archive', async () => {
+      const calls: string[] = [];
+
+      await runRemoteAction('owner/repo', {}, undefined, {
+        isArchiveDownloadSupported: () => true,
+        avoidWasmWrapperCrash: async () => {
+          await new Promise((resolve) => setImmediate(resolve)); // the caller has to wait for the flag
+          calls.push('avoidWasmWrapperCrash');
+        },
+        downloadGitHubArchive: async () => {
+          calls.push('downloadGitHubArchive');
+        },
+        runDefaultAction: async () => createMockDefaultActionResult(),
+        confirmRemoteConfigTrust: vi.fn(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      expect(calls).toEqual(['avoidWasmWrapperCrash', 'downloadGitHubArchive']);
+    });
+
     test('reports the clone stage and forwards the progress callback to runDefaultAction', async () => {
       const runDefaultActionMock = vi.fn(async () => createMockDefaultActionResult());
       const progressCallback = vi.fn();
@@ -169,6 +220,8 @@ describe('remoteAction functions', () => {
 
         // The declined config must never reach the packer.
         expect(deps.runDefaultAction).not.toHaveBeenCalled();
+        const [, cloneDir] = deps.execGitShallowClone.mock.calls[0];
+        await expect(fs.stat(cloneDir)).rejects.toMatchObject({ code: 'ENOENT' });
       });
 
       test('never migrates a remote clone, even when its config is trusted', async () => {

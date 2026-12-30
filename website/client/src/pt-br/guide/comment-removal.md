@@ -29,6 +29,12 @@ O Repomix suporta a remoção de comentários para uma ampla gama de linguagens 
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile e Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - E muitas outras...
 
 ## Exemplo

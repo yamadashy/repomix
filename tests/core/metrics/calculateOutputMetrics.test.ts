@@ -184,6 +184,25 @@ describe('calculateOutputMetrics', () => {
     expect(processedChunks.join('')).toBe(content); // All content should be processed
   });
 
+  it('should not split a surrogate pair across chunks', async () => {
+    // The emoji's high surrogate is the last code unit of the first 200_000-unit window
+    const content = `${'a'.repeat(199_999)}😀${'a'.repeat(1_000_000)}`;
+    const processedChunks: string[] = [];
+    const taskRunner: MetricsTaskRunner = {
+      run: async (task: MetricsWorkerTask) => {
+        processedChunks.push((task as TokenCountTask).content);
+        return 1;
+      },
+      cleanup: async () => {},
+    };
+
+    await calculateOutputMetrics(content, 'o200k_base', undefined, { taskRunner });
+
+    expect(processedChunks[0].endsWith('😀')).toBe(true);
+    expect(processedChunks[1].startsWith('a')).toBe(true);
+    expect(processedChunks.join('')).toBe(content);
+  });
+
   describe('with the token-count cache enabled', () => {
     beforeEach(() => {
       __setTokenCountCacheEnvForTests({});

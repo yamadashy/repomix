@@ -292,7 +292,7 @@ export const generateOutput = async (
   },
 ): Promise<string> => {
   // Sort processed files by git change count if enabled
-  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config);
+  const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config, rootDirs);
 
   const outputGeneratorContext = await deps.buildOutputGeneratorContext(
     rootDirs,

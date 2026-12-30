@@ -143,7 +143,7 @@ function handleCompressToggle(enabled: boolean) {
       </div>
 
       <div class="option-section">
-        <p class="option-label">Ignore Patterns</p>
+        <p class="option-label">Ignore Patterns (using <a href="https://git-scm.com/docs/gitignore#_pattern_format" target="_blank" rel="noopener noreferrer">.gitignore patterns</a>)</p>
         <div class="input-group">
           <input
             :value="ignorePatterns"

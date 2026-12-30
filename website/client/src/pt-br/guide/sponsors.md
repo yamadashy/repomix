@@ -21,6 +21,8 @@ Seu patrocínio nos ajuda a:
 - Manter o projeto gratuito e de código aberto
 - Apoiar o ecossistema mais amplo de ferramentas de desenvolvimento de IA
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## Patrocinadores atuais
 
 <!--@include: ../../shared/sponsors-section.md-->

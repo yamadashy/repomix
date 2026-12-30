@@ -113,11 +113,10 @@ export const readRawFile = async (filePath: string, maxFileSize: number): Promis
     // This skips the expensive jschardet.detect() which scans the entire buffer
     // through multiple encoding probers with frequency table lookups, and skips
     // the full `isBinaryFile` call (see note above).
+    // TextDecoder strips a leading UTF-8 BOM itself (ignoreBOM defaults to false), so a
+    // U+FEFF left at the start after decoding is file content, not a BOM.
     try {
-      let content = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-      if (content.charCodeAt(0) === 0xfeff) {
-        content = content.slice(1); // strip UTF-8 BOM
-      }
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
       return { content };
     } catch {
       // Not valid UTF-8, fall through to binary check + encoding detection

@@ -21,19 +21,21 @@ Repomix आपको अपने आउटपुट में कस्टम �
 
 ### 1. कमांड लाइन विकल्प
 
-`--instructions` विकल्प का उपयोग करके कस्टम निर्देश फाइल निर्दिष्ट करें:
+`--instruction-file-path` विकल्प का उपयोग करके कस्टम निर्देश फाइल निर्दिष्ट करें:
 
 ```bash
-repomix --instructions ./instructions.md
+repomix --instruction-file-path ./instructions.md
 ```
 
 ### 2. कॉन्फिगरेशन फाइल
 
-अपने `repomix.config.json` में `instructions` फील्ड का उपयोग करें:
+अपने `repomix.config.json` में `output.instructionFilePath` फील्ड का उपयोग करें:
 
 ```json
 {
-  "instructions": "./instructions.md"
+  "output": {
+    "instructionFilePath": "./instructions.md"
+  }
 }
 ```
 

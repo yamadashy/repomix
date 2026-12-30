@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { lintSource } from '@secretlint/core';
 import { presetRecommend } from '@secretlint/core/builtin';
 import type { SecretLintCoreConfig } from '@secretlint/types';
@@ -70,7 +71,7 @@ export const runSecretLint = async (
     source: {
       filePath: filePath,
       content: content,
-      ext: filePath.split('.').pop() || '',
+      ext: path.extname(filePath),
       contentType: 'text',
     },
     options: {

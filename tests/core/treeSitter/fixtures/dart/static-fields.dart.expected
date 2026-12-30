@@ -1,0 +1,6 @@
+enum Mode {
+read, write;
+static const defaultMode = Mode.read;
+⋮----
+extension Labels on Mode {
+static final labels =

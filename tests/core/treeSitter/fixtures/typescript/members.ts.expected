@@ -1,0 +1,16 @@
+@Component({})
+export class Cmp implements OnInit
+⋮----
+@Input() private readonly name!: string
+static count = 0
+#secret = 1
+options: Options = {
+@Bind()
+handle = async (
+    { x }: Point,
+  ) =>
+format = function named(x: number): string
+⋮----
+export const schema = z.object({
+export const store = create((set) => ({
+export const LIMIT: number = 10;

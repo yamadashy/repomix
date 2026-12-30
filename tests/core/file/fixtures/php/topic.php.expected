@@ -1,0 +1,6 @@
+<?php
+
+function topic($id) {
+
+    return "#topic-" . $id;
+}

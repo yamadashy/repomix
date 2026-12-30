@@ -4,6 +4,7 @@ export const AnalyticsCategory = {
   FORMAT: 'format',
   OPTIONS: 'options',
   OUTPUT: 'output',
+  SPONSOR: 'sponsor',
 } as const;
 
 // Analytics event actions
@@ -14,6 +15,10 @@ export const AnalyticsAction = {
   PACK_SUCCESS_FILES: 'pack_success_files',
   PACK_SUCCESS_CHARS: 'pack_success_chars',
   PACK_ERROR: 'pack_error',
+
+  // Sponsor events
+  SPONSOR_CARD_VIEW: 'sponsor_card_view',
+  SPONSOR_CARD_CLICK: 'sponsor_card_click',
 
   // Format events
   FORMAT_CHANGE: 'format_change',
@@ -86,14 +91,7 @@ export function normalizeRepoLabel(input: string): string {
 }
 
 export type ErrorCategory =
-  | 'timeout'
-  | 'rate_limit'
-  | 'not_found'
-  | 'verification'
-  | 'invalid_input'
-  | 'network'
-  | 'server'
-  | 'unknown';
+  'timeout' | 'rate_limit' | 'not_found' | 'verification' | 'invalid_input' | 'network' | 'server' | 'unknown';
 
 // Map a free-form error message to a stable category code so analytics
 // labels stay bounded and do not echo server-supplied strings verbatim.

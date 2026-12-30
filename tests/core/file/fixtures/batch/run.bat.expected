@@ -1,0 +1,4 @@
+
+echo "REM keep"
+
+exit /b 0

@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { pack } from '../../src/core/packager.js';
+import { logger } from '../../src/shared/logger.js';
+import { silenceLogger } from '../testing/loggerDoubles.js';
 import { createMetricsTaskRunnerDouble } from '../testing/taskRunnerDoubles.js';
 import { createMockConfig } from '../testing/testUtils.js';
 
@@ -57,11 +59,14 @@ describe('packager', () => {
     };
 
     const mockConfig = createMockConfig();
-    const progressCallback = vi.fn();
-    const result = await pack(['root'], mockConfig, progressCallback, mockDeps);
+    const onProgress = vi.fn();
+    const result = await pack(['root'], mockConfig, onProgress, mockDeps);
 
-    expect(mockDeps.searchFiles).toHaveBeenCalledWith('root', mockConfig, undefined, undefined);
-    expect(mockDeps.collectFiles).toHaveBeenCalledWith(mockFilePaths, 'root', mockConfig, progressCallback);
+    expect(mockDeps.searchFiles).toHaveBeenCalledWith('root', mockConfig, undefined, undefined, undefined, ['root']);
+    expect(mockDeps.collectFiles).toHaveBeenCalledWith(mockFilePaths, 'root', mockConfig, expect.any(Function));
+    const progressCallback = mockDeps.collectFiles.mock.calls[0][3];
+    progressCallback('File collected');
+    expect(onProgress).toHaveBeenCalledWith('File collected');
     expect(mockDeps.validateFileSafety).toHaveBeenCalled();
     expect(mockDeps.processFiles).toHaveBeenCalled();
     expect(mockDeps.produceOutput).toHaveBeenCalled();
@@ -162,11 +167,14 @@ describe('packager', () => {
     };
 
     const config = createMockConfig();
-    const progressCallback = vi.fn();
-    await pack(['root'], config, progressCallback, mockDeps);
+    const onProgress = vi.fn();
+    await pack(['root'], config, onProgress, mockDeps);
 
     // Processors run per root, on the collected per-root-relative files (before path rewrite).
-    expect(applyFileProcessors).toHaveBeenCalledWith(collectedRawFiles, 'root', config, progressCallback);
+    expect(applyFileProcessors).toHaveBeenCalledWith(collectedRawFiles, 'root', config, expect.any(Function));
+    const progressCallback = applyFileProcessors.mock.calls[0][3];
+    progressCallback('File processed');
+    expect(onProgress).toHaveBeenCalledWith('File processed');
 
     // The security scan and file processing must operate on the TRANSFORMED content
     // (what actually ships), not the original collected content.
@@ -261,6 +269,26 @@ describe('packager', () => {
       await expect(pack(['root'], createMockConfig(), vi.fn(), deps)).rejects.toThrow('metrics failed');
 
       expect(cleanup).toHaveBeenCalled();
+    });
+
+    test('omits unavailable history and its sorting note while keeping readable diffs', async () => {
+      silenceLogger();
+      const { deps } = baseDeps();
+      const config = createMockConfig({
+        output: { git: { includeLogs: true, includeDiffs: true, sortByChanges: true } },
+      });
+      const diffs = { stagedDiffContent: 'staged', workTreeDiffContent: 'worktree' };
+      deps.getGitDiffs.mockResolvedValue(diffs);
+      deps.prefetchSortData.mockResolvedValue(false);
+
+      await pack(['root'], config, vi.fn(), deps);
+
+      const [, usedConfig, , , usedDiffs, usedLogs] = deps.produceOutput.mock.calls[0];
+      expect(usedConfig.output.git).toMatchObject({ sortByChanges: false, includeLogs: false, includeDiffs: true });
+      expect(usedDiffs).toBe(diffs);
+      expect(usedLogs).toBeUndefined();
+      expect(config.output.git).toMatchObject({ sortByChanges: true, includeLogs: true });
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('logs and sorting by change count'));
     });
 
     test('a prefetchSortData failure does not block the pipeline', async () => {
@@ -494,13 +522,15 @@ describe('packager', () => {
             { path: 'packages/a/logo.png', reason: 'binary-extension' },
             { path: 'packages/b/logo.png', reason: 'binary-extension' },
           ],
-          progressCallback,
+          progressCallback: expect.any(Function),
           filePathsByRoot: [
             { rootLabel: 'packages/a', files: ['index.ts'] },
             { rootLabel: 'packages/b', files: ['index.ts'] },
           ],
         }),
       );
+      deps.packSkill.mock.calls[0][0].progressCallback('Skill written');
+      expect(progressCallback).toHaveBeenCalledWith('Skill written');
       expect(deps.produceOutput).not.toHaveBeenCalled();
       expect(deps.calculateMetrics).not.toHaveBeenCalled();
       expect(cleanup).toHaveBeenCalled();

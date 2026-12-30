@@ -1,8 +1,9 @@
 export const querySwift = `
 (comment) @comment
+(import_declaration) @definition.import
 
 (class_declaration
-  name: (type_identifier) @name) @definition.class
+  name: [(type_identifier) (user_type)] @name) @definition.class
 
 (protocol_declaration
   name: (type_identifier) @name) @definition.interface
@@ -48,8 +49,8 @@ export const querySwift = `
   ) @definition.property
 )
 
-(function_declaration
-    name: (simple_identifier) @name) @definition.function
+; Built-in operators such as == have no identifier node.
+(function_declaration "func" @name) @definition.function
 
 ; Subscripts in class, protocol and enum bodies. Signatures can span several
 ; lines, and the node itself includes the accessor body, so capture the
@@ -61,4 +62,14 @@ export const querySwift = `
 
 (subscript_declaration
   name: (_) @name.definition.method)
+
+(associatedtype_declaration) @name.definition.type
+(enum_entry) @name.definition.member
+(operator_declaration) @name.definition.operator
+
+; Exclude aliases local to a function.
+(source_file (typealias_declaration) @name.definition.type)
+(class_body (typealias_declaration) @name.definition.type)
+(enum_class_body (typealias_declaration) @name.definition.type)
+(protocol_body (typealias_declaration) @name.definition.type)
 `;

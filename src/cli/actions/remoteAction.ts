@@ -13,6 +13,7 @@ import { logger } from '../../shared/logger.js';
 import { createSafeProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
+import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { Spinner } from '../cliSpinner.js';
 import { validateTokenBudget } from '../cliTokenBudget.js';
 import { confirmRemoteConfigTrust } from '../prompts/remoteConfigTrustPrompt.js';
@@ -73,6 +74,8 @@ export const runRemoteAction = async (
           ref: cliOptions.remoteBranch ?? githubRepoInfo.ref,
         };
 
+        // fetch parses HTTP with WASM that shares function signatures with tree-sitter.
+        await deps.avoidWasmWrapperCrash();
         await deps.downloadGitHubArchive(
           repoInfoWithBranch,
           tempDirPath,
@@ -186,6 +189,9 @@ export const runRemoteAction = async (
       skillDir,
       skillProjectName,
       skillSourceUrl,
+      // Not tied to --remote-trust-config: trusting a repository never enables Git reads.
+      // Archives have no Git history, and we remove .git from clones before packing.
+      skipGit: true,
       skipLocalConfig: !trustRemoteConfig,
       // --force has already done its job here: it suppressed the trust confirmation
       // above. runDefaultAction rejects --force without --skill-generate, so
@@ -409,6 +415,7 @@ const defaultDeps = {
   execGitShallowClone,
   getRemoteRefs,
   runDefaultAction,
+  avoidWasmWrapperCrash,
   downloadGitHubArchive,
   parseGitHubRepoInfo,
   isArchiveDownloadSupported,

@@ -140,7 +140,8 @@ To pack a remote repository:
 # Using shorthand format
 npx repomix --remote yamadashy/repomix
 
-# Using full URL (supports branches and specific paths)
+# Full repository or branch URL
+# The CLI ignores subfolder paths with a warning and packs the whole repository. Use --include "path/**" for one folder.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix offers powerful features for advanced use cases. Here are some essential
 
 - **[MCP Server](/guide/mcp-server)** - Model Context Protocol integration for AI assistants
 - **[GitHub Actions](/guide/github-actions)** - Automate codebase packing in CI/CD workflows
-- **[Code Compression](/guide/code-compress)** - Tree-sitter based intelligent compression (~70% token reduction)
+- **[Code Compression](/guide/code-compress)** - Keep the code structure and leave out most of the implementation (up to 70% fewer tokens)
 - **[Using as Library](/guide/development/using-repomix-as-a-library)** - Integrate Repomix into your Node.js applications
 - **[Custom Instructions](/guide/custom-instructions)** - Add custom prompts and instructions to outputs
 - **[Security Features](/guide/security)** - Built-in Secretlint integration and safety checks

@@ -1,0 +1,4 @@
+defmodule Example do
+  def pattern, do: ~r/foo # bar/
+  def text, do: ~S|# keep|
+end

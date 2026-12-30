@@ -29,6 +29,12 @@ Repomix unterstützt die Kommentarentfernung für eine Vielzahl von Programmiers
 - C/C++ (`//`, `/* */`)
 - HTML (`<!-- -->`)
 - CSS (`/* */`)
+- Lua (`--`, `--[[ ]]`)
+- Elixir (`#`)
+- Shell (`#`)
+- PowerShell (`#`, `<# #>`)
+- Dockerfile und Makefile (`#`)
+- Terraform (`#`, `//`, `/* */`)
 - Und viele mehr...
 
 ## Beispiel

@@ -72,6 +72,14 @@ describe('serializeXml', () => {
       expect(serializeXml({ r: { '@_p': true, '#text': 'x' } })).toBe('<r p="true">x</r>');
     });
 
+    // fast-xml-builder left them raw, and a parser reads raw tab, LF and CR in an attribute
+    // value as spaces, so a path such as `tab\there.txt` came back as `tab here.txt`
+    test('escapes tab, LF and CR in attribute values but not in text', () => {
+      expect(serializeXml({ r: { '@_p': 'a\tb\nc\r\nd', '#text': 'a\tb\nc\r\nd' } })).toBe(
+        '<r p="a&#9;b&#10;c&#13;&#10;d">a\tb\nc\r\nd</r>',
+      );
+    });
+
     test('keeps attributes on the start tag wherever they appear in the object', () => {
       expect(serializeXml({ r: { a: 'x', '@_id': '1', '#text': 'T' } })).toBe('<r id="1"><a>x</a>T</r>');
     });

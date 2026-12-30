@@ -74,8 +74,8 @@ Erhalten Sie direkten Zugang zu Repomix von jedem GitHub-Repository! Unsere Chro
 
 ## Systemanforderungen
 
-- Node.js: ≥ 22.0.0
-- Git: Erforderlich für die Verarbeitung von Remote-Repositories
+- Node.js: ≥ 22.18.0
+- Git: Nur erforderlich für [einige Remote-Repositories](/de/guide/remote-repository-processing#voraussetzungen) sowie in lokalen Repositories, um Diffs oder Logs einzubinden und Dateien nach Änderungshäufigkeit zu sortieren
 
 ## Überprüfung
 

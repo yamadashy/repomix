@@ -1,0 +1,5 @@
+#!/bin/zsh
+setopt extended_glob
+for f in **/*(#qN.); do
+  print -r -- "${f:t} # ${(%):-%n}"
+done

@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ParseContext } from './BaseParseStrategy.js';
+import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
 import { BaseParseStrategy, getNodeEndRow } from './BaseParseStrategy.js';
 
 export class CssParseStrategy extends BaseParseStrategy {
@@ -8,7 +8,7 @@ export class CssParseStrategy extends BaseParseStrategy {
     lines: string[],
     processedChunks: Set<string>,
     _context: ParseContext,
-  ): string | null {
+  ): CaptureResult {
     const { node, name } = capture;
     const startRow = node.startPosition.row;
     const endRow = node.endPosition.row;
@@ -30,14 +30,31 @@ export class CssParseStrategy extends BaseParseStrategy {
 
     // Extract all lines for comments, only the first line for others
     let selectedLines: string[];
+    let chunkStartRow = startRow;
     if (isCommentCapture) {
-      selectedLines = lines.slice(startRow, endRow + 1);
+      // Rows of a multi-line selector list are already emitted with the list, so
+      // a comment inside it (or one starting on its last row) keeps only the
+      // rows after them
+      while (chunkStartRow <= endRow && processedChunks.has(`css:selector-row:${chunkStartRow}`)) {
+        chunkStartRow++;
+      }
+      if (chunkStartRow > endRow) {
+        return null;
+      }
+      selectedLines = lines.slice(chunkStartRow, endRow + 1);
     } else if (isAtRuleCapture && !isSelectorCapture) {
       // At-rules keep their prelude up to the block (e.g. a multi-line @media
       // query), or the whole statement when it has no block (e.g. @import)
       selectedLines = this.getAtRulePreludeLines(node, lines, startRow);
+    } else if (node.type === 'selectors') {
+      // A selector list can span lines (`.a,\n.b > e {`); keep all of them
+      const selectorsEndRow = getNodeEndRow(node);
+      selectedLines = lines.slice(startRow, selectorsEndRow + 1);
+      for (let row = startRow + 1; row <= selectorsEndRow; row++) {
+        processedChunks.add(`css:selector-row:${row}`);
+      }
     } else {
-      // For selectors and at-rules, extract only the first line
+      // For the rest of a rule, extract only the first line
       selectedLines = [lines[startRow]];
     }
 
@@ -53,7 +70,8 @@ export class CssParseStrategy extends BaseParseStrategy {
     }
     processedChunks.add(positionKey);
 
-    return selectedLines.join('\n');
+    const content = selectedLines.join('\n');
+    return chunkStartRow === startRow ? content : { content, startRow: chunkStartRow };
   }
 
   private getAtRulePreludeLines(node: Node, lines: string[], startRow: number): string[] {

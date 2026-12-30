@@ -1,0 +1,26 @@
+struct Packet {
+unsigned flags : 3;
+union {
+int code;
+char *message;
+} payload;
+void (*notify)(
+      int status);
+⋮----
+extern int packet_count;
+⋮----
+static const int packet_sizes[] = {
+⋮----
+int
+default_size;
+⋮----
+void reset(void) {
+⋮----
+enum PacketMode {
+PACKET_NONE,
+PACKET_READ = 1 << 0,
+⋮----
+PACKET_WRITE =
+      1 << 1,
+⋮----
+void consume(void) {

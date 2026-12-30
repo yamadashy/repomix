@@ -1,0 +1,3 @@
+kept = require('one')
+⋮----
+require(/* module */ 'three');

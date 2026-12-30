@@ -1,0 +1,5 @@
+
+public static class Route {
+    public const string Base = @"https://example.org";
+    public static string Guide(int id) => $"{Base}/guide/{id}";
+}

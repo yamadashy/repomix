@@ -1,5 +1,8 @@
 /// Status enum
 enum Status {
+pending,
+active,
+completed
 ⋮----
 /// String extension
 extension StringExtension on String {

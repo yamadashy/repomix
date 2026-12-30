@@ -27,6 +27,7 @@ import {
   registerOutputFile,
   runCliPreservingLogLevel,
   sandboxErrorReason,
+  withoutNegations,
 } from '../../../src/mcp/tools/mcpToolRuntime.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { structuredContentOf } from '../../testing/testUtils.js';
@@ -487,6 +488,21 @@ describe('mcpToolRuntime', () => {
       await run(['/a', '/b'], '/cwd', cliOptions, progressCallback);
 
       expect(runCliMock).toHaveBeenCalledWith(['/a', '/b'], '/cwd', cliOptions, progressCallback);
+    });
+  });
+
+  describe('withoutNegations', () => {
+    it.each([
+      ['test/**, *.spec.js', 'test/**,*.spec.js'],
+      ['!secret.txt', ''],
+      ['a/,!secret.txt,b/', 'a/,b/'],
+      [' !a, \n!b,c', 'c'],
+      ['!(en).js,!b', '!(en).js'],
+      ['*.{png,jpg}', '*.{png,jpg}'],
+      ['\\!literal', '\\!literal'],
+      [undefined, undefined],
+    ])('turns %j into %j', (patterns, expected) => {
+      expect(withoutNegations(patterns)).toBe(expected);
     });
   });
 });

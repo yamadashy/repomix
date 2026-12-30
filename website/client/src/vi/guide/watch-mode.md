@@ -50,6 +50,8 @@ Chế độ theo dõi chỉ hoạt động với các thư mục cục bộ, vì
 
 Nếu bạn kết hợp một trong những tùy chọn này với `--watch`, Repomix sẽ thoát ra cùng một lỗi giải thích xung đột.
 
+Nếu vượt quá giới hạn `--token-budget` khi đóng gói lần đầu hoặc đóng gói lại, Repomix ghi đầu ra, báo lỗi và tiếp tục theo dõi.
+
 ## Tài nguyên liên quan
 
 - [Tùy chọn dòng lệnh](/vi/guide/command-line-options) - Tham chiếu CLI đầy đủ, bao gồm `--watch`

@@ -21,6 +21,8 @@ editLink: false
 - परियोजना को मुफ्त और ओपन सोर्स रखने में
 - व्यापक AI डेवलपर टूल्स पारिस्थितिकी तंत्र का समर्थन करने में
 
+<!--@include: ../../shared/company-sponsorship.md-->
+
 ## वर्तमान प्रायोजक
 
 <!--@include: ../../shared/sponsors-section.md-->

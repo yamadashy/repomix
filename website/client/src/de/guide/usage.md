@@ -46,7 +46,7 @@ Dies erzeugt nummerierte Dateien wie:
 Die Größe kann mit Einheiten angegeben werden: `500kb`, `1mb`, `2mb`, `1.5mb` usw. Dezimalwerte werden unterstützt.
 
 > [!NOTE]
-> Dateien werden nach Top-Level-Verzeichnis gruppiert, um den Kontext zu erhalten. Eine einzelne Datei oder ein Verzeichnis wird nie auf mehrere Ausgabedateien aufgeteilt.
+> Dateien werden nach Top-Level-Verzeichnis gruppiert, um den Kontext zu erhalten. Eine einzelne Datei wird nie auf mehrere Ausgabedateien aufgeteilt, ein Verzeichnis, das für eine Ausgabedatei zu groß ist, dagegen auf einer tieferen Ebene. Ist schon die Ausgabe für eine einzelne Datei größer als die Teilgröße, bricht Repomix mit einem Fehler ab und schreibt keine Teile.
 
 ### Remote-Repositories
 ```bash
@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Dies fügt wertvollen Kontext hinzu über:
-- **Letzte Änderungen**: Git-Diffs zeigen ungespeicherte Modifikationen
+- **Letzte Änderungen**: Git-Diffs zeigen Änderungen, die noch nicht in einem Commit enthalten sind. Das gilt auch für Dateien, die durch `--include` oder `--ignore` ausgeschlossen sind.
 - **Entwicklungsmuster**: Git-Logs zeigen, welche Dateien typischerweise zusammen geändert werden
 - **Commit-Historie**: Aktuelle Commit-Nachrichten geben Einblick in den Entwicklungsfokus
 - **Dateibeziehungen**: Verstehen, welche Dateien in denselben Commits modifiziert werden

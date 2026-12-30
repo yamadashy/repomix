@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { RepomixConfigMerged } from '../config/configSchema.js';
 import { logger } from '../shared/logger.js';
 import { logMemoryUsage, withMemoryLogging } from '../shared/memoryUtils.js';
+import { wrapProgressCallback } from '../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../shared/types.js';
 import { collectFiles, type SkippedFileInfo } from './file/fileCollect.js';
 import { resolveFileLevel } from './file/fileLevelResolve.js';
@@ -67,23 +68,42 @@ export interface PackOptions {
   skillDir?: string;
   skillProjectName?: string;
   skillSourceUrl?: string;
-  // Drop any discovered file that resolves outside its base dir (untrusted-agent
-  // callers like the MCP --sandbox). Off by default so ../ / absolute include
-  // patterns keep working for normal CLI and library callers.
+  /** Keep only matches that resolve inside each search root. Off by default. */
   confineToBaseDir?: boolean;
-  // Cancels the pack (e.g. an MCP client cancelling the tool call). Checked between
-  // phases; worker pools are destroyed as soon as it fires.
+  /** Pass an `AbortController`'s signal to cancel packing. Files already written remain on disk. */
   signal?: AbortSignal;
 }
 
+/**
+ * Combines the selected files into a document. By default, `pack` writes it to
+ * `config.output.filePath`, resolved against `config.cwd`. Set `config.output.stdout`
+ * to print it instead.
+ * `config.output.splitOutput` overrides `stdout`, writes numbered files and
+ * lists their paths in `outputFiles`.
+ * With `config.skillGenerate` and `options.skillDir` set, `pack` writes `SKILL.md`
+ * and its reference files in that directory instead of producing a document.
+ *
+ * @param rootDirs Directories to search for files.
+ * @param config Settings returned by `mergeConfigs(cwd, fileConfig, cliConfig)`.
+ * @param onProgress Receives progress messages. Returned promises are not awaited.
+ * @param overrideDeps Replacements for individual packing steps, mainly for tests.
+ * @param explicitFiles Absolute file paths to combine with the patterns in `config.include`.
+ *   If both lists are empty, the search defaults to all files. Ignore rules still apply.
+ * @param options Set `confineToBaseDir` to limit file matches to each root.
+ *   To cancel, pass an `AbortController`'s signal as `options.signal` and call `abort()`.
+ *   If `pack` detects the abort, it rejects with the abort reason. An abort during the final
+ *   cache save or cleanup may come too late. Files already written remain on disk.
+ * @returns Processed and skipped files, security findings, and file, character and token counts.
+ */
 export const pack = async (
   rootDirs: string[],
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback = () => {},
+  onProgress: RepomixProgressCallback = () => {},
   overrideDeps: Partial<typeof defaultDeps> = {},
   explicitFiles?: string[],
   options: PackOptions = {},
 ): Promise<PackResult> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const deps = {
     ...defaultDeps,
     ...overrideDeps,
@@ -101,7 +121,7 @@ export const pack = async (
 
   // Pre-fetch git file-change counts for sortOutputFiles while search and
   // collection are in flight, so the later sortOutputFiles call is a cache hit.
-  const sortDataPromise = deps.prefetchSortData(config).catch((error) => {
+  const sortDataPromise = deps.prefetchSortData(config, rootDirs).catch((error) => {
     logger.trace('Failed to prefetch sort data:', error);
   });
 
@@ -109,7 +129,14 @@ export const pack = async (
   const searchResultsByDir = await withMemoryLogging('Search Files', async () =>
     Promise.all(
       rootDirs.map(async (rootDir) => {
-        const result = await deps.searchFiles(rootDir, config, explicitFiles, options.confineToBaseDir);
+        const result = await deps.searchFiles(
+          rootDir,
+          config,
+          explicitFiles,
+          options.confineToBaseDir,
+          undefined,
+          rootDirs,
+        );
         return { rootDir, filePaths: result.filePaths, emptyDirPaths: result.emptyDirPaths };
       }),
     ),
@@ -267,8 +294,24 @@ export const pack = async (
     // runs twice but is negligible (~1ms for 1000 files). This ordering is required by the
     // fast-path in `calculateMetrics`, which walks file contents through the output string
     // in order via `extractOutputWrapper`.
-    await sortDataPromise;
-    const processedFiles = await deps.sortOutputFiles(filteredProcessedFiles, config);
+    const sortAvailable = await sortDataPromise;
+    const git = config.output.git;
+    const skipSort = git.sortByChanges && sortAvailable === false;
+    const skipLogs = git.includeLogs && !gitLogResult;
+    const skipDiffs = git.includeDiffs && !gitDiffResult;
+    if (skipSort || skipLogs) {
+      const skipped = [skipLogs && 'logs', skipSort && 'sorting by change count'].filter(Boolean).join(' and ');
+      logger.warn(`Skipped Git ${skipped} because some objects are missing locally. On-demand fetching is disabled.`);
+    }
+    // Keep the output notes and sections accurate without changing the caller's config.
+    if (skipSort || skipLogs || skipDiffs) {
+      const available = { ...git };
+      if (skipSort) available.sortByChanges = false;
+      if (skipLogs) available.includeLogs = false;
+      if (skipDiffs) available.includeDiffs = false;
+      config = { ...config, output: { ...config.output, git: available } };
+    }
+    const processedFiles = await deps.sortOutputFiles(filteredProcessedFiles, config, rootDirs);
     signal?.throwIfAborted();
 
     progressCallback('Generating output...');

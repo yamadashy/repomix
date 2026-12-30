@@ -1,0 +1,4 @@
+
+double ratio(int percent) {
+    return percent / 100.0;
+}

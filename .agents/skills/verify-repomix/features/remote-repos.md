@@ -1,0 +1,30 @@
+# Remote repositories
+
+A user packs a GitHub repository without cloning it themselves.
+
+## Sub-features
+
+- `remote` `--remote <url|owner/repo>` shallow-clones into a temp dir and packs it.
+- `remote-branch` `--remote-branch <branch|tag|sha>`.
+- `remote-config` config files in the remote repo are ignored unless `--remote-trust-config` (or a TTY confirmation).
+
+## How to get to it (user POV)
+
+- `repomix --remote yamadashy/repomix` or `npx repomix --remote https://github.com/owner/repo`.
+
+## Driving it with verify.sh
+
+Preconditions: doctor OK. The remote pack and branch checks need network access to github.com.
+
+- **Query redaction (offline).** `$V cli head`: `remote-redact` uses a relative config to stop before cloning (exit 1). The verbose log keeps `%74oken=***&ref=main` and omits `verify-value`.
+
+- **Remote pack.** `VERIFY_REMOTE=1 $V cli head`: case `remote` packs `https://github.com/octocat/Hello-World` as markdown, exit 0, check `has ## File: README`.
+- **Branch.** `$V run head --remote octocat/Hello-World --remote-branch test --stdout --style plain`: exit 0, output contains `File: README`.
+- **Baseline.** `VERIFY_REMOTE=1 $V cli base` then `$V compare` diffs the remote case too.
+- **Metadata host (offline).** `$V cli head`: `remote-metadata` refuses an IPv4 link-local address under `64:ff9b::/96` before cloning (exit 1, log contains `cloud instance metadata endpoint`).
+
+## Gotchas
+
+- The remote pack and branch checks need network and `git`. Offline, report those checks as skipped.
+- The remote repo can change between base and head runs; run both back to back before reading a `remote.out` diff.
+- Clones go to `$TMPDIR/repomix-*`, which `verify.sh` keeps inside the run directory.

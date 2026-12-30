@@ -17,16 +17,16 @@ if (nodeModule.enableCompileCache && !process.env.NODE_DISABLE_COMPILE_CACHE) {
 }
 
 const nodeVersion = process.versions.node;
-const [major] = nodeVersion.split('.').map(Number);
+const [major, minor] = nodeVersion.split('.').map(Number);
 
 const EXIT_CODES = {
   SUCCESS: 0,
   ERROR: 1,
 };
 
-if (major < 20) {
+if (major < 22 || (major === 22 && minor < 18)) {
   console.warn(
-    `Warning: Repomix recommends Node.js version 20 or higher. Current version: ${nodeVersion}. Some features may not work as expected.\n`,
+    `Warning: Repomix requires Node.js 22.18.0 or higher. Current version: ${nodeVersion}. Some features may not work as expected.\n`,
   );
 }
 
@@ -55,6 +55,9 @@ function setupErrorHandlers() {
 (async () => {
   try {
     setupErrorHandlers();
+
+    const { allowV8FlagChanges } = await import('../lib/shared/wasmWrapperCrash.js');
+    allowV8FlagChanges();
 
     const { run } = await import('../lib/cli/cliRun.js');
     await run();

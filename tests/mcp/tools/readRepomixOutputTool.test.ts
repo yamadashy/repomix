@@ -1,5 +1,6 @@
 import type fs from 'node:fs/promises';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
 import { registerReadRepomixOutputTool } from '../../../src/mcp/tools/readRepomixOutputTool.js';
 import { logger } from '../../../src/shared/logger.js';
 import { type MockedDeps, mockOverloaded } from '../../testing/depsDoubles.js';
@@ -44,6 +45,16 @@ describe('readRepomixOutputTool', () => {
       expect.any(Object), // tool spec
       expect.any(Function),
     );
+  });
+
+  it('should reject non-positive or fractional line numbers in the input schema', () => {
+    const { inputSchema } = mockMcpServer.registerTool.mock.calls[0][1] as { inputSchema: z.ZodType };
+    for (const key of ['startLine', 'endLine']) {
+      expect(inputSchema.safeParse({ outputId: 'id', [key]: 0 }).success).toBe(false);
+      expect(inputSchema.safeParse({ outputId: 'id', [key]: -1 }).success).toBe(false);
+      expect(inputSchema.safeParse({ outputId: 'id', [key]: 1.5 }).success).toBe(false);
+      expect(inputSchema.safeParse({ outputId: 'id', [key]: '2' }).success).toBe(true);
+    }
   });
 
   it('should return an error if output file ID is not found', async () => {
@@ -161,6 +172,22 @@ describe('readRepomixOutputTool', () => {
 
     expect(result.content).toHaveLength(1);
     // The structured content is handled internally by the MCP framework
+  });
+
+  it('should report the clamped endLine when endLine exceeds total lines', async () => {
+    deps.getOutputFilePath.mockReturnValue('/path/to/file.xml');
+    deps.access.mockResolvedValue(undefined);
+    deps.readFile.mockResolvedValue('one\ntwo\nthree');
+
+    const result = await toolHandler({ outputId: 'test-id', startLine: 2, endLine: 100 });
+
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      content: 'two\nthree',
+      totalLines: 3,
+      linesRead: 2,
+      startLine: 2,
+      endLine: 3,
+    });
   });
 
   it('should return an error if startLine exceeds total lines', async () => {

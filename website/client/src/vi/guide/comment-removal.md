@@ -110,6 +110,12 @@ Tính năng xóa bình luận hỗ trợ nhiều ngôn ngữ lập trình, bao g
 - Rust
 - Swift
 - Kotlin
+- Lua
+- Elixir
+- Shell
+- PowerShell
+- Dockerfile và Makefile
+- Terraform
 
 ## Khi nào nên sử dụng xóa bình luận
 

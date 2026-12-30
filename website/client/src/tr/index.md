@@ -140,7 +140,8 @@ Uzak bir depoyu paketlemek için:
 # Kısa biçim kullanarak
 npx repomix --remote yamadashy/repomix
 
-# Tam URL kullanarak (dal ve belirli yolları destekler)
+# Depo veya dalın tam URL'si
+# CLI uyarı verir, URL'deki alt klasör yolunu yok sayar ve tüm depoyu paketler. Bir klasör seçmek için --include "path/**" kullanın.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix, gelişmiş kullanım senaryoları için güçlü özellikler sunar. İ�
 
 - **[MCP Sunucusu](/tr/guide/mcp-server)** - Yapay zeka asistanları için Model Context Protocol entegrasyonu
 - **[GitHub Actions](/tr/guide/github-actions)** - CI/CD iş akışlarında kod tabanı paketlemeyi otomatikleştirme
-- **[Kod Sıkıştırma](/tr/guide/code-compress)** - Tree-sitter tabanlı akıllı sıkıştırma (yaklaşık %70 token azaltımı)
+- **[Kod Sıkıştırma](/tr/guide/code-compress)** - Kod yapısını korur ve gerçekleme kodunun büyük bölümünü atlar (%70'e varan oranda daha az token)
 - **[Kütüphane Olarak Kullanım](/tr/guide/development/using-repomix-as-a-library)** - Repomix'i Node.js uygulamalarınıza entegre etme
 - **[Özel Talimatlar](/tr/guide/custom-instructions)** - Çıktılara özel istemler ve talimatlar ekleme
 - **[Güvenlik Özellikleri](/tr/guide/security)** - Yerleşik Secretlint entegrasyonu ve güvenlik kontrolleri

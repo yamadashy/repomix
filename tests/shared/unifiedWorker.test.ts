@@ -26,10 +26,10 @@ describe('unifiedWorker', () => {
   });
 
   describe('inferWorkerTypeFromTask', () => {
-    it('should infer fileProcess from task with rawFile and config', async () => {
+    it('should infer fileProcess from task with files and config', async () => {
       const { modules, deps } = createDeps();
       const task = {
-        rawFile: { path: 'test.ts', content: 'code' },
+        files: [{ rawFile: { path: 'test.ts', content: 'code' }, level: 'full' }],
         config: {},
       };
 
@@ -85,8 +85,8 @@ describe('unifiedWorker', () => {
     it('routes every call through the worker handler and loads the module once', async () => {
       const { modules, deps } = createDeps();
 
-      await handler({ rawFile: { path: 'a.ts', content: '' }, config: {} }, deps);
-      await handler({ rawFile: { path: 'b.ts', content: '' }, config: {} }, deps);
+      await handler({ files: [{ rawFile: { path: 'a.ts', content: '' }, level: 'full' }], config: {} }, deps);
+      await handler({ files: [{ rawFile: { path: 'b.ts', content: '' }, level: 'full' }], config: {} }, deps);
 
       expect(modules.fileProcess.default).toHaveBeenCalledTimes(2);
       expect(deps.workerModuleLoaders.fileProcess).toHaveBeenCalledTimes(1);
@@ -101,7 +101,7 @@ describe('unifiedWorker', () => {
       const { modules, deps } = createDeps(['x', { workerType: 'securityCheck' }]);
 
       // Task structure infers fileProcess even though workerData says securityCheck.
-      await handler({ rawFile: { path: 'a.ts', content: '' }, config: {} }, deps);
+      await handler({ files: [{ rawFile: { path: 'a.ts', content: '' }, level: 'full' }], config: {} }, deps);
 
       expect(modules.fileProcess.default).toHaveBeenCalled();
       expect(modules.securityCheck.default).not.toHaveBeenCalled();

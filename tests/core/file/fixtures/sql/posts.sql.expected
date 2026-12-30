@@ -1,0 +1,4 @@
+
+SELECT title, '--' AS divider
+FROM posts /* public feed */
+WHERE state = 'live';

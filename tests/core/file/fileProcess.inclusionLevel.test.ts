@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileInclusionLevel } from '../../../src/core/file/fileLevelResolve.js';
-import type { FileManipulator } from '../../../src/core/file/fileManipulate.js';
-import { applyLightweightTransforms, processFiles } from '../../../src/core/file/fileProcess.js';
+import { processFiles } from '../../../src/core/file/fileProcess.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import type { ProcessedFile, RawFile } from '../../../src/core/file/fileTypes.js';
 import type { FileProcessTask } from '../../../src/core/file/workers/fileProcessWorker.js';
@@ -16,16 +14,18 @@ import { createMockConfig } from '../../testing/testUtils.js';
 // the exact compressed output of the real parser.
 const parseFile = vi.fn<typeof parseFileType>();
 
-const mockGetFileManipulator = (_filePath: string): FileManipulator | null => null;
-
 // Runs each task in-process the way fileProcessWorker does, with the stubbed parseFile injected.
-const mockInitTaskRunner = inlineInitTaskRunner(async ({ rawFile, config, level }: FileProcessTask) => {
-  const content = await processContent(rawFile, config, level, {
-    getFileManipulator: mockGetFileManipulator,
-    parseFile,
-  });
-  return { path: rawFile.path, content };
-});
+const mockInitTaskRunner = inlineInitTaskRunner(({ files, config }: FileProcessTask) =>
+  Promise.all(
+    files.map(async ({ rawFile, level }) => {
+      const content = await processContent(rawFile, config, level, {
+        getCommentRemover: () => null,
+        parseFile,
+      });
+      return { path: rawFile.path, content };
+    }),
+  ),
+);
 
 const byPath = (files: ProcessedFile[]): Record<string, string> =>
   Object.fromEntries(files.map((f) => [f.path, f.content]));
@@ -48,7 +48,6 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(result.map((f) => f.path)).toEqual(['src/index.ts']);
@@ -65,7 +64,6 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       const content = byPath(result);
@@ -84,7 +82,6 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       const content = byPath(result);
@@ -110,7 +107,6 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       const content = byPath(result);
@@ -127,7 +123,6 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(byPath(result)['src/index.ts']).toBe('const a = 1;');
@@ -151,31 +146,32 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
       expect(result.map((f) => f.path)).toEqual(['app/README.md']);
     });
 
-    it('honors a precomputed compress level threaded on rawFile.level over the path-derived level', async () => {
+    it('honors a precomputed compress level and removes empty lines from full files in the same pool', async () => {
       // Global compress is off and no pattern matches, so the path-derived level
       // would be 'full'. The threaded 'compress' level must route the file through
       // the compression pipeline (worker path).
-      const rawFiles: RawFile[] = [{ path: 'app/src/index.ts', content: 'const a = 1;', level: 'compress' }];
-      const config = createMockConfig({ output: { compress: false } });
+      const rawFiles: RawFile[] = [
+        { path: 'app/src/index.ts', content: 'const a = 1;', level: 'compress' },
+        { path: 'app/README.md', content: 'a  \n\nb', level: 'full' },
+      ];
+      const config = createMockConfig({ output: { compress: false, removeComments: false, removeEmptyLines: true } });
 
       const result = await processFiles(rawFiles, config, () => {}, {
         initTaskRunner: mockInitTaskRunner,
-        getFileManipulator: mockGetFileManipulator,
       });
 
-      expect(byPath(result)['app/src/index.ts']).toBe('<<compressed>>');
+      expect(byPath(result)).toEqual({ 'app/src/index.ts': '<<compressed>>', 'app/README.md': 'a  \nb' });
     });
   });
 
-  describe('applyLightweightTransforms', () => {
-    it('does not add line numbers to a file compressed via an output pattern', () => {
-      const files: ProcessedFile[] = [{ path: 'docs/guide.md', content: 'Line 1\nLine 2' }];
+  describe('line numbers by inclusion level', () => {
+    it('does not add line numbers to a file compressed via an output pattern', async () => {
+      const files: RawFile[] = [{ path: 'docs/guide.md', content: 'Line 1\nLine 2' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
@@ -184,15 +180,14 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      parseFile.mockResolvedValueOnce(undefined);
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'docs/guide.md', content: 'Line 1\nLine 2' }]);
     });
 
-    it('still adds line numbers to files not matched by a compress pattern', () => {
-      const files: ProcessedFile[] = [{ path: 'src/index.ts', content: 'Line 1\nLine 2' }];
+    it('still adds line numbers to files not matched by a compress pattern', async () => {
+      const files: RawFile[] = [{ path: 'src/index.ts', content: 'Line 1\nLine 2' }];
       const config = createMockConfig({
         output: {
           showLineNumbers: true,
@@ -201,28 +196,17 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
         },
       });
 
-      const result = applyLightweightTransforms(files, config, () => {}, {
-        getFileManipulator: mockGetFileManipulator,
-      });
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'src/index.ts', content: '1: Line 1\n2: Line 2' }]);
     });
 
-    it('consults a provided fileLevels map instead of recomputing the level', () => {
-      // The file resolves to 'full' on its own (no patterns), but the precomputed
-      // map marks it 'compress', so line numbers must be suppressed. This proves the
-      // map is consulted rather than resolveFileLevel being called again.
-      const files: ProcessedFile[] = [{ path: 'src/index.ts', content: 'Line 1\nLine 2' }];
+    it('uses the precomputed level instead of resolving the display path again', async () => {
+      const files: RawFile[] = [{ path: 'src/index.ts', content: 'Line 1\nLine 2', level: 'compress' }];
       const config = createMockConfig({ output: { showLineNumbers: true } });
-      const fileLevels = new Map<string, FileInclusionLevel>([['src/index.ts', 'compress']]);
 
-      const result = applyLightweightTransforms(
-        files,
-        config,
-        () => {},
-        { getFileManipulator: mockGetFileManipulator },
-        fileLevels,
-      );
+      parseFile.mockResolvedValueOnce(undefined);
+      const result = await processFiles(files, config, vi.fn(), { initTaskRunner: mockInitTaskRunner });
 
       expect(result).toEqual([{ path: 'src/index.ts', content: 'Line 1\nLine 2' }]);
     });
@@ -237,26 +221,24 @@ describe('fileProcess inclusion levels (output.patterns)', () => {
     it('keeps full content when the task level is full even if global compress is on', async () => {
       const config = createMockConfig({ output: { compress: true } });
 
-      const result = await fileProcessWorker({
-        rawFile: { path: 'src/add.ts', content: source },
+      const [result] = await fileProcessWorker({
         config,
-        level: 'full',
+        files: [{ rawFile: { path: 'src/add.ts', content: source }, level: 'full' }],
       });
 
-      expect(result).toEqual({ path: 'src/add.ts', content: source });
+      expect(result).toEqual({ path: 'src/add.ts', content: source.trim() });
     });
 
     it('compresses when the task level is compress even if global compress is off', async () => {
       const config = createMockConfig({ output: { compress: false } });
 
-      const result = await fileProcessWorker({
-        rawFile: { path: 'src/add.ts', content: source },
+      const [result] = await fileProcessWorker({
         config,
-        level: 'compress',
+        files: [{ rawFile: { path: 'src/add.ts', content: source }, level: 'compress' }],
       });
 
       expect(result.path).toBe('src/add.ts');
-      expect(result.content).not.toBe(source);
+      expect(result.content).not.toBe(source.trim());
       expect(result.content).toContain('add(a: number, b: number)');
     });
   });

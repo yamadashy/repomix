@@ -1,0 +1,18 @@
+-- Module API
+local util = require "util"
+local Path = require("plenary.path").Path
+require("picker")
+local M = {
+⋮----
+run = function(opts)
+⋮----
+M.options = {
+⋮----
+function global(x)
+local function helper(
+  a, b
+)
+⋮----
+M.foo = function(x, ...)
+⋮----
+function M:method(arg)

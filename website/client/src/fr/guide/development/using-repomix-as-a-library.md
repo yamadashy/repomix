@@ -17,24 +17,26 @@ npm install repomix
 
 ## Utilisation de base
 
-La façon la plus simple d'utiliser Repomix est via la fonction `runCli`, qui fournit les mêmes fonctionnalités que l'interface en ligne de commande :
+Passez à `runCli` un tableau des répertoires à empaqueter, le répertoire de travail et les options souhaitées.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Traiter le répertoire courant avec des options personnalisées
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+L'exemple utilise `?.` car `runCli` ne renvoie aucune valeur avec des options comme `version: true`.
 
 Le `result.packResult` contient des informations sur les fichiers traités, notamment :
 - `totalFiles` : Nombre de fichiers traités
@@ -45,19 +47,19 @@ Le `result.packResult` contient des informations sur les fichiers traités, nota
 
 ## Traitement des dépôts distants
 
-Vous pouvez cloner et traiter un dépôt distant :
+Pour télécharger et empaqueter un dépôt distant, indiquez son URL dans l'option `remote`.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Cloner et traiter un dépôt GitHub
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Télécharger et traiter un dépôt GitHub
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -69,18 +71,20 @@ async function processRemoteRepo(repoUrl) {
 
 Pour un contrôle plus précis, vous pouvez utiliser directement les API de bas niveau de Repomix :
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Rechercher et collecter les fichiers
-  const { filePaths } = await searchFiles(directory, { /* configuration */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* configuration */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // Compter les tokens
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // Retourner les résultats d'analyse
   return processedFiles.map(file => ({
     path: file.path,
@@ -104,4 +108,4 @@ Pour un exemple fonctionnel, consultez [website/server/scripts/bundle.mjs](https
 
 ## Exemple concret
 
-Le site web de Repomix ([repomix.com](https://repomix.com)) utilise Repomix comme bibliothèque pour traiter les dépôts distants. Vous pouvez consulter l'implémentation dans [website/server/src/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/remoteRepo.ts). 
+Le site web de Repomix ([repomix.com](https://repomix.com)) utilise Repomix comme bibliothèque pour traiter les dépôts distants. Vous pouvez consulter l'implémentation dans [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts). 

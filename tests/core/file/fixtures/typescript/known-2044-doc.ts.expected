@@ -1,0 +1,3 @@
+const fallback = '';
+
+export const label = (value = fallback) => value || 'Untitled';

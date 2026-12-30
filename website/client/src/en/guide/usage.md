@@ -46,7 +46,7 @@ This generates numbered files like:
 Size can be specified with units: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Decimal values are supported.
 
 > [!NOTE]
-> Files are grouped by top-level directory to maintain context. A single file or directory will never be split across multiple output files.
+> Files are grouped by top-level directory to maintain context. A single file is never split across output files, but a directory that is too large for one output file is split at a lower level. If the output for one file alone is larger than the split size, Repomix stops with an error and writes no parts.
 
 ### Remote Repositories
 ```bash
@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 This adds valuable context about:
-- **Recent changes**: Git diffs show uncommitted modifications
+- **Recent changes**: Git diffs show uncommitted changes, including changes to files excluded by `--include` or `--ignore`.
 - **Development patterns**: Git logs reveal which files are typically changed together
 - **Commit history**: Recent commit messages provide insight into development focus
 - **File relationships**: Understanding which files are modified in the same commits

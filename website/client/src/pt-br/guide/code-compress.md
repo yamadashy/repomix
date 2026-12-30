@@ -5,7 +5,7 @@ description: "Use a compressão de código baseada em Tree-sitter no Repomix par
 
 # Compressão de Código
 
-A compressão de código é um recurso poderoso que extrai estruturas essenciais do código de forma inteligente enquanto remove detalhes de implementação. Isso é particularmente útil para reduzir a contagem de tokens enquanto mantém informações estruturais importantes sobre sua base de código.
+A compressão de código mantém a estrutura do seu código e deixa de fora a maior parte da implementação. Use-a quando um modelo precisar ver como uma base de código está organizada, mas não cada linha.
 
 > [!NOTE]
 > Este é um recurso experimental que estaremos melhorando ativamente com base no feedback dos usuários e no uso no mundo real.
@@ -26,19 +26,34 @@ repomix --remote user/repo --compress
 
 ## Como Funciona
 
-O algoritmo de compressão processa o código usando análise Tree-sitter para extrair e preservar elementos estruturais essenciais enquanto remove detalhes de implementação.
+O Repomix analisa cada arquivo com o Tree-sitter, mantém as declarações e deixa de fora a maior parte do código dentro das funções.
 
-A compressão preserva:
+A compressão mantém:
+- Imports
 - Assinaturas de funções e métodos
-- Definições de interfaces e tipos
-- Estruturas de classes e propriedades
-- Elementos estruturais importantes
+- Classes, interfaces e tipos, com seus campos
+- Constantes e valores de enums
+- A primeira linha de valores mais longos, como arrays e objetos
+- Comentários, incluindo a maioria dos que ficam dentro de funções
 
-Enquanto remove:
-- Implementações de funções e métodos
-- Detalhes de lógica de loops e condicionais
-- Declarações de variáveis internas
-- Código específico de implementação
+A compressão remove:
+- Corpos de funções e métodos
+- Loops e condições
+- A maioria das variáveis locais
+- As demais linhas de valores mais longos
+
+`⋮----` separa as partes extraídas.
+
+### Diferenças entre linguagens
+
+As listas acima descrevem o resultado habitual. Por exemplo, uma função escrita em uma única linha pode ser mantida por inteiro.
+
+- **JavaScript e TypeScript**: constantes de nível superior só são mantidas se forem exportadas. Declarações de função e arrow functions com nome são mantidas em qualquer caso.
+- **Python**: a maioria das atribuições a variáveis locais também é mantida, mas só a primeira linha.
+- **Go e Elixir**: valores longos de variáveis de pacote e atributos de módulo geralmente são mantidos por inteiro.
+- **Kotlin**: constantes e propriedades são mantidas sem seus valores.
+- **Lua**: constantes locais simples, como números e strings, são omitidas.
+- **CSS**: os seletores são mantidos. Declarações em linhas próprias são omitidas.
 
 ### Exemplo
 
@@ -46,6 +61,18 @@ Código TypeScript original:
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -73,12 +100,21 @@ Após a compressão:
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -87,6 +123,22 @@ interface Item {
   quantity: number;
 }
 ```
+
+## Economia de tokens
+
+A compressão pode reduzir os tokens do seu código em até 70%, dependendo da linguagem e do estilo do código. Esse valor é uma referência, não um limite fixo, e a maioria dos repositórios empacotados por inteiro economiza menos.
+
+Empacotamos dez repositórios de código aberto por inteiro, com e sem `--compress`, e nove economizaram de 35 a 65%. O décimo, LocalSend, economizou 23%, porque a maior parte do seu código Dart são arquivos de tradução gerados.
+
+Arquivos de teste costumam diminuir mais do que o restante do código. Arquivos em linguagens não suportadas não diminuem. Para ver o resultado no seu projeto, compare o total de tokens com e sem `--compress`.
+
+## Linguagens Suportadas
+
+C, C++, C#, CSS, Dart, Elixir, Go, Java, JavaScript, Kotlin, Lua, PHP, Python, Ruby, Rust, Solidity, Swift, TSX, TypeScript, Vue
+
+O Repomix identifica a linguagem pela extensão do arquivo.
+
+Nos arquivos Vue, o Repomix processa os blocos `script`, `style` e `template` separadamente. Os arquivos em outras linguagens são incluídos na íntegra.
 
 ## Configuração
 

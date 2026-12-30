@@ -1,0 +1,4 @@
+
+.poster
+  background: url(http://example.org/hero.jpg)
+  color: white

@@ -14,6 +14,7 @@ Refer to `README.md` for full project overview and `CONTRIBUTING.md` for contrib
 - `src/` — main source code (`cli/`, `config/`, `core/`, `shared/`). Feature-based structure; avoid dependencies between features
 - `tests/` — mirrors the `src/` directory structure
 - `website/` — documentation website (VitePress); docs live in 15 language directories (`en` + 14 translated locales) under `website/client/src/`
+- `website/bench/` — benchmark history dashboard published to `gh-pages`; separate from the VitePress site
 - `browser/` — browser extension
 
 ## Coding Guidelines
@@ -58,6 +59,8 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/) with scope: 
 
 - Follow the template at `.github/pull_request_template.md`
 - Include a clear summary of changes at the top
+- Set `Origin` and fill in `Verification` with real CLI or MCP results and any gaps.
+- For bug fixes, show the same check failing before and passing after, and include `Regressed-by` and `Found-by` when known.
 - Reference related issues using `#issue-number`
 - Combine small, related changes in the same area into one PR rather than splitting them
 

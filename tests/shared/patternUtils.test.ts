@@ -45,6 +45,12 @@ describe('patternUtils', () => {
       expect(result).toEqual(['src/**', 'tests/**']);
     });
 
+    it('should drop whitespace-only segments instead of returning an empty pattern', () => {
+      expect(splitPatterns('src/**, ,tests/**')).toEqual(['src/**', 'tests/**']);
+      expect(splitPatterns('src/**, ')).toEqual(['src/**']);
+      expect(splitPatterns(' ')).toEqual([]);
+    });
+
     it('should trim whitespace around patterns', () => {
       const patterns = ' src/** , tests/** , **/*.js ';
       const result = splitPatterns(patterns);
