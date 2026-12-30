@@ -8,7 +8,8 @@ a branch from a fork.** Even `terraform plan` can execute code with your credent
   Cloud Build trigger, `api.repomix.com` mapping, [metrics and dashboard](../server/monitoring/),
   uptime check and alert policy.
 - [Cloudflare](cloudflare/) manages the `api.repomix.com` CNAME, Google verification
-  TXT record, SSL, HTTPS redirects and rewrites, and IPv6 for `repomix.com`.
+  TXT record, Full (strict) SSL, a TLS 1.2 minimum, HTTPS redirects and rewrites,
+  and IPv6 for `repomix.com`.
 
 Both DNS records have `prevent_destroy`. Removing a resource block also removes
 that protection. The Cloudflare provider has no separate deletion policy, so
@@ -23,10 +24,12 @@ use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
 
 For Cloudflare, also set `CLOUDFLARE_API_TOKEN` in the environment from a
 password manager. Limit it to `repomix.com` with [Read permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
-for Zone, DNS and Zone Settings. While the three rulesets are still in state,
-plans also need Read for Zone WAF and Single Redirect (Dynamic URL Redirects).
-The one-time apply that removes them needs Edit for Zone WAF and Single Redirect.
-For changes, grant Edit only for the features being changed.
+for Zone, DNS and Zone Settings. For changes, grant Edit only for the features
+being changed.
+
+While the three rulesets are still in state, plans also need Read for Zone WAF
+and Single Redirect (Dynamic URL Redirects). The one-time apply to remove the
+rulesets and tighten TLS needs Edit for Zone WAF, Single Redirect and Zone Settings.
 
 ```sh
 cd website/terraform/gcp  # or website/terraform/cloudflare
