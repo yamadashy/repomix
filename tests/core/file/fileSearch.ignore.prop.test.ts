@@ -26,6 +26,12 @@ const files = [
     `pkg/${dir}/page.ts`,
   ]),
   ...['a', 'b', 'z', 'aa', '.note', 'Case', '#tag', '!tag'].flatMap((name) => [`${name}.ts`, `pkg/${name}.ts`]),
+  // A contents rule can match a directory and a regular file at different depths.
+  'tool',
+  'files/tool',
+  'pkg/tool/child.ts',
+  '!script',
+  'manual',
   'draft/keep.ts',
   'draft/drop.ts',
   'draft/sub/keep.ts',
@@ -44,11 +50,17 @@ const rulesArb = fc
     // Excluding the parent blocks !draft/keep.ts. Excluding just its contents permits it.
     parent: fc.constantFrom('draft/', 'draft/*', 'draft/**'),
     ordered: fc.boolean(),
+    contents: fc.constantFrom('tool/**', '**/tool/**', 'files/tool/**'),
     folder: fc.tuple(folderArb, fc.constantFrom('', '/', '**/'), fc.constantFrom('', '/', '/**/')),
     nested: fc.constantFrom('./lib/', '**/lib/', 'deep/**'),
-    root: fc.constantFrom('/!lit/', '/!data/', '/a\\ b/', '/c\\ d/'),
+    root: fc.constantFrom('/!lit/', '/!data/', '/!script/', '/a\\ b/', '/c\\ d/'),
     // Keep the nested rule outside the alternatives so it can change the answer.
-    dirs: fc.constantFrom(['cache', 'src', 'docs'], ['docs', 'cache', 'src'], ['src', 'docs', 'cache']),
+    dirs: fc.constantFrom(
+      ['cache', 'src', 'docs'],
+      ['docs', 'cache', 'src'],
+      ['src', 'docs', 'cache'],
+      ['manual', 'src', 'docs'],
+    ),
     spelling: fc.constantFrom('group', 'braces', 'separate'),
     basename: fc.constantFrom('?.ts', '[a-c].ts', '[!a-c].ts', '[^a-c].ts', 'a*.ts'),
     literal: fc.constantFrom('\\#tag.ts', '\\!tag.ts', '(app)/', '\\[id\\]/', '.hidden/', '**/.*'),
@@ -72,6 +84,7 @@ const rulesArb = fc
       // Git reads # as a comment in a file and as a literal with --exclude.
       '#comment.ts',
       input.root,
+      input.contents,
       // Exercise directory-only rules even when the variable rule has no slash.
       'artifacts/',
       `${prefix}${dir}${suffix}`,

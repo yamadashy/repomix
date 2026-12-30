@@ -415,6 +415,7 @@ cmd_cli() {
   expect remote-redact lacks 'verify-value' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
   run_case ignore-directory 0 - --ignore 'docs/'
+  run_case ignore-contents 0 - --ignore '**/docs/**'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
   run_case nested-gitignore 0 - --ignore '**/.gitignore'
   run_case stdin-literal    0 "$VERIFY_RUN/stdin-literal.txt" --stdin
@@ -507,6 +508,8 @@ cmd_cli() {
   expect ignore-wildcard lacks 'verify-marker: env-example'
   expect ignore-directory has   'verify-marker: docs-file'
   expect ignore-directory lacks 'verify-marker: guide'
+  expect ignore-contents  has   'verify-marker: docs-file'
+  expect ignore-contents  lacks 'verify-marker: guide'
   expect ignore-negation has   'verify-marker: exclude-file'
   expect ignore-negation lacks 'verify-marker: exclude-folder'
   expect ignore-negation lacks '<file path="src/app.ts">'
