@@ -40,18 +40,6 @@ const stripWith =
   (content) =>
     strip(content, { language, preserveNewlines: true });
 
-// The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
-// literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
-// rest of the line (#2044). The opt-in `js-scanner` scans those constructs instead. `jsx`
-// must be off for `.ts`/`.mts`/`.cts`, where `<T>value` is a type assertion, not JSX.
-// `typescript` is set for every TypeScript source, JSX or not, so TypeScript-only readings
-// apply (`f<T>/x` is type arguments and a division in TypeScript, a comparison and a regex
-// in JavaScript).
-const stripWithJsScanner =
-  (options: { jsx: boolean; typescript: boolean }): CommentRemover =>
-  (content) =>
-    strip(content, { language: 'js-scanner', ...options, preserveNewlines: true });
-
 const stripPhp = stripWith('php');
 const removePhpComments: CommentRemover = (content) => {
   // Markup without an opening tag keeps literal // and # but still gets its line ends trimmed.
@@ -96,13 +84,16 @@ const languages: Record<string, string[]> = {
     'Fastfile',
   ],
   rust: ['.rs'],
-  sass: ['.sass', '.scss'],
+  sass: ['.sass'],
   scala: ['.scala', '.sbt', '.sc'],
+  scss: ['.scss'],
   shell: ['.sh', '.bash', '.ksh', '.zsh'],
   sql: ['.sql'],
   svelte: ['.svelte'],
   swift: ['.swift'],
   toml: ['.toml'],
+  ts: ['.ts', '.mts', '.cts'],
+  tsx: ['.tsx', '.mtsx'],
   vue: ['.vue'],
   xml: ['.xml', '.xsl', '.xslt', '.svg'],
   yaml: ['.yaml', '.yml'],
@@ -122,9 +113,10 @@ for (const [language, keys] of Object.entries(languages)) {
   register(keys, stripWith(language));
 }
 register(['.php'], removePhpComments);
-register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], stripWithJsScanner({ jsx: true, typescript: false }));
-register(['.ts', '.mts', '.cts'], stripWithJsScanner({ jsx: false, typescript: true }));
-register(['.tsx', '.mtsx'], stripWithJsScanner({ jsx: true, typescript: true }));
+// The JavaScript scanner accepts TypeScript by default, which can misread a comparison followed by a regex.
+register(['.js', '.jsx', '.mjs', '.cjs', '.mjsx'], (content) =>
+  strip(content, { language: 'javascript', typescript: false, preserveNewlines: true }),
+);
 
 // Decide only when stripping comments so ambiguous files can pass through unchanged.
 const byContent =

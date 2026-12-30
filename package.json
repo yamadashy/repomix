@@ -81,7 +81,7 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "@modelcontextprotocol/server": "^2.6.0",
-    "@repomix/strip-comments": "^2.9.4",
+    "@repomix/strip-comments": "^3.0.0",
     "@repomix/tree-sitter-wasms": "^0.1.20",
     "@secretlint/core": "^15.1.0",
     "chokidar": "^6.0.1",
