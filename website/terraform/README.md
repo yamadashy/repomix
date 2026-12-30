@@ -3,19 +3,32 @@
 **Run Terraform only on a maintainer's machine, never in CI. Never run it on
 a branch from a fork.** Even `terraform plan` can execute code with your credentials.
 
-The [GCP module](gcp/) manages the website's APIs, runtime service account,
-secret containers, deployment and secret access grants, Artifact Registry
-repository, Cloud Build trigger, `api.repomix.com` mapping, [metrics and
-dashboard](../server/monitoring/), uptime check and alert policy.
+- [GCP](gcp/) manages the website's APIs, runtime service account, secret
+  containers, deployment and secret access grants, Artifact Registry repository,
+  Cloud Build trigger, `api.repomix.com` mapping, [metrics and dashboard](../server/monitoring/),
+  uptime check and alert policy.
+- [Cloudflare](cloudflare/) manages the `api.repomix.com` CNAME, Google verification
+  TXT record, SSL, HTTPS redirects and rewrites, IPv6, custom firewall rules,
+  rate limiting and single redirects for `repomix.com`.
+
+Both DNS records have `prevent_destroy`. Removing a resource block also removes
+that protection. The Cloudflare provider has no separate deletion policy, so
+applying the resulting plan deletes the record.
 
 ## Review and apply a change
 
-Use Terraform 1.7+ and sign in to gcloud with access to `repomix`. The state
-bucket `repomix-tfstate` is created by hand because it must exist before
-`terraform init`. State lives under the `gcp` prefix.
+Use Terraform 1.7+ and sign in to gcloud with access to `repomix`. Both modules
+use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
+`gcp` and `cloudflare` prefixes. The bucket must be created by hand before
+`terraform init`.
+
+For Cloudflare, also set `CLOUDFLARE_API_TOKEN` in the environment from a
+password manager. Limit it to `repomix.com` with [Read permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
+for Zone, DNS, Zone Settings, Zone WAF and Single Redirect (Dynamic URL Redirects).
+For changes, grant Edit only for the features being changed.
 
 ```sh
-cd website/terraform/gcp
+cd website/terraform/gcp  # or website/terraform/cloudflare
 export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --project repomix)"
 workdir="$(mktemp -d)"
 export TF_DATA_DIR="$workdir/data"
@@ -33,14 +46,17 @@ export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --project rep
 terraform apply "$workdir/changes.tfplan"
 ```
 
-Keep the plan private.
-When finished, run `unset GOOGLE_OAUTH_ACCESS_TOKEN TF_DATA_DIR` and remove
-the temporary directory.
+Keep the plan private. When finished, remove the temporary directory and run
+`unset GOOGLE_OAUTH_ACCESS_TOKEN CLOUDFLARE_API_TOKEN TF_DATA_DIR`.
 
-## Outside this module
+## Outside these modules
 
 - [Cloud Build](../server/cloudbuild.yaml) deploys the Cloud Run service. Its
   GitHub connection, repository link and token secret are separate build prerequisites.
 - Secret versions stay outside Terraform to keep values out of state.
 - Roles of the default Compute Engine account and of Google's service agents
   on the project are not managed here.
+- The site and Git-connected build use the Workers deployment workflow.
+  The [Workers custom domain](../client/wrangler.jsonc) manages the apex AAAA record.
+- The `http_request_late_transform` ruleset and Turnstile widget would put
+  secrets in state. Bot settings and other zone defaults stay with Cloudflare.
