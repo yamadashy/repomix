@@ -26,12 +26,11 @@ interface MigrationResult {
   error?: Error;
 }
 
+type MigrationPrompts = Pick<typeof import('@clack/prompts'), 'confirm' | 'isCancel'>;
+
 // Lazy-load @clack/prompts (~16ms): only needed when old Repopack files
 // are detected, which is rare after initial migration.
-const loadClack = async () => {
-  const p = await import('@clack/prompts');
-  return { confirm: p.confirm, isCancel: p.isCancel };
-};
+const loadClack = (): Promise<MigrationPrompts> => import('@clack/prompts');
 
 interface MigrationDeps {
   getGlobalDirectory: typeof getGlobalDirectory;

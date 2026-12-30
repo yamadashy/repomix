@@ -26,6 +26,7 @@ ${queryModuleStatements}
 (comment) @comment
 
 (field_definition) @definition.property
+(class !name body: (class_body . (_))) @definition.class
 
 (
   (method_definition
@@ -62,7 +63,7 @@ ${queryModuleStatements}
 (program
   (expression_statement
     (assignment_expression
-      left: (member_expression)
+      left: [(member_expression) (subscript_expression index: (string))]
       right: [(function_expression) (generator_function)]) @definition.assignment))
 
 (assignment_expression

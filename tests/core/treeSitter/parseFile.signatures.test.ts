@@ -90,10 +90,13 @@ second = (y: number) => {
       expect(await compress('class D extends mixin({ a: 1 }) {}\n', 'a.js')).toBe('class D extends mixin({ a: 1 })');
     });
 
-    test('does not include an earlier class body on the same line', async () => {
-      // parseFile keeps one chunk per start row, so only the first header remains
-      expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe('export class A');
-      expect(await compress('class A { x = 42; } class B\n  extends Base {}\n', 'a.ts')).toBe('class B\nextends Base');
+    test('keeps adjacent class headers separate from the preceding class body', async () => {
+      expect(await compress('export class A { private x = 42; } export class B {}\n', 'a.ts')).toBe(
+        'export class A\nprivate x = 42\nexport class B',
+      );
+      expect(await compress('class A { x = 42; } class B\n  extends Base {}\n', 'a.ts')).toBe(
+        'class A\nx = 42\nclass B\nextends Base',
+      );
       expect(await compress('switch (x) {\n  case 1: class A {}\n}\n', 'a.ts')).toBe('class A');
     });
 

@@ -849,8 +849,8 @@ describe('fileSearch', () => {
       const executeGlobbyCall = deps.globby.mock.calls[0];
       const ignorePatterns = executeGlobbyCall[1]?.ignore as string[];
 
-      // Verify .git/** is in ignore patterns for regular git repos
-      expect(ignorePatterns).toContain('.git/**');
+      // Require a directory separator for the regular repository's metadata.
+      expect(ignorePatterns).toContain('.git/@(*)/**');
       // Verify just .git is not in ignore patterns
       expect(ignorePatterns).not.toContain('.git');
 
@@ -1261,7 +1261,7 @@ describe('fileSearch', () => {
         const options = call[1];
 
         const ignorePatterns = options?.ignore as string[];
-        expect(ignorePatterns).toEqual(expect.arrayContaining(['**/*.custom', 'temp/**']));
+        expect(ignorePatterns).toEqual(expect.arrayContaining(['**/*.custom', 'temp/@(*)/**']));
       }
     });
   });

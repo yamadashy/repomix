@@ -523,14 +523,41 @@ describe('parseFile (property)', () => {
     );
   });
 
-  test('signatures keep their name, parameters, type parameters and return type', async () => {
+  test('signatures keep their name, parameters and types without returning the body', async () => {
     await fc.assert(
       fc.property(generatedSourceArb, async (source) => {
         const output = await compress(source);
         for (const fragment of source.mustKeep) {
           expect(output).toContain(fragment);
         }
+        // A pass-through would satisfy both the fragment and line-origin checks.
+        // In these generated functions a return statement only occurs in a body.
+        expect(output).not.toMatch(/^\s*return\b/m);
       }),
+    );
+  });
+
+  test('keeps the same method under every declaring class in source order', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom('py', 'ts', 'js', 'tsx'),
+        fc.uniqueArray(tsNameArb, { minLength: 2, maxLength: 4 }),
+        pythonNameArb,
+        crlfArb,
+        async (ext, classes, name, crlfLines) => {
+          const signature = ext === 'py' ? `def ${name}(self)` : `${name}()`;
+          const source = classes
+            .map((owner, i) =>
+              ext === 'py'
+                ? `class ${owner}:\n    ${signature}:\n        return ${i}`
+                : `class ${owner} {\n  ${signature} {\n    return ${i};\n  }\n}`,
+            )
+            .join('\n');
+          const result = await parseFile(withCrlf(source, crlfLines), `classes.${ext}`, config);
+          const headers = result?.split(/\r?\n/).filter((line) => line !== CHUNK_SEPARATOR);
+          expect(headers).toEqual(classes.flatMap((owner) => [`class ${owner}`, signature]));
+        },
+      ),
     );
   });
 });

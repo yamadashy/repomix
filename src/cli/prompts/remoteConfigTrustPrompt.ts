@@ -69,10 +69,9 @@ export const isInteractive = (): boolean => Boolean(process.stdin.isTTY && proce
 // interactive, so we would silently block on a keypress for a prompt nobody can see.
 export const isPromptRenderable = (): boolean => Boolean(process.stdout.isTTY);
 
-const loadClack = async () => {
-  const p = await import('@clack/prompts');
-  return { select: p.select, isCancel: p.isCancel, cancel: p.cancel };
-};
+type TrustPrompts = Pick<typeof import('@clack/prompts'), 'select' | 'isCancel' | 'cancel'>;
+
+const loadClack = (): Promise<TrustPrompts> => import('@clack/prompts');
 
 export interface ConfirmRemoteConfigTrustOptions {
   repoDir: string;

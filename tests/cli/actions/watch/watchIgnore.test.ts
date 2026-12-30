@@ -31,16 +31,33 @@ describe('buildWatchIgnoreFilter', () => {
 
   it('ignores default-pattern directories themselves so chokidar never descends (EMFILE guard)', async () => {
     const ignored = await buildFilter();
-    expect(ignored(path.join(tmpRoot, 'node_modules'))).toBe(true);
+    const modules = path.join(tmpRoot, 'node_modules');
+    expect(ignored(modules, await fs.stat(modules))).toBe(true);
     expect(ignored(path.join(tmpRoot, 'node_modules', 'pkg', 'index.js'))).toBe(true);
-    expect(ignored(path.join(tmpRoot, '.git'))).toBe(true);
+    const git = path.join(tmpRoot, '.git');
+    expect(ignored(git, await fs.stat(git))).toBe(true);
+  });
+
+  it('waits for the type before pruning default or custom directory contents', async () => {
+    const file = path.join(tmpRoot, 'build');
+    await fs.writeFile(file, 'keep');
+    await fs.writeFile(path.join(tmpRoot, '.gitignore'), 'build/\n');
+    const config = createMockConfig({ cwd: tmpRoot, ignore: { customPatterns: ['**/src/**', '/(build|src)/'] } });
+    const ignored = await buildWatchIgnoreFilter([tmpRoot], config);
+
+    expect(ignored(file)).toBe(false);
+    expect(ignored(file, await fs.stat(file))).toBe(false);
+    const directory = path.join(tmpRoot, 'src');
+    expect(ignored(directory, await fs.stat(directory))).toBe(true);
+    expect(ignored(path.join(directory, 'index.ts'))).toBe(true);
   });
 
   // globby's gitignore resolution behaves differently on Windows, so this case is
   // skipped there (mirrors the .gitignore tests in fileSearch.test.ts).
   (isWindows ? it.skip : it)('ignores gitignored directories themselves, not just their descendants', async () => {
     const ignored = await buildFilter();
-    expect(ignored(path.join(tmpRoot, 'build-cache'))).toBe(true);
+    const cache = path.join(tmpRoot, 'build-cache');
+    expect(ignored(cache, await fs.stat(cache))).toBe(true);
     expect(ignored(path.join(tmpRoot, 'build-cache', 'cached.tmp'))).toBe(true);
   });
 

@@ -110,7 +110,7 @@ export const createConfigFile = async (
         return prompts.text({
           message: 'Output file path:',
           initialValue: defaultFilePath,
-          validate: (value) => (value.length === 0 ? 'Output file path is required' : undefined),
+          validate: (value) => (value ? undefined : 'Output file path is required'),
         });
       },
     },

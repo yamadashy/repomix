@@ -1,6 +1,6 @@
 import type { RepomixConfigMerged } from '../../../config/configSchema.js';
-import { setLogLevelByWorkerData } from '../../../shared/logger.js';
-import { cleanupLanguageParser } from '../../treeSitter/parseFile.js';
+import { logger, setLogLevelByWorkerData } from '../../../shared/logger.js';
+import { cleanupLanguageParser, parseFile } from '../../treeSitter/parseFile.js';
 import type { FileInclusionLevel } from '../fileLevelResolve.js';
 import { processContent } from '../fileProcessContent.js';
 import type { ProcessedFile, RawFile } from '../fileTypes.js';
@@ -19,7 +19,12 @@ export interface FileProcessTask {
 export default async ({ files, config }: FileProcessTask): Promise<ProcessedFile[]> => {
   const results: ProcessedFile[] = [];
   for (const { rawFile, level } of files) {
-    results.push({ path: rawFile.path, content: await processContent(rawFile, config, level) });
+    const start = process.hrtime.bigint();
+    logger.trace(`Processing file: ${rawFile.path}`);
+    const content = await processContent(rawFile, config, level, { parseFile });
+    const duration = Number(process.hrtime.bigint() - start) / 1e6;
+    logger.trace(`Processed file: ${rawFile.path}. Took: ${duration.toFixed(2)}ms`);
+    results.push({ path: rawFile.path, content });
   }
   return results;
 };

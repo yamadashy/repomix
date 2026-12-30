@@ -15,6 +15,9 @@ export interface WorkerOptions {
   maxWorkerThreads?: number;
   // Allow at least this many threads when the number of tasks alone asks for fewer
   workerThreadFloor?: number;
+  // Cap on V8's young generation in each worker_threads worker. The old generation, where
+  // running out of memory is decided, keeps its default limit.
+  maxYoungGenerationSizeMb?: number;
   // Aborting destroys the pool: queued and running tasks reject and the workers are
   // terminated, and run() refuses new tasks.
   signal?: AbortSignal;
@@ -116,7 +119,14 @@ const getWorkerExecArgv = (args: string[]): string[] | undefined => {
 };
 
 export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): Tinypool => {
-  const { numOfTasks, workerType, runtime = 'child_process', maxWorkerThreads, workerThreadFloor } = options;
+  const {
+    numOfTasks,
+    workerType,
+    runtime = 'child_process',
+    maxWorkerThreads,
+    workerThreadFloor,
+    maxYoungGenerationSizeMb,
+  } = options;
   const { minThreads, maxThreads } = getWorkerThreadCount(numOfTasks, maxWorkerThreads, workerThreadFloor);
 
   // Get worker path - uses unified worker in bundled env, individual files otherwise
@@ -137,6 +147,7 @@ export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): T
     maxThreads,
     idleTimeout: 5000,
     teardown: 'onWorkerTermination',
+    ...(maxYoungGenerationSizeMb !== undefined && { resourceLimits: { maxYoungGenerationSizeMb } }),
     workerData: {
       workerType,
       logLevel: logger.getLogLevel(),
