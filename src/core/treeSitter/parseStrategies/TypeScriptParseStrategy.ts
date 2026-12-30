@@ -101,7 +101,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         }
         // A declaration omitted on a long shared row cannot cover its trailing comment.
         const row = node.startPosition.row;
-        if (context.lines[row].length > lineLimit && (rows.has(row) || bindings.length > 1)) continue;
+        const shared = rows.has(row) && !commentEnds.has(row);
+        if (context.lines[row].length > lineLimit && (shared || bindings.length > 1)) continue;
         // Mixed declarations already emit the arrow and its name as part of the constant.
         if (bindings.length > 1 && declaration) {
           handled.add(declaration.id);
@@ -480,6 +481,18 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       !['program', 'statement_block', 'class_body', 'switch_case', 'switch_default'].includes(current.parent.type)
     ) {
       current = current.parent;
+    }
+    // A multiline class header can win the row over the preceding export's trailing comment.
+    const comment = node.type === 'class' ? current.previousSibling : null;
+    if (comment?.type === 'comment' && comment.startPosition.row === row) {
+      const previous = comment.previousSibling;
+      if (
+        previous?.type === 'export_statement' &&
+        previous.startPosition.row < row &&
+        previous.endPosition.row === row
+      ) {
+        return 0;
+      }
     }
     // Decorators can put the export statement on an earlier row than its keyword.
     if (current.parent?.type === 'export_statement') {
