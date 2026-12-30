@@ -56,7 +56,7 @@ Foundation plugin that provides AI-powered codebase analysis through MCP server 
 - Pack local and remote repositories
 - Search through packed outputs
 - Read generated output files
-- Optional Tree-sitter compression (often 35 to 65% fewer tokens)
+- Optional Tree-sitter compression (up to 70% fewer tokens)
 
 ### 2. repomix-commands (Slash Commands Plugin)
 

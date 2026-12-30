@@ -6,7 +6,7 @@ description: Gunakan kompresi kode berbasis Tree-sitter di Repomix untuk mengura
 # Kompresi Kode
 
 
-Kompresi kode adalah fitur yang kuat yang secara cerdas mengekstrak struktur kode esensial sambil menghapus detail implementasi. Ini sangat berguna untuk mengurangi jumlah token sambil mempertahankan informasi struktural penting tentang basis kode Anda.
+Kompresi kode mempertahankan struktur kode Anda dan menghilangkan sebagian besar implementasinya. Gunakan fitur ini ketika model perlu memahami susunan basis kode, tetapi tidak perlu melihat setiap baris.
 
 > [!NOTE]  
 > Ini adalah fitur eksperimental yang akan kami tingkatkan secara aktif berdasarkan umpan balik pengguna dan penggunaan dunia nyata
@@ -27,19 +27,32 @@ repomix --remote user/repo --compress
 
 ## Cara Kerjanya
 
-Algoritma kompresi memproses kode menggunakan parsing tree-sitter untuk mengekstrak dan mempertahankan elemen struktural esensial sambil menghapus detail implementasi.
+Repomix mengurai setiap file dengan Tree-sitter, mempertahankan deklarasi, dan menghilangkan sebagian besar kode di dalam fungsi.
 
-Kompresi mempertahankan:
+Yang dipertahankan:
+- Import
 - Tanda tangan fungsi dan metode
-- Definisi antarmuka dan tipe
-- Struktur dan properti kelas
-- Elemen struktural penting
+- Kelas, antarmuka, dan tipe, beserta field-nya
+- Konstanta dan nilai enum
+- Baris pertama dari nilai yang lebih panjang, seperti array dan objek
+- Komentar, termasuk sebagian besar komentar di dalam fungsi
 
-Sambil menghapus:
-- Implementasi fungsi dan metode
-- Detail logika perulangan dan kondisional
-- Deklarasi variabel internal
-- Kode spesifik implementasi
+Yang dihapus:
+- Isi fungsi dan metode
+- Perulangan dan kondisi
+- Sebagian besar variabel lokal
+- Baris selebihnya dari nilai yang lebih panjang
+
+`⋮----` menandai tempat baris dihilangkan.
+
+### Perbedaan Antarbahasa
+
+- **JavaScript dan TypeScript**: konstanta di tingkat teratas hanya dipertahankan jika diekspor. Fungsi tetap dipertahankan, baik diekspor maupun tidak.
+- **Python**: penetapan nilai ke variabel lokal juga dipertahankan, tetapi hanya baris pertamanya.
+- **Go dan Elixir**: nilai panjang pada variabel paket dan atribut modul dipertahankan secara utuh.
+- **Kotlin**: konstanta dan properti dipertahankan tanpa nilainya.
+- **Lua**: konstanta lokal dihilangkan.
+- **CSS**: selektor dipertahankan. Deklarasi yang ditulis di baris tersendiri dihilangkan.
 
 ### Contoh
 
@@ -47,6 +60,18 @@ Kode TypeScript asli:
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -74,12 +99,21 @@ Setelah kompresi:
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -88,6 +122,14 @@ interface Item {
   quantity: number;
 }
 ```
+
+## Penghematan Token
+
+Kompresi dapat mengurangi token kode Anda hingga 70%, tergantung bahasa dan gaya kodenya. Angka ini adalah perkiraan kasar, bukan batas pasti, dan kebanyakan repositori yang dikemas secara utuh menghemat lebih sedikit.
+
+Kami mengemas sepuluh repositori open source secara utuh, dengan dan tanpa `--compress`, dan sembilan di antaranya menghemat 35 hingga 65%. Repositori kesepuluh, LocalSend, menghemat 23% karena sebagian besar kode Dart-nya adalah file terjemahan yang dibuat secara otomatis.
+
+File pengujian sering menyusut lebih banyak daripada kode lainnya. File dalam bahasa yang tidak didukung tidak menyusut. Untuk melihat hasilnya pada proyek Anda, bandingkan total token dengan dan tanpa `--compress`.
 
 ## Bahasa yang Didukung
 

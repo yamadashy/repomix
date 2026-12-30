@@ -4,7 +4,7 @@ description: "使用基于 Tree-sitter 的 Repomix 代码压缩，在保留 impo
 ---
 
 # 代码压缩
-代码压缩是一个强大的功能，它能够在移除实现细节的同时智能提取关键代码结构。在需要减少 Token 数量的同时保持代码库的重要结构信息时，这个功能特别有用。
+代码压缩会保留代码的结构，省略大部分实现。当模型需要了解代码库的组织方式，但不需要看到每一行代码时，可以使用此功能。
 
 > [!NOTE]
 > 这是一个实验性功能，我们将根据用户反馈和实际使用情况积极改进。
@@ -25,19 +25,32 @@ repomix --remote user/repo --compress
 
 ## 工作原理
 
-压缩算法使用 Tree-sitter 解析处理代码，提取并保留基本结构元素，同时移除实现细节。
+Repomix 使用 Tree-sitter 解析每个文件，保留声明，并省略函数内的大部分代码。
 
 压缩会保留：
+- 导入语句
 - 函数和方法签名
-- 接口和类型定义
-- 类结构和属性
-- 重要的结构元素
+- 类、接口和类型及其字段
+- 常量和枚举值
+- 较长的值（如数组和对象）的第一行
+- 注释，包括函数内的大部分注释
 
-同时会移除：
-- 函数和方法实现
-- 循环和条件逻辑细节
-- 内部变量声明
-- 具体实现代码
+压缩会移除：
+- 函数和方法体
+- 循环和条件语句
+- 大部分局部变量
+- 较长的值的其余各行
+
+`⋮----` 表示此处省略了若干行。
+
+### 各语言的差异
+
+- **JavaScript 和 TypeScript**：顶层常量只有在导出时才会保留。函数无论是否导出都会保留。
+- **Python**：对局部变量的赋值也会保留，但只保留第一行。
+- **Go 和 Elixir**：包级变量和模块属性的值即使较长也会完整保留。
+- **Kotlin**：常量和属性会保留，但不包含其值。
+- **Lua**：局部常量会被省略。
+- **CSS**：选择器会保留。单独成行的声明会被省略。
 
 ### 示例
 
@@ -45,6 +58,18 @@ repomix --remote user/repo --compress
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -72,12 +97,21 @@ interface Item {
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -86,6 +120,14 @@ interface Item {
   quantity: number;
 }
 ```
+
+## 节省的 Token
+
+压缩最多可将代码的 Token 数量减少 70%，具体取决于语言和代码风格。这只是一个大致的参考，并非固定上限，打包整个仓库时，大多数仓库减少得更少。
+
+我们分别在使用和不使用 `--compress` 的情况下完整打包了十个开源仓库，其中九个减少了 35% 到 65%。另一个仓库 LocalSend 减少了 23%，因为它的 Dart 代码大部分是自动生成的翻译文件。
+
+测试文件的缩减幅度往往大于其他代码。不支持的语言的文件不会缩减。要了解在你的项目中的效果，可以比较使用和不使用 `--compress` 时的 Token 总数。
 
 ## 支持的语言
 

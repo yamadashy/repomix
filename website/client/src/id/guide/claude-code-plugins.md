@@ -56,7 +56,7 @@ Plugin dasar yang menyediakan analisis codebase berbasis AI melalui integrasi se
 - Mengemas repositori lokal dan remote
 - Mencari output yang sudah dikemas
 - Membaca file output yang dihasilkan
-- Kompresi Tree-sitter otomatis (mengurangi sekitar 70% token)
+- Kompresi Tree-sitter opsional (hingga 70% lebih sedikit token)
 
 ### 2. repomix-commands (Plugin Perintah Slash)
 

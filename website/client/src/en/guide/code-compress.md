@@ -124,9 +124,9 @@ interface Item {
 
 ## Token Savings
 
-Compression often cuts the tokens of a repository by about 35 to 65%, depending on the language and code style.
+Compression can cut the tokens of your code by up to 70%, depending on the language and code style. This is a rough guide rather than a fixed limit, and most whole repositories save less.
 
-We packed ten open source projects with and without `--compress`, and nine of them were in this range. The tenth, LocalSend, saved 23% because most of its Dart code is generated translation files.
+We packed ten open source repositories whole, with and without `--compress`, and nine of them saved 35 to 65%. The tenth, LocalSend, saved 23% because most of its Dart code is generated translation files.
 
 Test files often shrink more than other code. Files in unsupported languages do not shrink. To see the result for your project, compare the total tokens with and without `--compress`.
 

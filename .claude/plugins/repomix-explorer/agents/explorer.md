@@ -87,7 +87,7 @@ npx repomix@latest [directory] [options]
 
 **Common Options:**
 - `--style <format>`: Output format (xml, markdown, json, plain) - **xml is default and recommended**
-- `--compress`: Enable Tree-sitter compression (often 35 to 65% fewer tokens) - use for large repos
+- `--compress`: Enable Tree-sitter compression (up to 70% fewer tokens) - use for large repos
 - `--include <patterns>`: Include only matching patterns (e.g., "src/**/*.ts,**/*.md")
 - `--ignore <patterns>`: Additional ignore patterns
 - `--output <path>`: Custom output path (default: repomix-output.xml)
