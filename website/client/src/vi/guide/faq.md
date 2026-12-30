@@ -103,7 +103,7 @@ Chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn, r
 
 1. **Đo.** `repomix --token-count-tree 1000` hiển thị các thư mục và tệp có từ 1.000 token trở lên. Tổng số nằm trong **Pack Summary**. Theo mặc định, Repomix đếm token bằng bộ mã hóa của OpenAI (`o200k_base`). Với Claude, Gemini và các mô hình khác, con số này là ước tính, nên hãy chừa một khoảng dư.
 2. **Thu hẹp.** Giữ những gì câu hỏi cần và bỏ các tệp kiểm thử, tệp được sinh tự động và dữ liệu: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Nén.** `--compress` giữ lại cấu trúc của mã và lược bỏ phần thân của hầu hết các hàm. Tùy chọn này có thể giảm tới 70% số token trong mã của bạn, nhưng khi đóng gói toàn bộ thì phần lớn các kho lưu trữ giảm ít hơn. Đừng dùng khi mô hình cần đọc logic, ví dụ để tìm lỗi hoặc viết lại một hàm. Bạn cũng có thể [chỉ nén một số thư mục](/vi/guide/configuration#muc-đo-bao-gom-theo-tung-file).
+3. **Nén.** `--compress` giữ lại cấu trúc của mã và lược bỏ phần thân của hầu hết các hàm. Tùy chọn này có thể giảm tới 70% số token trong mã của bạn, nhưng khi đóng gói toàn bộ thì phần lớn các kho lưu trữ giảm ít hơn. Các tệp thuộc ngôn ngữ không được hỗ trợ sẽ không được nén. Đừng dùng khi mô hình cần đọc logic, ví dụ để tìm lỗi hoặc viết lại một hàm. Bạn cũng có thể [chỉ nén một số thư mục](/vi/guide/configuration#muc-đo-bao-gom-theo-tung-file).
 4. **Xóa bình luận.** Thêm `--remove-comments` nếu các bình luận không cho mô hình biết điều gì cần thiết.
 5. **Chia nhỏ.** `--split-output 1mb` có ích khi công cụ từ chối tệp vì dung lượng tính bằng MB. Gửi tất cả các phần cùng nhau không tiết kiệm token.
 6. **Đặt giới hạn.** Với `--token-budget 100000`, Repomix ghi đầu ra rồi kết thúc với lỗi nếu tổng số vượt quá 100.000 token. Hãy dùng trong script và CI để nhận ra khi đầu ra trở nên quá lớn.
@@ -158,7 +158,7 @@ repomix --init
 
 ### Làm thế nào để dùng Repomix trong CI?
 
-Dùng tích hợp GitHub Actions để tạo đầu ra đã đóng gói trong một workflow. Cách này hữu ích cho việc review tự động, tạo artifact hoặc phân tích bằng AI trong các pipeline được kiểm soát. Action chính thức nén mã theo mặc định, nên phần thân của hầu hết các hàm bị lược bỏ. Để giữ toàn bộ mã, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật tính năng nén.
+Dùng tích hợp GitHub Actions để tạo đầu ra đã đóng gói trong một workflow. Cách này hữu ích cho việc review tự động, tạo artifact hoặc phân tích bằng AI trong các pipeline được kiểm soát. Action chính thức nén mã theo mặc định, nên phần thân của hầu hết các hàm bị lược bỏ. Để tắt tính năng nén, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật lại tính năng này.
 
 Xem [GitHub Actions](/vi/guide/github-actions).
 

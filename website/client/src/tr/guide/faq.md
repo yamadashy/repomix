@@ -103,7 +103,7 @@ Yalnızca sorunuzla ilgili klasörleri paketleyin, ardından kalanı küçültü
 
 1. **Ölçün.** `repomix --token-count-tree 1000`, 1.000 veya daha fazla token içeren klasörleri ve dosyaları gösterir. Toplam, **Pack Summary** altındadır. Repomix token'ları varsayılan olarak bir OpenAI kodlamasıyla (`o200k_base`) sayar. Claude, Gemini ve diğer modeller için bu sayı bir tahmindir, bu yüzden biraz pay bırakın.
 2. **Daraltın.** Sorunun gerektirdiklerini tutun; testleri, üretilen dosyaları ve verileri dışarıda bırakın: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Sıkıştırın.** `--compress` kodun yapısını korur ve fonksiyon gövdelerinin çoğunu çıkarır. Kodunuzun token sayısını %70'e varan oranda azaltabilir, ancak bütün olarak paketlenen depoların çoğu daha az tasarruf sağlar. Modelin mantığı okuması gerektiğinde, örneğin bir hatayı bulmak veya bir fonksiyonu yeniden yazmak için kullanmayın. [Yalnızca bazı klasörleri sıkıştırabilirsiniz](/tr/guide/configuration#dosya-bazında-dahil-etme-duzeyleri).
+3. **Sıkıştırın.** `--compress` kodun yapısını korur ve fonksiyon gövdelerinin çoğunu çıkarır. Kodunuzun token sayısını %70'e varan oranda azaltabilir, ancak bütün olarak paketlenen depoların çoğu daha az tasarruf sağlar. Desteklenmeyen dillerdeki dosyalar sıkıştırılmaz. Modelin mantığı okuması gerektiğinde, örneğin bir hatayı bulmak veya bir fonksiyonu yeniden yazmak için kullanmayın. [Yalnızca bazı klasörleri sıkıştırabilirsiniz](/tr/guide/configuration#dosya-bazında-dahil-etme-duzeyleri).
 4. **Yorumları kaldırın.** Yorumlar modele gereken bir şey anlatmıyorsa `--remove-comments` ekleyin.
 5. **Bölün.** `--split-output 1mb`, araç dosyayı MB cinsinden boyutu yüzünden reddettiğinde işe yarar. Tüm parçaları birlikte göndermek token tasarrufu sağlamaz.
 6. **Sınır koyun.** `--token-budget 100000` ile Repomix çıktıyı yazar, ardından toplam 100.000 token'ı aşıyorsa hatayla sonlanır. Çıktının fazla büyüdüğünü fark etmek için betiklerde ve CI'da kullanın.
@@ -158,7 +158,7 @@ repomix --init
 
 ### Repomix'i CI'da nasıl kullanabilirim?
 
-Paketlenmiş çıktıyı bir iş akışının parçası olarak üretmek için GitHub Actions entegrasyonunu kullanın. Bu, otomatik inceleme, artifact oluşturma veya kontrollü işlem hatlarında AI analizi için kullanışlıdır. Resmi action kodu varsayılan olarak sıkıştırır, bu yüzden fonksiyon gövdelerinin çoğu çıktıda yer almaz. Kodun tamamını korumak için `compress: false` ayarlayın ve yapılandırma dosyanızdaki `output.compress` ile `output.patterns` ayarlarının sıkıştırmayı açmadığından emin olun.
+Paketlenmiş çıktıyı bir iş akışının parçası olarak üretmek için GitHub Actions entegrasyonunu kullanın. Bu, otomatik inceleme, artifact oluşturma veya kontrollü işlem hatlarında AI analizi için kullanışlıdır. Resmi action kodu varsayılan olarak sıkıştırır, bu yüzden fonksiyon gövdelerinin çoğu çıktıda yer almaz. Sıkıştırmayı kapatmak için `compress: false` ayarlayın ve yapılandırma dosyanızdaki `output.compress` ile `output.patterns` ayarlarının onu yeniden açmadığından emin olun.
 
 Bkz. [Repomix'i GitHub Actions ile Kullanma](/tr/guide/github-actions).
 

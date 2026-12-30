@@ -103,7 +103,7 @@ repomix --style plain
 
 1. **測量。** `repomix --token-count-tree 1000` 會顯示 token 數不少於 1,000 的資料夾和檔案。總數顯示在 **Pack Summary** 中。Repomix 預設使用 OpenAI 的編碼（`o200k_base`）計算 token。對於 Claude、Gemini 等其他模型，這個數字只是估算值，請留一些餘裕。
 2. **縮小範圍。** 保留問題所需的內容，去掉測試、自動產生的檔案和資料：`repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`
-3. **壓縮。** `--compress` 會保留程式碼的結構，省略大部分函式主體。它最多可將程式碼的 token 數量減少 70%，但打包整個儲存庫時，大多數儲存庫的降幅都低於 70%。如果模型需要閱讀具體邏輯，例如尋找錯誤或重寫函式，請不要使用。你也可以[只壓縮部分資料夾](/zh-tw/guide/configuration#每個檔案的包含層級)。
+3. **壓縮。** `--compress` 會保留程式碼的結構，省略大部分函式主體。它最多可將程式碼的 token 數量減少 70%，但打包整個儲存庫時，大多數儲存庫的降幅都低於 70%。以不支援的語言撰寫的檔案不會被壓縮。如果模型需要閱讀具體邏輯，例如尋找錯誤或重寫函式，請不要使用。你也可以[只壓縮部分資料夾](/zh-tw/guide/configuration#每個檔案的包含層級)。
 4. **移除註解。** 如果註解中沒有模型需要的資訊，請加上 `--remove-comments`。
 5. **拆分。** 當工具因為檔案大小（MB）而拒絕檔案時，可以使用 `--split-output 1mb`。將所有部分一起傳送並不會節省 token。
 6. **設定上限。** 使用 `--token-budget 100000` 時，Repomix 會先寫入輸出，如果總數超過 100,000 個 token，則以錯誤結束。可以在腳本和 CI 中使用，以便及早發現輸出過大。
@@ -158,7 +158,7 @@ repomix --init
 
 ### 如何在 CI 中使用 Repomix？
 
-使用 GitHub Actions 整合，可以在工作流程中產生打包後的輸出。它適合自動審查、建立構件，或在受控流水線中進行 AI 分析。官方 Action 預設會壓縮程式碼，因此大部分函式主體會被省略。如需保留完整程式碼，請設定 `compress: false`，並確認設定檔中的 `output.compress` 和 `output.patterns` 沒有啟用壓縮。
+使用 GitHub Actions 整合，可以在工作流程中產生打包後的輸出。它適合自動審查、建立構件，或在受控流水線中進行 AI 分析。官方 Action 預設會壓縮程式碼，因此大部分函式主體會被省略。如需關閉壓縮，請設定 `compress: false`，並確認設定檔中的 `output.compress` 和 `output.patterns` 沒有重新啟用壓縮。
 
 請參考[在 GitHub Actions 中使用 Repomix](/zh-tw/guide/github-actions)。
 

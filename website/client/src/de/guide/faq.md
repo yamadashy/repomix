@@ -103,7 +103,7 @@ Packen Sie nur die Ordner, um die es in Ihrer Frage geht, und verkleinern Sie da
 
 1. **Messen.** `repomix --token-count-tree 1000` zeigt die Ordner und Dateien mit mindestens 1.000 Tokens. Die Gesamtzahl steht unter **Pack Summary**. Repomix zählt Tokens standardmäßig mit einem OpenAI-Encoding (`o200k_base`). Für Claude, Gemini und andere Modelle ist die Zahl eine Schätzung, planen Sie also etwas Spielraum ein.
 2. **Eingrenzen.** Behalten Sie, was für die Frage nötig ist, und lassen Sie Tests, generierte Dateien und Daten weg: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Komprimieren.** `--compress` behält die Struktur des Codes und lässt die meisten Funktionsrümpfe weg. Das kann die Token-Anzahl Ihres Codes um bis zu 70% senken, die meisten vollständig gepackten Repositories sparen aber weniger. Verwenden Sie es nicht, wenn das Modell die Logik lesen muss, zum Beispiel um einen Fehler zu finden oder eine Funktion umzuschreiben. Sie können auch [nur einige Ordner komprimieren](/de/guide/configuration#inklusionsstufen-pro-datei).
+3. **Komprimieren.** `--compress` behält die Struktur des Codes und lässt die meisten Funktionsrümpfe weg. Das kann die Token-Anzahl Ihres Codes um bis zu 70% senken, die meisten vollständig gepackten Repositories sparen aber weniger. Dateien in nicht unterstützten Sprachen werden nicht komprimiert. Verwenden Sie es nicht, wenn das Modell die Logik lesen muss, zum Beispiel um einen Fehler zu finden oder eine Funktion umzuschreiben. Sie können auch [nur einige Ordner komprimieren](/de/guide/configuration#inklusionsstufen-pro-datei).
 4. **Kommentare entfernen.** Fügen Sie `--remove-comments` hinzu, wenn die Kommentare dem Modell nichts Wichtiges sagen.
 5. **Aufteilen.** `--split-output 1mb` hilft, wenn das Tool die Datei wegen ihrer Größe in MB ablehnt. Alle Teile zusammen zu senden spart keine Tokens.
 6. **Ein Limit setzen.** Mit `--token-budget 100000` schreibt Repomix die Ausgabe und endet danach mit einem Fehler, wenn die Gesamtzahl 100.000 Tokens überschreitet. In Skripten und CI merken Sie so, wenn die Ausgabe zu groß wird.
@@ -158,7 +158,7 @@ repomix --init
 
 ### Wie kann ich Repomix in CI verwenden?
 
-Mit der GitHub-Actions-Integration erzeugen Sie die gepackte Ausgabe als Teil eines Workflows. Das ist nützlich für automatisierte Reviews, das Erstellen von Artefakten oder KI-Analysen in kontrollierten Pipelines. Die offizielle Action komprimiert den Code standardmäßig, daher fehlen die meisten Funktionsrümpfe. Um den vollständigen Code zu behalten, setzen Sie `compress: false` und stellen Sie sicher, dass `output.compress` und `output.patterns` in Ihrer Konfigurationsdatei die Komprimierung nicht einschalten.
+Mit der GitHub-Actions-Integration erzeugen Sie die gepackte Ausgabe als Teil eines Workflows. Das ist nützlich für automatisierte Reviews, das Erstellen von Artefakten oder KI-Analysen in kontrollierten Pipelines. Die offizielle Action komprimiert den Code standardmäßig, daher fehlen die meisten Funktionsrümpfe. Um die Komprimierung auszuschalten, setzen Sie `compress: false` und stellen Sie sicher, dass `output.compress` und `output.patterns` in Ihrer Konfigurationsdatei sie nicht wieder einschalten.
 
 Siehe [Verwendung von Repomix mit GitHub Actions](/de/guide/github-actions).
 

@@ -46,7 +46,7 @@ Bu seçenek aşağıdaki gibi numaralı dosyalar oluşturur:
 Boyut şu birimlerle belirtilebilir: `500kb`, `1mb`, `2mb`, `1.5mb` vb. Ondalık değerler desteklenir.
 
 > [!NOTE]
-> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya hiçbir zaman birden fazla çıktı dosyasına bölünmez, ancak tek bir çıktı dosyasına sığmayacak kadar büyük bir dizin daha alt bir düzeyde bölünür. Tek bir dosya tek başına bölme boyutundan büyükse Repomix hatayla durur ve hiçbir parça yazmaz.
+> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya hiçbir zaman birden fazla çıktı dosyasına bölünmez, ancak tek bir çıktı dosyasına sığmayacak kadar büyük bir dizin daha alt bir düzeyde bölünür. Tek bir dosyanın çıktısı bile bölme boyutundan büyükse Repomix hatayla durur ve hiçbir parça yazmaz.
 
 ### Uzak Depolar
 ```bash

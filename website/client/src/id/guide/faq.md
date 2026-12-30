@@ -103,7 +103,7 @@ Kemas hanya folder yang berkaitan dengan pertanyaan Anda, lalu perkecil sisanya.
 
 1. **Ukur.** `repomix --token-count-tree 1000` menampilkan folder dan file dengan 1.000 token atau lebih. Totalnya ada di bawah **Pack Summary**. Secara default, Repomix menghitung token dengan encoding OpenAI (`o200k_base`). Untuk Claude, Gemini, dan model lain, angka itu adalah perkiraan, jadi sisakan ruang.
 2. **Persempit.** Pertahankan yang diperlukan untuk pertanyaan Anda, dan tinggalkan test, file hasil generate, dan data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Kompres.** `--compress` mempertahankan struktur kode dan menghilangkan sebagian besar isi fungsi. Opsi ini dapat mengurangi token kode Anda hingga 70%, tetapi kebanyakan repositori yang dikemas secara utuh menghemat lebih sedikit. Jangan gunakan ketika model harus membaca logikanya, misalnya untuk mencari bug atau menulis ulang fungsi. Anda juga dapat [mengompresi beberapa folder saja](/id/guide/configuration#level-penyertaan-per-file).
+3. **Kompres.** `--compress` mempertahankan struktur kode dan menghilangkan sebagian besar isi fungsi. Opsi ini dapat mengurangi token kode Anda hingga 70%, tetapi kebanyakan repositori yang dikemas secara utuh menghemat lebih sedikit. File dalam bahasa yang tidak didukung tidak dikompresi. Jangan gunakan ketika model harus membaca logikanya, misalnya untuk mencari bug atau menulis ulang fungsi. Anda juga dapat [mengompresi beberapa folder saja](/id/guide/configuration#level-penyertaan-per-file).
 4. **Hapus komentar.** Tambahkan `--remove-comments` jika komentar tidak memuat hal yang diperlukan model.
 5. **Bagi.** `--split-output 1mb` membantu ketika alat menolak file karena ukurannya dalam MB. Mengirim semua bagian sekaligus tidak menghemat token.
 6. **Tetapkan batas.** Dengan `--token-budget 100000`, Repomix menulis output, lalu berakhir dengan error jika totalnya melebihi 100.000 token. Gunakan di skrip dan CI agar Anda tahu ketika output menjadi terlalu besar.
@@ -158,7 +158,7 @@ repomix --init
 
 ### Bagaimana cara menggunakan Repomix di CI?
 
-Gunakan integrasi GitHub Actions untuk menghasilkan output yang dikemas sebagai bagian dari workflow. Ini berguna untuk review otomatis, pembuatan artifact, atau analisis AI di pipeline yang terkontrol. Action resmi mengompresi kode secara default, sehingga sebagian besar isi fungsi dihilangkan. Untuk mempertahankan kode lengkap, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkan kompresi.
+Gunakan integrasi GitHub Actions untuk menghasilkan output yang dikemas sebagai bagian dari workflow. Ini berguna untuk review otomatis, pembuatan artifact, atau analisis AI di pipeline yang terkontrol. Action resmi mengompresi kode secara default, sehingga sebagian besar isi fungsi dihilangkan. Untuk menonaktifkan kompresi, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkannya lagi.
 
 Lihat [GitHub Actions](/id/guide/github-actions).
 

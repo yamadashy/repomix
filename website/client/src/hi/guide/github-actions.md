@@ -149,39 +149,51 @@ jobs:
 
 ## पुल रिक्वेस्ट कमेंट्स
 
-आप Repomix आउटपुट को पुल रिक्वेस्ट पर कमेंट के रूप में भी जोड़ सकते हैं। इसके लिए जॉब में ये अनुमतियां जोड़ें:
+आप Repomix आउटपुट को पुल रिक्वेस्ट पर कमेंट के रूप में भी जोड़ सकते हैं। इन स्टेप्स को इन अनुमतियों के साथ एक अलग जॉब में रखें, क्योंकि `permissions` सेट करने पर जो अनुमतियां सूची में नहीं हैं, वे हट जाती हैं (जैसे रिलीज बनाने के लिए ज़रूरी `contents: write`)।
 
 ```yaml
-permissions:
-  contents: read
-  pull-requests: write
+jobs:
+  repomix-comment:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run Repomix
+        run: npx repomix --style markdown --output repomix-output.md
+
+      - name: Upload Repomix Output
+        uses: actions/upload-artifact@v7
+        with:
+          name: repomix-pr-output
+          path: repomix-output.md
+
+      - name: Comment on PR
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const output = fs.readFileSync('repomix-output.md', 'utf8');
+            const summary = output.split('\n').slice(0, 20).join('\n') + '\n\n[Full output attached as artifact]';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
 ```
 
-फोर्क से आने वाली पुल रिक्वेस्ट को केवल पढ़ने की अनुमति वाला टोकन मिलता है, इसलिए उन पर यह कमेंट नहीं जोड़ा जा सकता।
-
-फिर ये स्टेप्स जोड़ें:
-
-```yaml
-- name: Run Repomix
-  run: npx repomix --style markdown --output repomix-output.md
-
-- name: Comment on PR
-  if: github.event_name == 'pull_request'
-  uses: actions/github-script@v9
-  with:
-    github-token: ${{ secrets.GITHUB_TOKEN }}
-    script: |
-      const fs = require('fs');
-      const output = fs.readFileSync('repomix-output.md', 'utf8');
-      const summary = output.split('\n').slice(0, 20).join('\n') + '\n\n[Full output attached as artifact]';
-      
-      github.rest.issues.createComment({
-        issue_number: context.issue.number,
-        owner: context.repo.owner,
-        repo: context.repo.repo,
-        body: summary
-      });
-```
+फोर्क से आने वाली पुल रिक्वेस्ट को डिफ़ॉल्ट रूप से केवल पढ़ने की अनुमति वाला टोकन मिलता है, इसलिए उन पर यह कमेंट नहीं जोड़ा जा सकता।
 
 ## अगला क्या है?
 

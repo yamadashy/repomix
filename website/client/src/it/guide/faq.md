@@ -103,7 +103,7 @@ Impacchetta solo le cartelle che riguardano la tua domanda, poi riduci ciò che 
 
 1. **Misura.** `repomix --token-count-tree 1000` mostra le cartelle e i file con almeno 1.000 token. Il totale è sotto **Pack Summary**. Per impostazione predefinita Repomix conta i token con una codifica OpenAI (`o200k_base`). Per Claude, Gemini e altri modelli il numero è una stima, quindi lascia un po' di margine.
 2. **Restringi.** Tieni ciò che serve alla domanda e lascia fuori test, file generati e dati: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Comprimi.** `--compress` mantiene la struttura del codice e omette il corpo della maggior parte delle funzioni. Può ridurre i token del tuo codice fino al 70%, ma la maggior parte dei repository elaborati per intero risparmia meno. Non usarlo quando il modello deve leggere la logica, per esempio per trovare un bug o riscrivere una funzione. Puoi anche [comprimere solo alcune cartelle](/it/guide/configuration#livelli-di-inclusione-per-file).
+3. **Comprimi.** `--compress` mantiene la struttura del codice e omette il corpo della maggior parte delle funzioni. Può ridurre i token del tuo codice fino al 70%, ma la maggior parte dei repository elaborati per intero risparmia meno. I file in linguaggi non supportati non vengono compressi. Non usarlo quando il modello deve leggere la logica, per esempio per trovare un bug o riscrivere una funzione. Puoi anche [comprimere solo alcune cartelle](/it/guide/configuration#livelli-di-inclusione-per-file).
 4. **Rimuovi i commenti.** Aggiungi `--remove-comments` se i commenti non dicono al modello nulla che gli serva.
 5. **Dividi.** `--split-output 1mb` aiuta quando lo strumento rifiuta il file per la sua dimensione in MB. Inviare tutte le parti insieme non fa risparmiare token.
 6. **Imposta un limite.** Con `--token-budget 100000` Repomix scrive l'output e poi termina con un errore se il totale supera i 100.000 token. Usalo negli script e nella CI per accorgerti quando l'output cresce troppo.
@@ -158,7 +158,7 @@ repomix --init
 
 ### Come posso usare Repomix nella CI?
 
-Usa l'integrazione con GitHub Actions per generare l'output impacchettato all'interno di un workflow. È utile per review automatiche, creazione di artefatti o analisi IA in pipeline controllate. L'action ufficiale comprime il codice per impostazione predefinita, quindi omette il corpo della maggior parte delle funzioni. Per mantenere il codice completo, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non attivino la compressione.
+Usa l'integrazione con GitHub Actions per generare l'output impacchettato all'interno di un workflow. È utile per review automatiche, creazione di artefatti o analisi IA in pipeline controllate. L'action ufficiale comprime il codice per impostazione predefinita, quindi omette il corpo della maggior parte delle funzioni. Per disattivare la compressione, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non la riattivino.
 
 Vedi [Usare Repomix con GitHub Actions](/it/guide/github-actions).
 

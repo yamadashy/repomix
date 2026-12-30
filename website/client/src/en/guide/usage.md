@@ -46,7 +46,7 @@ This generates numbered files like:
 Size can be specified with units: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Decimal values are supported.
 
 > [!NOTE]
-> Files are grouped by top-level directory to maintain context. A single file is never split across output files, but a directory that is too large for one output file is split at a lower level. If one file alone is larger than the split size, Repomix stops with an error and writes no parts.
+> Files are grouped by top-level directory to maintain context. A single file is never split across output files, but a directory that is too large for one output file is split at a lower level. If the output for one file alone is larger than the split size, Repomix stops with an error and writes no parts.
 
 ### Remote Repositories
 ```bash

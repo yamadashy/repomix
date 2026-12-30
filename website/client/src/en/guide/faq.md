@@ -161,7 +161,7 @@ Pack only the folders your question is about, then shrink what is left. If your 
 
 1. **Measure.** `repomix --token-count-tree 1000` shows the folders and files with 1,000 or more tokens. The total is under **Pack Summary**. Repomix counts tokens with an OpenAI encoding (`o200k_base`) by default. For Claude, Gemini and other models the number is an estimate, so leave some room.
 2. **Narrow.** Keep what the question needs, and leave out tests, generated files and data: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
-3. **Compress.** `--compress` keeps the structure of the code and leaves out most function bodies. It can cut the tokens of your code by up to 70%, but most whole repositories save less. Do not use it when the model has to read the logic, for example to find a bug or rewrite a function. You can also [compress only some folders](/guide/configuration#per-file-inclusion-levels).
+3. **Compress.** `--compress` keeps the structure of the code and leaves out most function bodies. It can cut the tokens of your code by up to 70%, but most whole repositories save less. Files in unsupported languages are not compressed. Do not use it when the model has to read the logic, for example to find a bug or rewrite a function. You can also [compress only some folders](/guide/configuration#per-file-inclusion-levels).
 4. **Remove comments.** Add `--remove-comments` if the comments do not tell the model anything it needs.
 5. **Split.** `--split-output 1mb` helps when the tool rejects the file because of its size in MB. Sending all parts together does not save tokens.
 6. **Set a limit.** With `--token-budget 100000`, Repomix writes the output and then ends with an error if the total exceeds 100,000 tokens. Use it in scripts and CI to notice when the output grows too large.
@@ -255,7 +255,7 @@ Then run `repomix` from the same project root in local development or CI.
 
 ### How can I use Repomix in CI?
 
-Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. To keep the full code, set `compress: false` and make sure that `output.compress` and `output.patterns` in your config file do not turn compression on.
+Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. To turn this off, set `compress: false` and make sure that `output.compress` and `output.patterns` in your config file do not turn it on again.
 
 See [Using Repomix with GitHub Actions](/guide/github-actions).
 
