@@ -75,7 +75,7 @@ Get instant access to Repomix directly from any GitHub repository! Our Chrome ex
 ## System Requirements
 
 - Node.js: ≥ 22.18.0
-- Git: Required for remote repository processing
+- Git: Needed only for [some remote repositories](/guide/remote-repository-processing#requirements), and for including diffs or logs and sorting files by change frequency in a local repository
 
 ## Verification
 

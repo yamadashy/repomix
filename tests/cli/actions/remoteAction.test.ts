@@ -220,6 +220,8 @@ describe('remoteAction functions', () => {
 
         // The declined config must never reach the packer.
         expect(deps.runDefaultAction).not.toHaveBeenCalled();
+        const [, cloneDir] = deps.execGitShallowClone.mock.calls[0];
+        await expect(fs.stat(cloneDir)).rejects.toMatchObject({ code: 'ENOENT' });
       });
 
       test('never migrates a remote clone, even when its config is trusted', async () => {

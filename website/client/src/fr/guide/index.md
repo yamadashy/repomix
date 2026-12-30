@@ -1,6 +1,6 @@
 ---
 title: "Commencer avec Repomix"
-description: "Commencez avec Repomix pour empaqueter un dépôt en contexte adapté à l'IA pour ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity et autres LLM."
+description: "Regroupez votre code en un fichier avec Repomix, joignez-le à ChatGPT, Claude ou Gemini et posez votre première question. Que faire s'il est trop volumineux."
 ---
 
 # Commencer avec Repomix
@@ -30,12 +30,34 @@ npx repomix@latest
 
 C'est tout! Vous trouverez un fichier `repomix-output.xml` contenant l'intégralité de votre dépôt dans un format adapté à l'IA.
 
-Vous pouvez ensuite envoyer ce fichier à un assistant IA avec une instruction comme:
+## Donner votre base de code à ChatGPT, Claude ou Gemini {#give-your-codebase-to-an-ai}
 
+Les étapes sont les mêmes pour toute IA conversationnelle qui accepte les fichiers.
+
+1. **Empaquetez le code.** Exécutez `npx repomix@latest` dans votre projet. Pour un dépôt sur GitHub, vous pouvez aussi [utiliser repomix.com ou l'URL du dépôt](remote-repository-processing.md).
+2. **Joignez le fichier.** Démarrez une nouvelle conversation et joignez le fichier téléchargé depuis repomix.com ou `repomix-output.xml`. Ne collez pas son contenu, car une base de code entière est généralement trop longue pour la zone de message.
+3. **Dites ce que vous voulez.** Décrivez la tâche et demandez les chemins des fichiers afin de pouvoir vérifier la réponse :
+
+   ```text
+   Le fichier joint contient l'intégralité de mon dépôt, réuni en un seul fichier.
+   Je veux ajouter la réinitialisation du mot de passe par e-mail.
+   Quels fichiers faut-il modifier, et pourquoi ? Indique les chemins des fichiers.
+   N'écris pas encore de code.
+   ```
+
+Si l'outil n'accepte pas les fichiers `.xml`, utilisez `--style plain -o repomix-output.txt` pour obtenir un fichier `.txt` ou `--style markdown -o repomix-output.md` pour un fichier `.md`.
+
+**Pour quelques petits fichiers**, vous pouvez coller le contenu. `--copy` place aussi le résultat dans votre presse-papiers :
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
-Ce fichier contient tous les fichiers du dépôt combinés en un seul.
-Je souhaite refactoriser le code, veuillez donc d'abord l'examiner.
-```
+
+**Si le fichier est trop volumineux**, n'empaquetez avec `--include` que les dossiers concernés par votre question. [Le fichier généré est trop volumineux](faq.md#le-fichier-genere-est-trop-volumineux-que-faire) présente les autres options.
+
+Les types de fichiers et les limites de taille dépendent de l'outil et de votre abonnement. Consultez l'aide officielle de [ChatGPT](https://help.openai.com/fr-fr/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/fr/articles/8241126) et [Gemini](https://support.google.com/gemini/answer/14903178?hl=fr).
+
+Joindre un fichier envoie son contenu à ce service. La commande `repomix` exclut les fichiers dans lesquels elle détecte des types de secrets connus, mais elle ne peut pas tous les détecter. Vérifiez donc le fichier avant de partager du code privé. Consultez [Sécurité](security.md).
 
 L'IA analysera votre base de code complète et fournira des informations détaillées:
 
@@ -44,8 +66,6 @@ L'IA analysera votre base de code complète et fournira des informations détail
 Lors de la discussion de modifications spécifiques, l'IA peut vous aider à générer du code. Avec des fonctionnalités comme les Artefacts de Claude, vous pouvez même recevoir plusieurs fichiers interdépendants:
 
 ![Utilisation du fichier Repomix 2](/images/docs/repomix-file-usage-2.png)
-
-Bon codage! 🚀
 
 ## Pourquoi Repomix ?
 

@@ -1,6 +1,6 @@
 ---
 title: Getting Started with Repomix
-description: Start using Repomix to pack a repository into AI-friendly context for ChatGPT, Claude, Gemini, Grok, DeepSeek, Perplexity, and other LLMs.
+description: Pack a codebase into one file with Repomix, attach it to ChatGPT, Claude or Gemini, and ask your first question. Includes what to do if it is too big.
 ---
 
 # Getting Started with Repomix
@@ -48,12 +48,34 @@ npx repomix@latest
 
 That's it! You'll find a `repomix-output.xml` file containing your entire repository in an AI-friendly format.
 
-You can then send this file to an AI assistant with a prompt like:
+## Give your codebase to ChatGPT, Claude or Gemini {#give-your-codebase-to-an-ai}
 
+The steps are the same for any AI chat that accepts files.
+
+1. **Pack the code.** Run `npx repomix@latest` in your project. For a repository on GitHub, you can also [use repomix.com or the repository URL](remote-repository-processing.md).
+2. **Attach the file.** Start a new chat and attach the file you downloaded from repomix.com, or `repomix-output.xml`. Do not paste it, because a whole codebase is usually too long for the message box.
+3. **Say what you want.** Name the task, and ask for file paths so that you can check the answer:
+
+   ```text
+   The attached file contains my whole repository, packed into one file.
+   I want to add password reset by email.
+   Which files need to change, and why? Give the file paths.
+   Do not write code yet.
+   ```
+
+If the tool does not accept `.xml` files, use `--style plain -o repomix-output.txt` for a `.txt` file or `--style markdown -o repomix-output.md` for a `.md` file.
+
+**For a few small files**, you can paste instead. `--copy` also puts the result on your clipboard:
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
-This file contains all the files in the repository combined into one.
-I want to refactor the code, so please review it first.
-```
+
+**If the file is too big**, pack only the folders your question is about with `--include`. [The generated file is too large](faq.md#the-generated-file-is-too-large-what-should-i-do) lists the other options.
+
+File types and size limits depend on the tool and your plan. See the official help for [ChatGPT](https://help.openai.com/en/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude) and [Gemini](https://support.google.com/gemini/answer/14903178).
+
+Attaching a file sends its content to that service. The `repomix` command leaves out files in which it finds known kinds of secrets, but it cannot find all of them, so check the file before you share private code. See [Security](security.md).
 
 The AI will analyze your entire codebase and provide comprehensive insights:
 
@@ -62,8 +84,6 @@ The AI will analyze your entire codebase and provide comprehensive insights:
 When discussing specific changes, the AI can help generate code. With features like Claude's Artifacts, you can even receive multiple interdependent files:
 
 ![Repomix File Usage 2](/images/docs/repomix-file-usage-2.png)
-
-Happy coding! 🚀
 
 ## Why Repomix?
 

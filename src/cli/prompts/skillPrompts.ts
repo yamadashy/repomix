@@ -4,6 +4,7 @@ import pc from 'picocolors';
 import { getSkillBaseDir, type SkillLocation } from '../../core/skill/skillUtils.js';
 import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.js';
 import { getDisplayPath } from '../cliReport.js';
+import { prompt } from './prompt.js';
 
 export interface SkillPromptResult {
   location: SkillLocation;
@@ -42,7 +43,7 @@ export const promptSkillLocation = async (
 ): Promise<SkillPromptResult> => {
   const resolvedDeps = deps ?? (await createPromptDeps());
   // Step 1: Ask for skill location
-  const location = await resolvedDeps.select({
+  const location = await prompt(resolvedDeps.select, {
     message: 'Where would you like to save the skill?',
     options: [
       {
@@ -76,7 +77,7 @@ export const promptSkillLocation = async (
 
   if (dirExists) {
     const displayPath = getDisplayPath(skillDir, cwd);
-    const overwrite = await resolvedDeps.confirm({
+    const overwrite = await prompt(resolvedDeps.confirm, {
       message: `Skill directory already exists. Do you want to overwrite it?\n${pc.dim(`path: ${displayPath}`)}`,
     });
 

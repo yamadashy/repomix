@@ -76,6 +76,12 @@ export const defaults = Object.freeze({
 });
 export const main = () => greet('repomix'); // trailing comment
 EOF
+  cat >"$s/src/payload.ts" <<'EOF'
+export const label = "sample"; // payload comment
+
+// Embedded text
+export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBmb3IgUmVwb21peC4=";
+EOF
   cat >"$s/src/headers.ts" <<'EOF'
 export declare const version: string;
 const View = class extends Base {
@@ -186,6 +192,14 @@ EOF
   printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # A JavaScript class keeps its constructor in --compress output, as a TypeScript class does.
+  cat >"$s/src/Gauge.js" <<'EOF'
+export class Gauge {
+  constructor(label) {
+    this.label = label;
+  }
+}
+EOF
   # Keep the enclosing declarations as well as their methods.
   cat > "$s/src/counter.h" <<'EOF'
 namespace metrics {
@@ -446,6 +460,9 @@ cmd_cli() {
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case compress         0 - --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
+  # Comment removal sends the other transforms through the file processing worker.
+  run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
+    --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
   run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
@@ -517,6 +534,7 @@ cmd_cli() {
     expect compress        has   'private count = 0'
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
+    expect compress        has   'constructor(label)'
     expect compress        has   'export const LIMIT = 10'
     expect compress        has   'export declare const version: string;'
     expect compress        has   'const View = class extends Base'
@@ -544,6 +562,11 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect xml             has   'b3IgUmVwb21peC4='
+  expect transform-lines has   '1: export const label = "sample";'
+  expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
+  expect transform-lines lacks 'payload comment'
+  expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
   expect include-outside has   '<file path="src/app.ts">'
@@ -648,6 +671,7 @@ cmd_cli() {
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'
+  expect compress        lacks 'this.label = label'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
   expect compress        has   'const props = defineProps<{ title: string }>()'
