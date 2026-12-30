@@ -91,7 +91,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           previous.startPosition.row < row &&
           previous.endPosition.row === row
         ) {
-          continue;
+          // JavaScript already captures named class expressions. Keep their next-line
+          // heritage together with the comment if the class wins this row.
+          if (node.childForFieldName('name')?.type !== 'identifier') continue;
+          const line = context.lines[row];
+          const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
+          if (header && header.length > line.trim().length) {
+            const prefix = line.slice(previous.endPosition.column, this.getStatementStartColumn(node, row));
+            capture.statements = [prefix.trimStart() + header];
+          }
         }
         if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }

@@ -231,6 +231,13 @@ test('keeps the heritage of a named JavaScript class expression after an export 
   expect(output?.match(/class D/g)).toHaveLength(1);
 });
 
+test('preserves a longer comment row when the named class method already shows its heritage', async () => {
+  const source = 'export const\nx=1; /* trailing comment */ const C=class D\nextends Base { f() {} };';
+  const output = await compress(source, 'js');
+  expect(output).toContain('x=1; /* trailing comment */ const C=class D');
+  expect(output?.match(/extends Base/g)).toHaveLength(1);
+});
+
 test('does not recapture a class initializer when the export starts on a long shared row', async () => {
   const source = `${' '.repeat(104)}/**/ export const\nb=class{x}; /*t*/ class C\nextends B {}`;
   const output = await compress(source);
