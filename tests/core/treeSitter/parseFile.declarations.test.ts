@@ -288,6 +288,13 @@ test.each(['js', 'ts'])('keeps a trailing comment after an initializer comment i
   expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
 });
 
+test.each(['js', 'ts'])('retains field class heritage where a block comment ends in .%s', async (ext) => {
+  const source = 'export const x=/*i\n*/1; /*t*/ class C {p=class\nextends BaseComponent {y}}';
+  const output = await compress(source, ext);
+  expect(output).toContain('extends BaseComponent');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+});
+
 test('keeps one comment and class header for an exported named expression', async () => {
   const source = 'export const x={\n}; /*t*/ export const C=class D\nextends A {};';
   const output = await compress(source, 'js');
