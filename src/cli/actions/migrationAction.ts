@@ -1,6 +1,5 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
-import { Writable } from 'node:stream';
 import pc from 'picocolors';
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
 import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.js';
@@ -52,8 +51,8 @@ const confirmMigration = async (message: string, deps: MigrationDeps): Promise<b
     if (options.signal?.aborted) throw new OperationCancelledError('Migration cancelled.');
     return false;
   };
-  // A pipe can answer the question, but Clack's menu would pollute --stdout.
-  const output = process.stdin.isTTY ? process.stdout : new Writable({ write: (_chunk, _encoding, done) => done() });
+  // Keep the question visible while waiting on a pipe and leave --stdout for the pack.
+  const output = process.stdin.isTTY ? process.stdout : process.stderr;
   return prompt(ask, { message, output }, { watchPipes: true });
 };
 
