@@ -23,6 +23,7 @@ explicit file list on stdin, or a config file that sets all of it.
 Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src/util.py`, and the boundary files listed below.
 
 - **Globs.** `$V cli head`, case `include-ignore`: checks `has verify-marker: guide` and `lacks def add`.
+- **Outside includes.** Case `include-outside` combines `**` with `$VERIFY_RUN/outside/**`. It packs both `src/app.ts` and `../outside/a.ts` and checks the outside file for `verify-marker: outside-include`.
 - **gitignore.** Same run, check `xml lacks ignored by .gitignore` (the `dist/bundle.js` body).
 - **stdin.** Case `stdin` feeds `src/app.ts` and `README.md`: `has <file path="README.md">`, `lacks <file path="src/greet.ts">`.
 - **.git/info/exclude.** Same run, the sample's exclude file has `/gen-*/`: `xml lacks verify-marker: exclude-folder` (`gen-out/a.txt`) and `has verify-marker: exclude-file` (`gen-notes.txt`), as Git does.

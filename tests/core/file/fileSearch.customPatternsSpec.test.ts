@@ -209,7 +209,7 @@ describe('custom ignore patterns', () => {
     await writeFixture(tmpDir, { 'pkg/target': 'keep', 'pkg/crate/target/debug/bin': 'skip' });
     const prefix = toPosixPath(tmpDir);
     const include = [`${prefix}/pkg/**`, `${prefix}/pkg/crate/target/debug/bin`];
-    expect(await list([], { include }, root)).toEqual([`${prefix}/pkg/target`]);
+    expect(await list([], { include }, root)).toEqual(['../pkg/target']);
   });
 
   it('ignores target inside a sibling include without matching an ancestor named target', async () => {
@@ -220,7 +220,7 @@ describe('custom ignore patterns', () => {
 
     for (const prefix of ['../pkg', `${toPosixPath(parent)}/pkg`]) {
       for (const include of [`${prefix}/**`, `${prefix}/keep.ts`]) {
-        expect(await list([], { include: [include] }, root)).toEqual([`${prefix}/keep.ts`]);
+        expect(await list([], { include: [include] }, root)).toEqual(['../pkg/keep.ts']);
       }
     }
   });
@@ -606,17 +606,13 @@ describe('custom ignore patterns', () => {
     }
   });
 
-  it('leaves absolute includes as they are when some are outside the root', async () => {
+  it('rewrites only outside includes and applies a parent negation to both paths', async () => {
     const root = toPosixPath(tmpDir);
     const include = [`${root}/src/**`, `${root}/nested/**`, `!${root}/nested/README.md`, `!${root}/**/util.ts`];
 
     const filePaths = await list([], { include }, path.join(tmpDir, 'src'));
 
-    expect(filePaths.map((file) => toPosixPath(path.relative(tmpDir, file))).sort()).toEqual([
-      'nested/deep.note',
-      'src/lib/README.md',
-      'src/main.ts',
-    ]);
+    expect(filePaths).toEqual(['../nested/deep.note', `${root}/src/lib/README.md`, `${root}/src/main.ts`].sort());
   });
 
   it('reads a leading slash as the root when the absolute path covers the root', async () => {
