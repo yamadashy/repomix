@@ -50,6 +50,8 @@ Watch mode only works with local directories, so it cannot be combined with the 
 
 If you combine one of these with `--watch`, Repomix exits with an error explaining the conflict.
 
+If the initial pack or a rebuild exceeds `--token-budget`, Repomix writes the output, reports the error and keeps watching.
+
 ## Related Resources
 
 - [Command Line Options](/guide/command-line-options) - Full CLI reference, including `--watch`

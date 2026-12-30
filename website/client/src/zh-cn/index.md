@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # 使用简写格式
 npx repomix --remote yamadashy/repomix
 
-# 使用完整 URL（支持分支和特定路径）
+# 仓库或分支的完整 URL
+# CLI 会发出警告，忽略 URL 中的子目录路径并打包整个仓库。如需指定目录，请使用 --include "path/**"。
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

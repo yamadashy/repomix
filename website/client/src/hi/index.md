@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # शॉर्टहैंड फॉर्मेट का उपयोग करके
 npx repomix --remote yamadashy/repomix
 
-# पूर्ण URL का उपयोग करके (ब्रांच और विशिष्ट पाथ का समर्थन करता है)
+# रिपॉज़िटरी या ब्रांच का पूरा URL
+# CLI चेतावनी देकर URL में दिए सबफ़ोल्डर को अनदेखा करता है और पूरी रिपॉज़िटरी पैक करता है। किसी फ़ोल्डर को चुनने के लिए --include "path/**" इस्तेमाल करें।
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

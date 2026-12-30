@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix menggunakan arsip GitHub jika tersedia. Jika tidak, Repomix mengkloning repositori dengan Git (biasanya dengan kedalaman 1) lalu menghapus `.git`. Untuk repositori remote, pengurutan berdasarkan frekuensi perubahan, diff, dan log Git tetap dinonaktifkan meski Anda menggunakan `--remote-trust-config`. Untuk mengurutkan file berdasarkan frekuensi perubahan, kemas salinan lokal. Secara default, file yang paling sering berubah dalam 100 commit terakhir muncul di akhir.
+
 ## Persyaratan
 
 - Git harus terpasang

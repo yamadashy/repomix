@@ -50,6 +50,8 @@ Mode watch hanya bekerja dengan direktori lokal, jadi tidak dapat digabungkan de
 
 Jika Anda menggabungkan salah satu opsi ini dengan `--watch`, Repomix akan keluar dengan pesan error yang menjelaskan konflik tersebut.
 
+Jika batas `--token-budget` terlampaui saat pengemasan awal atau pengemasan ulang, Repomix menulis output, melaporkan kesalahan, dan terus memantau perubahan.
+
 ## Sumber Daya Terkait
 
 - [Opsi Command Line](/id/guide/command-line-options) - Referensi CLI lengkap, termasuk `--watch`

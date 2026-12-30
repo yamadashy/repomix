@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix 优先使用 GitHub 归档文件，否则会用 Git 克隆仓库（深度通常为 1）并删除 `.git`。处理远程仓库时，即使使用 `--remote-trust-config`，也会跳过按更改频率排序、Git 差异和日志。要按更改频率排序，请打包本地仓库。默认情况下，在最近 100 次提交中更改越频繁的文件越靠后。
+
 ## 系统要求
 
 - 必须安装 Git

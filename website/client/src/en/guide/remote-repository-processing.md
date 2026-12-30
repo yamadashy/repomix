@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix uses a GitHub archive when available. Otherwise it clones the repository (usually at depth 1) and removes `.git`. Remote runs skip Git diffs, logs and sorting by change frequency even with `--remote-trust-config`. In a local checkout, files changed most often in the last 100 commits come last by default.
+
 ## Requirements
 
 - Git must be installed

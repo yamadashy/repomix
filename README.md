@@ -634,8 +634,8 @@ Instruction
 | `--split-output <size>` | Split output into multiple numbered files (e.g., `repomix-output.1.xml`); size like `500kb`, `2mb`, or `1.5mb` |
 | `--include-empty-directories` | Include folders with no files in directory structure |
 | `--include-full-directory-structure` | Show complete directory tree in output, including files not matched by `--include` patterns |
-| `--no-git-sort-by-changes` | Don't sort files by git change frequency (default: most changed files first) |
-| `--include-diffs` | Add git diff section showing working tree and staged changes |
+| `--no-git-sort-by-changes` | Disable sorting by Git change frequency. By default, the most frequently changed files come last. |
+| `--include-diffs` | Show staged and unstaged changes separately for the first target's repository. Git diffs can show changes to files excluded by `--include` or `--ignore`. |
 | `--include-logs` | Add git commit history with messages and changed files |
 | `--include-logs-count <count>` | Number of recent commits to include with `--include-logs` (default: `50`) |
 
@@ -653,7 +653,7 @@ Instruction
 
 | Option | Description |
 |--------|-------------|
-| `--remote <url>` | Clone and pack a remote repository (GitHub URL or `user/repo` format) |
+| `--remote <url>` | Download and pack a remote snapshot (GitHub URL or `user/repo` format) |
 | `--remote-branch <name>` | Specific branch, tag, or commit to use (default: repository's default branch) |
 | `--remote-trust-config` | Trust and load config files from remote repositories (disabled by default for security). On an interactive terminal, the config is shown and you are asked to confirm |
 
@@ -670,7 +670,7 @@ Instruction
 
 #### Token Count Options
 - `--token-count-encoding <encoding>`: Tokenizer model for counting: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), etc. (default: o200k_base)
-- `--token-budget <number>`: Fail with a non-zero exit code when the packed output exceeds N tokens. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window. The output is still generated; only the exit code signals the overflow.
+- `--token-budget <number>`: If the output exceeds the token limit, Repomix writes it and exits with a nonzero status. With `--watch`, Repomix reports the error and keeps watching. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window.
 
 #### MCP
 - `--mcp`: Run as Model Context Protocol server for AI tool integration
@@ -680,7 +680,7 @@ Instruction
 
 | Option | Description |
 |--------|-------------|
-| `--skill-generate [name]` | Generate Claude Agent Skills format output to `.claude/skills/<name>/` directory (name auto-generated if omitted) |
+| `--skill-generate [name]` | Create a Claude Agent Skill (name generated if omitted). Choose a personal or project directory, or set `--skill-output`. |
 | `--skill-project-name <name>` | Override the project name used in generated Skills descriptions |
 | `--skill-output <path>` | Specify skill output directory path directly (skips location prompt) |
 | `-f, --force` | Skip all confirmation prompts (skill directory overwrite, remote config trust) |
@@ -781,6 +781,8 @@ repomix --remote https://github.com/yamadashy/repomix --remote-branch 935b695
 # Using commit's URL
 repomix --remote https://github.com/yamadashy/repomix/commit/836abcd7335137228ad77feb28655d85712680f1
 ```
+
+Repomix uses a GitHub archive when available. Otherwise it clones the repository (usually at depth 1) and removes `.git`. Remote runs skip Git diffs, logs and sorting by change frequency even with `--remote-trust-config`. In a local checkout, files changed most often in the last 100 commits come last by default.
 
 > [!NOTE]
 > For security, config files (`repomix.config.*`) in remote repositories are not loaded by default. This prevents untrusted repositories from executing code via config files. Your global config and CLI options are still applied. To trust a remote repository's config, use `--remote-trust-config` or set `REPOMIX_REMOTE_TRUST_CONFIG=true` — on an interactive terminal Repomix then shows that config and asks you to confirm before loading it. See [Remote Repository Config Trust](#remote-repository-config-trust).
@@ -1437,8 +1439,8 @@ Here's an explanation of the configuration options:
 | `output.parsableStyle`           | Whether to escape the output based on the chosen style schema. Note that this can increase token count.                      | `false`                |
 | `output.compress`                | Whether to perform intelligent code extraction to reduce token count                                                         | `false`                |
 | `output.patterns`                | Per-file inclusion levels. An ordered array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching glob wins and overrides the global `output.compress` for that file. See [Per-file Inclusion Levels](#per-file-inclusion-levels-outputpatterns) | Not set |
-| `output.headerText`              | Custom text to include in the file header                                                                                    | `null`                 |
-| `output.instructionFilePath`     | Path to a file containing detailed custom instructions                                                                       | `null`                 |
+| `output.headerText`              | Custom text to include in the file header                                                                                    | Not set                |
+| `output.instructionFilePath`     | Path to a file containing detailed custom instructions                                                                       | Not set                |
 | `output.fileSummary`             | Whether to include a summary section at the beginning of the output                                                          | `true`                 |
 | `output.directoryStructure`      | Whether to include the directory structure in the output                                                                     | `true`                 |
 | `output.files`                   | Whether to include file contents in the output                                                                               | `true`                 |
@@ -1449,13 +1451,13 @@ Here's an explanation of the configuration options:
 | `output.copyToClipboard`         | Whether to copy the output to system clipboard in addition to saving the file                                                | `false`                |
 | `output.splitOutput`             | Split output into multiple numbered files by maximum size per part (e.g., `1000000` for ~1MB). Keeps each file under the limit and avoids splitting files across parts | Not set                |
 | `output.topFilesLength`          | Number of top files to display in the summary. If set to 0, no summary will be displayed                                     | `5`                    |
-| `output.tokenCountTree`          | Whether to display file tree with token count summaries. Can be boolean or number (minimum token count threshold)           | `false`                |
-| `output.tokenBudget`             | Fail with a non-zero exit code when the packed output exceeds this many tokens. Acts as a guard for CI/agent context limits; the output is still generated | Not set                |
+| `output.tokenCountTree`          | Set to `true` to show a tree with token counts, or specify a minimum token count as a number or a string of digits. | `false`                |
+| `output.tokenBudget`             | If the output exceeds the token limit, Repomix writes it and exits with a nonzero status. With `--watch`, Repomix reports the error and keeps watching. | Not set                |
 | `output.includeEmptyDirectories` | Whether to include empty directories in the repository structure                                                             | `false`                |
 | `output.includeFullDirectoryStructure` | When using `include` patterns, whether to display the complete directory tree (respecting ignore patterns) while still processing only the included files. Provides full repository context for AI analysis | `false`                |
 | `output.git.sortByChanges`       | Whether to sort files by git change count (files with more changes appear at the bottom)                                     | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Maximum number of commits to analyze for git changes                                                                     | `100`                  |
-| `output.git.includeDiffs`       | Whether to include git diffs in the output (includes both work tree and staged changes separately)                          | `false`                |
+| `output.git.includeDiffs`       | Show staged and unstaged changes separately for the first target's repository. Git diffs can show changes to files excluded by `--include` or `--ignore`. | `false`                |
 | `output.git.includeLogs`        | Whether to include git logs in the output (includes commit history with dates, messages, and file paths)                   | `false`                |
 | `output.git.includeLogsCount`   | Number of git log commits to include                                                                                         | `50`                   |
 | `include`                        | Patterns of files to include (using [glob patterns](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax))  | `[]`                   |
@@ -1521,7 +1523,7 @@ Example configuration:
     "removeEmptyLines": false,
     "topFilesLength": 5,
     "tokenCountTree": false, // or true, or a number like 10 for minimum token threshold
-    // "tokenBudget": 180000, // optional: fail when the packed output exceeds this many tokens
+    // "tokenBudget": 180000, // optional token limit (reports an error and continues in watch mode)
     "showLineNumbers": false,
     "truncateBase64": false,
     "copyToClipboard": false,
@@ -1594,8 +1596,7 @@ process:
   see [defaultIgnore.ts](src/config/defaultIgnore.ts) for more details.
 - **.repomixignore**: You can create a `.repomixignore` file in your project root to define Repomix-specific ignore
   patterns. This file follows the same format as `.gitignore`.
-- **Custom patterns**: Additional ignore patterns can be specified using the `ignore.customPatterns` option in the
-  configuration file. You can overwrite this setting with the `-i, --ignore` command line option.
+- **Custom patterns**: Repomix appends patterns from `-i` or `--ignore` to `ignore.customPatterns`.
 
 Priority Order (from highest to lowest):
 

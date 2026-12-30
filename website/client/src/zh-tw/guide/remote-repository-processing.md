@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix 優先使用 GitHub 封存檔，否則會用 Git 複製儲存庫（深度通常為 1）並刪除 `.git`。處理遠端儲存庫時，即使使用 `--remote-trust-config`，也會略過依變更頻率排序、Git 差異和記錄。若要依變更頻率排序，請打包本機儲存庫。預設情況下，在最近 100 次提交中變更越頻繁的檔案越靠後。
+
 ## 系統要求
 
 - 必須安裝 Git

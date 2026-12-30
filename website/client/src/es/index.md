@@ -140,7 +140,8 @@ Para empaquetar un repositorio remoto:
 # Usando formato abreviado
 npx repomix --remote yamadashy/repomix
 
-# Usando URL completa (soporta ramas y rutas específicas)
+# URL completa del repositorio o de la rama
+# La CLI avisa, ignora la subcarpeta de la URL y empaqueta todo el repositorio. Para elegir una carpeta, usa --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

@@ -10,9 +10,9 @@ description: "Repomix’in paketleme öncesinde sırları, API anahtarlarını, 
 Repomix, dosyalarınızdaki hassas bilgileri tespit etmek için [Secretlint](https://github.com/secretlint/secretlint) kullanır:
 - API anahtarları
 - Erişim token'ları
-- Kimlik bilgileri
+- AWS kimlik bilgileri
 - Özel anahtarlar
-- Ortam değişkenleri
+- Kimlik bilgileri içeren veritabanı bağlantı dizeleri
 
 ## Yapılandırma
 

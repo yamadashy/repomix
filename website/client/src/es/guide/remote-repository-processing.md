@@ -37,6 +37,8 @@ repomix --remote usuario/repositorio --remote-branch v1.0.0
 repomix --remote usuario/repositorio --remote-branch 935b695
 ```
 
+Repomix usa un archivo de GitHub si está disponible. En caso contrario, clona el repositorio con Git (normalmente con profundidad 1) y elimina `.git`. En remoto se omiten la ordenación por frecuencia de cambios, las diferencias y el historial de Git incluso con `--remote-trust-config`. Para ordenar por frecuencia de cambios, empaqueta una copia local. Por defecto, los archivos que más cambiaron en los últimos 100 commits aparecen al final.
+
 ## Requisitos
 
 - Git debe estar instalado

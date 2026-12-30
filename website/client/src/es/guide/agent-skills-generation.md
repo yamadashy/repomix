@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 La opción `--skill-generate` no puede usarse con:
 - `--stdout` - La salida de Skills requiere escribir en el sistema de archivos
 - `--copy` - La salida de Skills es un directorio, no se puede copiar al portapapeles
+- `--split-output` - Las Skills se guardan en un directorio
+- `--watch` - El modo de vigilancia no admite la generación de Skills
 
 ## Usando Skills Generados
 

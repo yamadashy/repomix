@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate`オプションは以下と併用できません：
 - `--stdout` - Skills出力にはファイルシステムへの書き込みが必要
 - `--copy` - Skills出力はディレクトリであり、クリップボードにコピー不可
+- `--split-output` - Skillsはディレクトリに出力されます
+- `--watch` - ウォッチモードではSkillsを生成できません
 
 ## 生成されたSkillsの使用
 

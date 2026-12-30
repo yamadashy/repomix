@@ -10,9 +10,9 @@ description: RepomixがSecretlintと安全チェックを使い、パッケー�
 Repomixは[Secretlint](https://github.com/secretlint/secretlint)を使用して、ファイル内の機密情報を検出します：
 - APIキー
 - アクセストークン
-- 認証情報
+- AWSの認証情報
 - 秘密鍵
-- 環境変数
+- 認証情報を含むデータベース接続文字列
 
 ## 設定
 

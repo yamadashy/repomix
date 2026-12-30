@@ -140,7 +140,8 @@ Uzak bir depoyu paketlemek için:
 # Kısa biçim kullanarak
 npx repomix --remote yamadashy/repomix
 
-# Tam URL kullanarak (dal ve belirli yolları destekler)
+# Depo veya dalın tam URL'si
+# CLI uyarı verir, URL'deki alt klasör yolunu yok sayar ve tüm depoyu paketler. Bir klasör seçmek için --include "path/**" kullanın.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

@@ -34,6 +34,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix utilise une archive GitHub si possible. Sinon, il clone le dépôt avec Git (généralement avec une profondeur de 1) et supprime `.git`. Pour un dépôt distant, le tri par fréquence de modification, les différences et l’historique Git sont désactivés même avec `--remote-trust-config`. Pour bénéficier du tri, empaquetez une copie locale. Par défaut, les fichiers les plus souvent modifiés au cours des 100 derniers commits apparaissent en dernier.
+
 ## Prérequis
 
 - Git doit être installé

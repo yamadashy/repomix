@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # 단축형 사용
 npx repomix --remote yamadashy/repomix
 
-# 전체 URL 사용 (브랜치 및 특정 경로 지원)
+# 저장소 또는 브랜치의 전체 URL
+# CLI는 경고를 표시하고 URL의 하위 폴더 경로를 무시한 채 저장소 전체를 패키징합니다. 특정 폴더만 선택하려면 --include "path/**"를 사용하세요.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

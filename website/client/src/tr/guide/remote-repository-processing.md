@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix varsa GitHub arşivini kullanır. Aksi hâlde depoyu Git ile klonlar (genellikle derinlik 1) ve `.git` dizinini siler. Uzak depolarda `--remote-trust-config` kullanıldığında bile değişiklik sıklığına göre sıralama, Git farkları ve günlükleri devre dışıdır. Bu sıralama için yerel bir kopyayı paketleyin. Varsayılan olarak son 100 commit içinde en sık değişen dosyalar en sonda yer alır.
+
 ## Gereksinimler
 
 - Git kurulu olmalıdır

@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # Используя сокращённый формат
 npx repomix --remote yamadashy/repomix
 
-# Используя полный URL (поддерживает ветки и конкретные пути)
+# Полный URL репозитория или ветки
+# CLI выводит предупреждение, игнорирует путь к подкаталогу в URL и упаковывает весь репозиторий. Для выбора каталога используйте --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

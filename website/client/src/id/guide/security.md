@@ -112,7 +112,7 @@ These files have been excluded from the output for security reasons.
 Meskipun tidak disarankan, Anda dapat menonaktifkan pemeriksaan keamanan dengan opsi baris perintah:
 
 ```bash
-repomix --no-security
+repomix --no-security-check
 ```
 
 Atau dalam file konfigurasi:
@@ -120,7 +120,7 @@ Atau dalam file konfigurasi:
 ```json
 {
   "security": {
-    "enabled": false
+    "enableSecurityCheck": false
   }
 }
 ```
@@ -132,7 +132,7 @@ Anda dapat menentukan aturan keamanan kustom dalam file konfigurasi:
 ```json
 {
   "security": {
-    "enabled": true,
+    "enableSecurityCheck": true,
     "rules": [
       "@secretlint/secretlint-rule-preset-recommend",
       "@secretlint/secretlint-rule-pattern",
