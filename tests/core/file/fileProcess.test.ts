@@ -354,12 +354,45 @@ describe('fileProcess', () => {
       expect(result.content).toBe(`first\nsecond = "${data}${'a'.repeat(32)}..."`);
     });
 
-    it('rejects with the abort reason and reports no progress when cancelled without workers', async () => {
+    it('rejects with the abort reason when pool teardown rejects a running batch', async () => {
+      const logger = silenceLogger();
+      const controller = new AbortController();
+      const reason = new Error('Cancelled');
+      const config = createMockConfig({ output: { removeComments: true } });
+      const cleanup = vi.fn(async () => {});
+      const run = async () => {
+        controller.abort(reason);
+        throw new Error('Terminating worker thread');
+      };
+      const deps = { initTaskRunner: () => ({ run, cleanup }) };
+
+      const processing = processFiles([{ path: 'a.js', content: 'a' }], config, vi.fn(), deps, controller.signal);
+
+      await expect(processing).rejects.toBe(reason);
+      expect(logger.error).not.toHaveBeenCalled();
+      expect(cleanup).toHaveBeenCalledOnce();
+    });
+
+    it('rejects if the signal is aborted during worker cleanup', async () => {
+      const controller = new AbortController();
+      const reason = new Error('Cancelled');
+      const files = [{ path: 'a.js', content: 'a' }];
+      const config = createMockConfig({ output: { removeComments: true } });
+      const run = vi.fn().mockResolvedValue(files);
+      const cleanup = async () => controller.abort(reason);
+      const deps = { initTaskRunner: () => ({ run, cleanup }) };
+
+      await expect(processFiles(files, config, vi.fn(), deps, controller.signal)).rejects.toBe(reason);
+    });
+
+    it.each([false, true])('rejects before reporting progress if aborted mid-task (workers=%s)', async (workers) => {
       const files = Array.from({ length: 51 }, (_, i) => ({ path: `${i}.txt`, content: 'text' }));
+      const config = createMockConfig({ output: { removeComments: workers } });
       const progress = vi.fn();
       const controller = new AbortController();
+      const deps = { initTaskRunner: mockInitTaskRunner };
 
-      const processing = processFiles(files, createMockConfig(), progress, undefined, controller.signal);
+      const processing = processFiles(files, config, progress, deps, controller.signal);
       controller.abort(new Error('Cancelled'));
 
       await expect(processing).rejects.toBe(controller.signal.reason);
