@@ -90,6 +90,7 @@ const registerPackWithCliDouble = (s: McpServer, c: { sandboxed: boolean; root: 
     createToolWorkspace,
     formatPackToolResponse,
     removeToolWorkspace,
+    runMigrationAction: vi.fn().mockRejectedValue(new Error('Sandbox must skip migration')),
     runCliPreservingLogLevel: (directories, cwd, options, progressCallback) =>
       runCliPreservingLogLevel(directories, cwd, options, progressCallback, { runCli: runCliDouble }),
   });

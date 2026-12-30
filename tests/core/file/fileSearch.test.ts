@@ -17,6 +17,7 @@ import {
 } from '../../../src/core/file/fileSearch.js';
 import { PermissionError } from '../../../src/core/file/permissionCheck.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
+import { toPosixPath } from '../../../src/shared/pathUtils.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig, isWindows, writeFixture } from '../../testing/testUtils.js';
 
@@ -156,6 +157,16 @@ describe('fileSearch', () => {
       expect(deps.globby).toHaveBeenCalledTimes(1);
     });
 
+    test('searches each parent depth once and keeps negations in order', async () => {
+      const include = ['../a/**', 'src/**', '!**/skip.ts', '../b/**', '../../c/**'];
+      await searchFiles('/mock/root', createMockConfig({ include }), undefined, false, deps);
+      expect(deps.globby.mock.calls.map(([patterns]) => patterns)).toEqual([
+        ['../a/**', '!**/skip.ts', '../b/**'],
+        ['src/**', '!**/skip.ts'],
+        ['!**/skip.ts', '../../c/**'],
+      ]);
+    });
+
     test('confineToBaseDir drops matches that resolve outside rootDir', async () => {
       // A glob pattern (absolute, brace-expanded, extglob, …) can make fast-glob
       // return paths outside rootDir regardless of cwd. With confineToBaseDir=true
@@ -196,6 +207,42 @@ describe('fileSearch', () => {
       const result = await searchFiles('/mock/root', mockConfig, undefined, false, deps);
 
       expect(result.filePaths).toEqual(['../sibling/secret.txt', 'src/a.ts']);
+    });
+  });
+
+  describe('default ignore patterns with absolute includes', () => {
+    test('matches the relative include at the root and below it for every default pattern', async () => {
+      const root = await createTempDir('repomix-defaults-', { realpath: true });
+      // Share one tree and two searches across the list. Put a file inside each directory rule.
+      const files = defaultIgnoreList.flatMap((pattern) => {
+        const file = pattern
+          .replace(/^\*\*\//, '')
+          .replace(/\/\*\*$/, '/child.ts')
+          .replaceAll('*', 'sample')
+          .replace(/\[(.)[^\]]*\]/g, '$1');
+        expect(minimatch(file, pattern, { dot: true }), pattern).toBe(true);
+        return [file, `nested/${file}`];
+      });
+      await writeFixture(root, Object.fromEntries(files.map((file) => [file, 'x'])));
+
+      const relative = await searchFiles(root, createMockConfig({ cwd: root, include: ['**/*'] }));
+      const absolute = await searchFiles(root, createMockConfig({ cwd: root, include: [`${toPosixPath(root)}/**/*`] }));
+      expect(relative.filePaths).toContain('nested/sample.cache');
+      expect(absolute.filePaths.sort()).toEqual(relative.filePaths.sort());
+    });
+
+    test('preserves how plain names and globs match directories and explicit files', async () => {
+      const root = path.join(await createTempDir('repomix-defaults-', { realpath: true }), 'pkg[x]');
+      const files = ['.hgignore/child.ts', 'sample.cache/child.ts', 'nested/.hgignore/child.ts', 'sample.pid'];
+      await writeFixture(root, Object.fromEntries(files.map((file) => [file, 'x'])));
+      const include = files.map((file) => `${toPosixPath(root)}/${file}`);
+      const search = async (useDefaultPatterns: boolean) => {
+        const config = createMockConfig({ cwd: root, include, ignore: { useDefaultPatterns } });
+        const { filePaths } = await searchFiles(root, config);
+        return filePaths.sort();
+      };
+      expect(await search(true)).toEqual(['nested/.hgignore/child.ts', 'sample.cache/child.ts']);
+      expect(await search(false)).toEqual(files.sort());
     });
   });
 

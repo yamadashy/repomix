@@ -46,6 +46,11 @@ cmd_sample() {
   local s="$VERIFY_RUN/sample"
   rm -rf "$s"
   mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
+  mkdir -p "$VERIFY_RUN/outside"
+  printf 'verify-marker: outside-include\n' >"$VERIFY_RUN/outside/a.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -87,6 +92,8 @@ function makeView() { return class extends Base {
   item = 1;
 } }
 { class Local { left; } } { class Local { right; } }
+const double = function (n: number) { return n * 2; };
+export default (n: number) => double(n);
 EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
@@ -111,6 +118,7 @@ export const
 }, c = 2;
 import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
 K=class Kept { retainedField; };
+export default class extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -169,6 +177,10 @@ EOF
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
   # #2237: a directory-only pattern must keep a file with the same name.
   printf 'verify-marker: docs-file\n' >"$s/src/docs"
+  printf 'verify-marker: root-cache\n' >"$s/state.cache"
+  printf 'verify-marker: nested-cache\n' >"$s/src/state.cache"
+  printf 'verify-marker: root-plain\n' >"$s/.hgignore"
+  printf 'verify-marker: nested-plain\n' >"$s/src/.hgignore"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
   # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
@@ -459,6 +471,10 @@ cmd_cli() {
   run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
     --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
+  run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
+  run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
+  run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case no-security      0 - --no-security-check
@@ -546,6 +562,11 @@ cmd_cli() {
     expect compress        once  'export const c = 2'
     expect compress        has   'K=class Kept'
     expect compress        has   'retainedField'
+    expect compress        once  'const double = function (n: number)'
+    expect compress        once  'export default (n: number) =>'
+    expect compress        once  'export default class extends Base'
+    expect compress        lacks 'return n * 2;'
+    expect compress        lacks '=> double(n)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
@@ -562,6 +583,18 @@ cmd_cli() {
   expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
+  expect include-outside has   '<file path="src/app.ts">'
+  expect include-outside has   '<file path="../outside/a.ts">'
+  expect include-outside has   'verify-marker: outside-include'
+  expect include-parent-relative has   'verify-marker: outside-include'
+  expect include-parent-relative lacks 'verify-marker: outside-drop'
+  expect include-absolute lacks 'verify-marker: root-plain'
+  expect include-absolute lacks 'verify-marker: root-cache'
+  expect include-absolute has   '<file path="src/state.cache">'
+  expect include-absolute has   'verify-marker: nested-plain'
+  expect include-absolute has   'verify-marker: nested-cache'
+  expect exclude-absolute has   '<file path="README.md">'
+  expect exclude-absolute lacks 'verify-marker: nested-cache'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'
@@ -630,7 +663,7 @@ cmd_cli() {
   expect compress        has   'uint256 x;'
   expect compress        has   'uint256 public constant LIMIT ='
   expect compress        lacks '1000 ether;'
-  expect compress        has   'constructor('
+  expect compress        has   'uint256 initial) {'
   expect compress        has   'template <Number T>'
   if [ "$label" = head ]; then
     expect compress        has   'PACKET_READ = 1 << 0,'

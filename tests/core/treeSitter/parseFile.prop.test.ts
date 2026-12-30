@@ -500,6 +500,23 @@ const compress = async (source: Source, content = source.content): Promise<strin
 };
 
 describe('parseFile (property)', () => {
+  test('keeps exactly the function expression signature across parameter layouts', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom('js', 'jsx', 'ts', 'tsx'),
+        fc.constantFrom('const', 'let', 'var', 'export const', 'export let', 'export var'),
+        fc.constantFrom('function', 'async function', 'function*', 'async function*'),
+        fc.constantFrom('', ' load'),
+        uniqueParams(fc.constantFrom('id', '{ name }', 'options = {}', 'cb = () => 1')),
+        layoutArb,
+        async (ext, binding, kind, name, params, layout) => {
+          const signature = `${binding} read = ${kind}${name}(${joinParams(params, layout, '  ')})`;
+          expect(await parseFile(`${signature} { return hidden(); };`, `a.${ext}`, config)).toBe(signature);
+        },
+      ),
+    );
+  });
+
   test('compressing CRLF input gives the LF output with CRs', async () => {
     await fc.assert(
       fc.property(sourceArb, crlfArb, async (source, crlfLines) => {
