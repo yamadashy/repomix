@@ -44,10 +44,11 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Scala XML and dbt SQL.** In `remove-comments`, keep `<url>https://github.com/x</url>` in `build.sbt` and `{#-- note --#}` in `src/model.sql`. Drop the trailing `Scala comment` and `SQL comment`.
 - **Lua and Elixir.** In the same case, keep `[[ -- keep ]]` in `src/message.lua` and `~S|# keep|` in `src/message.exs`. Drop the trailing `Lua comment` and `Elixir comment`.
 - **Rust (#2060) and PHP.** In `remove-comments`, keep `"can't reach https://example.com"` after a lifetime and `r#"say "hi" // twice"#` in `src/lib.rs`, drop both trailing comments, and keep `#[Route('/users')]` in `src/routes.php`.
+- **Numbered transforms.** In `transform-lines`, check that `src/payload.ts` keeps the label on line 1 and the shortened data URI on line 2. The trailing comment and the base64 suffix visible in `xml` must be absent.
 - **Language changes.** For a parser or query change in `src/core/treeSitter/`, add a sample file in that language to `cmd_sample`, a `run_case`, and compare against base: the diff hunk for that file is the proof.
 
 ## Gotchas
 
 - `--compress` keeps comments (the block comment and `// inner comment` survive); combine with `--remove-comments` to drop them.
 - Files without a Tree-sitter grammar (for example `.txt`) pass through `--compress` unchanged; an unchanged file is not proof that compression ran.
-- `--truncate-base64` is not in the matrix; the sample has no base64 payload. Add one before claiming it is verified.
+- Keep `--remove-comments` in `transform-lines` to exercise the worker. Without it, these options run on the main thread.

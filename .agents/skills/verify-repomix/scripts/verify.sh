@@ -71,6 +71,12 @@ export const defaults = Object.freeze({
 });
 export const main = () => greet('repomix'); // trailing comment
 EOF
+  cat >"$s/src/payload.ts" <<'EOF'
+export const label = "sample"; // payload comment
+
+// Embedded text
+export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBmb3IgUmVwb21peC4=";
+EOF
   cat >"$s/src/headers.ts" <<'EOF'
 export declare const version: string;
 const View = class extends Base {
@@ -441,6 +447,9 @@ cmd_cli() {
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case compress         0 - --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
+  # Comment removal sends the other transforms through the file processing worker.
+  run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
+    --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
@@ -537,6 +546,11 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect xml             has   'b3IgUmVwb21peC4='
+  expect transform-lines has   '1: export const label = "sample";'
+  expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
+  expect transform-lines lacks 'payload comment'
+  expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
   expect stdin           has   '<file path="README.md">'
