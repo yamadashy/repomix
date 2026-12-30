@@ -789,7 +789,7 @@ repomix --remote https://github.com/yamadashy/repomix/commit/836abcd7335137228ad
 
 ### Code Compression
 
-The `--compress` option utilizes [Tree-sitter](https://github.com/tree-sitter/tree-sitter) to perform intelligent code extraction, focusing on essential function and class signatures while removing implementation details. This can help reduce token count while retaining important structural information.
+The `--compress` option uses [Tree-sitter](https://github.com/tree-sitter/tree-sitter) to keep the structure of your code, such as imports, signatures, types, constants and comments, and leaves out most of the code inside functions. It often cuts the tokens of a repository by about 35 to 65%, depending on the language and code style. See the [Code Compression guide](https://repomix.com/guide/code-compress) for details.
 
 ```bash
 repomix --compress
@@ -831,7 +831,7 @@ import { ShoppingItem } from './shopping-item';
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -1041,7 +1041,7 @@ When running as an MCP server, Repomix provides the following tools:
 1. **pack_codebase**: Package a local code directory into a consolidated XML file for AI analysis
   - Parameters:
     - `directory`: Absolute path to the directory to pack
-    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
+    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Often reduces token usage by about 35 to 65%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
     - `includePatterns`: (Optional) Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed.
     - `ignorePatterns`: (Optional) Specify additional files to exclude using `.gitignore` patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore, .ignore, and built-in exclusions. Patterns that start with `!` have no effect.
     - `outputPatterns`: (Optional) Per-file inclusion levels, mirroring the config-file `output.patterns` option. An array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching pattern wins, `directoryStructureOnly` takes precedence over `compress`, and a match with neither flag forces full content (useful for exempting files from a global `compress`). Overrides any `output.patterns` from the target repository's `repomix.config.json`.
@@ -1060,7 +1060,7 @@ When running as an MCP server, Repomix provides the following tools:
 3. **pack_remote_repository**: Fetch, clone, and package a GitHub repository into a consolidated XML file for AI analysis
   - Parameters:
     - `remote`: GitHub repository URL or user/repo format (e.g., "yamadashy/repomix", "https://github.com/user/repo", or "https://github.com/user/repo/tree/branch")
-    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
+    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Often reduces token usage by about 35 to 65%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
     - `includePatterns`: (Optional) Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed.
     - `ignorePatterns`: (Optional) Specify additional files to exclude using `.gitignore` patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore, .ignore, and built-in exclusions. Patterns that start with `!` have no effect.
     - `outputPatterns`: (Optional) Per-file inclusion levels, mirroring the config-file `output.patterns` option. An array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching pattern wins, `directoryStructureOnly` takes precedence over `compress`, and a match with neither flag forces full content (useful for exempting files from a global `compress`).
@@ -1149,7 +1149,7 @@ Foundation plugin that provides AI-powered codebase analysis through MCP server 
 **Features:**
 - Pack local and remote repositories
 - Read and search packed outputs
-- Automatic Tree-sitter compression (~70% token reduction)
+- Optional Tree-sitter compression (often 35 to 65% fewer tokens)
 
 **2. repomix-commands** (Slash Commands Plugin)
 

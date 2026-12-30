@@ -4,7 +4,7 @@ description: "Tree-sitterベースのRepomixコード圧縮を使い、imports�
 ---
 
 # コード圧縮
-コード圧縮は、実装の詳細を省きながら、コードの本質的な構造を抽出する強力な機能です。トークン数を削減しながらコードベースの重要な構造情報を維持したい場合に特に有用です。
+コード圧縮は、コードの構造を残し、実装の大部分を省く機能です。細部まで読ませる必要はないものの、全体の構成はモデルに把握させたい、というときに使います。
 
 > [!NOTE]
 > これは実験的な機能であり、ユーザーのフィードバックや実際の使用状況に基づいて積極的に改善を行っています。
@@ -25,19 +25,32 @@ repomix --remote user/repo --compress
 
 ## 仕組み
 
-圧縮アルゴリズムは、tree-sitterパーシングを使用してコードを処理し、本質的な構造要素を抽出・保持しながら、実装の詳細を除外します。
+各ファイルをTree-sitterで解析し、宣言を残して、関数の中のコードをほとんど省きます。
 
-圧縮で保持される要素：
+残るもの：
+- インポート
 - 関数やメソッドのシグネチャ
-- インターフェースと型定義
-- クラス構造とプロパティ
-- 重要な構造的要素
+- クラス、インターフェース、型の定義とそのフィールド
+- 定数とenumの値
+- 配列やオブジェクトなど、複数行にわたる値の1行目
+- コメント（関数内のコメントもほとんど残ります）
 
-以下の要素は除外されます：
-- 関数やメソッドの実装内容
-- ループや条件分岐のロジック詳細
-- 内部変数の宣言
-- 実装固有のコード
+省かれるもの：
+- 関数やメソッドの本体
+- ループや条件分岐
+- ほとんどのローカル変数
+- 複数行にわたる値の2行目以降
+
+`⋮----`は、そこで行が省かれたことを示します。
+
+### 言語ごとの違い
+
+- **JavaScript、TypeScript**：トップレベルの定数は、エクスポートされているものだけが残ります。関数はエクスポートの有無にかかわらず残ります。
+- **Python**：ローカル変数への代入も、1行目までは残ります。
+- **Go、Elixir**：パッケージ変数やモジュール属性の値は、複数行でもすべて残ります。
+- **Kotlin**：定数とプロパティは名前と型だけが残り、値は省かれます。
+- **Lua**：ローカル定数は省かれます。
+- **CSS**：セレクターは残ります。独立した行に書かれたプロパティの指定は省かれます。
 
 ### 例
 
@@ -45,6 +58,18 @@ repomix --remote user/repo --compress
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -72,12 +97,21 @@ interface Item {
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -86,6 +120,14 @@ interface Item {
   quantity: number;
 }
 ```
+
+## トークンの削減量
+
+リポジトリ全体のトークン数は、多くの場合35〜65%ほど減ります。削減率は言語やコードの書き方によって変わります。
+
+オープンソースの10プロジェクトを`--compress`の有無で比べたところ、9つがこの範囲に収まりました。残るLocalSendは23%でした。Dartコードの大半が、自動生成された翻訳ファイルだったためです。
+
+テストコードは、ほかのコードより大きく減る傾向があります。対応していない言語のファイルは減りません。自分のプロジェクトでの効果は、`--compress`を付けたときと付けないときの合計トークン数を比べるとわかります。
 
 ## サポートされている言語
 

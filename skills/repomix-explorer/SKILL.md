@@ -79,7 +79,7 @@ npx repomix@latest [directory] [options]
 
 **Common Options:**
 - `--style <format>`: Output format (xml, markdown, json, plain) - **xml is default and recommended**
-- `--compress`: Enable Tree-sitter compression (~70% token reduction) - use for large repos
+- `--compress`: Enable Tree-sitter compression (often 35 to 65% fewer tokens) - use for large repos
 - `--include <patterns>`: Include only matching patterns (e.g., "src/**/*.ts,**/*.md")
 - `--ignore <patterns>`: Additional ignore patterns
 - `--output <path>`: Custom output path (default: repomix-output.xml)
@@ -242,7 +242,7 @@ User: "Analyze facebook/react - it's a large repository"
 
 Your workflow:
 1. Run: npx repomix@latest --remote facebook/react --compress --output /tmp/react-analysis.xml
-2. Note compression reduced token count (~70% reduction)
+2. Note how much compression reduced the token count
 3. Check metrics and file tree
 4. Grep for main components
 5. Report findings with note about compression used
