@@ -69,8 +69,8 @@ Follow these steps in order. Use [contextual commits](../contextual-commit/SKILL
    occurs in real source files, the runtime issue has been observed in normal CLI or MCP use,
    or the fix takes one or two lines and adds no new state.
    Otherwise leave the code unchanged and explain why in a one-sentence reply.
-   For crashes, leaked secrets, sandbox escapes or data loss beyond that pattern, always
-   fix the issue or raise it with the maintainer, however rare the input.
+   For crashes, data loss beyond that pattern or any security vulnerability (including secret leaks
+   and sandbox escapes), always fix the issue or raise it with the maintainer, however rare the input.
 
    You can always reproduce a constructed case, so reproduction alone gives no stopping point.
    #2261 grew to 51 commits this way. Its later fixes changed no output on the real files tested.
