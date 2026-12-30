@@ -48,9 +48,10 @@ resource "google_project_service" "website" {
 }
 
 resource "google_artifact_registry_repository" "images" {
-  location      = local.region
-  repository_id = "repomix"
-  format        = "DOCKER"
+  location        = local.region
+  repository_id   = "repomix"
+  format          = "DOCKER"
+  deletion_policy = "PREVENT"
 
   lifecycle {
     prevent_destroy = true
@@ -74,8 +75,9 @@ resource "google_cloudbuild_trigger" "deploy" {
 }
 
 resource "google_cloud_run_domain_mapping" "api" {
-  name     = "api.repomix.com"
-  location = local.region
+  name            = "api.repomix.com"
+  location        = local.region
+  deletion_policy = "PREVENT"
 
   metadata {
     # The provider keeps the namespace from the import ID, even when Cloud Run returns a number.

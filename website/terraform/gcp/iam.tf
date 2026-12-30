@@ -25,8 +25,9 @@ resource "google_project_iam_member" "build" {
 }
 
 resource "google_service_account" "runtime" {
-  account_id   = "repomix-server-run"
-  display_name = "Repomix website server (Cloud Run runtime)"
+  account_id      = "repomix-server-run"
+  display_name    = "Repomix website server (Cloud Run runtime)"
+  deletion_policy = "PREVENT"
 
   lifecycle {
     prevent_destroy = true
@@ -43,6 +44,10 @@ resource "google_secret_manager_secret" "runtime" {
   for_each = local.secrets
 
   secret_id = each.key
+
+  # Deleting a secret deletes every version. This guard stays in state even
+  # if the resource block and its prevent_destroy rule are removed.
+  deletion_policy = "PREVENT"
 
   replication {
     auto {}

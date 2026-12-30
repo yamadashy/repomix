@@ -24,8 +24,16 @@ terraform plan -out="$workdir/changes.tfplan"
 terraform show "$workdir/changes.tfplan"
 ```
 
-Review every change before running `terraform apply "$workdir/changes.tfplan"`.
-Terraform applies the saved plan without another prompt. Keep the plan private.
+Review every change. Terraform applies the saved plan without another prompt.
+The exported gcloud token lasts at most about an hour. Terraform cannot renew
+it, so export it again just before applying to avoid expiry while saving state.
+
+```sh
+export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --project repomix)"
+terraform apply "$workdir/changes.tfplan"
+```
+
+Keep the plan private.
 When finished, run `unset GOOGLE_OAUTH_ACCESS_TOKEN TF_DATA_DIR` and remove
 the temporary directory.
 
@@ -34,5 +42,5 @@ the temporary directory.
 - [Cloud Build](../server/cloudbuild.yaml) deploys the Cloud Run service. Its
   GitHub connection, repository link and token secret are separate build prerequisites.
 - Secret versions stay outside Terraform to keep values out of state.
-- This module does not manage the roles of the default Compute Engine service
-  account or Google's service agents.
+- Roles of the default Compute Engine account and of Google's service agents
+  on the project are not managed here.

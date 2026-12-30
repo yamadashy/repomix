@@ -10,9 +10,16 @@ Follow the [Terraform workflow](../../terraform/README.md#review-and-apply-a-cha
 to review and apply changes. Direct edits in the Google Cloud console or with
 gcloud cause drift.
 
+The [Google provider](https://registry.terraform.io/providers/hashicorp/google/7.46.2/docs/resources/monitoring_dashboard#argument-reference)
+ignores keys missing from `dashboard.json` when comparing it with the live
+dashboard. Removing only a `thresholds` key gives `No changes` and leaves the
+thresholds in place. Change a widget title in the same edit so Terraform
+plans the removal too.
+
 Each key in `local.metrics` is also the metric name. Renaming a key makes
 Terraform plan to delete the existing metric and create a new one. The new
-metric starts without the old metric's history.
+metric starts without the old metric's history. Update `dashboard.json` in
+the same change because it references metrics by name.
 
 ## Turnstile siteverify metrics
 
