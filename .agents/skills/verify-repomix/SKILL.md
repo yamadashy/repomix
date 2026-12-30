@@ -67,6 +67,8 @@ repo exists, and which baseline SHA is built. A stale `lib/` is the most common 
 code you did not run. The staleness check is a heuristic (newer `.ts` files only; it misses
 deleted sources and non-TS inputs), so rebuild when in doubt.
 
+Doctor also checks that the table below lists every `run_case` name and no others.
+
 ## Compare compression on real files
 
 Run this for any change to `src/core/treeSitter/`, queries or grammars. After Launch with a
@@ -144,7 +146,7 @@ VERIFY_RUN=<dir> $V run head --stdout --style markdown --include 'docs/**'
 ```
 
 When the change needs a new permanent case, add a `run_case` line and an `expect` line to
-`cmd_cli` in `scripts/verify.sh`, and update the feature file it belongs to.
+`cmd_cli` in `scripts/verify.sh`, and update the table above and the relevant feature file.
 
 ## Evidence
 

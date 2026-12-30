@@ -30,6 +30,8 @@ jobs:
         run: |
           run_dir=$("$VERIFY_SCRIPT" init)
           echo "VERIFY_RUN=$run_dir" >> "$GITHUB_ENV"
+      - name: Run verification doctor
+        run: '"$VERIFY_SCRIPT" doctor'
       - name: Verify CLI
         run: '"$VERIFY_SCRIPT" cli head'
       - name: Verify MCP
