@@ -203,7 +203,7 @@ export const run = async () => {
       .option('--no-default-patterns', "Don't apply built-in ignore patterns (node_modules, .git, build dirs, etc.)")
       // Remote Repository Options
       .optionsGroup('Remote Repository Options')
-      .option('--remote <url>', 'Clone and pack a remote repository (GitHub URL or user/repo format)')
+      .option('--remote <url>', 'Download and pack a remote snapshot (GitHub URL or user/repo format)')
       .option('--remote-branch <name>', "Specific branch, tag, or commit to use (default: repository's default branch)")
       .option(
         '--remote-trust-config',
@@ -244,7 +244,7 @@ export const run = async () => {
       .optionsGroup('Skill Generation (Experimental)')
       .option(
         '--skill-generate [name]',
-        'Generate Claude Agent Skills format output to .claude/skills/<name>/ directory (name auto-generated if omitted)',
+        'Create a Claude Agent Skill (name generated if omitted). Choose a personal or project directory, or set --skill-output',
       )
       .option('--skill-project-name <name>', 'Override the project name used in generated Skills descriptions')
       .option('--skill-output <path>', 'Specify skill output directory path directly (skips location prompt)')
