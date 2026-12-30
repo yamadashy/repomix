@@ -33,7 +33,7 @@ Con i tre pulsanti accanto al campo di inserimento scegli che cosa impacchettare
 - **Dopo aver impacchettato un URL**: apri la scheda **File Selection**, deseleziona i file che non ti servono e fai clic su **Re-pack Selected**.
 - **Dimensione della cartella**: il browser comprime la cartella prima di inviarla e il limite si applica alla dimensione compressa. Conta tutto il contenuto della cartella, incluso `node_modules`. Se è troppo grande, scegli una cartella più piccola o usa la riga di comando.
 - **Contenuto di cartelle e file ZIP**: al massimo 10.000 file e cartelle e 100 MB prima della compressione.
-- **Repository grandi**: l'impacchettamento può andare in timeout. Restringilo con **Include Patterns** o usa la riga di comando.
+- **Repository grandi**: l'impacchettamento può andare in timeout. Restringilo con **Include Patterns**. Se va ancora in timeout, usa la riga di comando.
 
 Le cartelle e i file ZIP vengono caricati sul server di Repomix ed eliminati dopo l'elaborazione. Se il codice non deve lasciare il tuo computer, usa la riga di comando. Consulta la [Privacy Policy](/it/guide/privacy).
 

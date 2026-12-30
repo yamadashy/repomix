@@ -45,7 +45,7 @@ Die Schritte sind bei jedem KI-Chat, der Dateien annimmt, dieselben.
    Schreibe noch keinen Code.
    ```
 
-Wenn das Tool keine `.xml`-Dateien annimmt, erzeugen Sie mit `--style plain` eine `.txt`-Datei oder mit `--style markdown` eine `.md`-Datei.
+Wenn das Tool keine `.xml`-Dateien annimmt, erzeugen Sie mit `--style plain -o repomix-output.txt` eine `.txt`-Datei oder mit `--style markdown -o repomix-output.md` eine `.md`-Datei.
 
 **Bei wenigen kleinen Dateien** können Sie den Inhalt stattdessen einfügen. `--copy` legt das Ergebnis zusätzlich in die Zwischenablage:
 

@@ -45,7 +45,7 @@ npx repomix@latest
    先不要写代码。
    ```
 
-如果工具不接受 `.xml` 文件，可以用 `--style plain` 生成 `.txt` 文件，或用 `--style markdown` 生成 `.md` 文件。
+如果工具不接受 `.xml` 文件，可以用 `--style plain -o repomix-output.txt` 生成 `.txt` 文件，或用 `--style markdown -o repomix-output.md` 生成 `.md` 文件。
 
 **如果只是几个小文件**，也可以改用粘贴。`--copy` 还会将结果复制到剪贴板：
 

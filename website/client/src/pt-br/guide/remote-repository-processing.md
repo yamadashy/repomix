@@ -33,7 +33,7 @@ Os três botões ao lado do campo de entrada definem o que você vai empacotar:
 - **Depois de empacotar uma URL**: abra a aba **File Selection**, desmarque os arquivos de que não precisa e clique em **Re-pack Selected**.
 - **Tamanho da pasta**: seu navegador compacta a pasta antes de enviá-la, e o limite se aplica ao tamanho compactado. Tudo o que está na pasta conta, inclusive `node_modules`. Se ela for grande demais, escolha uma pasta menor ou use a linha de comando.
 - **Conteúdo de pastas e arquivos ZIP**: no máximo 10.000 arquivos e pastas, e 100 MB antes da compactação.
-- **Repositórios grandes**: o empacotamento pode exceder o tempo limite. Restrinja-o com **Include Patterns** ou use a linha de comando.
+- **Repositórios grandes**: o empacotamento pode exceder o tempo limite. Restrinja-o com **Include Patterns**. Se o tempo limite ainda for excedido, use a linha de comando.
 
 Pastas e arquivos ZIP são enviados ao servidor do Repomix e excluídos após o processamento. Se o código não puder sair do seu computador, use a linha de comando. Consulte a [Política de Privacidade](/pt-br/guide/privacy).
 

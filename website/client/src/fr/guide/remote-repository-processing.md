@@ -33,7 +33,7 @@ Les trois boutons à côté du champ de saisie permettent de choisir ce que vous
 - **Après avoir empaqueté une URL** : ouvrez l'onglet **File Selection**, décochez les fichiers dont vous n'avez pas besoin et cliquez sur **Re-pack Selected**.
 - **Taille du dossier** : votre navigateur compresse le dossier avant de l'envoyer, et la limite s'applique à la taille compressée. Tout le contenu du dossier compte, y compris `node_modules`. S'il est trop volumineux, choisissez un dossier plus petit ou utilisez la ligne de commande.
 - **Contenu des dossiers et des fichiers ZIP** : au maximum 10 000 fichiers et dossiers, et 100 Mo avant compression.
-- **Dépôts volumineux** : l'empaquetage peut dépasser le délai d'attente. Restreignez-le avec **Include Patterns** ou utilisez la ligne de commande.
+- **Dépôts volumineux** : l'empaquetage peut dépasser le délai d'attente. Restreignez-le avec **Include Patterns**. Si le délai est toujours dépassé, utilisez la ligne de commande.
 
 Les dossiers et les fichiers ZIP sont envoyés au serveur Repomix et supprimés après traitement. Si le code ne doit pas quitter votre ordinateur, utilisez la ligne de commande. Consultez la [Politique de confidentialité](/fr/guide/privacy).
 

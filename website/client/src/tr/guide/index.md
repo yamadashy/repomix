@@ -45,7 +45,7 @@ Adımlar, dosya kabul eden tüm yapay zeka sohbetlerinde aynıdır.
    Henüz kod yazma.
    ```
 
-Araç `.xml` dosyalarını kabul etmiyorsa `.txt` dosyası için `--style plain`, `.md` dosyası için `--style markdown` kullanın.
+Araç `.xml` dosyalarını kabul etmiyorsa `.txt` dosyası için `--style plain -o repomix-output.txt`, `.md` dosyası için `--style markdown -o repomix-output.md` kullanın.
 
 **Birkaç küçük dosya için** bunun yerine içeriği yapıştırabilirsiniz. `--copy`, sonucu panonuza da kopyalar:
 

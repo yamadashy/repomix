@@ -33,7 +33,7 @@ Mit den drei Schaltflächen neben dem Eingabefeld wählen Sie aus, was Sie packe
 - **Nach dem Packen einer URL**: Öffnen Sie den Tab **File Selection**, entfernen Sie die Häkchen bei den Dateien, die Sie nicht brauchen, und klicken Sie auf **Re-pack Selected**.
 - **Ordnergröße**: Ihr Browser komprimiert den Ordner vor dem Senden, und das Limit gilt für die komprimierte Größe. Alles im Ordner zählt mit, auch `node_modules`. Ist er zu groß, wählen Sie einen kleineren Ordner oder verwenden Sie die Befehlszeile.
 - **Inhalt von Ordnern und ZIP-Dateien**: höchstens 10.000 Dateien und Ordner und 100 MB vor der Komprimierung.
-- **Große Repositories**: Beim Packen kann es zu einer Zeitüberschreitung kommen. Grenzen Sie die Auswahl mit **Include Patterns** ein oder verwenden Sie die Befehlszeile.
+- **Große Repositories**: Beim Packen kann es zu einer Zeitüberschreitung kommen. Grenzen Sie die Auswahl mit **Include Patterns** ein. Wenn die Zeit trotzdem überschritten wird, verwenden Sie die Befehlszeile.
 
 Ordner und ZIP-Dateien werden auf den Repomix-Server hochgeladen und nach der Verarbeitung gelöscht. Wenn der Code Ihren Computer nicht verlassen darf, verwenden Sie die Befehlszeile. Siehe die [Datenschutzerklärung](/de/guide/privacy).
 

@@ -75,7 +75,7 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 ## Системные требования
 
 - Node.js: ≥ 22.18.0
-- Git: Требуется только для [некоторых удалённых репозиториев](/ru/guide/remote-repository-processing#требования)
+- Git: Требуется только для [некоторых удалённых репозиториев](/ru/guide/remote-repository-processing#требования), а также для включения диффов или логов и сортировки файлов по частоте изменений в локальном репозитории
 
 ## Проверка
 

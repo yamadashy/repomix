@@ -45,7 +45,7 @@ Các bước giống nhau với mọi ứng dụng chat AI có nhận tệp.
    Chưa viết mã.
    ```
 
-Nếu công cụ không nhận tệp `.xml`, hãy dùng `--style plain` để tạo tệp `.txt` hoặc `--style markdown` để tạo tệp `.md`.
+Nếu công cụ không nhận tệp `.xml`, hãy dùng `--style plain -o repomix-output.txt` để tạo tệp `.txt` hoặc `--style markdown -o repomix-output.md` để tạo tệp `.md`.
 
 **Với vài tệp nhỏ**, bạn có thể dán nội dung thay vì đính kèm. `--copy` cũng đưa kết quả vào bộ nhớ tạm:
 

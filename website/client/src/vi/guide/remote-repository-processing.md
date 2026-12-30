@@ -33,7 +33,7 @@ Ba nút cạnh ô nhập cho phép bạn chọn nội dung cần đóng gói:
 - **Sau khi đóng gói từ URL**: mở tab **File Selection**, bỏ chọn các tệp bạn không cần, rồi nhấp **Re-pack Selected**.
 - **Kích thước thư mục**: trình duyệt nén thư mục trước khi gửi, và giới hạn áp dụng cho kích thước sau khi nén. Mọi thứ trong thư mục đều được tính, kể cả `node_modules`. Nếu thư mục quá lớn, hãy chọn thư mục nhỏ hơn hoặc dùng dòng lệnh.
 - **Nội dung thư mục và tệp ZIP**: tối đa 10.000 tệp và thư mục, và 100 MB trước khi nén.
-- **Kho lưu trữ lớn**: việc đóng gói có thể bị hết thời gian chờ. Hãy thu hẹp bằng **Include Patterns** hoặc dùng dòng lệnh.
+- **Kho lưu trữ lớn**: việc đóng gói có thể bị hết thời gian chờ. Hãy thu hẹp bằng **Include Patterns**. Nếu vẫn hết thời gian chờ, hãy dùng dòng lệnh.
 
 Thư mục và tệp ZIP được tải lên máy chủ Repomix và bị xóa sau khi xử lý. Nếu mã không được phép rời khỏi máy tính của bạn, hãy dùng dòng lệnh. Xem [Chính sách quyền riêng tư](/vi/guide/privacy).
 

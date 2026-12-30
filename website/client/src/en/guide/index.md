@@ -63,7 +63,7 @@ The steps are the same for any AI chat that accepts files.
    Do not write code yet.
    ```
 
-If the tool does not accept `.xml` files, use `--style plain` for a `.txt` file or `--style markdown` for a `.md` file.
+If the tool does not accept `.xml` files, use `--style plain -o repomix-output.txt` for a `.txt` file or `--style markdown -o repomix-output.md` for a `.md` file.
 
 **For a few small files**, you can paste instead. `--copy` also puts the result on your clipboard:
 

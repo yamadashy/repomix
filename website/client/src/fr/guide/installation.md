@@ -73,7 +73,7 @@ Accédez instantanément à Repomix directement depuis n'importe quel dépôt Gi
 ## Configuration requise
 
 - Node.js: ≥ 22.18.0
-- Git: Requis seulement pour [certains dépôts distants](/fr/guide/remote-repository-processing#prerequis)
+- Git: Requis seulement pour [certains dépôts distants](/fr/guide/remote-repository-processing#prerequis) et, dans un dépôt local, pour inclure les diffs ou les logs et trier les fichiers par fréquence de modification
 
 ## Vérification
 

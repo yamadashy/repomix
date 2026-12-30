@@ -45,7 +45,7 @@ Les étapes sont les mêmes pour toute IA conversationnelle qui accepte les fich
    N'écris pas encore de code.
    ```
 
-Si l'outil n'accepte pas les fichiers `.xml`, utilisez `--style plain` pour obtenir un fichier `.txt` ou `--style markdown` pour un fichier `.md`.
+Si l'outil n'accepte pas les fichiers `.xml`, utilisez `--style plain -o repomix-output.txt` pour obtenir un fichier `.txt` ou `--style markdown -o repomix-output.md` pour un fichier `.md`.
 
 **Pour quelques petits fichiers**, vous pouvez coller le contenu. `--copy` place aussi le résultat dans votre presse-papiers :
 

@@ -45,7 +45,7 @@ I passaggi sono gli stessi per qualsiasi chat IA che accetti file.
    Non scrivere ancora codice.
    ```
 
-Se lo strumento non accetta file `.xml`, usa `--style plain` per ottenere un file `.txt` o `--style markdown` per un file `.md`.
+Se lo strumento non accetta file `.xml`, usa `--style plain -o repomix-output.txt` per ottenere un file `.txt` o `--style markdown -o repomix-output.md` per un file `.md`.
 
 **Per pochi file di piccole dimensioni**, puoi invece incollare il contenuto. `--copy` copia anche il risultato negli appunti:
 

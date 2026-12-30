@@ -45,7 +45,7 @@ npx repomix@latest
    コードはまだ書かないでください。
    ```
 
-`.xml`ファイルを添付できない場合は、`--style plain`で`.txt`に、`--style markdown`で`.md`にできます。
+`.xml`ファイルを添付できない場合は、`--style plain -o repomix-output.txt`で`.txt`に、`--style markdown -o repomix-output.md`で`.md`にできます。
 
 **小さなファイルが数個だけなら**、貼り付けでもかまいません。`--copy`を付けると、結果がクリップボードにも入ります。
 

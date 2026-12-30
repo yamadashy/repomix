@@ -33,7 +33,7 @@ The three buttons next to the input field choose what you pack:
 - **After packing a URL**: open the **File Selection** tab, untick the files you do not need, and click **Re-pack Selected**.
 - **Folder size**: your browser compresses the folder before sending it, and the limit applies to the compressed size. Everything in the folder counts, including `node_modules`. If it is too big, choose a smaller folder or use the command line.
 - **Folder and ZIP contents**: at most 10,000 files and folders, and 100 MB before compression.
-- **Large repositories**: packing can time out. Narrow it with **Include Patterns** or use the command line.
+- **Large repositories**: packing can time out. Narrow it with **Include Patterns**. If it still times out, use the command line.
 
 Folders and ZIP files are uploaded to the Repomix server and deleted after processing. If the code must not leave your computer, use the command line. See the [Privacy Policy](/guide/privacy).
 

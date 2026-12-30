@@ -45,7 +45,7 @@ Langkahnya sama untuk semua chat AI yang menerima file.
    Jangan tulis kode dulu.
    ```
 
-Jika alat tersebut tidak menerima file `.xml`, gunakan `--style plain` untuk file `.txt` atau `--style markdown` untuk file `.md`.
+Jika alat tersebut tidak menerima file `.xml`, gunakan `--style plain -o repomix-output.txt` untuk file `.txt` atau `--style markdown -o repomix-output.md` untuk file `.md`.
 
 **Untuk beberapa file kecil**, Anda bisa menempelkan isinya saja. `--copy` juga menyalin hasilnya ke clipboard:
 

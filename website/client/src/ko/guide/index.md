@@ -45,7 +45,7 @@ npx repomix@latest
    아직 코드는 작성하지 마세요.
    ```
 
-도구가 `.xml` 파일을 받지 않으면 `--style plain`으로 `.txt` 파일을, `--style markdown`으로 `.md` 파일을 만드세요.
+도구가 `.xml` 파일을 받지 않으면 `--style plain -o repomix-output.txt`로 `.txt` 파일을, `--style markdown -o repomix-output.md`로 `.md` 파일을 만드세요.
 
 **작은 파일 몇 개라면** 대신 붙여넣어도 됩니다. `--copy`를 사용하면 결과가 클립보드에도 복사됩니다.
 

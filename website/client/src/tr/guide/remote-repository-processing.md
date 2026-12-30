@@ -33,7 +33,7 @@ Giriş alanının yanındaki üç düğme neyi paketleyeceğinizi belirler:
 - **Bir URL’yi paketledikten sonra**: **File Selection** sekmesini açın, ihtiyacınız olmayan dosyaların işaretini kaldırın ve **Re-pack Selected** düğmesine tıklayın.
 - **Klasör boyutu**: tarayıcınız klasörü göndermeden önce sıkıştırır ve sınır sıkıştırılmış boyuta uygulanır. `node_modules` dahil klasördeki her şey hesaba katılır. Klasör çok büyükse daha küçük bir klasör seçin veya komut satırını kullanın.
 - **Klasör ve ZIP içeriği**: en fazla 10.000 dosya ve klasör, sıkıştırma öncesi en fazla 100 MB.
-- **Büyük depolar**: paketleme zaman aşımına uğrayabilir. **Include Patterns** ile kapsamı daraltın veya komut satırını kullanın.
+- **Büyük depolar**: paketleme zaman aşımına uğrayabilir. **Include Patterns** ile kapsamı daraltın. Yine de zaman aşımına uğrarsa komut satırını kullanın.
 
 Klasörler ve ZIP dosyaları Repomix sunucusuna yüklenir ve işlendikten sonra silinir. Kodun bilgisayarınızdan çıkmaması gerekiyorsa komut satırını kullanın. Bkz. [Gizlilik Politikası](/tr/guide/privacy).
 

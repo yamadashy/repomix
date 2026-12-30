@@ -75,7 +75,7 @@ GitHub 저장소에서 직접 Repomix에 액세스하세요! Chrome 확장 프�
 ## 시스템 요구 사항
 
 - Node.js: 22.18.0 이상
-- Git: [일부 원격 저장소](/ko/guide/remote-repository-processing#요구-사항)를 처리할 때만 필요
+- Git: [일부 원격 저장소](/ko/guide/remote-repository-processing#요구-사항)를 처리할 때와 로컬 저장소에서 diff나 로그를 포함하거나 변경 빈도순으로 정렬할 때만 필요
 
 ## 설치 확인
 

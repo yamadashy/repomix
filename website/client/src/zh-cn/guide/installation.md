@@ -75,7 +75,7 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 ## 系统要求
 
 - Node.js: ≥ 22.18.0
-- Git: 仅处理[部分远程仓库](/zh-cn/guide/remote-repository-processing#系统要求)时需要
+- Git: 仅在处理[部分远程仓库](/zh-cn/guide/remote-repository-processing#系统要求)，或在本地仓库中包含差异或日志、按更改频率排序时需要
 
 ## 验证安装
 

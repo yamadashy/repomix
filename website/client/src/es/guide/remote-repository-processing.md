@@ -33,7 +33,7 @@ Con los tres botones situados junto al campo de entrada eliges qué empaquetar:
 - **Después de empaquetar una URL**: abre la pestaña **File Selection**, desmarca los archivos que no necesites y haz clic en **Re-pack Selected**.
 - **Tamaño de la carpeta**: tu navegador comprime la carpeta antes de enviarla y el límite se aplica al tamaño comprimido. Cuenta todo lo que hay en la carpeta, incluido `node_modules`. Si es demasiado grande, elige una carpeta más pequeña o usa la línea de comandos.
 - **Contenido de carpetas y archivos ZIP**: como máximo 10 000 archivos y carpetas, y 100 MB antes de la compresión.
-- **Repositorios grandes**: el empaquetado puede superar el tiempo de espera. Acótalo con **Include Patterns** o usa la línea de comandos.
+- **Repositorios grandes**: el empaquetado puede superar el tiempo de espera. Acótalo con **Include Patterns**. Si aun así se agota el tiempo, usa la línea de comandos.
 
 Las carpetas y los archivos ZIP se suben al servidor de Repomix y se eliminan después de procesarlos. Si el código no debe salir de tu ordenador, usa la línea de comandos. Consulta la [Política de privacidad](/es/guide/privacy).
 

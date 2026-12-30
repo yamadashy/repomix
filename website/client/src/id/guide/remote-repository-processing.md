@@ -33,7 +33,7 @@ Tiga tombol di sebelah kolom input menentukan apa yang Anda kemas:
 - **Setelah mengemas URL**: buka tab **File Selection**, hapus centang pada file yang tidak Anda perlukan, lalu klik **Re-pack Selected**.
 - **Ukuran folder**: browser Anda mengompresi folder sebelum mengirimnya, dan batas berlaku untuk ukuran setelah kompresi. Semua isi folder dihitung, termasuk `node_modules`. Jika terlalu besar, pilih folder yang lebih kecil atau gunakan baris perintah.
 - **Isi folder dan file ZIP**: maksimal 10.000 file dan folder, dan 100 MB sebelum kompresi.
-- **Repositori besar**: pengemasan bisa melampaui batas waktu. Persempit dengan **Include Patterns** atau gunakan baris perintah.
+- **Repositori besar**: pengemasan bisa melampaui batas waktu. Persempit dengan **Include Patterns**. Jika batas waktu masih terlampaui, gunakan baris perintah.
 
 Folder dan file ZIP diunggah ke server Repomix dan dihapus setelah diproses. Jika kode tidak boleh keluar dari komputer Anda, gunakan baris perintah. Lihat [Kebijakan Privasi](/id/guide/privacy).
 
