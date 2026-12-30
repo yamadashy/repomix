@@ -43,7 +43,7 @@ Se o diretório de Skills já existir, será solicitada confirmação para sobre
 
 > [!TIP]
 > Ao gerar Project Skills, considere adicioná-los ao `.gitignore` para evitar fazer commit de arquivos grandes:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

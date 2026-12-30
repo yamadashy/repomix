@@ -43,7 +43,7 @@ If the Skills directory already exists, you'll be prompted to confirm overwritin
 
 > [!TIP]
 > When generating Project Skills, consider adding them to `.gitignore` to avoid committing large files:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

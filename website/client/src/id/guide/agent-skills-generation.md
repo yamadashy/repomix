@@ -43,7 +43,7 @@ Jika direktori Skills sudah ada, Anda akan diminta untuk mengkonfirmasi penimpaa
 
 > [!TIP]
 > Saat menghasilkan Project Skills, pertimbangkan untuk menambahkannya ke `.gitignore` untuk menghindari commit file besar:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

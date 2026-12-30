@@ -46,7 +46,7 @@ Isso gera arquivos numerados como:
 O tamanho pode ser especificado com unidades: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Valores decimais são suportados.
 
 > [!NOTE]
-> Arquivos são agrupados por diretório de nível superior para manter o contexto. Um único arquivo ou diretório nunca será dividido entre múltiplos arquivos de saída.
+> Arquivos são agrupados por diretório de nível superior para manter o contexto. Um arquivo nunca é dividido entre vários arquivos de saída, mas um diretório grande demais para um único arquivo de saída é dividido em um nível inferior. Se a saída de um único arquivo já for maior que o tamanho de divisão, o Repomix para com um erro e não grava nenhuma parte.
 
 ### Repositórios Remotos
 ```bash

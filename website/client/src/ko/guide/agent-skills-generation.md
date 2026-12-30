@@ -43,7 +43,7 @@ Skills 디렉토리가 이미 존재하면 덮어쓰기 확인 메시지가 표�
 
 > [!TIP]
 > Project Skills를 생성할 때는 대용량 파일의 커밋을 피하기 위해 `.gitignore`에 추가하는 것을 고려하세요:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

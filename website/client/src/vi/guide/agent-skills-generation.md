@@ -43,7 +43,7 @@ Nếu thư mục Skills đã tồn tại, bạn sẽ được yêu cầu xác nh
 
 > [!TIP]
 > Khi tạo Project Skills, hãy cân nhắc thêm chúng vào `.gitignore` để tránh commit các file lớn:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

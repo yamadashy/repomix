@@ -46,7 +46,7 @@ Lệnh này tạo ra các tệp được đánh số như:
 Kích thước có thể được chỉ định kèm đơn vị: `500kb`, `1mb`, `2mb`, `1.5mb`, v.v. Các giá trị thập phân được hỗ trợ.
 
 > [!NOTE]
-> Các tệp được nhóm theo thư mục cấp cao nhất để duy trì ngữ cảnh. Một tệp hoặc thư mục đơn lẻ sẽ không bao giờ bị chia tách qua nhiều tệp đầu ra.
+> Các tệp được nhóm theo thư mục cấp cao nhất để duy trì ngữ cảnh. Một tệp không bao giờ bị chia ra nhiều tệp đầu ra, nhưng thư mục quá lớn so với một tệp đầu ra sẽ được chia ở cấp thấp hơn. Nếu đầu ra của chỉ riêng một tệp đã lớn hơn kích thước chia, Repomix dừng với lỗi và không ghi phần nào.
 
 ### Kho lưu trữ từ xa
 ```bash

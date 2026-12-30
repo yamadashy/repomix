@@ -51,7 +51,7 @@ Cela génère des fichiers numérotés comme:
 La taille peut être spécifiée avec des unités: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Les valeurs décimales sont prises en charge.
 
 > [!NOTE]
-> Les fichiers sont regroupés par répertoire de premier niveau pour maintenir le contexte. Un seul fichier ou répertoire ne sera jamais divisé entre plusieurs fichiers de sortie.
+> Les fichiers sont regroupés par répertoire de premier niveau pour maintenir le contexte. Un fichier n'est jamais divisé entre plusieurs fichiers de sortie, mais un répertoire trop volumineux pour un seul fichier de sortie est divisé à un niveau inférieur. Si la sortie d'un seul fichier dépasse déjà la taille de division, Repomix s'arrête avec une erreur et n'écrit aucune partie.
 
 ### Dépôts distants
 

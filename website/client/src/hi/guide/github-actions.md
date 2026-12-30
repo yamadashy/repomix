@@ -34,7 +34,7 @@ jobs:
           node-version: '22'
       
       - name: Run Repomix
-        run: npx repomix --output-file repomix-output.xml
+        run: npx repomix --output repomix-output.xml
       
       - name: Upload Repomix Output
         uses: actions/upload-artifact@v7
@@ -63,6 +63,8 @@ on:
 jobs:
   repomix:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # रिलीज बनाने के लिए ज़रूरी
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,7 +79,7 @@ jobs:
         run: |
           npx repomix \
             --style markdown \
-            --output-file repomix-output.md \
+            --output repomix-output.md \
             --include "src/**/*.ts,docs/**/*.md" \
             --ignore "**/*.test.ts,**/node_modules/**" \
             --remove-comments \
@@ -108,13 +110,18 @@ jobs:
 
 ## एनवायरनमेंट वेरिएबल्स और सीक्रेट्स
 
-संवेदनशील जानकारी के साथ काम करते समय, आप GitHub सीक्रेट्स का उपयोग कर सकते हैं:
+संवेदनशील जानकारी के साथ काम करते समय, आप GitHub सीक्रेट्स का उपयोग कर सकते हैं। उदाहरण के लिए, किसी दूसरी निजी रिपॉजिटरी को पैक करने के लिए पहले उसे चेकआउट करें। `GITHUB_TOKEN` केवल वर्कफ़्लो वाली रिपॉजिटरी तक पहुंच देता है, इसलिए उस निजी रिपॉजिटरी को पढ़ सकने वाला टोकन सीक्रेट के रूप में सहेजें (यहां `PRIVATE_REPO_TOKEN`):
 
 ```yaml
-- name: Run Repomix with Auth
-  run: npx repomix --remote user/private-repo
-  env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+- name: Checkout private repository
+  uses: actions/checkout@v7
+  with:
+    repository: user/private-repo
+    token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+    path: private-repo
+
+- name: Run Repomix
+  run: npx repomix private-repo --output repomix-output.xml
 ```
 
 ## मैट्रिक्स बिल्ड
@@ -138,7 +145,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       
       - name: Run Repomix
-        run: npx repomix --style ${{ matrix.output-style }} --output-file repomix-output.${{ matrix.output-style }}
+        run: npx repomix --style ${{ matrix.output-style }} --output repomix-output.${{ matrix.output-style }}
       
       - name: Upload Repomix Output
         uses: actions/upload-artifact@v7
@@ -149,29 +156,52 @@ jobs:
 
 ## पुल रिक्वेस्ट कमेंट्स
 
-आप Repomix आउटपुट को पुल रिक्वेस्ट पर कमेंट के रूप में भी जोड़ सकते हैं:
+आप Repomix आउटपुट को पुल रिक्वेस्ट पर कमेंट के रूप में भी जोड़ सकते हैं। इन स्टेप्स को इन अनुमतियों के साथ एक अलग जॉब में रखें, क्योंकि `permissions` सेट करने पर जो अनुमतियां सूची में नहीं हैं, वे हट जाती हैं (जैसे रिलीज बनाने के लिए ज़रूरी `contents: write`)।
 
 ```yaml
-- name: Run Repomix
-  run: npx repomix --style markdown --output-file repomix-output.md
+jobs:
+  repomix-comment:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
 
-- name: Comment on PR
-  if: github.event_name == 'pull_request'
-  uses: actions/github-script@v9
-  with:
-    github-token: ${{ secrets.GITHUB_TOKEN }}
-    script: |
-      const fs = require('fs');
-      const output = fs.readFileSync('repomix-output.md', 'utf8');
-      const summary = output.split('\n').slice(0, 20).join('\n') + '\n\n[Full output attached as artifact]';
-      
-      github.rest.issues.createComment({
-        issue_number: context.issue.number,
-        owner: context.repo.owner,
-        repo: context.repo.repo,
-        body: summary
-      });
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Run Repomix
+        run: npx repomix --style markdown --output repomix-output.md
+
+      - name: Upload Repomix Output
+        uses: actions/upload-artifact@v7
+        with:
+          name: repomix-pr-output
+          path: repomix-output.md
+
+      - name: Comment on PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v9
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const output = fs.readFileSync('repomix-output.md', 'utf8');
+            const summary = output.split('\n').slice(0, 20).join('\n') + '\n\n[Full output attached as artifact]';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
 ```
+
+फोर्क से आने वाली पुल रिक्वेस्ट को डिफ़ॉल्ट रूप से केवल पढ़ने की अनुमति वाला टोकन मिलता है, इसलिए उनके लिए कमेंट वाला स्टेप छोड़ दिया जाता है। आर्टिफैक्ट फिर भी अपलोड होता है।
 
 ## अगला क्या है?
 

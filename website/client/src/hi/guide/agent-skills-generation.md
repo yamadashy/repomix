@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > Project Skills जनरेट करते समय, बड़ी फाइलों को कमिट करने से बचने के लिए उन्हें `.gitignore` में जोड़ने पर विचार करें:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 

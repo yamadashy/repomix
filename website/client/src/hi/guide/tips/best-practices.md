@@ -163,7 +163,7 @@ AI का उपयोग उपयोगकर्ता गाइड बना�
 
 ```bash
 # प्रत्येक स्प्रिंट के अंत में या महत्वपूर्ण परिवर्तनों के बाद चलाएं
-repomix --output-file latest-codebase.xml
+repomix --output latest-codebase.xml
 ```
 
 ### AI प्रतिक्रिया को सत्यापित करें

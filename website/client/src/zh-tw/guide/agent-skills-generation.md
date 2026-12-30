@@ -43,7 +43,7 @@ repomix --remote https://github.com/user/repo --skill-generate
 
 > [!TIP]
 > 生成 Project Skills 時，建議將其新增到 `.gitignore` 以避免提交大型檔案：
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
