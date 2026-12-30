@@ -76,6 +76,16 @@ function read<T: Request>(item: ?T): ?string {
     expect(result).not.toContain('if (input.send)');
   });
 
+  test('keeps an exported alias in a TSX error even without a trailing comment', async () => {
+    const result = await compress(`// @flow
+export type Get =
+  | ?() => ?string
+  | ?() => ?number;
+type Props = Item & {name: string};
+export type Id = string;`);
+    expect(result).toContain('export type Id = string;');
+  });
+
   test('keeps CommonJS imports, assignments, generators and object arrows', async () => {
     const result = await compress(`// @flow
 const fs = require('fs');

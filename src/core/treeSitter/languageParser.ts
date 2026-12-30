@@ -116,9 +116,9 @@ export class LanguageParser {
     return resources.strategy;
   }
 
-  public guessTheLang(filePath: string, fileContent = ''): SupportedLang | undefined {
+  public guessTheLang(filePath: string, fileContent = '', originalContent = fileContent): SupportedLang | undefined {
     const ext = this.getFileExtension(filePath);
-    if (/^(?:[cm]?js|jsx)$/.test(ext) && hasFlowPragma(fileContent)) return 'flow';
+    if (/^(?:[cm]?js|jsx)$/.test(ext) && hasFlowPragma(originalContent)) return 'flow';
     if (ext === 'h' && isCppHeader(fileContent)) {
       return 'cpp';
     }

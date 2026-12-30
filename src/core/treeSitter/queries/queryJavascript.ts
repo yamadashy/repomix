@@ -85,6 +85,8 @@ export const queryJavascript = queryJavascriptBase + queryAssignments;
 export const queryFlowExtras = `
 ${queryRequire}
 ${queryAssignments}
+; TSX can leave intact exported aliases inside an error after unsupported Flow syntax.
+(ERROR "export" . "type" . (identifier) @name.definition.type . "=")
 (generator_function_declaration) @definition.function
 (generator_function name: (identifier)) @definition.function
 (object_assignment_pattern right: (arrow_function)) @definition.assignment

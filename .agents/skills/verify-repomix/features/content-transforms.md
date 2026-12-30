@@ -46,7 +46,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 
 - **Compress.** `$V cli head`, case `compress`: check `has ⋮----`. In `head/compress.out` the `Counter` class keeps `private count = 0`, `reset = () =>` and `increment(): number` without the function bodies. Keep the comment above the field, `export const LIMIT = 10` and the first line of `export const defaults = Object.freeze({`.
 - **TypeScript headers.** In `compress`, `src/headers.ts` keeps the exported ambient constant, the class expression above its handler and the first field on a shared row. Keep the factory on the same row as its returned class and both block-scoped `class Local` headers.
-- **Flow.** In `compress`, `src/flow.js` keeps the `RecordId` type and drops the body of `lookup`.
+- **Flow.** In `compress` and `flow-stripped` (with `--remove-comments`), `src/flow.js` keeps the `RecordId` type and drops the body of `lookup`.
 - **JavaScript headers.** In `src/headers.js`, keep the side-effect import, the string-keyed CommonJS signature, the computed method after an initializer comment, the quoted method and the opening brace in the mixin argument. A comment in a default parameter must not expose the function body.
 - **Trailing block comments.** In `src/headers.js`, keep the comment and the following `export const count` once. After `/* tail */`, keep the later binding `export const c = 2`. Code before the comment can repeat as it does on main.
 - **Long imports.** Keep `K=class Kept` and `retainedField` below the long import that shares its row with `export const`.

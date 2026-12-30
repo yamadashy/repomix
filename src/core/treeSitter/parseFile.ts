@@ -62,7 +62,9 @@ export const parseFile = async (
   deps = {
     createLanguageParser: (): LanguageParser => new LanguageParser(),
   },
-): Promise<string | undefined> => parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser);
+  originalContent?: string,
+): Promise<string | undefined> =>
+  parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser, undefined, originalContent);
 
 const parseWithRecovery = async (
   fileContent: string,
@@ -70,6 +72,7 @@ const parseWithRecovery = async (
   config: RepomixConfigMerged,
   createLanguageParser: () => LanguageParser,
   cppChunks?: CapturedChunk[],
+  originalContent?: string,
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
   const lines = fileContent.split('\n');
@@ -79,7 +82,7 @@ const parseWithRecovery = async (
   try {
     const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent);
+    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent, originalContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
