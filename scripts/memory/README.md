@@ -21,7 +21,7 @@ npm run test:full
 
 ## Available Scripts
 
-- `npm run test` - Fast leak detection (20 iterations)
+- `npm run test` - Fast leak detection (100 iterations)
 - `npm run test:continuous` - Continuous monitoring  
 - `npm run test:full` - Comprehensive analysis with reports
 
