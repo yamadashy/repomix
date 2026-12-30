@@ -15,6 +15,31 @@ comments and blank lines, or truncate long base64 blobs.
 - `repomix --compress`, `repomix --remove-comments --remove-empty-lines`.
 - `output.compress`, `output.removeComments`, `output.removeEmptyLines`, `output.truncateBase64` in config.
 
+## Compare real files
+
+After `baseline`, run `node .agents/skills/verify-repomix/scripts/compress.mjs c cpp` for
+C and C++ or omit the names for every [pin](../scripts/repositories.txt). Each row gives
+the language, repository, commit and path globs. The script samples up to 200 regular UTF-8
+files per row by Git blob ID, skipping empty, binary, minified (`.min.`), bundled (`.bundle.`)
+and over-128 KiB files. It reads blobs without a checkout. Only numbered copies with the
+original extensions reach the CLI, with an explicit empty config and ignore rules disabled.
+
+In the printed evidence directory, `summary.json` records the builds, pins and counts.
+Read `changes.jsonl` in order and open `<id>.json` for the source, both outputs and a pinned
+link. `lost` and `added` count occurrences of trimmed nonblank lines, excluding `⋮----`.
+For lines printed at least twice in head, `repeated` counts occurrences beyond the larger
+of the source and base counts. If the source has one copy and base has two, head must print
+three to flag one new repeat. Shortened signatures can still look like repeats.
+
+`files` counts the whole sample, including missing outputs. A `paired` file has both outputs
+and at least one successful compression. Each pin needs at least one such file.
+The last line says `files compared` when every file is paired. It says `files sampled`
+if any output is missing or both builds fell back on the same file.
+`bothFallback` counts files left uncompressed on both sides. A fallback requires both a log
+message and output matching the trimmed source. `statusDiff` flags a one-sided fallback or
+omission. `bytes` is head minus base across file contents. Check additions too. A new field
+can appear without its class header even when no line was lost.
+
 ## Driving it with verify.sh
 
 Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `src/util.py` has a docstring.
@@ -29,6 +54,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Annotations.** On head, check the first lines of Java, C#, Rust, PHP, Dart, TypeScript and JavaScript annotations in the `annotations.*` fixtures. Check Java locals split after the type, Rust tuple fields with visibility and trailing commas, and both declarations following multiline comments. The TypeScript field named `export` appears once on its own line and does not prefix `@Key()`.
 - **Dart.** In `compress`, keep the enum value and top-level constant in `src/declarations.dart` and drop the multiline arguments and list items.
 - **Declarations.** In `compress`, check the Java enum, C# record, Swift import and extension, Solidity struct field, state variable and constructor and C++ template in the declaration fixtures. The constructor body and the continuation of the state initializer must be absent.
+- **JavaScript constructors.** In `compress`, `src/Gauge.js` keeps `constructor(label)` and drops its body.
 - **Rust and PHP declarations.** In `compress`, keep the generic Rust impl header, unsafe extern static and backed PHP enum case. Drop the Rust discriminant block body and the continuation lines of both tables.
 - **C and C++ members.** In `compress`, keep fields, C enum values, file and namespace variables, the exported C++ prototype and its neighboring template constraint. Drop the table entries and assignment inside `reset`.
 - **C++ headers and sources.** In `compress`, keep the namespace, qualified and specialized type names, anonymous union and its alignment, split `extern const`, trailing return type, full comment, conditional alias and variables in both `#elifdef` and `#else` in `counter.h`. Keep the method signature in `counter.cc` and drop `return counter_value;`.

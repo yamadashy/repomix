@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { PassThrough } from 'node:stream';
+import { confirm, isCancel } from '@clack/prompts';
+import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 import { runMigrationAction } from '../../../src/cli/actions/migrationAction.js';
+import { OperationCancelledError } from '../../../src/shared/errorHandle.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
@@ -19,7 +22,7 @@ describe('migrationAction', () => {
   let homeDir: string;
   let globalDir: string;
   let logger: ReturnType<typeof silenceLogger>;
-  let mockConfirm: ReturnType<typeof vi.fn>;
+  let mockConfirm: Mock<typeof confirm>;
   let deps: MigrationDeps;
 
   const paths = () => ({
@@ -57,17 +60,27 @@ describe('migrationAction', () => {
     await fs.mkdir(rootDir, { recursive: true });
 
     logger = silenceLogger();
-    mockConfirm = vi.fn();
+    mockConfirm = vi.fn<typeof confirm>();
     deps = {
       getGlobalDirectory: () => globalDir,
-      loadClack: async () =>
-        ({
-          confirm: mockConfirm,
-          isCancel: vi.fn().mockReturnValue(false),
-        }) as unknown as Awaited<ReturnType<MigrationDeps['loadClack']>>,
+      loadClack: async () => ({ confirm: mockConfirm, isCancel }),
       env: { HOME: homeDir },
     };
   });
+
+  const useTerminal = (...responses: string[]) => {
+    const input = Object.assign(new PassThrough({ autoDestroy: false }), { isTTY: true, setRawMode: vi.fn() });
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+    for (const response of responses) {
+      mockConfirm.mockImplementationOnce((options) => {
+        const answer = confirm({ ...options, input, output: new PassThrough() });
+        if (response === 'end') input.end();
+        else if (response === 'close') input.destroy();
+        else input.write(response);
+        return answer;
+      });
+    }
+  };
 
   test('should migrate all files when they exist', async () => {
     const p = paths();
@@ -187,6 +200,58 @@ describe('migrationAction', () => {
     expect(logger.info).toHaveBeenCalledWith('Migration cancelled.');
     expect(await pathExists(p.oldConfigPath)).toBe(true);
     expect(await pathExists(p.newConfigPath)).toBe(false);
+  });
+
+  test('stops before packing when terminal input ends at the first question', async () => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}' });
+    useTerminal('end');
+
+    await expect(runMigrationAction(rootDir, deps)).rejects.toThrow(OperationCancelledError);
+
+    expect(logger.info).toHaveBeenCalledWith('Migration cancelled.');
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(await fs.readFile(p.oldConfigPath, 'utf8')).toBe('{}');
+    expect(await pathExists(p.newConfigPath)).toBe(false);
+  });
+
+  test('keeps completed migrations and their messages when input closes during an overwrite', async () => {
+    const p = paths();
+    await writeFiles({
+      [p.oldConfigPath]: '{}',
+      [p.oldIgnorePath]: 'old ignore',
+      [p.newIgnorePath]: 'repopack-output.txt',
+      [p.oldInstructionPath]: 'later file',
+    });
+    const messages = vi.fn();
+    logger.log.mockImplementation(messages);
+    logger.info.mockImplementation(messages);
+    useTerminal('y', 'close');
+
+    await expect(runMigrationAction(rootDir, deps)).rejects.toThrow(OperationCancelledError);
+
+    expect(messages.mock.calls.flat().slice(-2)).toEqual([
+      expect.stringContaining('Renamed Configuration file'),
+      'Migration cancelled.',
+    ]);
+    expect(await pathExists(p.oldConfigPath)).toBe(false);
+    expect(await fs.readFile(p.newConfigPath, 'utf8')).toBe('{}');
+    expect(await fs.readFile(p.oldIgnorePath, 'utf8')).toBe('old ignore');
+    expect(await fs.readFile(p.newIgnorePath, 'utf8')).toBe('repopack-output.txt');
+    expect(await fs.readFile(p.oldInstructionPath, 'utf8')).toBe('later file');
+    expect(await pathExists(p.newInstructionPath)).toBe(false);
+  });
+
+  test('still allows packing after a keyboard cancellation', async () => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}' });
+    useTerminal('\x03');
+
+    const result = await runMigrationAction(rootDir, deps);
+
+    expect(result.configMigrated).toBe(false);
+    expect(result.error).toBeUndefined();
+    expect(logger.info).toHaveBeenCalledWith('Migration cancelled.');
   });
 
   test('should still migrate a config that is not valid JSON, renaming references as text', async () => {

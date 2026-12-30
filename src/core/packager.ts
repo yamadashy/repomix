@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { RepomixConfigMerged } from '../config/configSchema.js';
 import { logger } from '../shared/logger.js';
 import { logMemoryUsage, withMemoryLogging } from '../shared/memoryUtils.js';
+import { wrapProgressCallback } from '../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../shared/types.js';
 import { collectFiles, type SkippedFileInfo } from './file/fileCollect.js';
 import { resolveFileLevel } from './file/fileLevelResolve.js';
@@ -79,11 +80,12 @@ export interface PackOptions {
 export const pack = async (
   rootDirs: string[],
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback = () => {},
+  onProgress: RepomixProgressCallback = () => {},
   overrideDeps: Partial<typeof defaultDeps> = {},
   explicitFiles?: string[],
   options: PackOptions = {},
 ): Promise<PackResult> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const deps = {
     ...defaultDeps,
     ...overrideDeps,
