@@ -17,24 +17,26 @@ npm install repomix
 
 ## Uso Básico
 
-La forma más sencilla de usar Repomix es a través de la función `runCli`, que proporciona la misma funcionalidad que la interfaz de línea de comandos:
+Llama a `runCli` con un array de los directorios que quieres empaquetar, el directorio de trabajo y las opciones.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Procesar el directorio actual con opciones personalizadas
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+El ejemplo usa `?.` porque `runCli` no devuelve ningún valor con opciones como `version: true`.
 
 El `result.packResult` contiene información sobre los archivos procesados, incluyendo:
 - `totalFiles`: Número de archivos procesados
@@ -45,19 +47,19 @@ El `result.packResult` contiene información sobre los archivos procesados, incl
 
 ## Procesamiento de Repositorios Remotos
 
-Puedes clonar y procesar un repositorio remoto:
+Para descargar y empaquetar un repositorio remoto, indica su URL en la opción `remote`.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Clonar y procesar un repositorio de GitHub
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Descargar y procesar un repositorio de GitHub
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -69,18 +71,20 @@ async function processRemoteRepo(repoUrl) {
 
 Para un mayor control, puedes usar las APIs de bajo nivel de Repomix directamente:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Encontrar y recopilar archivos
-  const { filePaths } = await searchFiles(directory, { /* configuración */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* configuración */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // Contar tokens
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // Devolver resultados del análisis
   return processedFiles.map(file => ({
     path: file.path,
