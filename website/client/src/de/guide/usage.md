@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Nur den Verzeichnisbaum packen
+
+Mit `--no-files` zeigen Sie der KI, wie ein Projekt aufgebaut ist, ohne Code zu senden:
+
+```bash
+repomix --no-files
+
+# Auch die Zusammenfassung am Anfang weglassen
+repomix --no-files --no-file-summary
+
+# Ein GitHub-Repository, das Sie nicht geklont haben
+repomix --remote user/repo --no-files
+```
+
+### Ausgewählte Dateien mit dem vollständigen Verzeichnisbaum packen
+
+Mit `--include` listet der Verzeichnisbaum normalerweise nur die ausgewählten Dateien auf. Mit `--include-full-directory-structure` erscheint auch der Rest des Projekts im Baum:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Ignorierte Dateien erscheinen nicht im Baum.
+
+### Nur Ihre Änderungen packen
+
+Führen Sie diese Befehle im Stammverzeichnis des Repositorys aus:
+
+```bash
+# Nicht committete Änderungen als Diff, mit dem Verzeichnisbaum
+repomix --no-files --include-diffs
+
+# Vollständiger Inhalt der Dateien, die sich vom Branch main unterscheiden
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Beide Befehle enthalten den Inhalt neuer Dateien erst, nachdem Sie diese mit `git add` hinzugefügt haben.
+
 ### Ausgabe in mehrere Dateien aufteilen
 
 Bei der Arbeit mit großen Codebasen kann die gepackte Ausgabe Dateigrößenlimits einiger KI-Tools überschreiten (z.B. Google AI Studios 1MB-Limit). Verwenden Sie `--split-output`, um die Ausgabe automatisch in mehrere Dateien aufzuteilen:

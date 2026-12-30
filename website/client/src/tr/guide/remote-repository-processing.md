@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 Git depoyu HTTPS üzerinden zaten klonlayabiliyorsa `owner/repo` da çalışır. Aksi hâlde yukarıdaki gibi SSH adresini kullanın. Repomix parola sormaz. Deponun bir kopyası zaten elinizdeyse bunun yerine `repomix` komutunu o klasörün içinde çalıştırın.
 
+## GitHub dışındaki depolar
+
+`--remote`; GitLab, Bitbucket ve Codeberg'in yanı sıra kendi sunucunuzda barındırılan GitLab ile de çalışır. `owner/repo` her zaman GitHub anlamına geldiği için tam URL'yi kullanın:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# Dal, etiket veya commit
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+GitLab ve Bitbucket'ta bir dalın veya etiketin dosya listesinin adresini de yapıştırabilirsiniz:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix bu depoları klonlar, bu nedenle Git'in kurulu olması gerekir.
+
+repomix.com da bu sunuculardaki herkese açık depoların `https://` URL'sini kabul eder.
+
 ## Çıktı Kontrolü
 
 ```bash

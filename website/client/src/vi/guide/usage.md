@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Chỉ đóng gói cây thư mục
+
+Dùng `--no-files` để cho AI thấy cách tổ chức của dự án mà không gửi mã nguồn:
+
+```bash
+repomix --no-files
+
+# Bỏ cả phần tóm tắt ở đầu
+repomix --no-files --no-file-summary
+
+# Một kho lưu trữ GitHub bạn chưa nhân bản
+repomix --remote user/repo --no-files
+```
+
+### Đóng gói các tệp đã chọn cùng cây thư mục đầy đủ
+
+Với `--include`, cây thư mục thường chỉ liệt kê các tệp đã chọn. Thêm `--include-full-directory-structure` để cây thư mục hiển thị cả phần còn lại của dự án:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Các tệp bị bỏ qua không xuất hiện trong cây thư mục.
+
+### Chỉ đóng gói các thay đổi của bạn
+
+Chạy các lệnh này từ thư mục gốc của kho lưu trữ:
+
+```bash
+# Các thay đổi chưa commit dưới dạng diff, kèm cây thư mục
+repomix --no-files --include-diffs
+
+# Nội dung đầy đủ của các tệp khác với nhánh main
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Cả hai lệnh đều không bao gồm nội dung của tệp mới cho đến khi bạn chạy `git add` cho các tệp đó.
+
 ### Chia đầu ra thành nhiều tệp
 
 Khi làm việc với các cơ sở mã lớn, đầu ra đã đóng gói có thể vượt quá giới hạn kích thước tệp do một số công cụ AI áp đặt (ví dụ, giới hạn 1MB của Google AI Studio). Sử dụng `--split-output` để tự động chia đầu ra thành nhiều tệp:

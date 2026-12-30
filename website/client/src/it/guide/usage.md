@@ -35,6 +35,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Impacchettare Solo l'Albero delle Directory
+
+Usa `--no-files` per mostrare all'IA com'è organizzato un progetto senza inviare codice:
+
+```bash
+repomix --no-files
+
+# Ometti anche il riepilogo iniziale
+repomix --no-files --no-file-summary
+
+# Un repository GitHub che non hai clonato
+repomix --remote user/repo --no-files
+```
+
+### Impacchettare File Selezionati con l'Albero Completo
+
+Con `--include`, l'albero delle directory elenca normalmente solo i file selezionati. Aggiungi `--include-full-directory-structure` per mostrare nell'albero anche il resto del progetto:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+I file ignorati non compaiono nell'albero.
+
+### Impacchettare Solo le Tue Modifiche
+
+Esegui questi comandi dalla radice del repository:
+
+```bash
+# Modifiche non committate come diff, con l'albero delle directory
+repomix --no-files --include-diffs
+
+# Contenuto completo dei file che differiscono dal branch main
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Nessuno dei due comandi include il contenuto dei nuovi file finché non esegui `git add` su di essi.
+
 ### Dividere l'Output in Più File
 
 Quando si lavora con codebase di grandi dimensioni, l'output impacchettato potrebbe superare i limiti di dimensione dei file imposti da alcuni strumenti AI (ad esempio, il limite di 1MB di Google AI Studio). Usa `--split-output` per dividere automaticamente l'output in più file:

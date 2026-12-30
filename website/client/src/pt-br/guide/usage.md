@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Empacotar Apenas a Árvore de Diretórios
+
+Use `--no-files` para mostrar à IA como um projeto está organizado sem enviar nenhum código:
+
+```bash
+repomix --no-files
+
+# Omitir também o resumo do início
+repomix --no-files --no-file-summary
+
+# Um repositório GitHub que você não clonou
+repomix --remote user/repo --no-files
+```
+
+### Empacotar Arquivos Selecionados com a Árvore de Diretórios Completa
+
+Com `--include`, a árvore de diretórios normalmente lista apenas os arquivos selecionados. Adicione `--include-full-directory-structure` para mostrar também o restante do projeto na árvore:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Arquivos ignorados não aparecem na árvore.
+
+### Empacotar Apenas Suas Alterações
+
+Execute estes comandos na raiz do repositório:
+
+```bash
+# Alterações não commitadas como diff, com a árvore de diretórios
+repomix --no-files --include-diffs
+
+# Conteúdo completo dos arquivos que diferem da branch main
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Nenhum dos dois comandos inclui o conteúdo de arquivos novos até que você execute `git add` neles.
+
 ### Dividir Saída em Múltiplos Arquivos
 
 Ao trabalhar com grandes bases de código, a saída empacotada pode exceder os limites de tamanho de arquivo impostos por algumas ferramentas de IA (por exemplo, o limite de 1MB do Google AI Studio). Use `--split-output` para dividir automaticamente a saída em múltiplos arquivos:

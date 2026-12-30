@@ -194,6 +194,31 @@ Dieses Tool holt, klont und verpackt ein GitHub-Repository in eine XML-Datei fü
 }
 ```
 
+### attach_packed_output
+
+Dieses Tool öffnet eine Ausgabedatei, die Repomix bereits erstellt hat. Der Assistent kann sie lesen und durchsuchen, ohne erneut zu packen. Es gibt die Metriken, die Verzeichnisstruktur und eine `outputId` für `read_repomix_output` und `grep_repomix_output` zurück. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
+
+**Parameter:**
+
+| Parameter | Erforderlich | Standard | Beschreibung |
+|-----------|-------------|----------|-------------|
+| `path` | Ja | — | Pfad zu einer gepackten Datei (`.xml`, `.md`, `.txt` oder `.json`) oder zu einem Verzeichnis, das eine solche Datei unter ihrem Standardnamen enthält, z.B. `repomix-output.xml` |
+| `topFilesLength` | Nein | `10` | Anzahl der größten Dateien nach Größe in der Metrik-Zusammenfassung |
+
+**Funktionen:**
+- Akzeptiert alle vier Ausgabeformate
+- Schätzt die Token-Anzahl anhand der Zeichenzahl, daher weicht sie von den Werten von `pack_codebase` ab
+- Gibt den Inhalt nicht zurück, wenn die Datei ein bekanntes Secret-Format enthält
+- Aktualisiert die Metriken, wenn Sie es nach einer Änderung der Datei erneut aufrufen, und gibt eine neue `outputId` zurück
+
+**Beispiel:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 Dieses Tool liest den Inhalt einer von Repomix generierten Ausgabedatei. Es unterstützt partielles Lesen mit Zeilenbereichen für große Dateien. Dieses Tool ist für Umgebungen konzipiert, in denen der direkte Dateisystemzugriff eingeschränkt ist.
@@ -249,6 +274,45 @@ Dieses Tool durchsucht Muster in einer Repomix-Ausgabedatei mit grep-ähnlicher 
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Dieses Tool erstellt aus einem lokalen Code-Verzeichnis einen [Claude Agent Skill](/de/guide/agent-skills-generation), damit Claude den Code auch in späteren Sitzungen als Referenz nutzen kann. Es schreibt den Skill in diesem Verzeichnis nach `.claude/skills/<skill-name>/`. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
+
+**Parameter:**
+
+| Parameter | Erforderlich | Standard | Beschreibung |
+|-----------|-------------|----------|-------------|
+| `directory` | Ja | — | Absoluter Pfad zum zu verpackenden Verzeichnis |
+| `skillName` | Nein | `repomix-reference-<Ordnername>` | Name des Skills, bis zu 64 Zeichen. Wird in Kebab-Case umgewandelt (z.B. wird `MyProject Reference` zu `my-project-reference`). |
+| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen |
+| `includePatterns` | Nein | — | Dateien zum Einschließen mit fast-glob-Mustern. Kommagetrennt (z.B. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Nein | — | Zusätzliche Dateien zum Ausschließen mit `.gitignore`-Mustern. Kommagetrennt (z.B. `"test/**,*.spec.js"`). Ergänzt `.gitignore` und eingebaute Ausschlüsse. Muster, die mit `!` beginnen, haben keine Wirkung. |
+
+**Ausgabe:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # falls erkannt
+```
+
+Wenn bereits ein Skill mit demselben Namen existiert, gibt das Tool einen Fehler zurück und lässt den vorhandenen Skill unverändert. Wie `pack_codebase` lädt es die `repomix.config.*` im Verzeichnis und vertraut ihr.
+
+**Beispiel:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

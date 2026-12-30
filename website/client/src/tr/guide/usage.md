@@ -30,6 +30,44 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Yalnızca Dizin Ağacını Paketleme
+
+Hiç kod göndermeden yapay zekaya projenin nasıl düzenlendiğini göstermek için `--no-files` kullanın:
+
+```bash
+repomix --no-files
+
+# Baştaki özeti de çıkar
+repomix --no-files --no-file-summary
+
+# Klonlamadığınız bir GitHub deposu
+repomix --remote user/repo --no-files
+```
+
+### Seçili Dosyaları Tam Dizin Ağacıyla Paketleme
+
+`--include` kullanıldığında dizin ağacı normalde yalnızca seçili dosyaları listeler. Projenin geri kalanını da ağaçta göstermek için `--include-full-directory-structure` ekleyin:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Yok sayılan dosyalar ağaçta görünmez.
+
+### Yalnızca Değişikliklerinizi Paketleme
+
+Bu komutları deponun kök dizininde çalıştırın:
+
+```bash
+# Commit edilmemiş değişiklikler diff olarak, dizin ağacıyla birlikte
+repomix --no-files --include-diffs
+
+# main dalından farklı olan dosyaların tam içeriği
+git diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Yeni dosyaların içeriği, bu dosyalar için `git add` çalıştırana kadar iki komutun çıktısında da yer almaz.
+
 ### Çıktıyı Birden Fazla Dosyaya Bölme
 
 Büyük kod tabanlarıyla çalışırken, paketlenmiş çıktı bazı yapay zeka araçlarının dosya boyutu limitlerini aşabilir (örneğin Google AI Studio'nun 1MB limiti). Çıktıyı otomatik olarak birden fazla dosyaya bölmek için `--split-output` seçeneğini kullanın:

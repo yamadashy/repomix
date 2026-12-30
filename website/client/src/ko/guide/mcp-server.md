@@ -194,6 +194,31 @@ MCP 서버로 실행할 때 Repomix는 다음 도구를 제공합니다:
 }
 ```
 
+### attach_packed_output
+
+이 도구는 Repomix가 이미 만든 출력 파일을 엽니다. 어시스턴트는 다시 패키징하지 않고도 파일을 읽고 검색할 수 있습니다. 메트릭, 디렉토리 구조, 그리고 `read_repomix_output`과 `grep_repomix_output`에 사용할 `outputId`를 반환합니다. [샌드박스 모드](#샌드박스-모드)에서는 사용할 수 없습니다.
+
+**매개변수:**
+
+| 매개변수 | 필수 | 기본값 | 설명 |
+|----------|------|--------|------|
+| `path` | 예 | — | 패키징된 파일(`.xml`, `.md`, `.txt` 또는 `.json`)의 경로, 또는 `repomix-output.xml`처럼 기본 이름의 출력 파일이 있는 디렉토리의 경로 |
+| `topFilesLength` | 아니오 | `10` | 메트릭 요약에 표시할 크기별 최대 파일 수 |
+
+**기능:**
+- 네 가지 출력 형식을 모두 지원
+- 토큰 수를 문자 수로 추정하므로 `pack_codebase`의 값과 다름
+- 파일에 알려진 시크릿 형식이 있으면 내용을 반환하지 않음
+- 파일이 변경된 후 다시 호출하면 메트릭을 갱신하고 새 `outputId`를 반환
+
+**예시:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 이 도구는 Repomix에서 생성된 출력 파일의 내용을 읽습니다. 대용량 파일에 대한 라인 범위 지정을 통한 부분 읽기를 지원합니다. 이 도구는 직접 파일 시스템 접근이 제한된 환경을 위해 설계되었습니다.
@@ -249,6 +274,45 @@ MCP 서버로 실행할 때 Repomix는 다음 도구를 제공합니다:
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+이 도구는 로컬 코드 디렉토리에서 [Claude Agent Skill](/ko/guide/agent-skills-generation)을 생성하여 이후 세션에서도 Claude가 코드를 참조할 수 있게 합니다. 스킬은 해당 디렉토리 안의 `.claude/skills/<skill-name>/`에 저장됩니다. [샌드박스 모드](#샌드박스-모드)에서는 사용할 수 없습니다.
+
+**매개변수:**
+
+| 매개변수 | 필수 | 기본값 | 설명 |
+|----------|------|--------|------|
+| `directory` | 예 | — | 패키징할 디렉토리의 절대 경로 |
+| `skillName` | 아니오 | `repomix-reference-<폴더 이름>` | 스킬 이름(최대 64자). 케밥 케이스로 변환됩니다 (예: `MyProject Reference`는 `my-project-reference`가 됨). |
+| `compress` | 아니오 | `false` | 구현 세부사항을 제거하면서 핵심 코드 시그니처와 구조를 추출하는 Tree-sitter 압축 활성화 |
+| `includePatterns` | 아니오 | — | fast-glob 패턴으로 포함할 파일 지정. 쉼표로 구분 (예: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | 아니오 | — | `.gitignore` 패턴으로 제외할 추가 파일 지정. 쉼표로 구분 (예: `"test/**,*.spec.js"`). `.gitignore`와 내장 제외를 보완합니다. `!`로 시작하는 패턴은 효과가 없습니다. |
+
+**출력:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # 감지된 경우
+```
+
+같은 이름의 스킬이 이미 있으면 오류를 반환하고 기존 스킬은 변경하지 않습니다. `pack_codebase`와 마찬가지로 디렉토리의 `repomix.config.*`를 로드하고 신뢰합니다.
+
+**예시:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 
