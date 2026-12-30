@@ -638,7 +638,7 @@ cmd_cli() {
   expect compress        has   'uint256 x;'
   expect compress        has   'uint256 public constant LIMIT ='
   expect compress        lacks '1000 ether;'
-  expect compress        has   'constructor('
+  expect compress        has   'uint256 initial) {'
   expect compress        has   'template <Number T>'
   if [ "$label" = head ]; then
     expect compress        has   'PACKET_READ = 1 << 0,'
