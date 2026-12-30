@@ -142,6 +142,21 @@ test('keeps a trailing comment on the last line of an exported declaration once'
   expect(await compress(source)).toBe(source);
 });
 
+test.each(['js', 'ts'])('keeps code after a trailing block comment without repeating it in .%s', async (ext) => {
+  const source = 'export const a = 1,\n  b = 2; /* range\n  */ export const c = 3;';
+  expect(await compress(source, ext)).toBe(source);
+});
+
+test('keeps a call after a trailing block comment even without a separate capture for the call', async () => {
+  const source = 'export declare const x:\n  number; /* tail */ ready();';
+  expect(await compress(source)).toBe(source);
+});
+
+test('prints the start of a multiline declaration after a trailing block comment once', async () => {
+  const header = 'export const a = 1,\n  b = 2; /* range\n  */ export const c =';
+  expect(await compress(`${header}\n  create();`)).toBe(header);
+});
+
 test('does not mistake a field for part of its class name', async () => {
   expect(await compress('class Color { r; g; b; a; }', 'js')).toBe('class Color\nr\ng\nb\na');
 });
