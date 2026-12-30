@@ -370,9 +370,11 @@ check_case_table() {
   awk '
     function fail(message) { print "cases:    " message; failed = 1 }
     NR == FNR {
+      # Strip quoted assignment values so a literal # cannot start a comment.
+      gsub(/="([^"\\]|\\.)*"|=\047[^\047]*\047/, "=")
       for (i = 1; i < NF && $i !~ /^#/; i++) {
         if ($i != "run_case") continue
-        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|^(&&|\|\|)$/) continue
+        if (i > 1 && $(i - 1) !~ /^[[:alnum:]_]+=|^(&&|\|\||if|then|elif|else|while|until|do)$/) continue
         gsub(/^["\047]|["\047]$/, "", $(i + 1))  # \047 is a single quote.
         cases[$(i + 1)] = 1
       }
