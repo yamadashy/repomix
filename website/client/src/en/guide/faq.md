@@ -19,9 +19,9 @@ Yes. Repomix can pack repositories written in any programming language because i
 
 See [Installation](/guide/installation) for runtime requirements.
 
-### Do I still need Repomix with Claude Code, Cursor or a GitHub connector?
+### Do I still need Repomix with Claude Code, Grok Build (formerly Cursor) or a GitHub connector?
 
-Often not. Coding agents such as Claude Code and Cursor search and read the files in your project as they work, so you do not need to pack it first for everyday editing and debugging. If your code is on GitHub and your AI chat can connect to it, the connector may be enough too.
+Often not. Coding agents such as Claude Code and Grok Build (formerly Cursor) search and read the files in your project as they work, so you do not need to pack it first for everyday editing and debugging. If your code is on GitHub and your AI chat can connect to it, the connector may be enough too.
 
 Repomix is useful when:
 
@@ -255,7 +255,7 @@ Then run `repomix` from the same project root in local development or CI.
 
 ### How can I use Repomix in CI?
 
-Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines.
+Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. Set `compress: false` to keep the full code.
 
 See [Using Repomix with GitHub Actions](/guide/github-actions).
 
