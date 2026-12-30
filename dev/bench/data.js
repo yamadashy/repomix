@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798601591183,
+  "lastUpdate": 1798602945501,
   "repoUrl": "https://github.com/yamadashy/repomix",
   "entries": {
     "Repomix Performance": [
@@ -26843,6 +26843,135 @@ window.BENCHMARK_DATA = {
             "range": "±531",
             "unit": "ms",
             "extra": "Median of 20 runs\nQ1: 2393ms, Q3: 2924ms\nAll times: 2314, 2315, 2341, 2346, 2351, 2393, 2397, 2398, 2400, 2405, 2420, 2424, 2513, 2556, 2681, 2924, 2974, 2994, 3038, 3232ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: bun 1.5.0\nBun/Node: 0.77 (Node median 3127ms on the same runner)"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "koukun0120@gmail.com",
+            "name": "Kazuki Yamada",
+            "username": "yamadashy"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "accc4b997883bd97605905f9b47d16ec34e084e7",
+          "message": "Merge pull request #2262 from yamadashy/yamadashy/node26-wasm-crash\n\nfix(core): Avoid Node.js 26 crash when compressing on arm64",
+          "timestamp": "2026-12-30T12:50:37+09:00",
+          "tree_id": "c18ead440b4afd38663f0f0e4ca9b1098d0e94b1",
+          "url": "https://github.com/yamadashy/repomix/commit/accc4b997883bd97605905f9b47d16ec34e084e7"
+        },
+        "date": 1798602944276,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Repomix Pack (macOS)",
+            "value": 880,
+            "range": "±207",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 775ms, Q3: 982ms\nAll times: 640, 677, 685, 689, 699, 717, 744, 775, 777, 792, 792, 807, 809, 831, 850, 880, 881, 884, 923, 936, 945, 966, 982, 996, 1028, 1075, 1075, 1115, 1249, 2520ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1\nPeak RSS: 249.6 MiB (Q1 249, Q3 250.6)\nAll peaks: 245.8, 246, 246.3, 246.5, 247.6, 248.2, 248.4, 249, 249.1, 249.2, 249.2, 249.3, 249.3, 249.4, 249.4, 249.6, 249.6, 249.7, 249.8, 250.2, 250.4, 250.4, 250.6, 250.7, 250.7, 251.1, 251.4, 251.6, 251.7, 251.7 MiB"
+          },
+          {
+            "name": "Repomix Pack --compress (macOS)",
+            "value": 2567,
+            "range": "±519",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 2340ms, Q3: 2859ms\nAll times: 1819, 2016, 2175, 2200, 2229, 2321, 2337, 2340, 2364, 2376, 2411, 2467, 2469, 2483, 2517, 2567, 2631, 2724, 2760, 2763, 2786, 2847, 2859, 2930, 3093, 3160, 3271, 3346, 3446, 4590ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1\nPeak RSS: 907.6 MiB (Q1 897.3, Q3 912.6)\nAll peaks: 871.3, 884.8, 886.3, 892.1, 892.2, 892.9, 896.5, 897.3, 898.5, 898.8, 899.6, 899.8, 901.3, 902.9, 906.9, 907.6, 908.5, 910.9, 911.3, 911.6, 911.7, 911.9, 912.6, 913.5, 915.1, 917.5, 917.9, 918, 919.7, 922.5 MiB"
+          },
+          {
+            "name": "Repomix Pack --style json (macOS)",
+            "value": 934,
+            "range": "±241",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 796ms, Q3: 1037ms\nAll times: 661, 691, 726, 743, 752, 762, 768, 796, 802, 845, 874, 889, 893, 901, 933, 934, 937, 991, 994, 1005, 1007, 1029, 1037, 1061, 1095, 1100, 1276, 1304, 1324, 1359ms\nRunner: Apple M1 (Virtual) x3\nRuntime: node v26.15.1\nPeak RSS: 271 MiB (Q1 270.3, Q3 271.5)\nAll peaks: 256.3, 268.3, 268.3, 268.8, 269.6, 270.1, 270.1, 270.3, 270.4, 270.5, 270.6, 270.6, 270.7, 271, 271, 271, 271.2, 271.2, 271.3, 271.3, 271.4, 271.5, 271.5, 271.5, 271.5, 271.6, 271.6, 271.9, 271.9, 272.1 MiB"
+          },
+          {
+            "name": "Repomix Pack [Bun] (macOS)",
+            "value": 697,
+            "range": "±154",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 633ms, Q3: 787ms\nAll times: 533, 582, 594, 602, 622, 627, 629, 633, 637, 645, 645, 660, 661, 685, 689, 697, 701, 733, 743, 748, 762, 772, 787, 799, 839, 852, 879, 880, 907, 980ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.79 (Node median 880ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (macOS)",
+            "value": 2294,
+            "range": "±293",
+            "unit": "ms",
+            "extra": "Median of 30 runs\nQ1: 2141ms, Q3: 2434ms\nAll times: 1777, 1801, 1910, 1961, 1972, 2109, 2113, 2141, 2171, 2179, 2213, 2242, 2245, 2271, 2284, 2294, 2295, 2352, 2352, 2366, 2369, 2419, 2434, 2535, 2600, 2695, 2913, 2971, 3153, 3352ms\nRunner: Apple M1 (Virtual) x3\nRuntime: bun 1.5.0\nBun/Node: 0.89 (Node median 2567ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Linux)",
+            "value": 589,
+            "range": "±13",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 584ms, Q3: 597ms\nAll times: 575, 580, 581, 583, 584, 584, 587, 588, 588, 589, 589, 590, 591, 594, 596, 597, 601, 604, 604, 627ms\nRunner: AMD EPYC 9V74 80-Core Processor x4\nRuntime: node v26.15.1\nPeak RSS: 256.8 MiB (Q1 255.4, Q3 257.3)\nAll peaks: 252.1, 253.3, 253.4, 254.8, 255.3, 255.4, 255.5, 255.7, 256.5, 256.8, 256.8, 256.9, 256.9, 257, 257, 257.3, 257.5, 257.8, 258.3, 258.6 MiB"
+          },
+          {
+            "name": "Repomix Pack --compress (Linux)",
+            "value": 2175,
+            "range": "±97",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2112ms, Q3: 2209ms\nAll times: 2066, 2086, 2100, 2106, 2108, 2112, 2122, 2149, 2152, 2153, 2175, 2179, 2179, 2189, 2195, 2209, 2232, 2232, 2254, 2610ms\nRunner: AMD EPYC 9V74 80-Core Processor x4\nRuntime: node v26.15.1\nPeak RSS: 958 MiB (Q1 942.5, Q3 971.6)\nAll peaks: 902.1, 935.1, 936.8, 937.3, 942, 942.5, 945.8, 949.4, 950.1, 950.3, 958, 958.3, 960.8, 964.7, 965.3, 971.6, 973.4, 981.9, 988.2, 989.3 MiB"
+          },
+          {
+            "name": "Repomix Pack --style json (Linux)",
+            "value": 610,
+            "range": "±15",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 605ms, Q3: 620ms\nAll times: 598, 602, 603, 603, 604, 605, 606, 607, 608, 609, 610, 610, 611, 612, 618, 620, 621, 629, 631, 695ms\nRunner: AMD EPYC 9V74 80-Core Processor x4\nRuntime: node v26.15.1\nPeak RSS: 270.8 MiB (Q1 269.9, Q3 271.2)\nAll peaks: 267.5, 268.2, 269.5, 269.7, 269.8, 269.9, 270.3, 270.5, 270.8, 270.8, 270.8, 271.1, 271.1, 271.1, 271.2, 271.2, 271.8, 272, 272.1, 272.8 MiB"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Linux)",
+            "value": 469,
+            "range": "±5",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 468ms, Q3: 473ms\nAll times: 465, 466, 466, 466, 467, 468, 468, 468, 468, 469, 469, 470, 471, 472, 472, 473, 473, 476, 489, 554ms\nRunner: AMD EPYC 9V74 80-Core Processor x4\nRuntime: bun 1.5.0\nBun/Node: 0.80 (Node median 589ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Linux)",
+            "value": 1740,
+            "range": "±75",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1695ms, Q3: 1770ms\nAll times: 1645, 1646, 1652, 1655, 1668, 1695, 1712, 1713, 1730, 1731, 1740, 1748, 1755, 1762, 1764, 1770, 1783, 1791, 1798, 1895ms\nRunner: AMD EPYC 9V74 80-Core Processor x4\nRuntime: bun 1.5.0\nBun/Node: 0.80 (Node median 2175ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack (Windows)",
+            "value": 1114,
+            "range": "±18",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1104ms, Q3: 1122ms\nAll times: 1085, 1090, 1092, 1093, 1099, 1104, 1107, 1111, 1111, 1113, 1114, 1116, 1116, 1121, 1121, 1122, 1149, 1251, 1267, 1433ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1\nPeak RSS: 213.4 MiB (Q1 213, Q3 214)\nAll peaks: 205.6, 206, 211.8, 212.7, 212.9, 213, 213.1, 213.3, 213.3, 213.4, 213.4, 213.6, 213.7, 213.7, 213.8, 214, 214.3, 214.5, 214.7, 215.1 MiB"
+          },
+          {
+            "name": "Repomix Pack --compress (Windows)",
+            "value": 3335,
+            "range": "±153",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 3289ms, Q3: 3442ms\nAll times: 3145, 3202, 3204, 3228, 3231, 3289, 3306, 3308, 3327, 3327, 3335, 3347, 3378, 3398, 3431, 3442, 3503, 3535, 4011, 4530ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1\nPeak RSS: 836.1 MiB (Q1 826.3, Q3 842.3)\nAll peaks: 805.5, 805.9, 811.6, 817.3, 825, 826.3, 826.3, 831.7, 831.7, 835.3, 836.1, 837.8, 838, 838.4, 842.1, 842.3, 842.7, 845, 845.4, 847.4 MiB"
+          },
+          {
+            "name": "Repomix Pack --style json (Windows)",
+            "value": 1139,
+            "range": "±22",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 1130ms, Q3: 1152ms\nAll times: 1102, 1115, 1126, 1129, 1129, 1130, 1131, 1131, 1132, 1138, 1139, 1139, 1143, 1143, 1145, 1152, 1152, 1153, 1161, 1208ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: node v26.15.1\nPeak RSS: 219.4 MiB (Q1 218.1, Q3 219.9)\nAll peaks: 211.6, 212, 212, 213, 214.8, 218.1, 218.5, 218.6, 218.7, 218.9, 219.4, 219.5, 219.6, 219.7, 219.8, 219.9, 220, 220.1, 220.1, 221.7 MiB"
+          },
+          {
+            "name": "Repomix Pack [Bun] (Windows)",
+            "value": 1010,
+            "range": "±28",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 996ms, Q3: 1024ms\nAll times: 985, 986, 990, 994, 995, 996, 997, 997, 1003, 1008, 1010, 1010, 1011, 1015, 1024, 1024, 1030, 1072, 1179, 1413ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: bun 1.5.0\nBun/Node: 0.91 (Node median 1114ms on the same runner)"
+          },
+          {
+            "name": "Repomix Pack --compress [Bun] (Windows)",
+            "value": 2776,
+            "range": "±73",
+            "unit": "ms",
+            "extra": "Median of 20 runs\nQ1: 2725ms, Q3: 2798ms\nAll times: 2586, 2625, 2635, 2668, 2692, 2725, 2732, 2756, 2768, 2774, 2776, 2779, 2780, 2789, 2791, 2798, 2971, 3036, 3139, 3463ms\nRunner: INTEL(R) XEON(R) PLATINUM 8573C x4\nRuntime: bun 1.5.0\nBun/Node: 0.83 (Node median 3335ms on the same runner)"
           }
         ]
       }
