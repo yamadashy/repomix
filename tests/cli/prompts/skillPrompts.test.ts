@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
-import { CANCEL_SYMBOL, isCancel } from '@clack/prompts';
+import { PassThrough } from 'node:stream';
+import { CANCEL_SYMBOL, confirm, isCancel, select } from '@clack/prompts';
 import { describe, expect, test, vi } from 'vitest';
 import {
   prepareSkillDir,
@@ -23,6 +24,35 @@ const createMockDeps = (overrides: { selectValue: unknown; confirmValue?: unknow
 
 describe('skillPrompts', () => {
   describe('promptSkillLocation', () => {
+    test.each([
+      ['location', /save the skill.*\n.*--skill-output/],
+      ['overwrite', /overwrite.*\n.*--skill-output.*--force/],
+    ] as const)('reports how to bypass the %s question when the pipe ends', async (question, message) => {
+      const input = new PassThrough();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      const pipe = { input, output: new PassThrough() };
+      const deps = createMockDeps({ selectValue: 'project', accessRejects: false });
+      if (question === 'location') deps.select.mockImplementation((options) => select({ ...options, ...pipe }));
+      deps.confirm.mockImplementation((options) => confirm({ ...options, ...pipe }));
+      input.end();
+
+      await expect(promptSkillLocation('test-skill', '/test/project', deps)).rejects.toThrow(message);
+      expect(deps.cancel).not.toHaveBeenCalled();
+      expect(deps.rm).not.toHaveBeenCalled();
+    });
+
+    test('keeps a piped location when EOF immediately follows the answer', async () => {
+      const input = new PassThrough();
+      vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+      const deps = createMockDeps({ selectValue: 'personal', accessRejects: true });
+      deps.select.mockImplementation((options) => select({ ...options, input, output: new PassThrough() }));
+      input.end('\r');
+
+      await expect(promptSkillLocation('test-skill', '/test/project', deps)).resolves.toMatchObject({
+        location: 'personal',
+      });
+    });
+
     test('should return personal location when selected', async () => {
       const mockDeps = createMockDeps({
         selectValue: 'personal',
