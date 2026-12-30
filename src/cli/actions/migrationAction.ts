@@ -2,7 +2,9 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import pc from 'picocolors';
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
+import { OperationCancelledError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
+import { prompt } from '../prompts/prompt.js';
 
 interface MigrationPaths {
   oldConfigPath: string;
@@ -37,6 +39,20 @@ interface MigrationDeps {
   loadClack: typeof loadClack;
   env: NodeJS.ProcessEnv;
 }
+
+const confirmMigration = async (message: string, deps: MigrationDeps): Promise<boolean> => {
+  const { confirm, isCancel } = await deps.loadClack();
+  const ask = async (options: Parameters<typeof confirm>[0]) => {
+    const answer = await confirm(options);
+    if (!isCancel(answer)) return answer;
+
+    // Only closed terminal input aborts the signal. Escape and Ctrl+C still
+    // decline this step and let the pack continue.
+    if (options.signal?.aborted) throw new OperationCancelledError('Migration cancelled.');
+    return false;
+  };
+  return prompt(ask, { message });
+};
 
 /**
  * Check if a file exists at the given path
@@ -120,12 +136,12 @@ const migrateFile = async (
 
   const exists = await fileExists(newPath);
   if (exists) {
-    const p = await deps.loadClack();
-    const shouldOverwrite = await p.confirm({
-      message: `${description} already exists at ${newPath}. Do you want to overwrite it?`,
-    });
+    const shouldOverwrite = await confirmMigration(
+      `${description} already exists at ${newPath}. Do you want to overwrite it?`,
+      deps,
+    );
 
-    if (p.isCancel(shouldOverwrite) || !shouldOverwrite) {
+    if (!shouldOverwrite) {
       logger.info(`Skipping migration of ${description}`);
       return false;
     }
@@ -264,14 +280,7 @@ export const runMigrationAction = async (
     if (hasOldGlobalConfig) items.push('global configuration');
     migrationMessage += `${items.join(' and ')}. Would you like to migrate to ${pc.green('Repomix')}?`;
 
-    const p = await deps.loadClack();
-
-    // Confirm migration with user
-    const shouldMigrate = await p.confirm({
-      message: migrationMessage,
-    });
-
-    if (p.isCancel(shouldMigrate) || !shouldMigrate) {
+    if (!(await confirmMigration(migrationMessage, deps))) {
       logger.info('Migration cancelled.');
       return result;
     }
@@ -345,6 +354,10 @@ export const runMigrationAction = async (
 
     return result;
   } catch (error) {
+    if (error instanceof OperationCancelledError) {
+      logger.info(error.message);
+      throw error;
+    }
     if (error instanceof Error) {
       result.error = error;
     } else {

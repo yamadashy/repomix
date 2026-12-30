@@ -2,6 +2,7 @@ import path from 'node:path';
 import pc from 'picocolors';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
+import { wrapProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { readRawFile as defaultReadRawFile, type FileSkipReason } from './fileRead.js';
 import type { RawFile } from './fileTypes.js';
@@ -40,11 +41,12 @@ export const collectFiles = async (
   filePaths: string[],
   rootDir: string,
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback = () => {},
+  onProgress: RepomixProgressCallback = () => {},
   deps = {
     readRawFile: defaultReadRawFile,
   },
 ): Promise<FileCollectResults> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const startTime = process.hrtime.bigint();
   logger.trace(`Starting file collection for ${filePaths.length} files`);
 

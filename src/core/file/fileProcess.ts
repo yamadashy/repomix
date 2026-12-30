@@ -2,6 +2,7 @@ import pc from 'picocolors';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
+import { wrapProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { resolveFileLevel } from './fileLevelResolve.js';
@@ -82,12 +83,13 @@ export const getFileProcessMaxWorkerThreads = (
 export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback,
+  onProgress: RepomixProgressCallback,
   deps: { initTaskRunner: typeof initTaskRunner; avoidWasmWrapperCrash?: typeof avoidWasmWrapperCrash } = {
     initTaskRunner,
   },
   signal?: AbortSignal,
 ): Promise<ProcessedFile[]> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const startTime = process.hrtime.bigint();
   let files: ProcessedFile[];
 
