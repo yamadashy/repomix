@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { escapeGlobLiteralPath, searchFiles } from '../../../src/core/file/fileSearch.js';
 import { buildSplitOutputFilePath } from '../../../src/core/output/outputSplit.js';
@@ -111,25 +111,28 @@ const decoysFor = (filePath: string): string[] => [
 ];
 
 describe('escapeGlobLiteralPath (property)', () => {
-  test.each(['linux', 'win32'] as const)('the escaped pattern selects exactly the original path (%s)', (platform) => {
-    fc.assert(
-      fc.property(filePathArb, fc.array(filePathArb, { maxLength: 5 }), (filePath, others) => {
-        const pattern = escapeGlobLiteralPath(filePath, platform);
-        if (platform === 'win32') {
-          // fast-glob on Windows reads a pattern starting with `\` as an absolute path
-          expect(pattern.startsWith('\\')).toBe(false);
-        }
-        expect(fastGlobSelects(pattern, filePath)).toBe(true);
-        for (const other of [...decoysFor(filePath), ...others]) {
-          // On a Windows host picomatch reads `\` in a tested path as a separator; fast-glob never
-          // hands it such a path there, since `\` cannot be part of a file name
-          if (other !== filePath && !(process.platform === 'win32' && other.includes('\\'))) {
-            expect(fastGlobSelects(pattern, other)).toBe(false);
+  test.each(['linux', 'win32'] as const)(
+    'the escaped pattern selects exactly the original path (%s)',
+    async (platform) => {
+      await fc.assert(
+        fc.property(filePathArb, fc.array(filePathArb, { maxLength: 5 }), (filePath, others) => {
+          const pattern = escapeGlobLiteralPath(filePath, platform);
+          if (platform === 'win32') {
+            // fast-glob on Windows reads a pattern starting with `\` as an absolute path
+            expect(pattern.startsWith('\\')).toBe(false);
           }
-        }
-      }),
-    );
-  });
+          expect(fastGlobSelects(pattern, filePath)).toBe(true);
+          for (const other of [...decoysFor(filePath), ...others]) {
+            // On a Windows host picomatch reads `\` in a tested path as a separator; fast-glob never
+            // hands it such a path there, since `\` cannot be part of a file name
+            if (other !== filePath && !(process.platform === 'win32' && other.includes('\\'))) {
+              expect(fastGlobSelects(pattern, other)).toBe(false);
+            }
+          }
+        }),
+      );
+    },
+  );
 });
 
 // Windows file names cannot contain these characters or end in a dot or space, so those runs
@@ -187,7 +190,7 @@ describe('searchFiles output self-ignore (property)', () => {
     const tempDir = await createTempDir('repomix-output-ignore-prop-');
     let runIndex = 0;
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         outputPathArb,
         fc.array(outputPathArb, { maxLength: 3 }),
         fc.boolean(),

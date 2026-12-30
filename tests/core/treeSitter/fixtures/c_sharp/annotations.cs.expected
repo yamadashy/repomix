@@ -1,0 +1,16 @@
+[Api] [Route("cats")]
+[Roles(
+⋮----
+class Cats {
+[Fact] public void Run() {
+⋮----
+[Key]
+public int Id { get; set; }
+⋮----
+[Data]
+record Cat(
+    [property: Key] int Id);
+enum State {
+[Value(
+⋮----
+Ready

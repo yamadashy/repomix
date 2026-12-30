@@ -15,6 +15,22 @@ const publicDeps: ValidateUrlDeps = { lookup: stubLookup([{ address: '140.82.121
 
 describe('isBlockedIpAddress', () => {
   test.each([
+    '64:ff9b::169.254.169.254',
+    '::ffff:0:127.0.0.1',
+    '::a00:5',
+    '2002:ac1f:ffff:1234::1', // 172.31.255.255, last address of the private /12
+  ])('blocks IPv6 address %s containing a reserved IPv4 address', (ip) => {
+    expect(isBlockedIpAddress(ip)).toBe(true);
+  });
+
+  test.each(['64:ff9b::8.8.8.8', '::ffff:0:8.8.8.8', '::8.8.8.8', '2002:ac20::1'])(
+    'allows IPv6 address %s containing a public IPv4 address',
+    (ip) => {
+      expect(isBlockedIpAddress(ip)).toBe(false);
+    },
+  );
+
+  test.each([
     '0.0.0.0',
     '10.0.0.1',
     '100.64.0.1',
@@ -99,6 +115,13 @@ describe('assertPublicHttpsRepoUrl', () => {
     // [::ffff:7f00:1]; byte-level matching must still catch the loopback.
     await expectRejected('https://[::ffff:127.0.0.1]/owner/repo.git');
     await expectRejected('https://[::ffff:169.254.169.254]/owner/repo.git');
+  });
+
+  test('rejects embedded private IPv4 addresses in literals and DNS answers', async () => {
+    await expectRejected('https://[64:ff9b::10.0.0.1]/owner/repo.git');
+    await expectRejected('https://example.com/owner/repo.git', {
+      lookup: stubLookup([{ address: '2002:c0a8:101::1', family: 6 }]),
+    });
   });
 
   test('rejects blocked hostnames without needing DNS', async () => {

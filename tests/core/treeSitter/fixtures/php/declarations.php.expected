@@ -3,7 +3,7 @@ enum Status {
 case Active;
 ⋮----
 enum Code: string {
-⋮----
+#[Label('ok')]
 case Success = 'ok';
 public const DEFAULT_CODE = self::Success;
 ⋮----
@@ -19,7 +19,7 @@ use First, Second {
         First::run insteadof Second;
         Second::run as backup;
     }
-⋮----
+#[Label('table')]
 final public const array TABLE = [
 ⋮----
 private const A = 1,

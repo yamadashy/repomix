@@ -1,5 +1,5 @@
 import { DOMParser } from '@xmldom/xmldom';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { serializeXml } from '../../../src/core/output/xmlSerialize.js';
 
@@ -45,8 +45,8 @@ const xmlStringArb = fc
 const normalizeLineEndings = (value: string): string => value.replace(/\r\n?/g, '\n');
 
 describe('serializeXml (property)', () => {
-  test('a parser reads back every file path exactly and its content up to line endings', () => {
-    fc.assert(
+  test('a parser reads back every file path exactly and its content up to line endings', async () => {
+    await fc.assert(
       fc.property(
         xmlStringArb,
         fc.array(fc.record({ path: xmlStringArb, content: xmlStringArb }), { maxLength: 4 }),

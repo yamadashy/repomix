@@ -53,12 +53,12 @@ export const queryCSharp = `
 
 (struct_declaration "struct" @name.definition.class)
 (enum_declaration "enum" @name.definition.type)
-(enum_member_declaration) @name.definition.member
-(delegate_declaration) @name.definition.type
+(enum_member_declaration) @name.annotated
+(delegate_declaration) @name.annotated
 
 ; Positional records without a body have no parameters field.
 (record_declaration "record" @name.definition.class body: (_))
-(record_declaration !body) @name.definition.class
+(record_declaration !body) @name.annotated
 
 (constructor_declaration name: (_) @name.definition.method)
 (destructor_declaration "~" @name.definition.method)

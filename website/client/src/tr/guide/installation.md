@@ -74,7 +74,7 @@ Herhangi bir GitHub deposundan Repomix'e anında erişin! Chrome eklentimiz, Git
 
 ## Sistem Gereksinimleri
 
-- Node.js: ≥ 22.0.0
+- Node.js: ≥ 22.18.0
 - Git: Uzak depo işleme için gerekli
 
 ## Doğrulama

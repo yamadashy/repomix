@@ -1,9 +1,17 @@
 export const queryCVariables = `
+(field_declaration declarator: (_) @name.definition.field)
+
+; Anonymous types can stand alone or declare a variable or a field.
+(struct_specifier !name "struct" @name.definition.aggregate)
+(union_specifier !name "union" @name.definition.aggregate)
+(enum_specifier !name "enum" @name.definition.aggregate)
+
 ; Capture the declarator inside an initializer so a multi-line value stays out.
 (declaration declarator: [
   (identifier)
   (pointer_declarator)
   (array_declarator)
+  (attributed_declarator)
   (parenthesized_declarator)
   (function_declarator declarator: (parenthesized_declarator))
 ] @name.definition.variable)
@@ -12,12 +20,6 @@ export const queryCVariables = `
 
 export const queryC = `
 (comment) @comment
-
-(field_declaration declarator: (_) @name.definition.field)
-(field_declaration type: [
-  (struct_specifier !name "struct" @name.definition.aggregate)
-  (union_specifier !name "union" @name.definition.aggregate)
-])
 
 ${queryCVariables}
 

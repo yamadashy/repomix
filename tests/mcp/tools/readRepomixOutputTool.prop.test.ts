@@ -1,5 +1,5 @@
 import type fs from 'node:fs/promises';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test, vi } from 'vitest';
 import { registerReadRepomixOutputTool } from '../../../src/mcp/tools/readRepomixOutputTool.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -47,7 +47,7 @@ describe('read_repomix_output line range (property)', () => {
   test('the reported range matches the returned lines, clamped at EOF', async () => {
     silenceLogger();
     await fc.assert(
-      fc.asyncProperty(linesArb, boundArb, boundArb, async (lines, startLine, endLine) => {
+      fc.property(linesArb, boundArb, boundArb, async (lines, startLine, endLine) => {
         const content = lines.join('\n');
         const result = await createHandler(content)({ outputId: 'id', startLine, endLine });
 

@@ -90,6 +90,18 @@ describe('urlRedact', () => {
       );
     });
 
+    test('should preserve the spelling of percent-encoded credential names and redact their values', () => {
+      expect(redactUrl('https://example.com/r?%74oken=(one),two&ref=main&Api%5f%4BEy=three#part')).toBe(
+        'https://example.com/r?%74oken=***&ref=main&Api%5f%4BEy=***#part',
+      );
+      expect(redactUrl('failed ?%54%4f%6B%45%6e=value end')).toBe('failed ?%54%4f%6B%45%6e=*** end');
+    });
+
+    test('should leave double-encoded and unrelated query names alone', () => {
+      const url = 'https://example.com/r?%2574oken=one&%74okens=two&my%5Ftoken=three';
+      expect(redactUrl(url)).toBe(url);
+    });
+
     test('should preserve non-credential query parameters', () => {
       expect(redactUrl('https://github.com/owner/repo.git?ref=main')).toBe(
         'https://github.com/owner/repo.git?ref=main',
@@ -129,6 +141,7 @@ describe('urlRedact', () => {
     test.each([
       ['many @ in one token', (n: number) => `u:${'a@'.repeat(n / 2)}host`],
       ['long credential query value', (n: number) => `https://example.com/r?token=${':'.repeat(n)}a`],
+      ['encoded credential names', (n: number) => '&%54%6f%4B%65%6E=abc'.repeat(n / 20)],
     ])('should scale linearly on adversarial input: %s', (_label, build) => {
       // These shapes were quadratic in earlier revisions: the userinfo match
       // backtracks once per '@', and an MCP client controls `remote` with no

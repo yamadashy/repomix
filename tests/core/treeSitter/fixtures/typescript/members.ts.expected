@@ -1,10 +1,11 @@
+@Component({})
 export class Cmp implements OnInit
 ⋮----
-private readonly name!: string
+@Input() private readonly name!: string
 static count = 0
 #secret = 1
 options: Options = {
-⋮----
+@Bind()
 handle = async (
     { x }: Point,
   ) =>

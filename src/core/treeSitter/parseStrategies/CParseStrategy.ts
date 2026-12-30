@@ -1,21 +1,38 @@
 import type { Node, Tree } from 'web-tree-sitter';
 import type { CaptureResult, ParseContext } from './BaseParseStrategy.js';
-import { DefaultParseStrategy } from './DefaultParseStrategy.js';
+import { DefaultParseStrategy, getCoveredRowKey } from './DefaultParseStrategy.js';
 
-// A field can belong to a local struct, and #if branches can nest at any depth.
+// Each #elif nests under the previous branch. Reuse the scope of their
+// common ancestors so a chain of declarations takes one walk up each path.
+const declarationScopes = new WeakMap<Tree, Map<number, boolean>>();
+
 // Only cross known declaration scopes, never a function body or an ERROR node.
 const isDeclarationScope = (node: Node): boolean => {
+  let scopes = declarationScopes.get(node.tree);
+  if (!scopes) {
+    scopes = new Map();
+    declarationScopes.set(node.tree, scopes);
+  }
+  const path: number[] = [];
+  let allowed = false;
   for (let parent = node.parent; parent; parent = parent.parent) {
+    const cached = scopes.get(parent.id);
+    if (cached !== undefined) {
+      allowed = cached;
+      break;
+    }
     switch (parent.type) {
       // A namespace is already outside function scope, even when an outer
       // include guard is malformed.
       case 'namespace_definition':
       case 'translation_unit':
-        return true;
+        allowed = true;
+        break;
       case 'preproc_if':
       case 'preproc_ifdef':
       case 'preproc_else':
       case 'preproc_elif':
+      case 'preproc_elifdef':
       case 'enum_specifier':
       case 'enumerator_list':
       case 'field_declaration_list':
@@ -25,19 +42,23 @@ const isDeclarationScope = (node: Node): boolean => {
       case 'type_definition':
       case 'declaration':
       case 'field_declaration':
+      case 'friend_declaration':
       case 'template_declaration':
       case 'declaration_list':
       case 'linkage_specification':
       case 'function_declarator':
       case 'pointer_type_declarator':
       case 'qualified_identifier':
-        break;
-      default:
-        return false;
+        path.push(parent.id);
+        continue;
     }
+    break;
   }
-  return false;
+  for (const id of path) scopes.set(id, allowed);
+  return allowed;
 };
+
+const lastRange = new WeakMap<Tree, { start: number; end: number }>();
 
 export class CParseStrategy extends DefaultParseStrategy {
   override parseCapture(
@@ -46,21 +67,62 @@ export class CParseStrategy extends DefaultParseStrategy {
     processedChunks: Set<string>,
     context: ParseContext,
   ): CaptureResult {
+    // Captures arrive in source order. Compare their final ranges, after expanding
+    // split types, so a comment or prototype sharing the last row keeps its tail.
+    const previous = lastRange.get(context.tree);
+    const result = this.captureDeclaration(capture, lines, processedChunks, context, previous?.end ?? -1);
+    if (!result) return null;
+    const startRow = typeof result === 'string' ? capture.node.startPosition.row : result.startRow;
+    const rows = (typeof result === 'string' ? result : result.content).split('\n');
+    const endRow = startRow + rows.length - 1;
+    if (previous && endRow <= previous.end) return null;
+    // parseFile already keeps the longer of two chunks with the same start.
+    const start = previous && startRow !== previous.start ? Math.max(startRow, previous.end + 1) : startRow;
+    lastRange.set(context.tree, { start, end: endRow });
+    return start === startRow ? result : { startRow: start, content: rows.slice(start - startRow).join('\n') };
+  }
+
+  private captureDeclaration(
+    capture: { node: Node; name: string },
+    lines: string[],
+    processedChunks: Set<string>,
+    context: ParseContext,
+    previous: number,
+  ): CaptureResult {
     const { node, name } = capture;
+    if (name === 'name.definition.using') {
+      return isDeclarationScope(node) ? lines.slice(node.startPosition.row, node.endPosition.row + 1).join('\n') : null;
+    }
     if ((name === 'name.definition.export' || name === 'name.definition.enumerator') && !isDeclarationScope(node)) {
       return null;
     }
-    if (
-      name !== 'name.definition.field' &&
-      name !== 'name.definition.variable' &&
-      name !== 'name.definition.aggregate'
-    ) {
-      return super.parseCapture(capture, lines, processedChunks, context);
+    // Macro parameters can span rows. Neither macros nor enumerators need
+    // the default search for a function signature up the entire #elif chain.
+    if (name === 'name.definition.macro' || node.type === 'enumerator') {
+      const parameters = name === 'name.definition.macro' && node.parent?.childForFieldName('parameters');
+      return lines.slice(node.startPosition.row, (parameters || node).endPosition.row + 1).join('\n');
+    }
+    const anonymous = name === 'name.definition.aggregate';
+    if (anonymous && (node.parent?.hasError || !isDeclarationScope(node))) return null;
+    if (name !== 'name.definition.field' && name !== 'name.definition.variable') {
+      // Let our range check handle partial overlap, but retain the default
+      // header boundary so a list of prototypes never rescans earlier rows.
+      if (node.startPosition.row <= previous) processedChunks.delete(getCoveredRowKey(node.startPosition.row));
+      let result = super.parseCapture(capture, lines, processedChunks, context);
+      // Type headers can start before the declarator that owns their prefix.
+      if (typeof result !== 'string' || (!anonymous && node.type !== 'type_identifier')) return result;
+      if (anonymous && result.includes('['))
+        result = trimCallbackInitializers(context.tree, node.startPosition.row, result);
+      const owner = node.parent?.parent;
+      if (owner?.type !== 'declaration' && owner?.type !== 'field_declaration') return result;
+      const startRow = owner.startPosition.row;
+      if (startRow === node.startPosition.row || !isDeclarationScope(owner)) return result;
+      return { startRow, content: [...lines.slice(startRow, node.startPosition.row), result].join('\n') };
     }
 
+    if (node.endPosition.row <= previous) return null;
     const parent = node.parent;
-    const declaration =
-      parent?.type === 'init_declarator' || name === 'name.definition.aggregate' ? parent?.parent : parent;
+    const declaration = parent?.type === 'init_declarator' ? parent.parent : parent;
     if (!declaration || !isDeclarationScope(declaration) || node.hasError) return null;
 
     // After a malformed method header, Tree-sitter can read "return items[i];"
@@ -82,16 +144,12 @@ export class CParseStrategy extends DefaultParseStrategy {
       return null;
     }
 
-    const result = super.parseCapture(capture, lines, processedChunks, context);
-    if (!result) return null;
-
     // Keep a split type, but never repeat a nested struct or an earlier initializer.
     let startRow = node.startPosition.row;
     if (
       startRow !== declaration.startPosition.row &&
       declaration.childForFieldName('declarator')?.id === (parent?.type === 'init_declarator' ? parent : node).id &&
-      !type?.childForFieldName('body') &&
-      !declaration.children.some((child) => child?.type === 'comment')
+      !type?.childForFieldName('body')
     ) {
       startRow = declaration.startPosition.row;
     }
@@ -104,9 +162,7 @@ export class CParseStrategy extends DefaultParseStrategy {
         return { startRow, content: [...lines.slice(startRow, end.row), trimmed].join('\n') };
       }
     }
-    return startRow === node.startPosition.row
-      ? result
-      : { startRow, content: lines.slice(startRow, node.endPosition.row + 1).join('\n') };
+    return { startRow, content: lines.slice(startRow, end.row + 1).join('\n') };
   }
 }
 

@@ -1,3 +1,4 @@
+import type { AnnotationRule } from './annotations.js';
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 import { CParseStrategy } from './parseStrategies/CParseStrategy.js';
 import { CssParseStrategy } from './parseStrategies/CssParseStrategy.js';
@@ -64,6 +65,7 @@ export interface LanguageConfig {
   extensions: string[];
   /** Tree-sitter query string */
   query: string;
+  annotations?: AnnotationRule;
   /** Factory function to create parse strategy instance (lazy initialization) */
   createStrategy: () => ParseStrategy;
 }
@@ -77,18 +79,21 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'javascript',
     extensions: ['js', 'jsx', 'cjs', 'mjs', 'mjsx'],
     query: queryJavascript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(), // JavaScript uses TypeScript strategy
   },
   {
     name: 'typescript',
     extensions: ['ts', 'mts', 'cts'],
     query: queryTypescript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(),
   },
   {
     name: 'tsx',
     extensions: ['tsx', 'mtsx'],
     query: queryTypescript,
+    annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(),
   },
   {
@@ -107,18 +112,35 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'rust',
     extensions: ['rs'],
     query: queryRust,
+    annotations: {
+      declaration:
+        /(^ERROR|_item|field_declaration|enum_variant|associated_type|macro_definition|use_declaration|extern_crate_declaration)$/,
+      annotation: /^attribute_item$/,
+      siblings:
+        /^(source_file|block|declaration_list|ordered_field_declaration_list|field_declaration_list|enum_variant_list)$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
     name: 'java',
     extensions: ['java'],
     query: queryJava,
+    annotations: {
+      declaration: /(_declaration|enum_constant)$/,
+      annotation: /^(marker_)?annotation$/,
+      wrapper: /^modifiers$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
     name: 'c_sharp',
     extensions: ['cs'],
     query: queryCSharp,
+    annotations: {
+      declaration: /_declaration$/,
+      wrapper: /^preproc_(if_in_attribute_list|elif|else)$/,
+      annotation: /^attribute_list$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
@@ -131,6 +153,11 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'php',
     extensions: ['php'],
     query: queryPhp,
+    annotations: {
+      declaration: /(_declaration|function_definition|enum_case)$/,
+      annotation: /^attribute_group$/,
+      wrapper: /^attribute_list$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {
@@ -173,6 +200,12 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     name: 'dart',
     extensions: ['dart'],
     query: queryDart,
+    annotations: {
+      declaration:
+        /^(class_definition|mixin_declaration|extension(_type)?_declaration|enum_declaration|enum_constant|type_alias|declaration|.*_signature|initialized_identifier_list|static_final_declaration_list)$/,
+      annotation: /^annotation$/,
+      siblings: /^(program|class_body|enum_body|extension_body)$/,
+    },
     createStrategy: () => new DefaultParseStrategy(),
   },
   {

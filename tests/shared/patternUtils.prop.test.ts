@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { splitPatterns } from '../../src/shared/patternUtils.js';
 
@@ -21,8 +21,8 @@ const { pattern: patternArb } = fc.letrec<{ pattern: string; braces: string }>((
 const whitespaceArb = fc.stringMatching(/^[ \t]{0,2}$/);
 
 describe('splitPatterns (property)', () => {
-  test('recovers each pattern from a comma list with stray whitespace and empty segments', () => {
-    fc.assert(
+  test('recovers each pattern from a comma list with stray whitespace and empty segments', async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.oneof(
@@ -39,8 +39,8 @@ describe('splitPatterns (property)', () => {
     );
   });
 
-  test('never returns an empty or untrimmed pattern', () => {
-    fc.assert(
+  test('never returns an empty or untrimmed pattern', async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: fc.constantFrom('a', '*', ',', ' ', '\t', '{', '}', '\\') }), (input) => {
         for (const pattern of splitPatterns(input)) {
           expect(pattern).not.toBe('');

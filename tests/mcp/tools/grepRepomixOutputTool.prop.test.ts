@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { performGrepSearch } from '../../../src/mcp/tools/grepRepomixOutputTool.js';
 
@@ -36,8 +36,8 @@ const expectedOutput = (lines: string[], matched: number[], before: number, afte
 };
 
 describe('grep_repomix_output search (property)', () => {
-  test('matches and formatted output agree with a line-by-line grep model', () => {
-    fc.assert(
+  test('matches and formatted output agree with a line-by-line grep model', async () => {
+    await fc.assert(
       fc.property(
         linesArb,
         patternArb,

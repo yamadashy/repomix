@@ -157,6 +157,30 @@ describe('fileProcess', () => {
       expect(seenOptions[0].workerThreadFloor).toBe(getFileProcessWorkerThreadFloor(compressed));
     });
 
+    it.each([
+      ['compress', ['avoidWasmWrapperCrash', 'initTaskRunner']],
+      ['full', ['initTaskRunner']],
+    ] as const)(
+      'avoids the WASM wrapper crash before starting workers only when compressing (%s)',
+      async (level, expected) => {
+        const config = createMockConfig({ output: { removeComments: true } });
+        const calls: string[] = [];
+
+        await processFiles([{ path: 'a.txt', content: 'abc', level }], config, () => {}, {
+          avoidWasmWrapperCrash: async () => {
+            await new Promise((resolve) => setImmediate(resolve)); // the caller has to wait for the flag
+            calls.push('avoidWasmWrapperCrash');
+          },
+          initTaskRunner: (options) => {
+            calls.push('initTaskRunner');
+            return mockInitTaskRunner(options);
+          },
+        });
+
+        expect(calls).toEqual(expected);
+      },
+    );
+
     it('sets the worker floor for compress without removeComments', async () => {
       vi.spyOn(os, 'availableParallelism').mockReturnValue(8);
       const config = createMockConfig({ output: { compress: true, removeComments: false } });
