@@ -8,6 +8,8 @@ description: Instal Repomix dengan npx, npm, Yarn, Bun, Homebrew, Docker, eksten
 
 Repomix dapat diinstal dengan berbagai cara, tergantung pada kebutuhan dan preferensi Anda.
 
+Repomix CLI memerlukan Node.js 22.18.0 atau lebih baru.
+
 ## Menggunakan npx (Tanpa Instalasi)
 
 Cara tercepat untuk mencoba Repomix adalah dengan menggunakan `npx` tanpa instalasi:
