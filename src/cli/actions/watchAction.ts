@@ -269,7 +269,7 @@ export const runWatchAction = async (
     resolvedDeps.signal.addEventListener('abort', cleanup, { once: true });
     // Handle the race where the signal aborts before the listener is attached
     if (resolvedDeps.signal.aborted) {
-      cleanup();
+      await cleanup();
     }
   } else {
     process.on('SIGINT', cleanup);
