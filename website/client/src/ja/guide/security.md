@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## セキュリティ対策
 
-1. **バイナリファイルの処理**: バイナリファイルの内容は出力から除外されますが、完全なリポジトリ概要のためにそのパスはディレクトリ構造にリストされます
+1. **バイナリファイルの処理**: バイナリファイルの内容は出力から除外されます。ローカルのフォルダをパックする場合は、リポジトリの全体像がわかるように、そのパスはディレクトリ構造にリストされます
 2. **Git対応**: `.gitignore`パターンを尊重します
 3. **自動検出**: 以下を含む一般的なセキュリティ問題を検出
     - AWSの認証情報
@@ -125,13 +125,16 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 出力例
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## ベストプラクティス

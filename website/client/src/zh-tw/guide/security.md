@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## 安全措施
 
-1. **二進制文件處理**：二進制文件內容從輸出中排除，但其路徑在目錄結構中列出，以提供完整的倉庫概覽
+1. **二進制文件處理**：二進制文件內容從輸出中排除。打包本機資料夾時，其路徑仍會在目錄結構中列出，以提供完整的倉庫概覽
 2. **Git 感知**：遵循 `.gitignore` 模式
 3. **自動檢測**：掃描常見安全問題：
     - AWS 憑證
@@ -125,13 +125,16 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 輸出示例：
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## 最佳實踐

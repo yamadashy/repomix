@@ -34,7 +34,7 @@ Oder in `repomix.config.json`:
 
 ## Sicherheitsmaßnahmen
 
-1. **Binärdateiverarbeitung**: Binärdateiinhalte werden von der Ausgabe ausgeschlossen, aber ihre Pfade werden in der Verzeichnisstruktur für eine vollständige Repository-Übersicht aufgelistet
+1. **Binärdateiverarbeitung**: Binärdateiinhalte werden von der Ausgabe ausgeschlossen. Wenn Sie einen lokalen Ordner packen, werden ihre Pfade weiterhin in der Verzeichnisstruktur aufgelistet, damit die Repository-Übersicht vollständig bleibt
 2. **Git-bewusst**: Berücksichtigt `.gitignore`-Muster
 3. **Automatische Erkennung**: Sucht nach häufigen Sicherheitsproblemen:
   - AWS-Anmeldedaten
@@ -125,13 +125,16 @@ Unter `--stdout`, oder wenn stdout umgeleitet wird, kann die Aufforderung nicht 
 
 Beispielausgabe:
 ```bash
-🔍 Sicherheitsprüfung:
+🔎 Security Check:
 ──────────────────
-2 verdächtige Datei(en) erkannt und ausgeschlossen:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - AWS-Zugriffsschlüssel gefunden
-2. .env.local
-  - Datenbank-Passwort gefunden
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Best Practices

@@ -34,7 +34,7 @@ Ya da `repomix.config.json` dosyasında:
 
 ## Güvenlik Önlemleri
 
-1. **İkili Dosya İşleme**: İkili dosyaların içerikleri çıktıdan hariç tutulur, ancak tam depo görünümü için yolları dizin yapısında listelenir
+1. **İkili Dosya İşleme**: İkili dosyaların içerikleri çıktıdan hariç tutulur. Yerel bir klasörü paketlediğinizde, tam depo görünümü için yolları dizin yapısında listelenmeye devam eder
 2. **Git Farkındalığı**: `.gitignore` kalıplarına uyar
 3. **Otomatik Tespit**: Yaygın güvenlik sorunlarını tarar:
   - AWS kimlik bilgileri
@@ -125,13 +125,16 @@ Hash yalnızca giriş yapılandırma dosyasını kapsar. Bir `.ts` / `.js` yapı
 
 Örnek çıktı:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## En İyi Uygulamalar

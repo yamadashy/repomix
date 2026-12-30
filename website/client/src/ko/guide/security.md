@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## 보안 조치
 
-1. **바이너리 파일 처리**: 바이너리 파일 내용은 출력에서 제외되지만 전체 저장소 개요를 위해 해당 경로는 디렉토리 구조에 나열됩니다
+1. **바이너리 파일 처리**: 바이너리 파일 내용은 출력에서 제외됩니다. 로컬 폴더를 패킹할 때는 전체 저장소 개요를 위해 해당 경로가 디렉토리 구조에 그대로 나열됩니다
 2. **Git 인식**: `.gitignore` 패턴을 준수
 3. **자동 감지**: 다음과 같은 일반적인 보안 문제를 스캔:
     - AWS 자격 증명
@@ -125,13 +125,16 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 출력 예시:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## 모범 사례
