@@ -332,7 +332,7 @@ Mặc định là 10 tệp.
 Để chỉ định tên tệp đầu ra:
 
 ```bash
-repomix --output-file my-codebase.xml
+repomix --output my-codebase.xml
 ```
 
 Mặc định, Repomix sẽ tạo:

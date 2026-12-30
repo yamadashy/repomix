@@ -34,7 +34,7 @@ jobs:
           node-version: '22'
       
       - name: Run Repomix
-        run: npx repomix --output-file repomix-output.xml
+        run: npx repomix --output repomix-output.xml
       
       - name: Upload Repomix Output
         uses: actions/upload-artifact@v7
@@ -77,7 +77,7 @@ jobs:
         run: |
           npx repomix \
             --style markdown \
-            --output-file repomix-output.md \
+            --output repomix-output.md \
             --include "src/**/*.ts,docs/**/*.md" \
             --ignore "**/*.test.ts,**/node_modules/**" \
             --remove-comments \
@@ -138,7 +138,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       
       - name: Run Repomix
-        run: npx repomix --style ${{ matrix.output-style }} --output-file repomix-output.${{ matrix.output-style }}
+        run: npx repomix --style ${{ matrix.output-style }} --output repomix-output.${{ matrix.output-style }}
       
       - name: Upload Repomix Output
         uses: actions/upload-artifact@v7
@@ -153,7 +153,7 @@ jobs:
 
 ```yaml
 - name: Run Repomix
-  run: npx repomix --style markdown --output-file repomix-output.md
+  run: npx repomix --style markdown --output repomix-output.md
 
 - name: Comment on PR
   if: github.event_name == 'pull_request'
