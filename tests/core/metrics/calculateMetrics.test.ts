@@ -281,6 +281,13 @@ describe('createMetricsTaskRunner', () => {
     expect(new Set(warmupResults as number[])).toEqual(new Set([0]));
   });
 
+  it('should limit the young generation of the token counting workers', async () => {
+    const initTaskRunner = createMockInitTaskRunner();
+    await createMetricsTaskRunner([], 100, 'o200k_base', undefined, { initTaskRunner }).warmupPromise;
+
+    expect(initTaskRunner).toHaveBeenCalledWith(expect.objectContaining({ maxYoungGenerationSizeMb: 8 }));
+  });
+
   it('should fire a warmup task with empty content', async () => {
     const result = createMetricsTaskRunner([], 50, 'cl100k_base', undefined, {
       initTaskRunner: createMockInitTaskRunner(),

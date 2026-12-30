@@ -164,6 +164,16 @@ describe('processConcurrency', () => {
 
       expect(MockTinypool).toHaveBeenCalledWith(expect.objectContaining({ maxThreads: 3 }));
     });
+
+    it('should limit only the young generation of the workers when asked to', () => {
+      createWorkerPool(
+        { numOfTasks: 100, workerType: 'calculateMetrics', runtime: 'worker_threads', maxYoungGenerationSizeMb: 8 },
+        deps,
+      );
+
+      // Any other key here would also change the old generation limit or the stack size
+      expect(MockTinypool.mock.calls[0][0]?.resourceLimits).toEqual({ maxYoungGenerationSizeMb: 8 });
+    });
   });
 
   describe('initTaskRunner', () => {
