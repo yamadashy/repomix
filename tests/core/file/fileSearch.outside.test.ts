@@ -65,6 +65,12 @@ describe('absolute includes outside the search root', () => {
     expect(await files(['**', `!${parent}/**/*.ts`])).toEqual(['..cache/x']);
   });
 
+  test('treats glob characters in the root as literal in both includes and exclusions', async () => {
+    const cwd = `${parent}/pkg{1,2}`;
+    await writeFixture(cwd, { 'a.ts': 'keep', 'src/skip.ts': 'drop' });
+    expect(await files([`${cwd}/**`, `${outside}/b.ts`, `!${cwd}/src/*.ts`], cwd)).toEqual(['../outside/b.ts', 'a.ts']);
+  });
+
   test('assigns absolute globs to one root and keeps relative globs on every root', async () => {
     const second = `${parent}/second`;
     await writeFixture(second, { 'second.ts': 'x' });

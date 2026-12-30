@@ -105,6 +105,8 @@ const isGitWorktreeRef = async (gitPath: string, deps: FileSearchDeps): Promise<
   }
 };
 
+const rootPrefix = (root: string) => path.join(path.resolve(root), path.sep).split(path.sep).join('/');
+
 /**
  * Escapes special characters in glob patterns to handle paths with parentheses.
  * Example: "src/(categories)" -> "src/\\(categories\\)"
@@ -453,8 +455,13 @@ export const searchFiles = async (
     logger.trace('Ignore file patterns:', ignoreFilePatterns);
     logger.trace('Deferred ignore patterns:', deferredIgnorePatterns);
 
-    // Start with configured include patterns
-    let includePatterns = config.include.map((pattern) => escapeGlobPattern(pattern));
+    // Absolute exclusions keep their root prefix. Only the suffix is a glob.
+    const prefix = rootPrefix(rootDir);
+    let includePatterns = config.include.map((pattern) =>
+      pattern.startsWith(`!${prefix}`)
+        ? `!${escapeGlobLiteralPath(prefix)}${escapeGlobPattern(pattern.slice(prefix.length + 1))}`
+        : escapeGlobPattern(pattern),
+    );
 
     // If explicit files are provided, add them to include patterns
     if (explicitFiles) {
@@ -781,9 +788,7 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
   if (config.ignore.useDefaultPatterns) {
     logger.trace('Adding default ignore patterns');
     // Escape the root as a directory, leaving the glob in the final segment intact.
-    const prefix = absoluteInclude
-      ? escapeGlobLiteralPath(path.join(path.resolve(rootDir), path.sep).split(path.sep).join('/'))
-      : '';
+    const prefix = absoluteInclude ? escapeGlobLiteralPath(rootPrefix(rootDir)) : '';
     for (const pattern of defaultIgnoreList) {
       ignorePatterns.add(pattern);
       // Fast-glob tests absolute includes against the full path. Plain names and
