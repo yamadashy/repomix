@@ -13,8 +13,7 @@ export const prompt = async <Options extends { message: string; signal?: AbortSi
   stdin.once('close', cancel);
   try {
     if (stdin.readableEnded || stdin.destroyed) cancel();
-    const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
-    return await ask({ ...options, signal });
+    return await ask({ ...options, signal: controller.signal });
   } finally {
     stdin.off('end', cancel);
     stdin.off('close', cancel);
