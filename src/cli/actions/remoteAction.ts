@@ -106,7 +106,7 @@ export const runRemoteAction = async (
         // must not fail a download that already succeeded.
         try {
           const archiveRefs = repoInfoWithBranch.ref ? [repoInfoWithBranch.ref] : [];
-          warnIgnoredRemoteSubpath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs);
+          warnIgnoredRemotePath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs, cliOptions.remoteBranch);
         } catch (error) {
           logger.trace('Failed to check the remote URL for a path:', getErrorMessage(error));
         }
@@ -249,7 +249,16 @@ const isUnsafeForSuggestion = (path: string): boolean =>
  * A /tree/<ref>/<path> or /blob/<ref>/<path> URL still downloads and packs the
  * whole repository, so say so instead of silently dropping the path (#433).
  */
-const warnIgnoredRemoteSubpath = ({ subpath, remoteBranch }: ParsedRemoteValue, knownRefs: string[]): void => {
+const warnIgnoredRemotePath = (
+  { subpath, remoteBranch, ignoredPage }: ParsedRemoteValue,
+  knownRefs: string[],
+  override?: string,
+): void => {
+  if (ignoredPage) {
+    const target = override ? `the ref from --remote-branch ${JSON.stringify(override)}` : 'the default branch';
+    logger.warn(`The page in the remote URL is ignored, and ${target} will be packed.`);
+    return;
+  }
   if (!subpath) {
     return;
   }
@@ -304,7 +313,7 @@ const performGitClone = async (
 
   // Parse the remote URL with the refs information
   const parsedFields = parseRemoteValue(repoUrl, refs);
-  warnIgnoredRemoteSubpath(parsedFields, refs);
+  warnIgnoredRemotePath(parsedFields, refs, cliOptions.remoteBranch);
 
   const spinner = new deps.Spinner('Cloning repository...', cliOptions);
 

@@ -66,6 +66,7 @@ Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `s
 - **Vue.** In `compress`, `src/Panel.vue` keeps `defineProps`, `defineEmits`, `function closePanel(): void` and the `<slot>` tag, and drops the function body and the `<section>` markup.
 - **Python headers (#2104).** In `compress`, check that `src/util.py` keeps `@route(` and `def items[T](value: T) -> T` and drops `return value`.
 - **Comments.** Case `remove-comments`: `has export class Counter`, `lacks Line comment` and `lacks Docstring`.
+- **Go build constraints (#814).** Case `remove-comments` keeps `//go:build linux` in `src/main.go` and drops the trailing comment on `package main`.
 - **Comment-like text (#1752, #1912).** Same case: `has base=${name##*/}`, `has count=$#`, `lacks shell comment` (`src/run.sh`); `has url(http://example.com/logo.png)`, `lacks css comment` (`src/style.css`).
 - **Shebang and file names.** In `remove-comments`, keep the first line `#!/bin/sh` in `src/run.sh`. Match `Dockerfile` by name, keep `ENV LABEL="a # literal"` and drop `Dockerfile comment`.
 - **Shell and YAML literals.** In `remove-comments`, keep `V="$(sed "s/ #.*//" "$f")"` in `src/run.sh` and the indented `# embedded script` under `UserData: !Sub |` in `src/template.yaml`, and the `# there` inside the quoted template string. Drop both `YAML comment` texts.

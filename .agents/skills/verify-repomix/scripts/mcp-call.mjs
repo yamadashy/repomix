@@ -174,6 +174,16 @@ if (!sandbox) {
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
     fs.symlinkSync(outside, link, 'dir');
     linked = true;
+    // #2119: both paths must give the same scope error, even when the file is missing.
+    for (const file of ['secret.txt', 'missing.txt']) {
+      const result = await callTool('file_system_read_file', { path: `${link}/${file}` });
+      const text = result.content?.[0]?.text ?? '';
+      check(
+        `sandbox refuses ${file} through a symlink to outside the root`,
+        result.isError === true && text.includes('resolves outside workspace root'),
+        text,
+      );
+    }
     const linkPack = await callTool('pack_codebase', {
       directory: '.',
       includePatterns: `${link}/secret.txt`,
