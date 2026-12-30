@@ -57,9 +57,12 @@ describe('absolute includes outside the search root', () => {
   test('applies absolute exclusions and later additions in order to a relative search', async () => {
     await writeFixture(root, { 'src/a.ts': 'x', 'src/b.ts': 'x' });
     expect(await files(['**', `!${root}/src/**`])).toEqual(['..cache/x', 'a.ts']);
+    expect(await files(['**', `${outside}/b.ts`, `!${root}/**/*.ts`])).toEqual(['../outside/b.ts', '..cache/x']);
     expect(await files(['**', `!${root}/src/**`, `${root}/src/b.ts`])).toEqual(['..cache/x', 'a.ts', 'src/b.ts']);
     expect(await files([`${root}/**`, `!${root}/**`])).toEqual([]);
     expect(await files([root])).toEqual(await files(['**']));
+    expect(await files([`${root}/**/`])).toEqual(await files(['**/']));
+    expect(await files(['**', `!${parent}/**/*.ts`])).toEqual(['..cache/x']);
   });
 
   test('assigns absolute globs to one root and keeps relative globs on every root', async () => {
@@ -183,7 +186,9 @@ describe('absolute includes outside the search root', () => {
     await fs.symlink(outside, path.join(root, 'link'), 'junction');
     expect(await files([`${root}/a.ts`], alias)).toEqual(['a.ts']);
     expect(await files([`${alias}/a.ts`])).toEqual(['a.ts']);
+    expect(await files(['**', `!${alias}/a.ts`])).not.toContain('a.ts');
     expect(await files([`${root}/link/b.ts`])).toEqual(['link/b.ts']);
+    expect(await files([`${root}/link/b.ts`], alias)).toEqual(['link/b.ts']);
     expect(await files([`${root}/link/b.ts`], root, true)).toEqual([]);
     expect(await files([`${outside}/b.ts`], alias)).toEqual(['../outside/b.ts']);
   });

@@ -396,6 +396,7 @@ export const searchFiles = async (
   explicitFiles?: string[],
   confineToBaseDir = false,
   deps: FileSearchDeps = defaultFileSearchDeps,
+  rootDirs = [rootDir],
 ): Promise<FileSearchResult> => {
   // Check if the path exists and get its type
   let pathStats: Stats;
@@ -446,7 +447,7 @@ export const searchFiles = async (
 
   try {
     const { config, adjustedIgnorePatterns, ignoreFilePatterns, deferredIgnorePatterns, gitInfoExclude, globbyFs } =
-      await prepareIgnoreContext(rootDir, inputConfig, deps, confineToBaseDir);
+      await prepareIgnoreContext(rootDir, inputConfig, deps, confineToBaseDir, rootDirs);
 
     logger.trace('Ignore patterns:', adjustedIgnorePatterns);
     logger.trace('Ignore file patterns:', ignoreFilePatterns);
@@ -478,8 +479,9 @@ export const searchFiles = async (
       }
     }
 
-    // If no include patterns at all, default to all files
+    // Only an originally empty include list defaults to all files.
     if (includePatterns.length === 0) {
+      if (inputConfig.include.length > 0) return { filePaths: [], emptyDirPaths: [] };
       includePatterns = ['**/*'];
     }
 
@@ -631,6 +633,7 @@ const prepareIgnoreContext = async (
   inputConfig: RepomixConfigMerged,
   deps: FileSearchDeps,
   confineToBaseDir = false,
+  rootDirs = [rootDir],
 ): Promise<{
   config: RepomixConfigMerged;
   adjustedIgnorePatterns: string[];
@@ -639,7 +642,10 @@ const prepareIgnoreContext = async (
   gitInfoExclude: GitInfoExclude | undefined;
   globbyFs: GlobbyOptions['fs'];
 }> => {
-  const config = { ...inputConfig, include: await includesForRoot(rootDir, inputConfig.include, deps.realpath) };
+  const config = {
+    ...inputConfig,
+    include: await includesForRoot(rootDir, inputConfig.include, deps.realpath, rootDirs),
+  };
   const [ignorePatterns, ignoreFilePatterns, gitInfoExclude] = await Promise.all([
     getIgnorePatterns(rootDir, config),
     getIgnoreFilePatterns(config),

@@ -109,7 +109,14 @@ export const pack = async (
   const searchResultsByDir = await withMemoryLogging('Search Files', async () =>
     Promise.all(
       rootDirs.map(async (rootDir) => {
-        const result = await deps.searchFiles(rootDir, config, explicitFiles, options.confineToBaseDir);
+        const result = await deps.searchFiles(
+          rootDir,
+          config,
+          explicitFiles,
+          options.confineToBaseDir,
+          undefined,
+          rootDirs,
+        );
         return { rootDir, filePaths: result.filePaths, emptyDirPaths: result.emptyDirPaths };
       }),
     ),
