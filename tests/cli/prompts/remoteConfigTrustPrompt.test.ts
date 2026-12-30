@@ -415,7 +415,8 @@ describe('remoteConfigTrustPrompt', () => {
     });
 
     it.each(['end', 'close'])('cancels on input %s without trusting the highlighted config', async (event) => {
-      const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode: vi.fn() });
+      // Keep end and close independent, so either missing listener fails its own case.
+      const input = Object.assign(new PassThrough({ autoDestroy: false }), { isTTY: true, setRawMode: vi.fn() });
       vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
       const cancel = vi.fn();
       const deps = makeDeps({
