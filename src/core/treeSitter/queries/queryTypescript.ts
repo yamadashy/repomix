@@ -1,4 +1,4 @@
-import { queryModuleStatements } from './queryJavascript.js';
+import { functionExpressions, queryModuleStatements } from './queryJavascript.js';
 
 export const queryTypescript = `
 ${queryModuleStatements}
@@ -49,14 +49,14 @@ ${queryModuleStatements}
 (lexical_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: ${functionExpressions}
     )
   ) @definition.function
 
 (variable_declaration
     (variable_declarator
       name: (identifier) @name.definition.function
-      value: (arrow_function)
+      value: ${functionExpressions}
     )
 ) @definition.function
 
