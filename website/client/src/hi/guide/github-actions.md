@@ -63,6 +63,8 @@ on:
 jobs:
   repomix:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # रिलीज बनाने के लिए ज़रूरी
     steps:
       - uses: actions/checkout@v7
         with:
@@ -108,13 +110,18 @@ jobs:
 
 ## एनवायरनमेंट वेरिएबल्स और सीक्रेट्स
 
-संवेदनशील जानकारी के साथ काम करते समय, आप GitHub सीक्रेट्स का उपयोग कर सकते हैं:
+संवेदनशील जानकारी के साथ काम करते समय, आप GitHub सीक्रेट्स का उपयोग कर सकते हैं। उदाहरण के लिए, किसी दूसरी निजी रिपॉजिटरी को पैक करने के लिए पहले उसे चेकआउट करें। `GITHUB_TOKEN` केवल वर्कफ़्लो वाली रिपॉजिटरी तक पहुंच देता है, इसलिए उस निजी रिपॉजिटरी को पढ़ सकने वाला टोकन सीक्रेट के रूप में सहेजें (यहां `PRIVATE_REPO_TOKEN`):
 
 ```yaml
-- name: Run Repomix with Auth
-  run: npx repomix --remote user/private-repo
-  env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+- name: Checkout private repository
+  uses: actions/checkout@v7
+  with:
+    repository: user/private-repo
+    token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+    path: private-repo
+
+- name: Run Repomix
+  run: npx repomix private-repo --output repomix-output.xml
 ```
 
 ## मैट्रिक्स बिल्ड
@@ -177,6 +184,7 @@ jobs:
           path: repomix-output.md
 
       - name: Comment on PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -193,7 +201,7 @@ jobs:
             });
 ```
 
-फोर्क से आने वाली पुल रिक्वेस्ट को डिफ़ॉल्ट रूप से केवल पढ़ने की अनुमति वाला टोकन मिलता है, इसलिए उन पर यह कमेंट नहीं जोड़ा जा सकता।
+फोर्क से आने वाली पुल रिक्वेस्ट को डिफ़ॉल्ट रूप से केवल पढ़ने की अनुमति वाला टोकन मिलता है, इसलिए उनके लिए कमेंट वाला स्टेप छोड़ दिया जाता है। आर्टिफैक्ट फिर भी अपलोड होता है।
 
 ## अगला क्या है?
 
