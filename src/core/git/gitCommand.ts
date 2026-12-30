@@ -8,9 +8,7 @@ import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
 
 const execFileAsync = promisify(execFile);
 
-// Cap on a git command's stdout. execFile's default is 1 MiB, which a large diff
-// or a long history passes easily; the command then fails, and a diff or the
-// change counts behind output.git.sortByChanges would be dropped silently.
+// Large diffs and long histories can easily exceed execFile's default 1 MiB buffer.
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
 const targetEnv = {
@@ -228,8 +226,14 @@ export const execGitDiff = async (
     return result.stdout || '';
   } catch (error) {
     logger.trace('Failed to execute git diff:', getErrorMessage(error));
-    // Git quotes the rejected pathspec even in localized diagnostics. Never retry without it.
     const { code, stderr } = (error ?? {}) as ExecException;
+    if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+      const part = staged ? 'staged changes' : 'working tree';
+      const limitMiB = GIT_MAX_BUFFER / (1024 * 1024);
+      logger.warn(`The Git diff of the ${part} is larger than ${limitMiB} MiB and was left out of the output.`);
+      return null;
+    }
+    // Git quotes the rejected pathspec even in localized diagnostics. Never retry without it.
     if (
       !staged &&
       code === 128 &&

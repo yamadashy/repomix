@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { pack } from '../../../src/core/packager.js';
+import { stubGitEnv } from '../../testing/gitEnv.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createMetricsTaskRunnerDouble } from '../../testing/taskRunnerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
@@ -16,15 +17,7 @@ test.each(['no commits', 'oversized log', 'oversized diff', 'broken HEAD'])(
     const { warn } = silenceLogger();
     const root = await createTempDir('repomix-git-pack-', { realpath: true });
     const home = await createTempDir('repomix-git-home-');
-    for (const key of Object.keys(process.env)) {
-      if (key.toUpperCase().startsWith('GIT_')) vi.stubEnv(key, undefined);
-    }
-    vi.stubEnv('HOME', home);
-    vi.stubEnv('XDG_CONFIG_HOME', home);
-    vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
-    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
-    vi.stubEnv('GIT_ATTR_NOSYSTEM', '1');
-    vi.stubEnv('LC_ALL', 'C');
+    stubGitEnv(home);
     const git = (args: string[], input?: string) =>
       execFileSync('git', ['-C', root, ...args], { input, encoding: 'utf8', stdio: 'pipe' }).trim();
     git(['init', '-q']);

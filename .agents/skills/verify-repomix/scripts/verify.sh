@@ -4,6 +4,10 @@
 # VERIFY_RUN=<dir printed by init>. Nothing here writes outside $VERIFY_RUN.
 set -euo pipefail
 
+# A Git hook can pass its own repository and index to every Git command in this script.
+git_local_vars="$(git rev-parse --local-env-vars)"
+while IFS= read -r name; do unset "$name"; done <<<"$git_local_vars"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 
@@ -594,6 +598,16 @@ cmd_cli() {
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
   run_case git-filtered     0 - "$repos/filtered" --include-diffs
+  # Stage one blob under enough paths to exceed 64 MiB. Leave the worktree diff unchanged.
+  cp -R "$VERIFY_RUN/large-diff" "$repos/over-limit"
+  (
+    cd "$repos/over-limit"
+    blob="$(git hash-object -w large.txt)"
+    awk -v blob="$blob" 'BEGIN { for (i = 1; i <= 50; i++) printf "100644 %s\tcopy-%d.txt\n", blob, i }' |
+      git update-index --index-info
+    git ls-files 'copy-*' | git update-index --skip-worktree --stdin
+  )
+  run_case git-over-limit   0 - "$repos/over-limit" --include small.txt --include-diffs
   # Keep Git offline even if host validation changes.
   GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
   expect remote-metadata has 'cloud instance metadata endpoint' log
@@ -717,6 +731,9 @@ cmd_cli() {
     expect git-partial   lacks 'Files are sorted by Git change count'
     expect git-filtered  lacks '+export const uncommitted = true;'
     expect git-large-diff  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  once  'The Git diff of the staged changes is larger than 64 MiB and was left out of the output.' log
+    expect git-over-limit  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  lacks 'copy-1.txt'
   fi
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
