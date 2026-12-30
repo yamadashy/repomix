@@ -195,7 +195,6 @@ export const configShard = defineConfig({
     'en/:rest*': ':rest*',
   },
 
-  lastUpdated: true,
   cleanUrls: true,
   metaChunk: true,
 
