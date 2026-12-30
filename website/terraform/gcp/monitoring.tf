@@ -43,10 +43,15 @@ resource "google_monitoring_uptime_check_config" "server" {
   }
 }
 
+data "google_monitoring_notification_channel" "alerts" {
+  display_name = "repomix alerts"
+}
+
 resource "google_monitoring_alert_policy" "uptime" {
-  display_name = "${google_monitoring_uptime_check_config.server.display_name} uptime failure"
-  combiner     = "OR"
-  enabled      = true
+  display_name          = "${google_monitoring_uptime_check_config.server.display_name} uptime failure"
+  combiner              = "OR"
+  enabled               = true
+  notification_channels = [data.google_monitoring_notification_channel.alerts.name]
 
   conditions {
     display_name = "Failure of uptime check_id ${google_monitoring_uptime_check_config.server.uptime_check_id}"
