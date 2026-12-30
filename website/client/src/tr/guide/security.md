@@ -16,7 +16,7 @@ Repomix, dosyalarınızdaki hassas bilgileri tespit etmek için [Secretlint](htt
 
 ## Yapılandırma
 
-Güvenlik kontrolleri varsayılan olarak etkindir.
+Güvenlik kontrolleri varsayılan olarak etkindir. Bu, [GitHub Actions için Repomix action'ında](/tr/guide/github-actions) da geçerlidir.
 
 CLI üzerinden devre dışı bırakmak için:
 ```bash

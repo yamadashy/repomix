@@ -16,7 +16,7 @@ Repomix verwendet [Secretlint](https://github.com/secretlint/secretlint) zur Erk
 
 ## Konfiguration
 
-Sicherheitsprüfungen sind standardmäßig aktiviert.
+Sicherheitsprüfungen sind standardmäßig aktiviert. Das gilt auch für die [Repomix-Action für GitHub Actions](/de/guide/github-actions).
 
 Deaktivierung über CLI:
 ```bash

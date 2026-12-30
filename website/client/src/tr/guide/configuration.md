@@ -227,7 +227,7 @@ Repomix, yapılandırma dosyalarını aşağıdaki sırayla arar:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Aynı ayar için CLI değeri, yapılandırma dosyasındaki değerin yerine geçer. `--include` ve `--ignore` kalıpları yapılandırma dosyasındaki kalıplara eklenir.
+Aynı ayar için CLI değeri, yapılandırma dosyasındaki değerin yerine geçer. `--include` ve `--ignore` kalıpları yapılandırma dosyasındaki kalıplara eklenir. [Node.js'ten `runCli` çağırırken](/tr/guide/development/using-repomix-as-a-library) verdiğiniz seçenekler de aynı kurallara uyar, ancak bazı Boolean seçenekler bir ayarı yalnızca kapatabilir veya yalnızca açabilir. Örneğin `files: true`, dosyadaki `output.files: false` ayarını geri almaz.
 
 ## Dahil Etme Kalıpları
 

@@ -20,7 +20,7 @@ description: 在 GitHub Actions 中自动运行 Repomix，为 AI 分析、CI 流
 
 ## 使用不同的输出格式
 
-可以使用 `style` 参数指定不同的输出格式（默认为 `xml`）：
+可以使用 `style` 参数指定不同的输出格式（默认为 `xml`）。如何选择格式，请参阅[输出格式](/zh-cn/guide/output)。
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ description: 在 GitHub Actions 中自动运行 Repomix，为 AI 分析、CI 流
     compress: true
 ```
 
+该 Action 默认会压缩代码，因此[大部分函数体会被省略](/zh-cn/guide/code-compress)。如需关闭压缩，请设置 `compress: false`，并确认配置文件中的 `output.compress` 和 `output.patterns` 没有重新启用压缩。
+
 ## 上传输出文件为 Artifact
 
 将生成的文件作为 artifact 上传，以便后续步骤或下载：
@@ -71,6 +73,8 @@ description: 在 GitHub Actions 中自动运行 Repomix，为 AI 分析、CI 流
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix 会排除[安全检查](/zh-cn/guide/security)发现机密信息的文件，但在分享 artifact 之前，仍请检查输出内容。
 
 ## Action 输入参数
 

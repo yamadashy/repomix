@@ -85,6 +85,8 @@ AI-powered repository analysis agent that intelligently explores codebases using
 2. Uses Grep and Read tools to efficiently search the output
 3. Provides comprehensive analysis without consuming excessive context
 
+To explore repositories this way in other AI assistants that support the Agent Skills format, install the [Repomix Explorer skill](/guide/repomix-explorer-skill).
+
 ## Usage Examples
 
 ### Packing a Local Codebase

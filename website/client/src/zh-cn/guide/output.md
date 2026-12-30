@@ -291,6 +291,8 @@ Files:
 }
 ```
 
+在 [GitHub Actions](/zh-cn/guide/github-actions) 中，请使用 Repomix Action 的 `style` 参数指定格式。
+
 ## 相关资源
 
 - [配置](/zh-cn/guide/configuration) - 完整的配置选项参考

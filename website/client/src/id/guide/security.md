@@ -10,7 +10,7 @@ Repomix dirancang dengan fokus pada keamanan untuk membantu mencegah kebocoran i
 
 ## Pemeriksaan Keamanan
 
-Secara default, Repomix mengintegrasikan [Secretlint](https://github.com/secretlint/secretlint) untuk mendeteksi informasi sensitif dalam basis kode Anda. Ini membantu mencegah kebocoran rahasia seperti kunci API, token, dan kredensial.
+Secara default, Repomix mengintegrasikan [Secretlint](https://github.com/secretlint/secretlint) untuk mendeteksi informasi sensitif dalam basis kode Anda. Ini membantu mencegah kebocoran rahasia seperti kunci API, token, dan kredensial. Pemeriksaan ini juga berjalan di [action Repomix untuk GitHub Actions](/id/guide/github-actions).
 
 Ketika Repomix mendeteksi informasi sensitif, itu akan:
 

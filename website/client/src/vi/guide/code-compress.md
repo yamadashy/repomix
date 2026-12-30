@@ -1,11 +1,11 @@
 ---
-title: Nén mã
-description: Dùng tính năng nén mã dựa trên Tree-sitter trong Repomix để giảm token usage trong khi vẫn giữ imports, exports, classes, functions, interfaces và cấu trúc.
+title: "Nén mã: Giảm số token gửi cho AI"
+description: "Giảm tới 70% số token của mã bạn gửi cho AI. Tính năng nén mã của Repomix giữ lại cấu trúc như import, chữ ký hàm và kiểu dữ liệu, đồng thời lược bỏ phần thân của hầu hết các hàm."
 ---
 
 # Nén mã
 
-Tính năng nén mã giữ lại cấu trúc mã của bạn và lược bỏ phần lớn mã triển khai. Hãy dùng khi mô hình cần thấy codebase được tổ chức như thế nào nhưng không cần đọc từng dòng.
+Tính năng nén mã giảm số token bạn gửi cho AI bằng cách giữ lại cấu trúc mã và lược bỏ phần lớn mã triển khai. Hãy dùng khi mô hình cần thấy codebase được tổ chức như thế nào nhưng không cần đọc từng dòng. Tính năng này không phù hợp khi mô hình phải đọc logic, chẳng hạn để tìm lỗi hoặc viết lại một hàm.
 
 > [!NOTE]
 > Đây là tính năng thử nghiệm mà chúng tôi sẽ tích cực cải thiện dựa trên phản hồi của người dùng và việc sử dụng thực tế.
@@ -151,6 +151,8 @@ Bạn có thể bật tính năng nén trong tệp cấu hình:
   }
 }
 ```
+
+[Action Repomix cho GitHub Actions](/vi/guide/github-actions) nén mã theo mặc định. Để tắt tính năng nén, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật lại tính năng này.
 
 ## Trường hợp sử dụng
 

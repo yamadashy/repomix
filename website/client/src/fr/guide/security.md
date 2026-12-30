@@ -16,7 +16,7 @@ Repomix utilise [Secretlint](https://github.com/secretlint/secretlint) pour dét
 
 ## Configuration
 
-Les vérifications de sécurité sont activées par défaut.
+Les vérifications de sécurité sont activées par défaut. C'est aussi le cas dans l'[action Repomix pour GitHub Actions](/fr/guide/github-actions).
 
 Désactivation via CLI:
 ```bash

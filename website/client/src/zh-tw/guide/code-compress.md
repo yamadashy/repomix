@@ -1,10 +1,10 @@
 ---
-title: 程式碼壓縮
-description: "使用基於 Tree-sitter 的 Repomix 程式碼壓縮，在保留 imports、exports、類別、函式、介面與結構的同時減少 token 用量。"
+title: "程式碼壓縮：減少傳送給 AI 的 token"
+description: "最多可將傳送給 AI 的程式碼 token 數量減少 70%。Repomix 的程式碼壓縮會保留匯入、簽章和型別等結構，省略大部分函式主體。"
 ---
 
 # 程式碼壓縮
-程式碼壓縮會保留程式碼的結構，省略大部分實作。當模型需要了解程式碼庫的組織方式，但不需要看到每一行程式碼時，可以使用此功能。
+程式碼壓縮會保留程式碼的結構，省略大部分實作，藉此減少傳送給 AI 的 token 數量。當模型需要了解程式碼庫的組織方式，但不需要看到每一行程式碼時，可以使用此功能。如果模型需要閱讀具體邏輯，例如尋找 bug 或重寫函式，則不適合使用。
 
 > [!NOTE]
 > 這是一個實驗性功能，我們將根據用戶反饋和實際使用情況積極改進。
@@ -150,6 +150,8 @@ Repomix 根據檔案副檔名判斷語言。
   }
 }
 ```
+
+[用於 GitHub Actions 的 Repomix Action](/zh-tw/guide/github-actions) 預設會壓縮程式碼。如需關閉壓縮，請設定 `compress: false`，並確認設定檔中的 `output.compress` 和 `output.patterns` 沒有重新啟用壓縮。
 
 ## 使用場景
 

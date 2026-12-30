@@ -16,7 +16,7 @@ Repomix utiliza [Secretlint](https://github.com/secretlint/secretlint) para dete
 
 ## Configuración
 
-Las verificaciones de seguridad están habilitadas de forma predeterminada.
+Las verificaciones de seguridad están habilitadas de forma predeterminada. Esto también se aplica a la [acción de Repomix para GitHub Actions](/es/guide/github-actions).
 
 Deshabilitar a través de CLI:
 ```bash

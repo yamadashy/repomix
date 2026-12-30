@@ -20,7 +20,7 @@ Thêm bước sau vào tệp YAML của quy trình để đóng gói kho lưu tr
 
 ## Sử dụng các định dạng đầu ra khác
 
-Bạn có thể chọn định dạng đầu ra khác bằng tham số `style` (mặc định là `xml`):
+Bạn có thể chọn định dạng đầu ra khác bằng tham số `style` (mặc định là `xml`). Trang [Định dạng đầu ra](/vi/guide/output) giải thích nên chọn định dạng nào.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Bạn có thể chỉ định nhiều thư mục, các mẫu bao gồm/loại tr
     compress: true
 ```
 
+Action này nén mã theo mặc định, nên [phần thân của hầu hết các hàm bị lược bỏ](/vi/guide/code-compress). Để tắt tính năng nén, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật lại tính năng này.
+
 ## Tải đầu ra lên dưới dạng artifact
 
 Để các bước sau trong quy trình có thể dùng tệp đã đóng gói hoặc để tải tệp xuống, hãy tải tệp lên dưới dạng artifact:
@@ -71,6 +73,8 @@ Bạn có thể chỉ định nhiều thư mục, các mẫu bao gồm/loại tr
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix loại khỏi đầu ra các tệp mà [kiểm tra bảo mật](/vi/guide/security) phát hiện có thông tin bí mật, nhưng hãy xem lại đầu ra trước khi chia sẻ artifact.
 
 ## Đầu vào của action
 

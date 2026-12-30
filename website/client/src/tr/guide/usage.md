@@ -12,6 +12,8 @@ Tüm depoyu paketleyin:
 repomix
 ```
 
+Düzenleme yaparken çıktıyı güncel tutmak için Repomix'i [izleme modunda](/tr/guide/watch-mode) çalıştırın.
+
 ## Yaygın Kullanım Senaryoları
 
 ### Belirli Dizinleri Paketleme

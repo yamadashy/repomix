@@ -16,7 +16,7 @@ Repomix는 [Secretlint](https://github.com/secretlint/secretlint)를 사용하�
 
 ## 설정
 
-보안 검사는 기본적으로 활성화되어 있습니다.
+보안 검사는 기본적으로 활성화되어 있습니다. [GitHub Actions용 Repomix 액션](/ko/guide/github-actions)에서도 마찬가지입니다.
 
 명령행에서 비활성화:
 ```bash

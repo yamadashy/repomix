@@ -227,7 +227,7 @@ Repomix tìm kiếm file cấu hình theo thứ tự sau:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Với cùng một thiết lập, giá trị từ CLI được ưu tiên hơn giá trị trong tệp cấu hình. Các mẫu từ `--include` và `--ignore` được thêm vào danh sách mẫu trong tệp cấu hình.
+Với cùng một thiết lập, giá trị từ CLI được ưu tiên hơn giá trị trong tệp cấu hình. Các mẫu từ `--include` và `--ignore` được thêm vào danh sách mẫu trong tệp cấu hình. Các tùy chọn bạn truyền vào khi [gọi `runCli` từ Node.js](/vi/guide/development/using-repomix-as-a-library) cũng tuân theo quy tắc này, nhưng một số tùy chọn Boolean chỉ có thể tắt hoặc chỉ có thể bật một thiết lập. Ví dụ, `files: true` không bật lại nội dung tệp khi tệp cấu hình có `output.files: false`.
 
 ## Mẫu Ignore
 

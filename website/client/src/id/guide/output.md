@@ -278,6 +278,8 @@ Atur format default di `repomix.config.json`:
 }
 ```
 
+Di [GitHub Actions](/id/guide/github-actions), tentukan format dengan parameter `style` pada action Repomix.
+
 ## Sumber Daya Terkait
 
 - [Konfigurasi](/id/guide/configuration) - Referensi opsi konfigurasi lengkap

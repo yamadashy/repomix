@@ -266,6 +266,8 @@ Her format AI modelleriyle iyi çalışır, ancak şunları göz önünde bulund
 }
 ```
 
+[GitHub Actions](/tr/guide/github-actions) içinde formatı Repomix action'ının `style` girdisiyle belirleyin.
+
 ## İlgili Kaynaklar
 
 - [Yapılandırma](/tr/guide/configuration) - Tam yapılandırma seçenekleri referansı

@@ -20,7 +20,7 @@ Agrega el siguiente paso a tu archivo YAML de workflow para empaquetar tu reposi
 
 ## Usar diferentes formatos de salida
 
-Puedes especificar diferentes formatos de salida utilizando el parámetro `style` (el predeterminado es `xml`):
+Puedes especificar diferentes formatos de salida utilizando el parámetro `style` (el predeterminado es `xml`). En [Formatos de salida](/es/guide/output) se explica cuál elegir.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Puedes especificar múltiples directorios, patrones de inclusión/exclusión y h
     compress: true
 ```
 
+La acción comprime de forma predeterminada, por lo que [omite el cuerpo de la mayoría de las funciones](/es/guide/code-compress). Para desactivar la compresión, configura `compress: false` y comprueba que `output.compress` y `output.patterns` no la activen de nuevo en tu archivo de configuración.
+
 ## Subir el archivo de salida como artefacto
 
 Para que el archivo empaquetado esté disponible para pasos posteriores o para descarga, súbelo como artefacto:
@@ -71,6 +73,8 @@ Para que el archivo empaquetado esté disponible para pasos posteriores o para d
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix deja fuera los archivos en los que la [verificación de seguridad](/es/guide/security) encuentra un secreto, pero revisa la salida antes de compartir el artefacto.
 
 ## Parámetros de entrada de la Action
 

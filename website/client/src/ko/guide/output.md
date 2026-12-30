@@ -291,6 +291,8 @@ Files:
 }
 ```
 
+[GitHub Actions](/ko/guide/github-actions)에서는 Repomix 액션의 `style` 파라미터로 형식을 지정합니다.
+
 ## 관련 리소스
 
 - [설정](/ko/guide/configuration) - 전체 설정 옵션 레퍼런스

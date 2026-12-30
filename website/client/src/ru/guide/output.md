@@ -266,6 +266,8 @@ src/core/output/outputGenerate.ts
 }
 ```
 
+В [GitHub Actions](/ru/guide/github-actions) формат задаётся параметром `style` в action Repomix.
+
 ## Связанные ресурсы
 
 - [Конфигурация](/ru/guide/configuration) - Полная справка по параметрам конфигурации

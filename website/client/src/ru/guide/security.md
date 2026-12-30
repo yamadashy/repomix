@@ -16,7 +16,7 @@ Repomix использует [Secretlint](https://github.com/secretlint/secretli
 
 ## Конфигурация
 
-Проверки безопасности включены по умолчанию.
+Проверки безопасности включены по умолчанию. Это относится и к [action Repomix для GitHub Actions](/ru/guide/github-actions).
 
 Отключение через CLI:
 ```bash

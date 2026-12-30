@@ -257,6 +257,9 @@ Imposta il formato predefinito in `repomix.config.json`:
     "filePath": "output.xml"
   }
 }
+```
+
+In [GitHub Actions](/it/guide/github-actions), imposta il formato con il parametro `style` dell'action di Repomix.
 
 ## Risorse correlate
 
@@ -264,4 +267,3 @@ Imposta il formato predefinito in `repomix.config.json`:
 - [Opzioni da Linea di Comando](/it/guide/command-line-options) - Usare `--style` per impostare il formato di output
 - [Compressione Codice](/it/guide/code-compress) - Ridurre il conteggio token preservando la struttura
 - [Esempi di Prompt](/it/guide/prompt-examples) - Suggerimenti per usare l'output con diversi modelli IA
-```
