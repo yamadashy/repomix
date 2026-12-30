@@ -412,6 +412,58 @@ describe('remoteAction functions', () => {
       expect(execGitShallowCloneMock).toHaveBeenCalledTimes(1);
     });
 
+    test.each([undefined, 'dev'])(
+      'uses the same release ref for archive and clone with override %s',
+      async (remoteBranch) => {
+        const download = vi.fn().mockRejectedValue(new Error('Archive unavailable'));
+        const clone = vi.fn();
+        await runRemoteAction('https://github.com/o/r/releases/tag/@scope/pkg@1.0.0', { remoteBranch }, undefined, {
+          isGitInstalled: async () => true,
+          execGitShallowClone: clone,
+          getRemoteRefs: async () => ['@scope', 'dev'],
+          downloadGitHubArchive: download,
+          runDefaultAction: async () => createMockDefaultActionResult(),
+          copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+          Spinner: MockSpinner,
+        });
+
+        const expected = remoteBranch ?? '@scope/pkg@1.0.0';
+        expect(download.mock.calls[0][0].ref).toBe(expected);
+        expect(clone.mock.calls[0][2]).toBe(expected);
+        expect(logger.warn).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each([
+      ['gitlab.com/o/r/-/issues/42', undefined, 'the default branch'],
+      ['bitbucket.org/o/r/wiki/Home', 'dev', '--remote-branch "dev"'],
+      ['github.com/o/r/unknown', undefined, 'the default branch'],
+      ['github.com/o/r/tags', 'dev', '--remote-branch "dev"'],
+    ])('warns once about ignoring the page in %s', async (page, remoteBranch, selection) => {
+      const clone = vi.fn();
+      const download = vi.fn();
+      await runRemoteAction(`https://user:secret@${page}?token=private`, { remoteBranch }, undefined, {
+        isGitInstalled: async () => true,
+        execGitShallowClone: clone,
+        getRemoteRefs: async () => ['main', 'dev'],
+        isArchiveDownloadSupported: () => true,
+        downloadGitHubArchive: download,
+        runDefaultAction: async () => createMockDefaultActionResult(),
+        copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
+        Spinner: MockSpinner,
+      });
+
+      if (page.startsWith('github.com/')) {
+        expect(download.mock.calls[0][0].ref).toBe(remoteBranch);
+      } else {
+        expect(clone.mock.calls[0][2]).toBe(remoteBranch);
+      }
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('page in the remote URL is ignored'));
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(selection));
+      expect(logger.warn).not.toHaveBeenCalledWith(expect.stringMatching(/secret|user|token|private/));
+    });
+
     test('warns that a path in a /tree/ URL is ignored and clones the branch', async () => {
       const execGitShallowCloneMock = vi.fn(async () => {});
 
