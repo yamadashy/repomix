@@ -203,7 +203,7 @@ export const run = async () => {
       .option('--no-default-patterns', "Don't apply built-in ignore patterns (node_modules, .git, build dirs, etc.)")
       // Remote Repository Options
       .optionsGroup('Remote Repository Options')
-      .option('--remote <url>', 'Download and pack a remote snapshot (GitHub URL or user/repo format)')
+      .option('--remote <url>', 'Pack a remote snapshot from a Git URL or GitHub owner/repo shorthand')
       .option('--remote-branch <name>', "Specific branch, tag, or commit to use (default: repository's default branch)")
       .option(
         '--remote-trust-config',
