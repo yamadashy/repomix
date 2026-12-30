@@ -136,7 +136,7 @@ Yalnızca kuruluşunuzun o AI sağlayıcısıyla paylaşmanıza izin verdiği ko
 
 ### Çıktıda neden dosyalar eksik?
 
-Repomix `.gitignore`, varsayılan ignore kuralları ve özel pattern'ları dikkate alır. `repomix.config.json`, `--ignore` ve git ignore kurallarınızı kontrol edin. Yaygın kilit (lock) dosyaları varsayılan olarak yok sayılır. Repomix ayrıca ikili dosyaların, 50 MB'tan büyük dosyaların ve güvenlik kontrolünün gizli bilgi bulduğu dosyaların içeriğini çıktıya eklemez.
+Repomix `.gitignore`, varsayılan ignore kuralları ve özel pattern'ları dikkate alır. `repomix.config.json`, `--ignore` ve git ignore kurallarınızı kontrol edin. Yaygın kilit (lock) dosyaları varsayılan olarak yok sayılır. Repomix ayrıca ikili dosyaların, 50 MB'tan (varsayılan sınır, `input.maxFileSize` ile ayarlanır) büyük dosyaların ve güvenlik kontrolünün gizli bilgi bulduğu dosyaların içeriğini çıktıya eklemez.
 
 ### Repomix neden istemediğim dosyaları dahil etti?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Repomix'i CI'da nasıl kullanabilirim?
 
-Paketlenmiş çıktıyı bir iş akışının parçası olarak üretmek için GitHub Actions entegrasyonunu kullanın. Bu, otomatik inceleme, artifact oluşturma veya kontrollü işlem hatlarında AI analizi için kullanışlıdır. Resmi action kodu varsayılan olarak sıkıştırır, bu yüzden fonksiyon gövdelerinin çoğu çıktıda yer almaz. Kodun tamamını korumak için `compress: false` ayarlayın.
+Paketlenmiş çıktıyı bir iş akışının parçası olarak üretmek için GitHub Actions entegrasyonunu kullanın. Bu, otomatik inceleme, artifact oluşturma veya kontrollü işlem hatlarında AI analizi için kullanışlıdır. Resmi action kodu varsayılan olarak sıkıştırır, bu yüzden fonksiyon gövdelerinin çoğu çıktıda yer almaz. Kodun tamamını korumak için `compress: false` ayarlayın ve yapılandırma dosyanızdaki `output.compress` ile `output.patterns` ayarlarının sıkıştırmayı açmadığından emin olun.
 
 Bkz. [Repomix'i GitHub Actions ile Kullanma](/tr/guide/github-actions).
 

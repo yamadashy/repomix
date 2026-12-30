@@ -136,7 +136,7 @@ Kirim hanya kode yang boleh Anda bagikan kepada penyedia AI tersebut menurut org
 
 ### Mengapa ada file yang hilang dari output?
 
-Repomix mengikuti `.gitignore`, aturan ignore default, dan pola custom. Periksa `repomix.config.json`, `--ignore`, dan aturan git ignore. File lock yang umum diabaikan secara default. Repomix juga tidak menyertakan isi file biner, file di atas 50 MB, dan file yang menurut pemeriksaan keamanan berisi secret.
+Repomix mengikuti `.gitignore`, aturan ignore default, dan pola custom. Periksa `repomix.config.json`, `--ignore`, dan aturan git ignore. File lock yang umum diabaikan secara default. Repomix juga tidak menyertakan isi file biner, file di atas 50 MB (batas default, diatur dengan `input.maxFileSize`), dan file yang menurut pemeriksaan keamanan berisi secret.
 
 ### Mengapa Repomix menyertakan file yang tidak saya inginkan?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Bagaimana cara menggunakan Repomix di CI?
 
-Gunakan integrasi GitHub Actions untuk menghasilkan output yang dikemas sebagai bagian dari workflow. Ini berguna untuk review otomatis, pembuatan artifact, atau analisis AI di pipeline yang terkontrol. Action resmi mengompresi kode secara default, sehingga sebagian besar isi fungsi dihilangkan. Atur `compress: false` untuk mempertahankan kode lengkap.
+Gunakan integrasi GitHub Actions untuk menghasilkan output yang dikemas sebagai bagian dari workflow. Ini berguna untuk review otomatis, pembuatan artifact, atau analisis AI di pipeline yang terkontrol. Action resmi mengompresi kode secara default, sehingga sebagian besar isi fungsi dihilangkan. Untuk mempertahankan kode lengkap, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkan kompresi.
 
 Lihat [GitHub Actions](/id/guide/github-actions).
 

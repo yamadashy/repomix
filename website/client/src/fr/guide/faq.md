@@ -136,7 +136,7 @@ N'envoyez que le code que votre organisation vous autorise à partager avec ce f
 
 ### Pourquoi des fichiers manquent-ils dans la sortie ?
 
-Repomix respecte `.gitignore`, les règles ignore par défaut et les patterns personnalisés. Vérifiez `repomix.config.json`, `--ignore` et vos règles git. Les fichiers de verrouillage (lock) courants sont ignorés par défaut. Repomix omet aussi le contenu des fichiers binaires, des fichiers de plus de 50 Mo et des fichiers dans lesquels la vérification de sécurité trouve un secret.
+Repomix respecte `.gitignore`, les règles ignore par défaut et les patterns personnalisés. Vérifiez `repomix.config.json`, `--ignore` et vos règles git. Les fichiers de verrouillage (lock) courants sont ignorés par défaut. Repomix omet aussi le contenu des fichiers binaires, des fichiers de plus de 50 Mo (limite par défaut, réglable avec `input.maxFileSize`) et des fichiers dans lesquels la vérification de sécurité trouve un secret.
 
 ### Pourquoi Repomix a-t-il inclus des fichiers que je ne voulais pas ?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Comment utiliser Repomix en CI ?
 
-Utilisez l'intégration GitHub Actions pour générer la sortie empaquetée dans un workflow. C'est utile pour la revue automatisée, la création d'artefacts ou l'analyse par IA dans des pipelines contrôlés. L'action officielle compresse le code par défaut et omet donc le corps de la plupart des fonctions. Définissez `compress: false` pour garder le code complet.
+Utilisez l'intégration GitHub Actions pour générer la sortie empaquetée dans un workflow. C'est utile pour la revue automatisée, la création d'artefacts ou l'analyse par IA dans des pipelines contrôlés. L'action officielle compresse le code par défaut et omet donc le corps de la plupart des fonctions. Pour garder le code complet, définissez `compress: false` et vérifiez que `output.compress` et `output.patterns` n'activent pas la compression dans votre fichier de configuration.
 
 Consultez [Utiliser Repomix avec GitHub Actions](/fr/guide/github-actions).
 

@@ -136,7 +136,7 @@ Envía solo el código que tu organización te permita compartir con ese proveed
 
 ### ¿Por qué faltan archivos en la salida?
 
-Repomix respeta `.gitignore`, reglas ignore predeterminadas y patrones personalizados. Revisa `repomix.config.json`, `--ignore` y las reglas de git. Los archivos de bloqueo (lock) habituales se ignoran de forma predeterminada. Repomix también omite el contenido de los archivos binarios, de los archivos de más de 50 MB y de aquellos en los que la comprobación de seguridad encuentra un secreto.
+Repomix respeta `.gitignore`, reglas ignore predeterminadas y patrones personalizados. Revisa `repomix.config.json`, `--ignore` y las reglas de git. Los archivos de bloqueo (lock) habituales se ignoran de forma predeterminada. Repomix también omite el contenido de los archivos binarios, de los archivos de más de 50 MB (el límite predeterminado, configurable con `input.maxFileSize`) y de aquellos en los que la comprobación de seguridad encuentra un secreto.
 
 ### ¿Por qué Repomix incluyó archivos que no quería?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### ¿Cómo puedo usar Repomix en CI?
 
-Usa la integración con GitHub Actions para generar la salida empaquetada como parte de un flujo de trabajo. Es útil para revisiones automatizadas, creación de artefactos o análisis con IA en pipelines controlados. La acción oficial comprime el código de forma predeterminada, por lo que omite el cuerpo de la mayoría de las funciones. Configura `compress: false` para conservar el código completo.
+Usa la integración con GitHub Actions para generar la salida empaquetada como parte de un flujo de trabajo. Es útil para revisiones automatizadas, creación de artefactos o análisis con IA en pipelines controlados. La acción oficial comprime el código de forma predeterminada, por lo que omite el cuerpo de la mayoría de las funciones. Para conservar el código completo, configura `compress: false` y comprueba que `output.compress` y `output.patterns` no activen la compresión en tu archivo de configuración.
 
 Consulta [Usar Repomix con GitHub Actions](/es/guide/github-actions).
 

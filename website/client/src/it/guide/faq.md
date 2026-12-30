@@ -136,7 +136,7 @@ Invia solo il codice che la tua organizzazione ti permette di condividere con qu
 
 ### Perché mancano file nell'output?
 
-Repomix rispetta `.gitignore`, regole ignore predefinite e pattern personalizzati. Controlla `repomix.config.json`, `--ignore` e le regole git. I file di lock più comuni sono ignorati per impostazione predefinita. Repomix omette anche il contenuto dei file binari, dei file oltre 50 MB e dei file in cui il controllo di sicurezza trova un segreto.
+Repomix rispetta `.gitignore`, regole ignore predefinite e pattern personalizzati. Controlla `repomix.config.json`, `--ignore` e le regole git. I file di lock più comuni sono ignorati per impostazione predefinita. Repomix omette anche il contenuto dei file binari, dei file oltre 50 MB (il limite predefinito, impostabile con `input.maxFileSize`) e dei file in cui il controllo di sicurezza trova un segreto.
 
 ### Perché Repomix ha incluso file che non volevo?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Come posso usare Repomix nella CI?
 
-Usa l'integrazione con GitHub Actions per generare l'output impacchettato all'interno di un workflow. È utile per review automatiche, creazione di artefatti o analisi IA in pipeline controllate. L'action ufficiale comprime il codice per impostazione predefinita, quindi omette il corpo della maggior parte delle funzioni. Imposta `compress: false` per mantenere il codice completo.
+Usa l'integrazione con GitHub Actions per generare l'output impacchettato all'interno di un workflow. È utile per review automatiche, creazione di artefatti o analisi IA in pipeline controllate. L'action ufficiale comprime il codice per impostazione predefinita, quindi omette il corpo della maggior parte delle funzioni. Per mantenere il codice completo, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non attivino la compressione.
 
 Vedi [Usare Repomix con GitHub Actions](/it/guide/github-actions).
 

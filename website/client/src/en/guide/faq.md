@@ -225,7 +225,7 @@ Only send code that your organization allows you to share with that AI provider.
 
 ### Why are files missing from the output?
 
-Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git. Common lock files are ignored by default. Repomix also leaves out the contents of binary files, files over 50 MB and files in which the security check finds a secret.
+Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git. Common lock files are ignored by default. Repomix also leaves out the contents of binary files, files over 50 MB (the default limit, set by `input.maxFileSize`) and files in which the security check finds a secret.
 
 ### Why does `--include` not include files from `node_modules`, build directories, or ignored paths?
 
@@ -255,7 +255,7 @@ Then run `repomix` from the same project root in local development or CI.
 
 ### How can I use Repomix in CI?
 
-Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. Set `compress: false` to keep the full code.
+Use the GitHub Actions integration to generate packed repository output as part of a workflow. This is useful for automated review, artifact creation, or AI analysis in controlled pipelines. The official action compresses code by default, so most function bodies are left out. To keep the full code, set `compress: false` and make sure that `output.compress` and `output.patterns` in your config file do not turn compression on.
 
 See [Using Repomix with GitHub Actions](/guide/github-actions).
 

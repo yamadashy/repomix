@@ -136,7 +136,7 @@ Chỉ gửi mã mà tổ chức của bạn cho phép chia sẻ với nhà cung 
 
 ### Vì sao thiếu file trong output?
 
-Repomix tuân theo `.gitignore`, quy tắc ignore mặc định và pattern tùy chỉnh. Kiểm tra `repomix.config.json`, `--ignore` và quy tắc git ignore. Các tệp lock phổ biến bị bỏ qua theo mặc định. Repomix cũng không đưa vào nội dung của tệp nhị phân, tệp lớn hơn 50 MB và tệp mà bước kiểm tra bảo mật phát hiện có bí mật.
+Repomix tuân theo `.gitignore`, quy tắc ignore mặc định và pattern tùy chỉnh. Kiểm tra `repomix.config.json`, `--ignore` và quy tắc git ignore. Các tệp lock phổ biến bị bỏ qua theo mặc định. Repomix cũng không đưa vào nội dung của tệp nhị phân, tệp lớn hơn 50 MB (giới hạn mặc định, đặt bằng `input.maxFileSize`) và tệp mà bước kiểm tra bảo mật phát hiện có bí mật.
 
 ### Vì sao Repomix đưa vào những tệp tôi không muốn?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Làm thế nào để dùng Repomix trong CI?
 
-Dùng tích hợp GitHub Actions để tạo đầu ra đã đóng gói trong một workflow. Cách này hữu ích cho việc review tự động, tạo artifact hoặc phân tích bằng AI trong các pipeline được kiểm soát. Action chính thức nén mã theo mặc định, nên phần thân của hầu hết các hàm bị lược bỏ. Đặt `compress: false` để giữ toàn bộ mã.
+Dùng tích hợp GitHub Actions để tạo đầu ra đã đóng gói trong một workflow. Cách này hữu ích cho việc review tự động, tạo artifact hoặc phân tích bằng AI trong các pipeline được kiểm soát. Action chính thức nén mã theo mặc định, nên phần thân của hầu hết các hàm bị lược bỏ. Để giữ toàn bộ mã, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật tính năng nén.
 
 Xem [GitHub Actions](/vi/guide/github-actions).
 

@@ -136,7 +136,7 @@ Repomix 使用基于 Secretlint 的安全检查。请把它视为额外防护，
 
 ### 为什么输出中缺少文件？
 
-Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式。请检查 `repomix.config.json`、`--ignore` 和 git ignore 设置。常见的锁文件默认会被忽略。Repomix 也不会输出二进制文件、超过 50 MB 的文件以及安全检查发现敏感信息的文件的内容。
+Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式。请检查 `repomix.config.json`、`--ignore` 和 git ignore 设置。常见的锁文件默认会被忽略。Repomix 也不会输出二进制文件、超过 50 MB（默认上限，可通过 `input.maxFileSize` 设置）的文件以及安全检查发现敏感信息的文件的内容。
 
 ### 为什么 Repomix 包含了我不想要的文件？
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### 如何在 CI 中使用 Repomix？
 
-使用 GitHub Actions 集成，可以在工作流中生成打包后的输出。它适合自动审查、创建构件，或在受控流水线中进行 AI 分析。官方 Action 默认会压缩代码，因此大部分函数体会被省略。如需保留完整代码，请设置 `compress: false`。
+使用 GitHub Actions 集成，可以在工作流中生成打包后的输出。它适合自动审查、创建构件，或在受控流水线中进行 AI 分析。官方 Action 默认会压缩代码，因此大部分函数体会被省略。如需保留完整代码，请设置 `compress: false`，并确认配置文件中的 `output.compress` 和 `output.patterns` 没有启用压缩。
 
 参见[在 GitHub Actions 中使用 Repomix](/zh-cn/guide/github-actions)。
 

@@ -136,7 +136,7 @@ Repomix는 Secretlint 기반 안전 점검을 사용합니다. 하지만 보조 
 
 ### 출력에 파일이 누락됩니다.
 
-Repomix는 `.gitignore`, 기본 ignore 규칙, 사용자 지정 ignore 패턴을 따릅니다. `repomix.config.json`, `--ignore`, git ignore 설정을 확인하세요. 일반적인 잠금 파일은 기본적으로 제외됩니다. 바이너리 파일, 50MB를 넘는 파일, 보안 검사에서 민감한 정보가 발견된 파일의 내용도 출력에서 빠집니다.
+Repomix는 `.gitignore`, 기본 ignore 규칙, 사용자 지정 ignore 패턴을 따릅니다. `repomix.config.json`, `--ignore`, git ignore 설정을 확인하세요. 일반적인 잠금 파일은 기본적으로 제외됩니다. 바이너리 파일, 50MB(기본 한도이며 `input.maxFileSize`로 변경 가능)를 넘는 파일, 보안 검사에서 민감한 정보가 발견된 파일의 내용도 출력에서 빠집니다.
 
 ### 원하지 않는 파일이 출력에 포함됩니다.
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### CI에서 Repomix를 사용하려면?
 
-GitHub Actions 통합을 사용하면 워크플로 안에서 패키징된 출력을 생성할 수 있습니다. 자동 리뷰, 아티팩트 생성, 통제된 파이프라인에서의 AI 분석에 유용합니다. 공식 액션은 기본적으로 코드를 압축하므로 함수 본문이 대부분 생략됩니다. 전체 코드를 유지하려면 `compress: false`를 설정하세요.
+GitHub Actions 통합을 사용하면 워크플로 안에서 패키징된 출력을 생성할 수 있습니다. 자동 리뷰, 아티팩트 생성, 통제된 파이프라인에서의 AI 분석에 유용합니다. 공식 액션은 기본적으로 코드를 압축하므로 함수 본문이 대부분 생략됩니다. 전체 코드를 유지하려면 `compress: false`를 설정하고, 설정 파일의 `output.compress`와 `output.patterns`에서 압축이 켜져 있지 않은지 확인하세요.
 
 [GitHub Actions에서 Repomix 사용하기](/ko/guide/github-actions)를 참고하세요.
 

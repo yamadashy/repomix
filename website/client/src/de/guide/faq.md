@@ -136,7 +136,7 @@ Senden Sie nur Code, den Sie laut Ihrer Organisation mit diesem KI-Anbieter teil
 
 ### Warum fehlen Dateien in der Ausgabe?
 
-Repomix respektiert `.gitignore`, Standard-Ignore-Regeln und eigene Ignore-Muster. Prüfen Sie `repomix.config.json`, `--ignore` und Ihre Git-Ignore-Regeln. Gängige Lock-Dateien werden standardmäßig ignoriert. Außerdem lässt Repomix den Inhalt von Binärdateien, von Dateien über 50 MB und von Dateien weg, in denen die Sicherheitsprüfung ein Secret findet.
+Repomix respektiert `.gitignore`, Standard-Ignore-Regeln und eigene Ignore-Muster. Prüfen Sie `repomix.config.json`, `--ignore` und Ihre Git-Ignore-Regeln. Gängige Lock-Dateien werden standardmäßig ignoriert. Außerdem lässt Repomix den Inhalt von Binärdateien, von Dateien über 50 MB (Standardlimit, einstellbar mit `input.maxFileSize`) und von Dateien weg, in denen die Sicherheitsprüfung ein Secret findet.
 
 ### Warum enthält die Ausgabe Dateien, die ich nicht wollte?
 
@@ -158,7 +158,7 @@ repomix --init
 
 ### Wie kann ich Repomix in CI verwenden?
 
-Mit der GitHub-Actions-Integration erzeugen Sie die gepackte Ausgabe als Teil eines Workflows. Das ist nützlich für automatisierte Reviews, das Erstellen von Artefakten oder KI-Analysen in kontrollierten Pipelines. Die offizielle Action komprimiert den Code standardmäßig, daher fehlen die meisten Funktionsrümpfe. Setzen Sie `compress: false`, um den vollständigen Code zu behalten.
+Mit der GitHub-Actions-Integration erzeugen Sie die gepackte Ausgabe als Teil eines Workflows. Das ist nützlich für automatisierte Reviews, das Erstellen von Artefakten oder KI-Analysen in kontrollierten Pipelines. Die offizielle Action komprimiert den Code standardmäßig, daher fehlen die meisten Funktionsrümpfe. Um den vollständigen Code zu behalten, setzen Sie `compress: false` und stellen Sie sicher, dass `output.compress` und `output.patterns` in Ihrer Konfigurationsdatei die Komprimierung nicht einschalten.
 
 Siehe [Verwendung von Repomix mit GitHub Actions](/de/guide/github-actions).
 
