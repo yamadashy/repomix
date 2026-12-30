@@ -373,8 +373,11 @@ check_case_table() {
       # Strip quoted assignment values so a literal # cannot start a comment.
       gsub(/="([^"\\]|\\.)*"|=\047[^\047]*\047/, "=")
       # Hide quoted phrases before splitting commands, keeping single-word case names.
+      gsub(/""|\047\047/, "")  # Join adjacent quoted strings.
       gsub(/(^|[[:space:]])"([^"\\]|\\.)*[[:space:]]([^"\\]|\\.)*"/, " _")
       gsub(/(^|[[:space:]])\047[^\047]*[[:space:]][^\047]*\047/, " _")
+      # Consume escaped backslashes in pairs so only an odd count escapes a separator.
+      gsub(/\\[\\;|&]/, "_")
       gsub(/[;|&]/, " & ")
       for (i = 1; i < NF && $i !~ /^#/; i++) {
         if ($i != "run_case") continue
