@@ -58,6 +58,8 @@ VSCodeでRepomixを直接実行できるコミュニティメンテナンスの[
 
 [VSCode マーケットプレイス](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)からインストールできます。
 
+デスクトップアプリなど、コミュニティが作ったほかのツールは[コミュニティプロジェクト](/ja/guide/community-projects)で紹介しています。
+
 ## ブラウザ拡張機能
 
 GitHubリポジトリから直接Repomixにアクセスできます！Chrome拡張機能がGitHubリポジトリページに便利な「Repomix」ボタンを追加します。

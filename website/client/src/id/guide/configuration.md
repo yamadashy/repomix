@@ -227,7 +227,7 @@ Repomix mencari file konfigurasi dalam urutan berikut:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Untuk pengaturan yang sama, nilai dari CLI menggantikan nilai dalam file konfigurasi. Pola dari `--include` dan `--ignore` ditambahkan ke pola dalam file konfigurasi.
+Untuk pengaturan yang sama, nilai dari CLI menggantikan nilai dalam file konfigurasi. Pola dari `--include` dan `--ignore` ditambahkan ke pola dalam file konfigurasi. Aturan yang sama berlaku untuk opsi yang Anda berikan saat [memanggil `runCli` dari Node.js](/id/guide/development/using-repomix-as-a-library).
 
 ## Pola Ignore
 

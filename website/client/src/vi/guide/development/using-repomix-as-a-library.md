@@ -46,7 +46,7 @@ Ví dụ trên dùng toán tử `?.` vì với một số tùy chọn như `vers
 - `fileCharCounts` - Số ký tự trong từng tệp, tra theo đường dẫn
 - `fileTokenCounts` - Số token trong từng tệp, tra theo đường dẫn
 
-Trong `CliOptions`, `include` và `ignore` nhận một chuỗi các mẫu phân tách bằng dấu phẩy. Theo mặc định, Repomix áp dụng các quy tắc trong `.gitignore` và kiểm tra thông tin nhạy cảm. Bạn có thể dùng `removeComments` để xóa bình luận, `outputShowLineNumbers` để thêm số dòng và `topFilesLen` để chọn số tệp lớn nhất hiển thị trong phần tóm tắt. Xem [hướng dẫn cấu hình](../configuration.md) để biết tên các tùy chọn tương ứng trong tệp cấu hình.
+Trong `CliOptions`, `include` và `ignore` nhận một chuỗi các mẫu phân tách bằng dấu phẩy. Theo mặc định, Repomix áp dụng các quy tắc trong `.gitignore` và kiểm tra thông tin nhạy cảm. Bạn có thể dùng `removeComments` để xóa bình luận, `outputShowLineNumbers` để thêm số dòng và `topFilesLen` để chọn số tệp lớn nhất hiển thị trong phần tóm tắt. Xem [hướng dẫn cấu hình](../configuration.md) để biết tên các tùy chọn tương ứng trong tệp cấu hình. Với thư mục cục bộ, `runCli` cũng đọc tệp cấu hình trong thư mục làm việc; với cùng một thiết lập, các tùy chọn bạn truyền vào được ưu tiên.
 
 Để xử lý lỗi, hãy đặt `await packProject()` trong khối `try...catch`. Nếu cần chỉnh sửa nội dung đã đóng gói, hãy đọc tệp `output.xml` sau khi hàm chạy xong. Nếu không chỉ định `output`, theo mặc định Repomix vẫn ghi kết quả ra tệp.
 

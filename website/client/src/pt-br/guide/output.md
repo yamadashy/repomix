@@ -278,6 +278,8 @@ Defina o formato padrão no `repomix.config.json`:
 }
 ```
 
+No [GitHub Actions](/pt-br/guide/github-actions), defina o formato com o parâmetro `style` da action do Repomix.
+
 ## Recursos relacionados
 
 - [Configuração](/pt-br/guide/configuration) - Referência completa de opções de configuração

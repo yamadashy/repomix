@@ -45,6 +45,8 @@ O `result.packResult` contém informações sobre os arquivos processados, inclu
 - `fileCharCounts`: Contagem de caracteres por arquivo
 - `fileTokenCounts`: Contagem de tokens por arquivo
 
+Para diretórios locais, `runCli` também carrega o [arquivo de configuração](/pt-br/guide/configuration) do diretório de trabalho. Para a mesma configuração, as opções que você passa prevalecem.
+
 ## Processamento de Repositórios Remotos
 
 Para baixar e empacotar um repositório remoto, informe a URL do repositório na opção `remote`.

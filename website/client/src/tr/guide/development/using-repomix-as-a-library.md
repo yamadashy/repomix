@@ -45,6 +45,8 @@ async function packProject() {
 - `fileCharCounts`: Dosya başına karakter sayısı
 - `fileTokenCounts`: Dosya başına token sayısı
 
+Yerel dizinlerde `runCli`, çalışma dizinindeki [yapılandırma dosyasını](/tr/guide/configuration) da yükler. Aynı ayar için verdiğiniz seçenekler önceliklidir.
+
 ## Uzak Depoları İşleme
 
 Uzak bir depoyu indirip paketlemek için deponun URL’sini `remote` seçeneğine verin.

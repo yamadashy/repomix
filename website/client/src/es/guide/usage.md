@@ -12,6 +12,8 @@ Empaqueta todo tu repositorio:
 repomix
 ```
 
+Para mantener la salida actualizada mientras editas, ejecuta Repomix en [modo de observación](/es/guide/watch-mode).
+
 ## Casos de uso comunes
 
 ### Empaquetar directorios específicos

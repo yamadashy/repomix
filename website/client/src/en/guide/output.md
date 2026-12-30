@@ -266,6 +266,8 @@ Set default format in `repomix.config.json`:
 }
 ```
 
+In [GitHub Actions](/guide/github-actions), set the format with the `style` input of the Repomix action.
+
 ## Related Resources
 
 - [Configuration](/guide/configuration) - Full configuration options reference

@@ -1,10 +1,10 @@
 ---
-title: 代码压缩
-description: "使用基于 Tree-sitter 的 Repomix 代码压缩，在保留 imports、exports、类、函数、接口和结构的同时减少令牌用量。"
+title: "代码压缩：减少发送给 AI 的 Token"
+description: "最多可将发送给 AI 的代码 Token 数量减少 70%。Repomix 的代码压缩会保留导入、签名和类型等结构，省略大部分函数体。"
 ---
 
 # 代码压缩
-代码压缩会保留代码的结构，省略大部分实现。当模型需要了解代码库的组织方式，但不需要看到每一行代码时，可以使用此功能。
+代码压缩会保留代码的结构，省略大部分实现，从而减少发送给 AI 的 Token 数量。当模型需要了解代码库的组织方式，但不需要看到每一行代码时，可以使用此功能。如果模型需要阅读具体逻辑，例如查找 bug 或重写函数，则不适合使用。
 
 > [!NOTE]
 > 这是一个实验性功能，我们将根据用户反馈和实际使用情况积极改进。
@@ -150,6 +150,8 @@ Repomix 根据文件扩展名识别语言。
   }
 }
 ```
+
+[用于 GitHub Actions 的 Repomix Action](/zh-cn/guide/github-actions) 默认会压缩代码。如需关闭压缩，请设置 `compress: false`，并确认配置文件中的 `output.compress` 和 `output.patterns` 没有重新启用压缩。
 
 ## 使用场景
 

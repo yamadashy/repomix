@@ -45,6 +45,8 @@ async function packProject() {
 - `fileCharCounts`: 파일별 문자 수
 - `fileTokenCounts`: 파일별 토큰 수
 
+로컬 디렉터리를 처리할 때 `runCli`는 작업 디렉터리의 [설정 파일](/ko/guide/configuration)도 불러옵니다. 같은 설정을 양쪽에 지정하면 전달한 옵션이 우선합니다.
+
 ## 원격 저장소 처리
 
 원격 저장소를 다운로드하고 패키징하려면 `remote` 옵션에 저장소 URL을 지정하세요.

@@ -12,6 +12,8 @@ Compacte todo o seu repositório:
 repomix
 ```
 
+Para manter a saída atualizada enquanto você edita, execute o Repomix no [modo de observação](/pt-br/guide/watch-mode).
+
 ## Casos de Uso Comuns
 
 ### Compactar Diretórios Específicos

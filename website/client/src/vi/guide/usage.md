@@ -12,6 +12,8 @@ description: Sử dụng Repomix CLI để đóng gói thư mục, kho lưu tr�
 repomix
 ```
 
+Để đầu ra luôn được cập nhật trong khi bạn chỉnh sửa, hãy chạy Repomix ở [chế độ theo dõi](/vi/guide/watch-mode).
+
 ## Các trường hợp sử dụng phổ biến
 
 ### Đóng gói các thư mục cụ thể

@@ -109,6 +109,8 @@ Truy cập Repomix ngay lập tức từ bất kỳ repository GitHub nào! Ph�
 - Truy cập Repomix chỉ với một cú nhấp chuột từ bất kỳ repository GitHub nào
 - Thêm nhiều tính năng thú vị sắp ra mắt!
 
+Để tìm ứng dụng máy tính và các công cụ khác do cộng đồng tạo ra, hãy xem [Dự Án Cộng Đồng](/vi/guide/community-projects).
+
 ## Sử dụng GitHub Actions
 
 Repomix có thể được tích hợp vào quy trình CI/CD của bạn bằng cách sử dụng GitHub Actions. Xem [Hướng dẫn GitHub Actions](github-actions.md) để biết thêm chi tiết.

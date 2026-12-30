@@ -300,6 +300,8 @@ Files:
 }
 ```
 
+[GitHub Actions](/ja/guide/github-actions)では、Repomixのアクションの`style`パラメータで形式を指定します。
+
 ## 関連リソース
 
 - [設定](/ja/guide/configuration) - 設定オプションの完全なリファレンス

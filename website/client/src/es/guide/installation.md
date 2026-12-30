@@ -58,6 +58,8 @@ Características:
 
 Instálala desde el [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner).
 
+Encontrarás una aplicación de escritorio y otras herramientas creadas por la comunidad en [Proyectos de la Comunidad](/es/guide/community-projects).
+
 ## Extensión del navegador
 
 ¡Obtén acceso instantáneo a Repomix directamente desde cualquier repositorio de GitHub! Nuestra extensión de Chrome añade un botón "Repomix" conveniente a las páginas de repositorio de GitHub.

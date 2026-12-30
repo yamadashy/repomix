@@ -278,6 +278,8 @@ src/core/output/outputGenerate.ts
 }
 ```
 
+[GitHub Actions](/hi/guide/github-actions) के वर्कफ़्लो में `npx repomix` के साथ `--style` से फॉर्मेट चुनें।
+
 ## संबंधित संसाधन
 
 - [कॉन्फिगरेशन](/hi/guide/configuration) - पूर्ण कॉन्फिगरेशन विकल्प संदर्भ

@@ -85,6 +85,8 @@ Agent d'analyse de dépôt alimenté par l'IA qui explore intelligemment les bas
 2. Utilise les outils Grep et Read pour rechercher efficacement la sortie
 3. Fournit une analyse complète sans consommer de contexte excessif
 
+Pour explorer des dépôts de cette façon avec d'autres assistants IA, installez le [skill Repomix Explorer](/fr/guide/repomix-explorer-skill).
+
 ## Exemples d'Utilisation
 
 ### Empaquetage d'une Base de Code Locale
@@ -145,10 +147,10 @@ Autres exemples :
 
 ## Ressources Connexes
 
-- [Documentation du Serveur MCP](/guide/mcp-server) - En savoir plus sur le serveur MCP sous-jacent
-- [Configuration](/guide/configuration) - Personnaliser le comportement de Repomix
-- [Sécurité](/guide/security) - Comprendre les fonctionnalités de sécurité
-- [Options de Ligne de Commande](/guide/command-line-options) - Options CLI disponibles
+- [Documentation du Serveur MCP](/fr/guide/mcp-server) - En savoir plus sur le serveur MCP sous-jacent
+- [Configuration](/fr/guide/configuration) - Personnaliser le comportement de Repomix
+- [Sécurité](/fr/guide/security) - Comprendre les fonctionnalités de sécurité
+- [Options de Ligne de Commande](/fr/guide/command-line-options) - Options CLI disponibles
 
 ## Code Source des Plugins
 

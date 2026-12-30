@@ -16,7 +16,7 @@ Repomix uses [Secretlint](https://github.com/secretlint/secretlint) to detect se
 
 ## Configuration
 
-Security checks are enabled by default.
+Security checks are enabled by default, including in the [Repomix action for GitHub Actions](/guide/github-actions).
 
 Disable via CLI:
 ```bash

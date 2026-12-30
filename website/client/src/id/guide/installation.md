@@ -64,6 +64,8 @@ Dapatkan akses instan ke Repomix langsung dari repositori GitHub mana pun! Ekste
 - Akses satu klik ke Repomix untuk repositori GitHub mana pun
 - Fitur menarik lainnya akan segera hadir!
 
+Untuk aplikasi desktop dan alat lain buatan komunitas, lihat [Proyek Komunitas](/id/guide/community-projects).
+
 ## Verifikasi Instalasi
 
 Setelah instalasi, Anda dapat memverifikasi bahwa Repomix telah diinstal dengan benar dengan menjalankan:

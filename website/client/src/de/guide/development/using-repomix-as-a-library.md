@@ -45,6 +45,8 @@ Das `result.packResult` enthält Informationen über die verarbeiteten Dateien, 
 - `fileCharCounts`: Zeichenanzahl pro Datei
 - `fileTokenCounts`: Token-Anzahl pro Datei
 
+Bei lokalen Verzeichnissen lädt `runCli` auch die [Konfigurationsdatei](/de/guide/configuration) im Arbeitsverzeichnis. Bei derselben Einstellung haben die übergebenen Optionen Vorrang.
+
 ## Verarbeitung von Remote-Repositories
 
 Um ein Remote-Repository herunterzuladen und zu packen, geben Sie seine URL in der Option `remote` an.

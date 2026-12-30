@@ -16,7 +16,7 @@ Repomix utilizza [Secretlint](https://github.com/secretlint/secretlint) per rile
 
 ## Configurazione
 
-I controlli di sicurezza sono abilitati per impostazione predefinita.
+I controlli di sicurezza sono abilitati per impostazione predefinita. Questo vale anche per l'[action di Repomix per GitHub Actions](/it/guide/github-actions).
 
 Disabilitazione tramite CLI:
 ```bash

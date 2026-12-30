@@ -277,6 +277,8 @@ src/core/output/outputGenerate.ts
 }
 ```
 
+在 [GitHub Actions](/zh-tw/guide/github-actions) 中，請使用 Repomix Action 的 `style` 參數指定格式。
+
 ## 相關資源
 
 - [設定](/zh-tw/guide/configuration) - 完整的設定選項參考

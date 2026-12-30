@@ -12,6 +12,8 @@ Pack your entire repository:
 repomix
 ```
 
+To keep the output up to date while you edit, run Repomix in [watch mode](/guide/watch-mode).
+
 ## Common Use Cases
 
 ### Pack Specific Directories

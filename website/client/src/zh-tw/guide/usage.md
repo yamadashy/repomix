@@ -12,6 +12,8 @@ description: 了解如何使用 Repomix CLI 打包目錄、遠端儲存庫、選
 repomix
 ```
 
+如果想在編輯時讓輸出保持最新，請使用[監視模式](/zh-tw/guide/watch-mode)執行 Repomix。
+
 ## 常見使用場景
 
 ### 打包指定目錄

@@ -13,6 +13,8 @@ Empaquetez tout votre dépôt:
 repomix
 ```
 
+Pour garder la sortie à jour pendant que vous modifiez vos fichiers, lancez Repomix en [mode surveillance](/fr/guide/watch-mode).
+
 ## Cas d'utilisation courants
 
 ### Empaqueter des répertoires spécifiques

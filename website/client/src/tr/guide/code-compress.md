@@ -1,11 +1,11 @@
 ---
-title: "Kod Sıkıştırma"
-description: "Imports, exports, sınıflar, fonksiyonlar, arayüzler ve yapıyı korurken token kullanımını azaltmak için Repomix’te Tree-sitter tabanlı kod sıkıştırmayı kullanın."
+title: "Kod Sıkıştırma: AI'ye Gönderilen Token'ları Azaltın"
+description: "AI'ye gönderdiğiniz kodun token sayısını %70'e varan oranda azaltın. Repomix kod sıkıştırması import'lar, imzalar ve tipler gibi yapıyı korur, fonksiyon gövdelerinin çoğunu atlar."
 ---
 
 # Kod Sıkıştırma
 
-Kod sıkıştırma, kodunuzun yapısını korur ve gerçekleme kodunun büyük bölümünü atlar. Bir modelin kod tabanının nasıl düzenlendiğini görmesi gerektiğinde, ancak her satıra ihtiyaç duymadığında kullanın.
+Kod sıkıştırma, kodunuzun yapısını koruyup gerçekleme kodunun büyük bölümünü atlayarak AI'ye gönderdiğiniz token sayısını azaltır. Bir modelin kod tabanının nasıl düzenlendiğini görmesi gerektiğinde, ancak her satıra ihtiyaç duymadığında kullanın. Hata bulmak veya bir fonksiyonu yeniden yazmak gibi, modelin mantığı okuması gereken işler için uygun değildir.
 
 > [!NOTE]
 > Bu, kullanıcı geri bildirimleri ve gerçek dünya kullanımına göre aktif olarak geliştireceğimiz deneysel bir özelliktir.
@@ -151,6 +151,8 @@ Sıkıştırmayı yapılandırma dosyasında etkinleştirebilirsiniz:
   }
 }
 ```
+
+[GitHub Actions için Repomix action'ı](/tr/guide/github-actions) kodu varsayılan olarak sıkıştırır. Sıkıştırmayı kapatmak için `compress: false` ayarlayın ve yapılandırma dosyanızdaki `output.compress` ile `output.patterns` ayarlarının onu yeniden açmadığından emin olun.
 
 ## Kullanım Senaryoları
 

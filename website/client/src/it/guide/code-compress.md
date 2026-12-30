@@ -1,11 +1,11 @@
 ---
-title: "Compressione Codice"
-description: "Usa la compressione del codice basata su Tree-sitter in Repomix per ridurre i token preservando import, export, classi, funzioni, interfacce e struttura."
+title: "Compressione Codice: riduci i token inviati all'IA"
+description: "Riduci fino al 70% i token del codice che invii a un'IA. La compressione del codice di Repomix mantiene la struttura, come import, firme e tipi, e omette il corpo della maggior parte delle funzioni."
 ---
 
 # Compressione Codice
 
-La compressione del codice mantiene la struttura del tuo codice e omette gran parte dell'implementazione. Usala quando un modello deve capire come è organizzata una codebase, ma non ha bisogno di ogni riga.
+La compressione del codice riduce i token che invii a un'IA: mantiene la struttura del tuo codice e omette gran parte dell'implementazione. Usala quando un modello deve capire come è organizzata una codebase, ma non ha bisogno di ogni riga. Non è adatta quando il modello deve leggere la logica, ad esempio per trovare un bug o riscrivere una funzione.
 
 > [!NOTE]
 > Questa è una funzionalità sperimentale che miglioreremo attivamente in base ai feedback degli utenti e all'uso reale
@@ -151,6 +151,8 @@ Puoi abilitare la compressione nel tuo file di configurazione:
   }
 }
 ```
+
+L'[action di Repomix per GitHub Actions](/it/guide/github-actions) comprime per impostazione predefinita. Per disattivare la compressione, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non la riattivino.
 
 ## Casi d'Uso
 

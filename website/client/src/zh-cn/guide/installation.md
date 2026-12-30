@@ -58,6 +58,8 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 
 从 [VSCode 应用商店](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)安装。
 
+桌面应用以及社区制作的其他工具，请参阅[社区项目](/zh-cn/guide/community-projects)。
+
 ## 浏览器扩展
 
 直接从任何 GitHub 仓库访问 Repomix！我们的 Chrome 扩展在 GitHub 仓库页面添加了便捷的"Repomix"按钮。

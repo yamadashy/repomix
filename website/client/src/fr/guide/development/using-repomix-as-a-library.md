@@ -45,6 +45,8 @@ Le `result.packResult` contient des informations sur les fichiers traités, nota
 - `fileCharCounts` : Nombre de caractères par fichier
 - `fileTokenCounts` : Nombre de tokens par fichier
 
+Pour les répertoires locaux, `runCli` charge aussi le [fichier de configuration](/fr/guide/configuration) du répertoire de travail. Pour un même paramètre, les options que vous passez prévalent.
+
 ## Traitement des dépôts distants
 
 Pour télécharger et empaqueter un dépôt distant, indiquez son URL dans l'option `remote`.

@@ -45,6 +45,8 @@ async function packProject() {
 - `fileCharCounts`: ファイルごとの文字数
 - `fileTokenCounts`: ファイルごとのトークン数
 
+ローカルのディレクトリを処理するとき、`runCli`は作業ディレクトリの[設定ファイル](/ja/guide/configuration)も読み込みます。同じ設定を両方で指定した場合は、渡したオプションが優先されます。
+
 ## リモートリポジトリの処理
 
 リモートリポジトリをダウンロードしてパックするには、`remote`にURLを指定します。

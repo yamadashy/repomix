@@ -45,6 +45,8 @@ The `result.packResult` contains information about the processed files, includin
 - `fileCharCounts`: Character counts per file
 - `fileTokenCounts`: Token counts per file
 
+For local directories, `runCli` also loads the [configuration file](/guide/configuration) in the working directory. For the same setting, the options you pass override it.
+
 ## Processing Remote Repositories
 
 To download and pack a remote repository, set `remote` to its URL.

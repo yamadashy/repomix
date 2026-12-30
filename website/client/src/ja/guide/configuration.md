@@ -227,7 +227,7 @@ Repomixは以下の順序で設定ファイルを探します：
      - JavaScript: `~/.config/repomix/repomix.config.js`、`.mjs`、`.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`、`.jsonc`、`.json`
 
-同じ設定を両方で指定した場合は、CLIの値が設定ファイルの値より優先されます。`--include`と`--ignore`のパターンは設定ファイルの指定に追加されます。
+同じ設定を両方で指定した場合は、CLIの値が設定ファイルの値より優先されます。`--include`と`--ignore`のパターンは設定ファイルの指定に追加されます。[Node.jsから`runCli`を呼び出す](/ja/guide/development/using-repomix-as-a-library)ときに渡すオプションも、同じ扱いです。
 
 ## インクルードパターン
 

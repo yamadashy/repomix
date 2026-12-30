@@ -85,6 +85,8 @@ AI 驅動的儲存庫分析代理，使用 Repomix CLI 智慧探索程式碼庫�
 2. 使用 Grep 和 Read 工具高效搜尋輸出
 3. 提供全面分析而不消耗過多上下文
 
+如果想在其他 AI 助手中以這種方式探索儲存庫，請安裝 [Repomix Explorer 技能](/zh-tw/guide/repomix-explorer-skill)。
+
 ## 使用範例
 
 ### 打包本地程式碼庫
@@ -145,10 +147,10 @@ AI 驅動的儲存庫分析代理，使用 Repomix CLI 智慧探索程式碼庫�
 
 ## 相關資源
 
-- [MCP 伺服器文件](/guide/mcp-server) - 瞭解底層 MCP 伺服器
-- [設定](/guide/configuration) - 自訂 Repomix 行為
-- [安全性](/guide/security) - 瞭解安全功能
-- [命令列選項](/guide/command-line-options) - 可用的 CLI 選項
+- [MCP 伺服器文件](/zh-tw/guide/mcp-server) - 瞭解底層 MCP 伺服器
+- [設定](/zh-tw/guide/configuration) - 自訂 Repomix 行為
+- [安全性](/zh-tw/guide/security) - 瞭解安全功能
+- [命令列選項](/zh-tw/guide/command-line-options) - 可用的 CLI 選項
 
 ## 外掛原始碼
 

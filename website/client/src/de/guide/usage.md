@@ -12,6 +12,8 @@ Packen Sie Ihr gesamtes Repository:
 repomix
 ```
 
+Damit die Ausgabe beim Bearbeiten aktuell bleibt, führen Sie Repomix im [Watch-Modus](/de/guide/watch-mode) aus.
+
 ## Häufige Anwendungsfälle
 
 ### Bestimmte Verzeichnisse packen

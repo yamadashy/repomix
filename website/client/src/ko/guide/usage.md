@@ -12,6 +12,8 @@ description: "Repomix CLI로 디렉터리, 원격 저장소, 선택한 파일, g
 repomix
 ```
 
+편집하는 동안 출력을 최신 상태로 유지하려면 [감시 모드](/ko/guide/watch-mode)로 실행하세요.
+
 ## 일반적인 사용 사례
 
 ### 특정 디렉토리 패키징

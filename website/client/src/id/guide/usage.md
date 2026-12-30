@@ -12,6 +12,8 @@ Kemas seluruh repositori Anda:
 repomix
 ```
 
+Agar output tetap terbaru saat Anda mengedit, jalankan Repomix dalam [mode watch](/id/guide/watch-mode).
+
 ## Kasus Penggunaan Umum
 
 ### Mengemas Direktori Tertentu

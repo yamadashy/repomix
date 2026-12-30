@@ -13,6 +13,8 @@ Impacchetta l'intero repository:
 repomix
 ```
 
+Per mantenere aggiornato l'output mentre modifichi i file, esegui Repomix in [modalità watch](/it/guide/watch-mode).
+
 ## Casi d'Uso Comuni
 
 ### Impacchettare Directory Specifiche

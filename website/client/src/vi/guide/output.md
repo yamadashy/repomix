@@ -24,6 +24,8 @@ repomix --style markdown
 repomix --style plain
 ```
 
+Trong [GitHub Actions](/vi/guide/github-actions), hãy chọn định dạng bằng tham số `style` của action Repomix.
+
 ## Định dạng XML
 
 Định dạng XML là định dạng mặc định và được khuyến nghị cho hầu hết các trường hợp sử dụng. Nó cung cấp cấu trúc rõ ràng và dễ dàng cho AI phân tích.

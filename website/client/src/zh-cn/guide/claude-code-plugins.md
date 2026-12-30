@@ -85,6 +85,8 @@ AI 驱动的仓库分析代理，使用 Repomix CLI 智能探索代码库。
 2. 使用 Grep 和 Read 工具高效搜索输出
 3. 提供全面分析而不消耗过多上下文
 
+如果想在其他 AI 助手中以这种方式探索仓库，请安装 [Repomix Explorer 技能](/zh-cn/guide/repomix-explorer-skill)。
+
 ## 使用示例
 
 ### 打包本地代码库
