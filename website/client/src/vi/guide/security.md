@@ -35,7 +35,7 @@ Hoặc trong `repomix.config.json`:
 
 ## Các biện pháp bảo mật
 
-1. **Xử lý tệp nhị phân**: Nội dung tệp nhị phân không được đưa vào đầu ra, nhưng đường dẫn của chúng vẫn có trong cấu trúc thư mục để bạn thấy toàn cảnh kho lưu trữ
+1. **Xử lý tệp nhị phân**: Nội dung tệp nhị phân không được đưa vào đầu ra. Khi bạn đóng gói một thư mục cục bộ, đường dẫn của chúng vẫn có trong cấu trúc thư mục để bạn thấy toàn cảnh kho lưu trữ
 2. **Tuân theo Git**: Tuân theo các mẫu trong `.gitignore`
 3. **Phát hiện tự động**: Quét các vấn đề bảo mật thường gặp:
   - Thông tin xác thực AWS
@@ -126,13 +126,16 @@ Khi dùng `--stdout`, hoặc khi stdout bị chuyển hướng, lời nhắc kh�
 
 Ví dụ đầu ra:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
+   - 1 security issue detected
 2. config/secrets.yml
-  - Found database password
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Thực hành tốt nhất

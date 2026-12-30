@@ -34,7 +34,7 @@ Atau di `repomix.config.json`:
 
 ## Langkah-Langkah Keamanan
 
-1. **Penanganan File Biner**: Isi file biner tidak disertakan dalam output, tetapi path-nya tetap tercantum dalam struktur direktori agar gambaran repositori tetap lengkap
+1. **Penanganan File Biner**: Isi file biner tidak disertakan dalam output. Saat Anda mengemas folder lokal, path-nya tetap tercantum dalam struktur direktori agar gambaran repositori tetap lengkap
 2. **Mengikuti Git**: Mematuhi pola `.gitignore`
 3. **Deteksi Otomatis**: Memindai masalah keamanan yang umum:
   - Kredensial AWS
@@ -125,13 +125,16 @@ Dengan `--stdout`, atau saat stdout dialihkan, prompt tidak dapat ditampilkan. R
 
 Contoh output:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
+   - 1 security issue detected
 2. config/secrets.yml
-  - Found database password
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 ## Praktik Terbaik
