@@ -111,6 +111,10 @@ flag = 3; /* end
 */ @Flagged()
 export class Flag
 extends Base {}
+export const
+  a = 1; /* tail */ export const b = {
+  value: 1
+}, c = 2;
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -493,7 +497,9 @@ cmd_cli() {
     expect compress        has   'import "setup";'
     expect compress        lacks '/*fallback*/ 1) { return x;'
     expect compress        once  'end = 2; /* range'
-    expect compress        has   '*/ export const count = 3;'
+    expect compress        once  '*/ export const count = 3;'
+    expect compress        once  'a = 1; /* tail */ export const b = {'
+    expect compress        once  'export const c = 2'
     expect compress        has   "} from 'extra';"
     expect compress        once  "*/ helper } from 'extra'; ready();"
     expect compress        has   'export const z = 3;'

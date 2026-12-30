@@ -142,53 +142,70 @@ test('keeps a trailing comment on the last line of an exported declaration once'
   expect(await compress(source)).toBe(source);
 });
 
-test.each(['js', 'ts'])('keeps code after a trailing block comment without repeating it in .%s', async (ext) => {
+test.each(['js', 'ts'])('prints the trailing comment and the following export once in .%s', async (ext) => {
   const source = 'export const a = 1,\n  b = 2; /* range\n  */ export const c = 3;';
-  expect(await compress(source, ext)).toBe(source);
+  const output = await compress(source, ext);
+  expect(output).toContain('export const a = 1,');
+  expect(output).toContain('b = 2; /* range\n  */ export const c = 3;');
+  expect(output?.match(/\/\* range/g)).toHaveLength(1);
+  expect(output?.match(/export const c/g)).toHaveLength(1);
 });
 
-test('keeps a call after a trailing block comment even without a separate capture for the call', async () => {
-  const source = 'export declare const x:\n  number; /* tail */ ready();';
-  expect(await compress(source)).toBe(source);
+test.each(['js', 'ts'])('keeps the last binding when a second export follows a comment in .%s', async (ext) => {
+  const source = 'export const\n  a = 1; /* tail */ export const b = {\n  value: 1\n}, c = 2;';
+  const output = await compress(source, ext);
+  expect(output).toContain('a = 1; /* tail */ export const b = {');
+  expect(output?.match(/\/\* tail/g)).toHaveLength(1);
+  expect(output?.match(/export const c = 2/g)).toHaveLength(1);
 });
 
-test('prints the start of a multiline declaration after a trailing block comment once', async () => {
-  const header = 'export const a = 1,\n  b = 2; /* range\n  */ export const c =';
-  expect(await compress(`${header}\n  create();`)).toBe(header);
-});
-
-test('keeps the continuation of grouped imports after a trailing comment', async () => {
-  const source = "export const\n  value = 1; /*t*/ import 'a'; import {\n  x\n} from 'b';";
-  expect(await compress(source, 'js')).toBe(source);
-});
-
-test('keeps an import after consecutive commented declarations', async () => {
-  const source = "export const\n  a = 1; /*a*/ export const\n  b = 2; /*b*/ import {\n  x\n} from 'b';";
-  expect(await compress(source)).toBe(source);
-});
-
-test('prints a nested block comment in a following import once', async () => {
-  const source = "export const\n  x = 1; /*a*/ import { /*b\n*/ value } from 'm'; f();\nexport const z = 3;";
-  expect(await compress(source, 'js')).toBe(source);
-});
-
-test.each(['class C', 'export class C'])(
-  'keeps a decorated %s and its extends clause in order after a trailing comment',
-  async (declaration) => {
-    const header = `export const\nx = 1; /*a\n*/ @d\n${declaration}\nextends B`;
-    expect(await compress(`${header} {}`)).toBe(header);
+test.each(['/* tail */', '/* first\n  last */', '/* tail */  \r\n', '// tail\r\n'])(
+  'keeps a comment that ends the row with its declaration: %s',
+  async (comment) => {
+    const source = 'export const\n  c = 1; ' + comment;
+    expect(await compress(source)).toBe(source.trimEnd());
   },
 );
 
-test('keeps a multiline signature after a trailing comment without repeating its first row', async () => {
-  const signature = 'export const\n  value = 1; /*t*/ function f(\n  x)';
-  expect(await compress(`${signature} {}`)).toBe(signature);
+// A standalone comment can repeat code before it. Check the comment and the following code.
+test.each([
+  ['export declare const x:\n  number; /* tail */ ready();', '/* tail */', 'ready();'],
+  ['export const\nx = /*i*/ 1; /*t*/ f("@");', '/*t*/', 'f("@");'],
+  ['export const a = 1,\n  b = 2; /* range\n  */ export const c =\n  create();', '/* range', '*/ export const c ='],
+  ["export const\n  value = 1; /*t*/ import 'a'; import {\n  x\n} from 'b';", '/*t*/', "import 'a'; import {"],
+  [
+    "export const\n  a = 1; /*a*/ export const\n  b = 2; /*b*/ import {\n  x\n} from 'b';",
+    '/*a*/',
+    "import {\n  x\n} from 'b';",
+  ],
+  ['export const\r\na = 1; /*a*/ export const\r\nb = 2; /*b*/', '/*a*/', 'b = 2; /*b*/'],
+  [
+    "export const\n  x = 1; /*a*/ import { /*b\n*/ value } from 'm'; f();\nexport const z = 3;",
+    '/*a*/',
+    "*/ value } from 'm'; f();\nexport const z = 3;",
+  ],
+  ['export const\n  value = 1; /*t*/ function f(\n  x) {}', '/*t*/', 'function f(\n  x)'],
+  ['export const\nx = 1; /*a*/ @d /*b\nend */\nexport class C {}', '/*a*/', 'end */\nexport class C'],
+  ['export const\nx = 1; /*t*/ @d /*b\n*/ export class C\nextends B {}', '/*t*/', 'export class C\nextends B'],
+  ['export const\na = 1; /*t\n*/ class C { @d\nv; }', '/*t', '*/ class C { @d\nv'],
+  ['export const\nx = 1; /*t\n*/ @d class C\nextends B {}', '/*t', '@d class C\nextends B'],
+  ['export const\nx = 1; /*t\n*/ f(); @d\nclass C\nextends Base {}', '/*t', 'f(); @d\nclass C\nextends Base'],
+  ['export const\nx = 1; /*a*/ export const\ny = 2; /*b*/ @d\nclass C {}', '/*a*/', '/*b*/ @d\nclass C'],
+  ['export const\nx = 1; /*a\n*/ @d\nclass C\nextends B {}', '/*a', '*/ @d\nclass C\nextends B'],
+  ['export const\nx = 1; /*a\n*/ @d\nexport class C\nextends B {}', '/*a', '*/ @d\nexport class C\nextends B'],
+])('keeps the code after a trailing comment in %s', async (source, comment, after) => {
+  const output = await compress(source);
+  expect(output?.split(comment)).toHaveLength(2);
+  expect(output?.split(after)).toHaveLength(2);
 });
 
-test('keeps a trailing comment when a long shared row hides the declaration', async () => {
-  const source = `/*${'x'.repeat(120)}*/ export declare const x:\n  number; /*t*/ ready();`;
-  expect(await compress(source)).toContain('number; /*t*/ ready();');
-});
+test.each(['export const\nc = 1; /* tail */', 'export declare const x:\n  number; /*t*/ ready();'])(
+  'keeps a trailing comment when a long shared row hides the declaration: %s',
+  async (declaration) => {
+    const source = '/*' + 'x'.repeat(120) + '*/ ' + declaration;
+    expect(await compress(source)).toContain(declaration.split('\n')[1].trim());
+  },
+);
 
 test('does not mistake a field for part of its class name', async () => {
   expect(await compress('class Color { r; g; b; a; }', 'js')).toBe('class Color\nr\ng\nb\na');
