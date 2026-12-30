@@ -114,11 +114,16 @@ const REF_PAGES = [
   ['forgejo', 'releases', 'tag'],
 ];
 
-const hasFixedRepoPath = (source: string) => source === 'github.com' || source === 'bitbucket.org';
+const hasHostSpecificRoutes = (source: string) => source === 'github.com' || source === 'bitbucket.org';
+
+// git-url-parse strips subdomains from source. Only the public Forgejo and Gitea
+// hosts have a fixed owner/repo boundary, so match their full hostnames.
+const hasFixedRepoPath = ({ source, resource }: IGitUrl) =>
+  hasHostSpecificRoutes(source) || resource === 'codeberg.org' || resource === 'gitea.com';
 
 const matchRefPage = (source: string, page: string[]) => {
   const inferred = page[0] === '-' || source === 'gitlab.com' ? 'gitlab' : 'forgejo';
-  const host = hasFixedRepoPath(source) ? source : inferred;
+  const host = hasHostSpecificRoutes(source) ? source : inferred;
   return REF_PAGES.find(
     ([kind, ...parts]) => kind === host && page.length > parts.length && parts.every((part, i) => page[i] === part),
   )?.slice(1);
@@ -200,7 +205,7 @@ const restoreNestedClonePath = (parsed: IGitUrl, segments: string[]): void => {
   }
   const index = parsed.full_name.split('/').length;
   // A .git suffix can also locate the repository on a host with subgroups.
-  const repoEnd = hasFixedRepoPath(parsed.source)
+  const repoEnd = hasFixedRepoPath(parsed)
     ? 2
     : segments.findIndex((s, i) => i > 0 && i < index && s.endsWith('.git')) + 1;
   if (repoEnd) {

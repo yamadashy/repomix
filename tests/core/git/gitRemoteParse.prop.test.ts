@@ -181,6 +181,34 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
+  test('keeps the owner and repository when ignoring a page on a fixed-path host', async () => {
+    const page = fc.constantFrom(
+      'wiki',
+      'wiki/Home',
+      'tags',
+      'branches',
+      'actions',
+      'projects',
+      'activity',
+      'packages',
+      'milestones',
+      'compare/main...dev',
+      'archive/main.zip',
+    );
+    await fc.assert(
+      fc.property(ownerRepoArb, ownerRepoArb, page, (owner, repo, route) => {
+        for (const host of ['github.com', 'bitbucket.org', 'codeberg.org', 'gitea.com']) {
+          const root = `https://${host}/${owner}/${repo}`;
+          expect(parseRemoteValue(`${root}/${route}`)).toEqual({
+            repoUrl: `${root}.git`,
+            remoteBranch: undefined,
+            ignoredPage: true,
+          });
+        }
+      }),
+    );
+  });
+
   test('recovers a known ref and its path from a remote page URL', async () => {
     const form = fc.constantFrom(
       ['gitlab.com', '-/tags'],
@@ -191,6 +219,8 @@ describe('parseRemoteValue (property)', () => {
       ['code.example.org', 'src/branch'],
       ['code.example.org', 'src/tag'],
       ['code.example.org', 'src/commit'],
+      ['codeberg.org', 'src/branch'],
+      ['gitea.com', 'src/tag'],
       ['code.example.org', 'commits/branch'],
       ['code.example.org', 'commits/tag'],
       ['code.example.org', 'commits/commit'],
@@ -226,7 +256,7 @@ describe('parseRemoteValue (property)', () => {
       fc.property(ownerRepoArb, ownerRepoArb, refArb, fc.boolean(), (owner, repo, ref, encoded) => {
         const page = `${owner}/${repo}/releases/tag/${spellRef(ref, false, encoded)}`;
         expect(parseGitHubRepoInfo(`https://github.com/${page}`)).toEqual({ owner, repo, ref });
-        for (const host of ['github.com', 'code.example.org']) {
+        for (const host of ['github.com', 'code.example.org', 'codeberg.org', 'gitea.com']) {
           const url = `https://${host}/${page}`;
           const expected = { repoUrl: `https://${host}/${owner}/${repo}.git`, remoteBranch: ref };
           expect(parseRemoteValue(url)).toEqual(expected);

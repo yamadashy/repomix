@@ -46,7 +46,7 @@ describe('packRemoteRepositoryPrompts', () => {
     expect(result.messages).toHaveLength(1);
     expect(result.messages[0].role).toBe('user');
     expect(result.messages[0].content.type).toBe('text');
-    expect(result.messages[0].content.text).toContain('Please analyze the GitHub repository at user/repo');
+    expect(result.messages[0].content.text).toContain('Please analyze the Git repository at user/repo');
     expect(result.messages[0].content.text).toContain('- remote: "user/repo"');
     expect(result.messages[0].content.text).not.toContain('- includePatterns:');
     expect(result.messages[0].content.text).not.toContain('- ignorePatterns:');

@@ -106,7 +106,7 @@ export const runRemoteAction = async (
         // must not fail a download that already succeeded.
         try {
           const archiveRefs = repoInfoWithBranch.ref ? [repoInfoWithBranch.ref] : [];
-          warnIgnoredRemotePath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs, cliOptions.remoteBranch);
+          warnIgnoredRemotePath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs, cliOptions);
         } catch (error) {
           logger.trace('Failed to check the remote URL for a path:', getErrorMessage(error));
         }
@@ -252,11 +252,12 @@ const isUnsafeForSuggestion = (path: string): boolean =>
 const warnIgnoredRemotePath = (
   { subpath, remoteBranch, ignoredPage }: ParsedRemoteValue,
   knownRefs: string[],
-  override?: string,
+  { remoteBranch: override, include, onRemoteWarning }: CliOptions,
 ): void => {
+  const warn = onRemoteWarning ?? ((message: string) => logger.warn(message));
   if (ignoredPage) {
     const target = override ? `the ref from --remote-branch ${JSON.stringify(override)}` : 'the default branch';
-    logger.warn(`The page in the remote URL is ignored, and ${target} will be packed.`);
+    warn(`The page in the remote URL is ignored, and ${target} will be packed.`);
     return;
   }
   if (!subpath) {
@@ -266,9 +267,9 @@ const warnIgnoredRemotePath = (
   // branch like `feature/x` would leave `x/...` in the path. Do not name a path
   // (or suggest an --include) that may be wrong, or one that cannot be echoed safely.
   if (!remoteBranch || !knownRefs.includes(remoteBranch) || isUnsafeForSuggestion(subpath.path)) {
-    logger.warn(
+    warn(
       'The path in the remote URL is ignored, and the whole repository will be packed.\n' +
-        'To pack only part of it, use --include.',
+        `To pack only part of it, use ${onRemoteWarning ? 'includePatterns' : '--include'}.`,
     );
     return;
   }
@@ -277,9 +278,11 @@ const warnIgnoredRemotePath = (
     directory: `${subpath.path}/**`,
     unknown: `${subpath.path},${subpath.path}/**`,
   }[subpath.kind];
-  logger.warn(
+  if (include === includePattern) return;
+  const hint = onRemoteWarning ? `set includePatterns to "${includePattern}".` : `add: --include "${includePattern}"`;
+  warn(
     `The path "${subpath.path}" in the remote URL is ignored, and the whole repository will be packed.\n` +
-      `To pack only that path, add: --include "${includePattern}"`,
+      `To pack only that path, ${hint}`,
   );
 };
 
@@ -313,7 +316,7 @@ const performGitClone = async (
 
   // Parse the remote URL with the refs information
   const parsedFields = parseRemoteValue(repoUrl, refs);
-  warnIgnoredRemotePath(parsedFields, refs, cliOptions.remoteBranch);
+  warnIgnoredRemotePath(parsedFields, refs, cliOptions);
 
   const spinner = new deps.Spinner('Cloning repository...', cliOptions);
 

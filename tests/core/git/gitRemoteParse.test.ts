@@ -148,6 +148,8 @@ describe('remoteAction functions', () => {
       ['code.example.org/g/sub/r', '-/wikis/Home'],
       ['bitbucket.org/o/r', 'wiki/Home'],
       ['bitbucket.org/o/r', 'unknown/tree/dev'],
+      ['codeberg.org/o/r', 'wiki/Home'],
+      ['gitea.com/o/r', 'tags'],
       ['github.com/o/r', 'releases'],
       ['github.com/o/r', 'releases/latest'],
       ['github.com/o/r', 'releases/edit/v1'],
@@ -164,8 +166,10 @@ describe('remoteAction functions', () => {
     });
 
     test.each(['tags', 'branches'])('keeps a nested repository named %s on a custom host', (name) => {
-      const url = `https://code.example.org/g/sub/${name}`;
-      expect(parseRemoteValue(url)).toEqual({ repoUrl: `${url}.git`, remoteBranch: undefined });
+      for (const host of ['code.example.org', 'git.codeberg.org', 'git.gitea.com']) {
+        const url = `https://${host}/g/sub/${name}`;
+        expect(parseRemoteValue(url)).toEqual({ repoUrl: `${url}.git`, remoteBranch: undefined });
+      }
     });
 
     test.each(['releases/tag', 'commits/tag', 'issues'])('keeps an explicit nested clone under %s', (route) => {

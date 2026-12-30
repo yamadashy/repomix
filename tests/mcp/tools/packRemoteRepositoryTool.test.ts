@@ -114,6 +114,21 @@ describe('PackRemoteRepositoryTool', () => {
     );
   });
 
+  test('passes the CLI warning and a redacted URL to the response formatter', async () => {
+    const warning = 'The page in the remote URL is ignored, and the default branch will be packed.';
+    runCli.mockImplementationOnce(async (_directories, _cwd, options) => {
+      options.onRemoteWarning?.(warning);
+      return { packResult: defaultPackResult, config: createMockConfig() };
+    });
+
+    await toolHandler({ remote: 'https://example-token@codeberg.org/o/r/tags?token=private' });
+
+    expect(deps.formatPackToolResponse.mock.calls[0][0]).toEqual({
+      repository: 'https://***@codeberg.org/o/r/tags?token=***',
+      remoteWarning: warning,
+    });
+  });
+
   test('forwards outputPatterns to runCli', async () => {
     const outputPatterns = [
       { pattern: 'src/core/**' },

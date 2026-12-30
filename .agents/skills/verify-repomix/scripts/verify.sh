@@ -604,8 +604,11 @@ cmd_cli() {
   expect remote-release lacks 'is ignored' log
   GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-raw 0 - \
     --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include README.md
+  expect remote-raw has 'A disposable repo'
   expect remote-raw lacks 'verify-marker: second commit'
-  expect remote-raw once '--include "README.md"' log
+  if [ "$label" = head ]; then
+    expect remote-raw lacks 'is ignored' log
+  fi
   GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-page 0 - \
     --remote 'https://example.invalid/o/r/-/issues/1' --include README.md
   expect remote-page has 'verify-marker: second commit'
@@ -973,7 +976,7 @@ cmd_mcp() {
   [ "${2:-}" = --sandbox ] && sandbox=(--sandbox)
   mkdir -p "$VERIFY_RUN/evidence"
   # Route the prompt's remote to the sample and forbid network access even if the rewrite stops matching.
-  export VERIFY_MCP_REMOTE=https://example.invalid/verify/sample.git
+  export VERIFY_MCP_REMOTE=https://codeberg.org/verify/sample.git
   export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_COUNT=1
   export GIT_CONFIG_KEY_0="url.file://$VERIFY_RUN/sample.insteadOf" GIT_CONFIG_VALUE_0="$VERIFY_MCP_REMOTE"
   (cd "$VERIFY_RUN/sample" && node "$SCRIPT_DIR/mcp-call.mjs" "$root/bin/repomix.cjs" ${sandbox[@]+"${sandbox[@]}"}) \
