@@ -239,6 +239,13 @@ test('keeps a field on a long heritage row after an export comment', async () =>
   expect(output).toContain('\ny');
 });
 
+test('keeps the outer heritage when a named class extends a mixin of another class', async () => {
+  const source = 'export const\nx=1; /*t*/ const C=class X extends f(class D\nextends Base {}, arg) {}';
+  const output = await compress(source, 'js');
+  expect(output).toContain('/*t*/ const C=class X extends f(class D\nextends Base {}, arg)');
+  expect(output?.match(/class D/g)).toHaveLength(1);
+});
+
 test('preserves a longer comment row when the named class method already shows its heritage', async () => {
   const source = 'export const\nx=1; /* trailing comment */ const C=class D\nextends Base { f() {} };';
   const output = await compress(source, 'js');
