@@ -4,7 +4,7 @@ import { PassThrough } from 'node:stream';
 import { confirm, isCancel } from '@clack/prompts';
 import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 import { runMigrationAction } from '../../../src/cli/actions/migrationAction.js';
-import { OperationCancelledError } from '../../../src/shared/errorHandle.js';
+import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
@@ -80,6 +80,13 @@ describe('migrationAction', () => {
         return answer;
       });
     }
+  };
+
+  const usePipe = (data: string) => {
+    const input = new PassThrough();
+    vi.spyOn(process, 'stdin', 'get').mockReturnValue(input as unknown as typeof process.stdin);
+    mockConfirm.mockImplementation((options) => confirm({ ...options, input, output: new PassThrough() }));
+    input.end(data);
   };
 
   test('should migrate all files when they exist', async () => {
@@ -213,6 +220,44 @@ describe('migrationAction', () => {
     expect(logger.error).not.toHaveBeenCalled();
     expect(await fs.readFile(p.oldConfigPath, 'utf8')).toBe('{}');
     expect(await pathExists(p.newConfigPath)).toBe(false);
+  });
+
+  test.each(['', 'z'])('reports the legacy files when piped input ends without an answer (%j)', async (data) => {
+    const p = paths();
+    await writeFiles({ [p.oldIgnorePath]: 'private/', [p.oldMd]: 'old', [p.oldGlobalConfigPath]: '{}' });
+    usePipe(data);
+
+    const result = runMigrationAction(rootDir, deps);
+    await expect(result).rejects.toThrow(RepomixError);
+    await expect(result).rejects.toThrow(/\.repopackignore.*repopack-output\.md.*repopack\.config\.json/);
+    await expect(result).rejects.toThrow(/repomix.*terminal.*without --stdin.*rename or remove/);
+    expect(await fs.readFile(p.oldIgnorePath, 'utf8')).toBe('private/');
+    expect(await pathExists(p.newIgnorePath)).toBe(false);
+    expect(await pathExists(p.newGlobalConfigPath)).toBe(false);
+  });
+
+  test.each(['y', 'n'])('accepts a piped %s even when EOF follows immediately', async (answer) => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}' });
+    usePipe(`${answer}\n`);
+
+    const result = await runMigrationAction(rootDir, deps);
+
+    expect(result.configMigrated).toBe(answer === 'y');
+    expect(result.error).toBeUndefined();
+    expect(await pathExists(p.oldConfigPath)).toBe(answer === 'n');
+  });
+
+  test('fails at an unanswered piped overwrite and keeps completed migrations', async () => {
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}', [p.oldIgnorePath]: 'old', [p.newIgnorePath]: 'new' });
+    usePipe('y\n');
+
+    await expect(runMigrationAction(rootDir, deps)).rejects.toThrow(/\.repopackignore/);
+
+    expect(await fs.readFile(p.newConfigPath, 'utf8')).toBe('{}');
+    expect(await fs.readFile(p.oldIgnorePath, 'utf8')).toBe('old');
+    expect(await fs.readFile(p.newIgnorePath, 'utf8')).toBe('new');
   });
 
   test('keeps completed migrations and their messages when input closes during an overwrite', async () => {
