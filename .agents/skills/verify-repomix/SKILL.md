@@ -33,7 +33,7 @@ $V baseline                                               # optional ref arg, de
 ```
 
 `init` writes `$VERIFY_RUN/sample/`: a 2-commit git repo with TS and Python files, comments,
-a `.gitignore`d `dist/`, a fake private key in `config/credentials.pem`, and two uncommitted
+a `.gitignore`d `dist/`, fake RSA and GCP service account keys under `config/`, and two uncommitted
 edits. It also holds boundary inputs taken from past bug repros (wildcard-ignored files, a
 nested `.gitignore`, glob characters in file names, multi-line Rust and CSS, shell `#`, a
 Markdown code fence); `cmd_sample` names the PR behind each one. `baseline` extracts the ref
@@ -94,23 +94,23 @@ VERIFY_RUN=<dir> $V cli head          # case matrix against this worktree's buil
 VERIFY_RUN=<dir> $V cli base          # same matrix against the baseline build
 VERIFY_RUN=<dir> $V compare           # diff packed outputs + exit codes, base vs head
 VERIFY_RUN=<dir> $V mcp head          # MCP: initialize, tools/list, pack_codebase, grep, read
-VERIFY_RUN=<dir> $V mcp head --sandbox  # same under --sandbox, plus an in-root read, a refused /etc/hosts read
-                                        # and a symlink to outside the root that pack must not read through
+VERIFY_RUN=<dir> $V mcp head --sandbox  # also checks in-root and out-of-root reads and a pack through a symlink
 VERIFY_RUN=<dir> VERIFY_REMOTE=1 $V cli head   # adds --remote octocat/Hello-World (network);
                                                # pass it to `cli base` too or compare shows Only in remote.*
 ```
 
-`cli` runs these cases from inside the sample repo and fails on an unexpected exit code or a
-failed content check:
+`cli` runs these cases from the sample repo, except for `split-output`, which writes inside
+a fresh directory. An unexpected exit code or failed content check fails the run.
 
 | Case | Args | Content check |
 |---|---|---|
-| xml | `--style xml` | `src/app.ts`, `gen-notes.txt` and the base64 suffix kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and fake key dropped |
+| xml | `--style xml` | `src/app.ts`, `gen-notes.txt`, `cmake-build-debug/d.txt` and the base64 suffix kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and both fake keys dropped |
 | markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
-| parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | nonempty output |
+| parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | first text in `indented.txt` on line 3 with four spaces of indentation |
+| split-output | `--split-output 1mb -o pack.xml` | `pack.1.xml` includes `keep.txt` and omits the old `pack.2.xml` contents |
 | compress | `--compress` | `⋮----`, imports, signatures and CSS selectors kept, bodies dropped. Extra annotation, JS/TS and C/C++ checks on head |
 | flow-stripped | `--include src/flow.js --remove-comments --compress` | keeps the `RecordId` type and the `lookup` signature, drops the `lookup` body |
-| remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, shell and CSS comments gone; shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
+| remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, Go, shell and CSS comments gone, Go `//go:build linux`, shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
 | transform-lines | `--include src/payload.ts --remove-comments --remove-empty-lines --truncate-base64 --output-show-line-numbers` | label on line 1, truncated data URI on line 2, comment and payload suffix gone |
 | include-ignore | `--include 'src/**,docs/**' --ignore '**/*.py'` | docs kept, Python dropped |
 | default-env | `"$VERIFY_RUN/dotenv"` | keeps `pkg/.env.test` and skips `.env`, `.env.local`, `.env.test.local` and `.env.keys` in `pkg/` |
@@ -123,7 +123,7 @@ failed content check:
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
 | git-over-limit | `"$repos/over-limit" --include small.txt --include-diffs` | head warns once and omits the staged diff above 64 MiB while keeping the worktree diff |
-| no-security | `--no-security-check` | fake key included |
+| no-security | `--no-security-check` | fake RSA key and GCP service account JSON included |
 | config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 | remote-redact | `--verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json` | exit 1, log contains `%74oken=***&ref=main` and omits `verify-value` |
@@ -132,6 +132,7 @@ failed content check:
 | remote-raw | `--remote https://example.invalid/o/r/raw/tag/release/v1/README.md --include README.md` | offline raw page packs the tagged README and suggests `--include "README.md"` once |
 | remote-page | `--remote https://example.invalid/o/r/-/issues/1 --include README.md` | offline issue page packs the second commit and warns once about the default branch |
 | ignore-wildcard | `--ignore '**/.*'` | `src/app.ts` kept, `.env.example` dropped |
+| ignore-wildcard-dir | `--ignore '**/cmake-build-*/'` | `src/app.ts` kept, `cmake-build-debug/d.txt` dropped |
 | ignore-directory | `--ignore 'docs/'` | `src/docs` kept, `docs/guide.md` dropped |
 | ignore-contents | `--ignore '**/docs/**'` | `src/docs` kept, `docs/guide.md` dropped |
 | ignore-negation | `--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'` | `gen-notes.txt` kept, `src/app.ts` and `gen-out/a.txt` dropped, summary lists `!` exceptions |
@@ -147,6 +148,7 @@ failed content check:
 | MCP check | Command | Content check |
 |---|---|---|
 | Remote prompt | `$V mcp head` | Calling `pack_remote_repository` with the parameters from `prompts/get` packs only the sample's `README.md` offline |
+| Sandbox symlink | `$V mcp head --sandbox` | Reading existing and missing files through a link outside the root gives the same scope error. Packing through the link omits the outside file |
 
 `cli` writes `evidence/<label>/COMPLETE` (the build it ran: baseline SHA or worktree HEAD with
 an uncommitted flag, plus a fingerprint of `lib/`, `bin/repomix.cjs` and `package-lock.json`) only when every case and check passed.

@@ -11,6 +11,7 @@ the wrapper around the file contents.
 - `style-plain` `====` separated sections.
 - `parsable` `--parsable-style` escapes content so the output stays valid XML/Markdown.
 - `line-numbers` `--output-show-line-numbers` prefixes each line.
+- `split-output` `--split-output 1mb -o pack.xml` writes numbered parts starting with `pack.1.xml`.
 - `stdout` `--stdout` or `-o -` writes the pack to stdout and suppresses logs.
 - `header` `--header-text`, `--instruction-file-path`, `--no-file-summary`, `--no-directory-structure`, `--no-files`.
 
@@ -27,6 +28,8 @@ Preconditions: doctor OK.
 - **All styles.** Run `$V cli head`. Cases `xml`, `markdown`, `json`, `plain`, `parsable-lines`
   exit 0; checks `xml has <file path="src/app.ts">`, `markdown has ## File: src/app.ts` and
   `json parses as JSON` pass.
+- **Leading blank lines (#2157).** After two blank lines in `indented.txt`, case `parsable-lines` checks that `indented first` appears on line 3 with four spaces of indentation.
+- **Previous parts (#1921).** Case `split-output` packs a fresh directory containing `keep.txt` and an old `pack.2.xml`. The single new part must contain the text of `keep.txt` and omit the old part's text.
 - **No regression.** Run `$V cli base` then `$V compare`. Expect `identical across N cases`
   unless the change targets output formatting; then the hunks in `base-vs-head.diff` are the proof.
 - **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
@@ -37,5 +40,5 @@ Preconditions: doctor OK.
 ## Gotchas
 
 - `--stdout` and `-o` conflict: commander exits 1 with `option '--stdout' cannot be used with option '-o, --output <file>'`.
-- Without `-o`, output goes to `repomix-output.<ext>` in the current directory, which dirties the sample. The matrix always passes `-o` into `evidence/`.
+- Without `-o`, output goes to `repomix-output.<ext>` in the current directory, which dirties the sample. The matrix writes into `evidence/` except for `split-output`, which moves `pack.1.xml` there as `split-output.out`.
 - The log prints spinner frames and a "No custom config found" notice; neither is stable enough to diff, so `compare` skips `.log` files.

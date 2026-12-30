@@ -217,6 +217,13 @@ EOF
   printf 'verify-marker: npm-debug\n' >"$s/npm-debug.log.1"
   printf 'verify-marker: old-output\n' >"$s/repomix-output.1.xml"
   printf 'verify-marker: env-example\n' >"$s/.env.example"
+  # #2219: a wildcard ending in a slash must exclude the directory's contents.
+  mkdir -p "$s/cmake-build-debug"
+  printf 'verify-marker: cmake-build\n' >"$s/cmake-build-debug/d.txt"
+  # #2157: leading blank lines count, and the first line of text keeps its indentation.
+  printf '\n\n    indented first\nsecond\n' >"$s/indented.txt"
+  # #814: a Go build constraint looks like a line comment.
+  printf '//go:build linux\n\npackage main // Go comment\n' >"$s/src/main.go"
   # #1622: a nested .gitignore keeps applying even when `--ignore '**/.gitignore'` hides the file itself.
   mkdir -p "$s/pkg"
   printf '*.draft\n' >"$s/pkg/.gitignore"
@@ -373,6 +380,9 @@ EOF
     printf '%s\n' "KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm"
     printf '%s\n' "-----END RSA ""PRIVATE KEY-----"
   } >"$s/config/credentials.pem"
+  # #2195: the GCP service account rule needs a .json path. Assemble the fake key as above.
+  printf '{"type":"service_account","private_key_id":"fake-id","private_key":"%s %s fake"}\n' \
+    '-----BEGIN' 'PRIVATE KEY-----' >"$s/config/account.json"
   # Deterministic git history so --include-logs/--include-diffs output is stable across runs.
   (
     cd "$s"
@@ -483,16 +493,23 @@ cmd_doctor() {
 run_case() {
   local name="$1" want="$2" stdin="$3"; shift 3
   local out="$EVID/$name.out" code=0
-  if [ "$stdin" = - ]; then
-    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+  if [ "$name" = split-output ]; then
+    # #1921: write inside a fresh input directory with a part left over from a previous pack.
+    local split
+    split="$(mktemp -d "$TMPDIR/split.XXXXXX")"
+    printf 'verify-marker: old-part\n' >"$split/pack.2.xml"
+    printf 'verify-marker: keep\n' >"$split/keep.txt"
+    (cd "$split" && node "$ROOT/bin/repomix.cjs" "$@" -o pack.xml) >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+    if [ -f "$split/pack.1.xml" ]; then mv "$split/pack.1.xml" "$out"; fi
   else
+    if [ "$stdin" = - ]; then stdin=/dev/null; fi
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
   fi
   echo "$code" >"$EVID/$name.exit"
   # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
   sed -i.bak "s|$VERIFY_RUN|\$RUN|g" "$EVID/$name.log" && rm -f "$EVID/$name.log.bak"
   local mark=ok; [ "$code" = "$want" ] || { mark="UNEXPECTED (want $want)"; FAILS=$((FAILS + 1)); }
-  # Some successful cases (plain, parsable-lines) have no content checks.
+  # The plain case has no content check.
   if [ "$want" = 0 ] && [ "$code" = 0 ] && [ ! -s "$out" ]; then
     mark="MISSING OR EMPTY"
     FAILS=$((FAILS + 1))
@@ -537,6 +554,7 @@ cmd_cli() {
   run_case json             0 - --style json
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
+  run_case split-output     0 - --split-output 1mb
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
@@ -582,6 +600,7 @@ cmd_cli() {
   expect remote-page has 'verify-marker: second commit'
   expect remote-page once 'the default branch' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-wildcard-dir 0 - --ignore '**/cmake-build-*/'
   run_case ignore-directory 0 - --ignore 'docs/'
   run_case ignore-contents 0 - --ignore '**/docs/**'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
@@ -629,7 +648,12 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: exclude-folder'
   expect xml             has   'verify-marker: exclude-file'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
+  expect xml             lacks '<file path="config/account.json">'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
+  expect no-security     has   '<file path="config/account.json">'
+  expect parsable-lines  has   '3:     indented first'
+  expect split-output    has   'verify-marker: keep'
+  expect split-output    lacks 'verify-marker: old-part'
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
     expect compress        has   '@Entity'
@@ -694,6 +718,8 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect remove-comments has   '//go:build linux'
+  expect remove-comments lacks 'Go comment'
   expect xml             has   'b3IgUmVwb21peC4='
   expect transform-lines has   '1: export const label = "sample";'
   expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
@@ -743,6 +769,9 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect xml             has   'verify-marker: cmake-build'
+  expect ignore-wildcard-dir has   '<file path="src/app.ts">'
+  expect ignore-wildcard-dir lacks 'verify-marker: cmake-build'
   expect ignore-directory has   'verify-marker: docs-file'
   expect ignore-directory lacks 'verify-marker: guide'
   expect ignore-contents  has   'verify-marker: docs-file'
