@@ -49,6 +49,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const grouped = await groupModuleStatements(captures);
     const rows = new Map<number, ModuleCapture[]>();
     const commentEnds = new Map<number, Node>();
+    const trailingRows = new Map<number, string[]>();
     const handled = new Set<number>();
     let printedStart = 0;
     let printedEnd = 0;
@@ -57,7 +58,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       // A comment can be the only capture showing the rest of a row. Parameter
       // comments inside a printed signature should not bring back the function body.
       const end = node.type === 'class' ? (node.childForFieldName('body')?.startIndex ?? node.endIndex) : node.endIndex;
-      if (node.startIndex >= printedStart && end <= printedEnd) {
+      // Grouped imports can continue past the end of the first import node.
+      if (node.startIndex >= printedStart && end <= printedEnd && (capture.statements?.length ?? 0) < 2) {
         if (name !== CaptureType.Comment) continue;
         const { row, column } = node.endPosition;
         if (end + context.lines[row].trimEnd().length - column <= printedEnd) continue;
@@ -86,6 +88,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }
       if (name === CaptureType.Constant) {
+        // A declaration omitted on a long shared row cannot cover its trailing comment.
+        const row = node.startPosition.row;
+        if (rows.has(row) && context.lines[row].length > lineLimit) continue;
         let declaration = node.childForFieldName('declaration');
         if (declaration?.type === 'ambient_declaration') {
           declaration = declaration.namedChildren.find((child) => child?.type === 'lexical_declaration') ?? null;
@@ -109,7 +114,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
             if (identifier) handled.add(identifier.id);
           }
         }
-        capture.statements = this.constantText(node, bindings, context.fileContent, commentEnds);
+        capture.statements = this.constantText(node, bindings, context.fileContent, trailingRows);
       }
       if (handled.size && handled.has(node.id)) continue;
       const start = name === CaptureType.Property ? fieldStart(node) : node;
@@ -130,6 +135,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         printedEnd = printedStart + capture.statements[0].length;
       }
       const row = start.startPosition.row;
+      const trailing = trailingRows.get(row);
+      if (trailing) {
+        // Keep only the continuation. For grouped imports, only the last can span several rows.
+        const chunk = capture.statements?.at(-1) ?? this.parseCapture(capture, context.lines, new Set(), context);
+        const text = typeof chunk === 'string' ? chunk : chunk?.content;
+        const lineBreak = text?.indexOf('\n') ?? -1;
+        if (text && lineBreak >= 0) trailing[0] += text.slice(lineBreak);
+        continue;
+      }
       const group = rows.get(row);
       if (group) group.push(capture);
       else rows.set(row, [capture]);
@@ -210,16 +224,19 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return result;
   }
 
-  private constantText(node: Node, bindings: Node[], source: string, commentEnds: Map<number, Node>): string[] {
+  private constantText(node: Node, bindings: Node[], source: string, trailingRows: Map<number, string[]>): string[] {
     const ends = bindings.map((binding) => this.bindingEnd(binding, source));
     if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
       // Keep a trailing comment with the declaration instead of capturing the last row twice.
       const next = node.endPosition.row > node.startPosition.row && node.nextSibling;
       if (next && next.type === 'comment' && next.startPosition.row === node.endPosition.row) {
         // A separate comment capture would also print any code after the closing */.
-        commentEnds.set(next.endPosition.row, next);
         const lineEnd = source.indexOf('\n', next.endIndex);
-        return [source.slice(node.startIndex, lineEnd < 0 ? undefined : lineEnd).trimEnd()];
+        const statements = [source.slice(node.startIndex, lineEnd < 0 ? undefined : lineEnd).trimEnd()];
+        if (node.startIndex + statements[0].length > next.endIndex) {
+          trailingRows.set(next.endPosition.row, trailingRows.get(node.startPosition.row) ?? statements);
+        }
+        return statements;
       }
       return [node.text];
     }
