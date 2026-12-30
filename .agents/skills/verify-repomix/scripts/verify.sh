@@ -115,6 +115,13 @@ export const
   a = 1; /* tail */ export const b = {
   value: 1
 }, c = 2;
+export const
+x=1; /*t*/ const C=class
+extends Base { y; };
+export const
+p = 1; /* long
+*/ export const q = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; export const
+r = 2;
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -500,6 +507,8 @@ cmd_cli() {
     expect compress        once  '*/ export const count = 3;'
     expect compress        once  'a = 1; /* tail */ export const b = {'
     expect compress        once  'export const c = 2'
+    expect compress        once  'x=1; /*t*/ const C=class'
+    expect compress        has   'r = 2;'
     expect compress        has   "} from 'extra';"
     expect compress        once  "*/ helper } from 'extra'; ready();"
     expect compress        has   'export const z = 3;'

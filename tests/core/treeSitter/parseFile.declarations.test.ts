@@ -207,6 +207,20 @@ test.each(['export const\nc = 1; /* tail */', 'export declare const x:\n  number
   },
 );
 
+test.each(['js', 'ts'])('keeps the comment before a multiline class expression in .%s', async (ext) => {
+  const source = 'export const\nx=1; /*t*/ const C=class\nextends Base { y; };';
+  const output = await compress(source, ext);
+  expect(output).toContain('x=1; /*t*/ const C=class\nextends Base');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+});
+
+test.each(['js', 'ts'])('keeps an export after a long row printed by a block comment in .%s', async (ext) => {
+  const row = `*/ export const b = '${'x'.repeat(85)}'; export const`;
+  const output = await compress(`export const\na = 1; /*t\n${row}\nc = 2;`, ext);
+  expect(output).toContain(row);
+  expect(output).toContain('export const\nc = 2;');
+});
+
 test('does not mistake a field for part of its class name', async () => {
   expect(await compress('class Color { r; g; b; a; }', 'js')).toBe('class Color\nr\ng\nb\na');
 });
