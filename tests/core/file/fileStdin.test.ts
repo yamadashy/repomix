@@ -63,6 +63,7 @@ describe('fileStdin', () => {
       expect(unquoteGitPath('"bad\\xescape.ts"')).toBeNull();
       expect(unquoteGitPath('"trailing\\"')).toBeNull();
       expect(unquoteGitPath('"bad\\777octal.ts"')).toBeNull();
+      expect(unquoteGitPath('"bad\\377.ts"')).toBeNull();
     });
   });
 
@@ -152,6 +153,16 @@ describe('fileStdin', () => {
       const result = resolveAndDeduplicatePaths(lines, cwd, (filePath) => existing.has(filePath));
 
       expect(result).toEqual([path.resolve(cwd, '配置.ts')]);
+    });
+
+    it('should preserve invalid UTF-8 quoted input instead of matching a U+FFFD filename', () => {
+      const invalidQuoted = '"bad\\377.ts"';
+      const replacementPath = path.resolve(cwd, 'bad\ufffd.ts');
+      const existing = new Set([replacementPath]);
+
+      const result = resolveAndDeduplicatePaths([invalidQuoted], cwd, (filePath) => existing.has(filePath));
+
+      expect(result).toEqual([path.resolve(cwd, invalidQuoted)]);
     });
   });
 

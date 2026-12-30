@@ -36,6 +36,8 @@ const SIMPLE_GIT_ESCAPES: Readonly<Record<string, number>> = {
   v: 0x0b,
 };
 
+const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
+
 export const unquoteGitPath = (line: string): string | null => {
   if (line.length < 2 || !line.startsWith('"') || !line.endsWith('"')) {
     return null;
@@ -86,7 +88,11 @@ export const unquoteGitPath = (line: string): string | null => {
     return null;
   }
 
-  return Buffer.from(bytes).toString('utf8');
+  try {
+    return UTF8_DECODER.decode(Uint8Array.from(bytes));
+  } catch {
+    return null;
+  }
 };
 
 /**
