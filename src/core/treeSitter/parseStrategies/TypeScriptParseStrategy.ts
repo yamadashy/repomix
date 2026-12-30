@@ -83,20 +83,20 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           if (rows.has(row)) continue;
           if (node.parent?.type === 'arguments') capture.statements = [context.fileContent.slice(node.startIndex, end)];
         }
-        // A trailing export comment already prints a class expression on its row.
+        // A trailing comment prints the class expression, but can miss the next line of its header.
         const group = rows.get(row) ?? [];
         const comment = group.find(
           (part) => part.name === CaptureType.Comment && part.node.previousSibling?.type === 'export_statement',
         );
         const previous = comment?.node.previousSibling;
         if (comment && previous && previous.startPosition.row < row && previous.endPosition.row === row) {
-          // Keep the heritage of named JavaScript expressions unless an outer class covers it.
           if (comment.statements || node.childForFieldName('name')?.type !== 'identifier') continue;
           if (!commentEnds.has(row)) {
-            if (group.some((part) => part.name === CaptureType.Class && part.node.endIndex > node.endIndex)) continue;
+            const outer = group.find((part) => part.name === CaptureType.Class)?.node;
+            if ((outer?.childForFieldName('body')?.startIndex ?? 0) > node.startIndex) continue;
             const line = context.lines[row].trim();
             const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
-            if (header && (header.length > line.length || group.some(isDeclaration))) {
+            if (header?.includes('\n') && (header.length > line.length || group.some(isDeclaration))) {
               comment.statements = [line, ...header.split('\n').slice(1)];
             }
             continue;

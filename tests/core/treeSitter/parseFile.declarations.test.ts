@@ -247,10 +247,16 @@ test.each(['class X', 'const C=class X'])('keeps the outer mixin arguments for %
   expect(output?.match(/class D/g)).toHaveLength(1);
 });
 
-test('keeps the heritage of a class expression inside a field on the comment row', async () => {
-  const source = 'export const\nx=1; /*t*/ const C=class X {p=class D\nextends BaseComponentClass {}}';
+test.each(['class X', 'const C=class X'])('keeps field class heritage inside %s on the comment row', async (outer) => {
+  const source = `export const\nx=1; /*t*/ ${outer} {p=class D\nextends BaseComponent {}}`;
   const output = await compress(source, 'js');
-  expect(output).toContain('p=class D\nextends BaseComponentClass');
+  expect(output).toContain('p=class D\nextends BaseComponent');
+});
+
+test('keeps the heritage of the second class expression after a comment and export', async () => {
+  const source = 'export const\nx=1; /*t*/ export const y=1; f(class A{},class B\nextends VeryLongComponentBase {});';
+  const output = await compress(source, 'js');
+  expect(output).toContain('f(class A{},class B\nextends VeryLongComponentBase');
 });
 
 test('preserves a longer comment row when the named class method already shows its heritage', async () => {
