@@ -157,6 +157,26 @@ test('prints the start of a multiline declaration after a trailing block comment
   expect(await compress(`${header}\n  create();`)).toBe(header);
 });
 
+test('keeps the continuation of grouped imports after a trailing comment', async () => {
+  const source = "export const\n  value = 1; /*t*/ import 'a'; import {\n  x\n} from 'b';";
+  expect(await compress(source, 'js')).toBe(source);
+});
+
+test('keeps an import after consecutive commented declarations', async () => {
+  const source = "export const\n  a = 1; /*a*/ export const\n  b = 2; /*b*/ import {\n  x\n} from 'b';";
+  expect(await compress(source)).toBe(source);
+});
+
+test('keeps a multiline signature after a trailing comment without repeating its first row', async () => {
+  const signature = 'export const\n  value = 1; /*t*/ function f(\n  x)';
+  expect(await compress(`${signature} {}`)).toBe(signature);
+});
+
+test('keeps a trailing comment when a long shared row hides the declaration', async () => {
+  const source = `/*${'x'.repeat(120)}*/ export declare const x:\n  number; /*t*/ ready();`;
+  expect(await compress(source)).toContain('number; /*t*/ ready();');
+});
+
 test('does not mistake a field for part of its class name', async () => {
   expect(await compress('class Color { r; g; b; a; }', 'js')).toBe('class Color\nr\ng\nb\na');
 });

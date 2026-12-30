@@ -99,6 +99,13 @@ const Mixed = class extends mixin({
 export const start = 1,
 end = 2; /* range
 */ export const count = 3;
+export const
+  base = 1; /* base */ import 'helpers'; import {
+  helper
+} from 'extra';
+export const
+limit = 2; /* limit */ function check(
+  value) {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -482,6 +489,8 @@ cmd_cli() {
     expect compress        lacks '/*fallback*/ 1) { return x;'
     expect compress        once  'end = 2; /* range'
     expect compress        has   '*/ export const count = 3;'
+    expect compress        has   "} from 'extra';"
+    expect compress        once  'limit = 2; /* limit */ function check('
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
