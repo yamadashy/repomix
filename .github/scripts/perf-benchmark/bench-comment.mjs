@@ -4,7 +4,7 @@ import { esc, extractHistory, renderHistory } from './bench-utils.mjs';
 import { COLD_RUNS } from './measure.mjs';
 
 const shortSha = process.env.COMMIT_SHA.slice(0, 7);
-const commitMsg = process.env.COMMIT_MSG;
+const commitMsg = process.env.COMMIT_MSG.replace(/^(.{256}).+/su, '$1…');
 const runUrl = process.env.WORKFLOW_RUN_URL;
 const oldBody = readFileSync(`${process.env.RUNNER_TEMP}/old-comment.txt`, 'utf8');
 
