@@ -177,8 +177,8 @@ const parseWithRecovery = async (
 
     const retry = (lang: 'cpp' | 'c') =>
       parseWithRecovery(fileContent, filePath, config, createLanguageParser, { lang, chunks });
-    // Error recovery around a type can hide other members. Merge declarations
-    // from the original parse too, unless only namespace openers changed.
+    // Retry the original C++ to recover hidden members unless every masked macro precedes `namespace`.
+    // Only the first pass masks macros, so a header gets at most two C++ parses and one C parse.
     if (maskedType && tree.rootNode.hasError) {
       const combined = await retry('cpp');
       if (combined) return combined;
