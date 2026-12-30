@@ -113,6 +113,7 @@ failed content check:
 | include-outside | `--include "**,$VERIFY_RUN/outside/**"` | packs `src/app.ts` and `../outside/a.ts` with the outside marker |
 | include-parent-relative | `--include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'` | applies defaults, custom ignores and exclusions to the sibling too |
 | include-absolute | `--include "$VERIFY_RUN/sample/**"` | skips root matches for default patterns that are plain names or globs and prints nested paths relative to the root |
+| exclude-absolute | `--include "!$VERIFY_RUN/sample/src/**"` | keeps `README.md` and skips `src/` with only an absolute exclusion |
 | stdin | `--stdin` with `src/app.ts`, `README.md` | `README.md` packed, `src/greet.ts` absent |
 | git-logs-diffs | `--include-logs --include-logs-count 5 --include-diffs` | commit subject and the uncommitted line |
 | no-security | `--no-security-check` | fake key included |

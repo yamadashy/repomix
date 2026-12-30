@@ -56,6 +56,7 @@ describe('absolute includes outside the search root', () => {
 
   test('applies absolute exclusions and later additions in order to a relative search', async () => {
     await writeFixture(root, { 'src/a.ts': 'x', 'src/b.ts': 'x' });
+    expect(await files([`!${root}/src/**`])).toEqual(await files(['!src/**']));
     expect(await files(['**', `!${root}/src/**`])).toEqual(['..cache/x', 'a.ts']);
     expect(await files(['**', `${outside}/b.ts`, `!${root}/**/*.ts`])).toEqual(['../outside/b.ts', '..cache/x']);
     expect(await files(['**', `!${root}/src/**`, `${root}/src/b.ts`])).toEqual(['..cache/x', 'a.ts', 'src/b.ts']);

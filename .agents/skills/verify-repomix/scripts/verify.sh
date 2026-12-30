@@ -471,6 +471,7 @@ cmd_cli() {
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
   run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
   run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
+  run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case no-security      0 - --no-security-check
@@ -584,6 +585,8 @@ cmd_cli() {
   expect include-absolute has   '<file path="src/state.cache">'
   expect include-absolute has   'verify-marker: nested-plain'
   expect include-absolute has   'verify-marker: nested-cache'
+  expect exclude-absolute has   '<file path="README.md">'
+  expect exclude-absolute lacks 'verify-marker: nested-cache'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'
