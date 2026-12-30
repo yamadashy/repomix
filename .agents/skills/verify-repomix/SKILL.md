@@ -125,6 +125,10 @@ failed content check:
 | config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 | remote-redact | `--verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json` | exit 1, log contains `%74oken=***&ref=main` and omits `verify-value` |
+| remote-tag | `--remote https://example.invalid/o/r/-/tags/release%2Fv1 --include README.md` | offline tag has the original README without the second commit marker or an ignored-page warning |
+| remote-release | `--remote https://example.invalid/o/r/releases/tag/release/v1 --include README.md` | offline release page packs the same tagged README without a warning |
+| remote-raw | `--remote https://example.invalid/o/r/raw/tag/release/v1/README.md --include README.md` | offline raw page packs the tagged README and suggests `--include "README.md"` once |
+| remote-page | `--remote https://example.invalid/o/r/-/issues/1 --include README.md` | offline issue page packs the second commit and warns once about the default branch |
 | ignore-wildcard | `--ignore '**/.*'` | `src/app.ts` kept, `.env.example` dropped |
 | ignore-directory | `--ignore 'docs/'` | `src/docs` kept, `docs/guide.md` dropped |
 | ignore-contents | `--ignore '**/docs/**'` | `src/docs` kept, `docs/guide.md` dropped |

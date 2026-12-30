@@ -379,6 +379,7 @@ EOF
     # .git/info/exclude: an anchored wildcard folder drops its contents, not a file with a matching name.
     printf '/gen-*/\n' >>.git/info/exclude
     git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    git update-ref refs/tags/release/v1 HEAD
     printf '\nverify-marker: second commit\n' >>README.md
     export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
@@ -543,6 +544,27 @@ cmd_cli() {
   run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
   expect remote-redact has   '%74oken=***&ref=main' log
   expect remote-redact lacks 'verify-value' log
+  # Keep both ls-remote and fetch offline. Only the first commit lacks the README marker.
+  local remoteConfig="$VERIFY_RUN/remote.gitconfig"
+  git config --file "$remoteConfig" "url.file://$VERIFY_RUN/sample.insteadOf" https://example.invalid/o/r.git
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-tag 0 - \
+    --remote 'https://example.invalid/o/r/-/tags/release%2Fv1' --include README.md
+  expect remote-tag has 'A disposable repo'
+  expect remote-tag lacks 'verify-marker: second commit'
+  expect remote-tag lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-release 0 - \
+    --remote 'https://example.invalid/o/r/releases/tag/release/v1' --include README.md
+  expect remote-release has 'A disposable repo'
+  expect remote-release lacks 'verify-marker: second commit'
+  expect remote-release lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-raw 0 - \
+    --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include README.md
+  expect remote-raw lacks 'verify-marker: second commit'
+  expect remote-raw once '--include "README.md"' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-page 0 - \
+    --remote 'https://example.invalid/o/r/-/issues/1' --include README.md
+  expect remote-page has 'verify-marker: second commit'
+  expect remote-page once 'the default branch' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
   run_case ignore-directory 0 - --ignore 'docs/'
   run_case ignore-contents 0 - --ignore '**/docs/**'
