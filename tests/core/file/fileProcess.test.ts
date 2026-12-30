@@ -168,6 +168,7 @@ describe('fileProcess', () => {
 
         await processFiles([{ path: 'a.txt', content: 'abc', level }], config, () => {}, {
           avoidWasmWrapperCrash: async () => {
+            await new Promise((resolve) => setImmediate(resolve)); // the caller has to wait for the flag
             calls.push('avoidWasmWrapperCrash');
           },
           initTaskRunner: (options) => {

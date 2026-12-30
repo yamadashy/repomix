@@ -20,7 +20,6 @@ export const allowV8FlagChanges = (): void => {
 };
 
 const defaultDeps = {
-  isAllowed: () => allowed,
   versions: process.versions as { v8: string; bun?: string },
   arch: process.arch as string,
   setFlags: async (flags: string) => (await import('node:v8')).setFlagsFromString(flags),
@@ -35,7 +34,7 @@ const defaultDeps = {
  */
 export const avoidWasmWrapperCrash = async (deps = defaultDeps): Promise<void> => {
   // Bun reports a V8 version too, but runs on JavaScriptCore.
-  if (!deps.isAllowed() || deps.versions.bun || deps.arch !== 'arm64' || !AFFECTED_V8.test(deps.versions.v8)) {
+  if (!allowed || deps.versions.bun || deps.arch !== 'arm64' || !AFFECTED_V8.test(deps.versions.v8)) {
     return;
   }
   await deps.setFlags('--no-wasm-generic-wrapper');

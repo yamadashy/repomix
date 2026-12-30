@@ -82,6 +82,7 @@ describe('remoteAction functions', () => {
       await runRemoteAction('owner/repo', {}, undefined, {
         isArchiveDownloadSupported: () => true,
         avoidWasmWrapperCrash: async () => {
+          await new Promise((resolve) => setImmediate(resolve)); // the caller has to wait for the flag
           calls.push('avoidWasmWrapperCrash');
         },
         downloadGitHubArchive: async () => {

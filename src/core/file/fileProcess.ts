@@ -10,11 +10,6 @@ import type { ProcessedFile, RawFile } from './fileTypes.js';
 import { truncateBase64Content } from './truncateBase64.js';
 import type { FileProcessTask } from './workers/fileProcessWorker.js';
 
-const defaultDeps = {
-  initTaskRunner,
-  avoidWasmWrapperCrash,
-};
-
 const BATCH_SIZE = 50;
 const MAX_BATCH_CHARS = 1_000_000;
 
@@ -165,10 +160,11 @@ export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
   progressCallback: RepomixProgressCallback,
-  overrideDeps: Partial<typeof defaultDeps> = {},
+  deps: { initTaskRunner: typeof initTaskRunner; avoidWasmWrapperCrash?: typeof avoidWasmWrapperCrash } = {
+    initTaskRunner,
+  },
   signal?: AbortSignal,
 ): Promise<ProcessedFile[]> => {
-  const deps = { ...defaultDeps, ...overrideDeps };
   const startTime = process.hrtime.bigint();
   let files: ProcessedFile[];
 
@@ -199,7 +195,7 @@ export const processFiles = async (
     logger.trace(`Starting file processing for ${leveledFiles.length} files using worker pool`);
 
     if (needsCompression) {
-      await deps.avoidWasmWrapperCrash();
+      await (deps.avoidWasmWrapperCrash ?? avoidWasmWrapperCrash)();
     }
 
     const taskRunner = deps.initTaskRunner<FileProcessTask, ProcessedFile[]>({

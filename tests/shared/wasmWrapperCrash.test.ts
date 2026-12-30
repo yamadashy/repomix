@@ -1,15 +1,22 @@
-import { describe, expect, test, vi } from 'vitest';
-import { avoidWasmWrapperCrash } from '../../src/shared/wasmWrapperCrash.js';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { allowV8FlagChanges, avoidWasmWrapperCrash } from '../../src/shared/wasmWrapperCrash.js';
 
 const NODE_26 = { v8: '14.6.202.34-node.59' };
 
 const run = async (overrides: Partial<NonNullable<Parameters<typeof avoidWasmWrapperCrash>[0]>> = {}) => {
   const setFlags = vi.fn(async () => {});
-  await avoidWasmWrapperCrash({ isAllowed: () => true, versions: NODE_26, arch: 'arm64', setFlags, ...overrides });
+  await avoidWasmWrapperCrash({ versions: NODE_26, arch: 'arm64', setFlags, ...overrides });
   return setFlags.mock.calls;
 };
 
+// Runs first: allowV8FlagChanges() cannot be undone within this file.
+test('changes nothing until the CLI allows it, so library users keep their V8 flags', async () => {
+  expect(await run()).toEqual([]);
+});
+
 describe('avoidWasmWrapperCrash', () => {
+  beforeAll(() => allowV8FlagChanges());
+
   test.each([
     ['Node.js 25', '14.1.146.11-node.25'],
     ['Node.js 26', NODE_26.v8],
@@ -31,9 +38,5 @@ describe('avoidWasmWrapperCrash', () => {
 
   test('changes nothing on Bun', async () => {
     expect(await run({ versions: { ...NODE_26, bun: '1.5.0' } })).toEqual([]);
-  });
-
-  test('changes nothing when used as a library', async () => {
-    expect(await run({ isAllowed: () => false })).toEqual([]);
   });
 });
