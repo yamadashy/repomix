@@ -13,6 +13,38 @@ Esta página ayuda a elegir el flujo de trabajo adecuado de Repomix, reducir sal
 
 Repomix empaqueta un repositorio en un único archivo amigable para IA. Esto permite compartir contexto completo de la base de código con ChatGPT, Claude, Gemini u otros asistentes para revisiones, depuración, refactorización, documentación y onboarding.
 
+### ¿Sigo necesitando Repomix si uso Claude Code, Grok Build (antes Cursor) o un conector de GitHub?
+
+A menudo no. Los agentes de programación como Claude Code y Grok Build (antes Cursor) buscan y leen los archivos de tu proyecto mientras trabajan, así que no necesitas empaquetarlo antes para editar y depurar en el día a día. Si tu código está en GitHub y tu chat de IA puede conectarse a él, puede que el conector también sea suficiente.
+
+Repomix es útil cuando:
+
+- **La IA no puede acceder al código.** Por ejemplo, usas un chat sin conector o un modelo local, o el código no está en GitHub.
+- **Quieres elegir exactamente qué lee el modelo**, o dar la misma entrada a varios modelos o personas.
+- **La pregunta trata de toda la base de código**, por ejemplo de su arquitectura, y el archivo empaquetado cabe en la ventana de contexto.
+
+El archivo empaquetado refleja el código de ese momento, así que vuelve a empaquetar cuando el código cambie.
+
+También puedes usar ambos: con el [servidor MCP](/es/guide/mcp-server) o los [plugins de Claude Code](/es/guide/claude-code-plugins), un agente puede ejecutar Repomix por sí mismo, por ejemplo para leer un repositorio de GitHub que no has clonado.
+
+### ¿En qué se diferencia Repomix de gitingest?
+
+Ambos convierten un repositorio o una carpeta local en texto para un LLM. Se diferencian en cómo se ejecutan y en qué más pueden hacer. Para echar un vistazo rápido a un repositorio público de GitHub, sirve cualquiera de los dos.
+
+[Gitingest](https://github.com/coderamp-labs/gitingest) es la mejor opción cuando quieres:
+
+- abrir un repositorio cambiando `hub` por `ingest` en su URL de GitHub
+- empaquetar una sola carpeta indicando su URL de GitHub (Repomix ignora la carpeta de la URL y necesita `--include`)
+- leer un repositorio privado en el navegador con un token de GitHub (repomix.com solo acepta URL de repositorios públicos)
+- llamarlo desde Python o un notebook de Jupyter
+
+Repomix es la mejor opción cuando quieres:
+
+- reducir el código a su estructura con [`--compress`](/es/guide/code-compress), o dividir la salida en varios archivos
+- que se comprueben los [secretos](/es/guide/security) de los archivos al ejecutar el comando
+- elegir entre XML, Markdown, JSON y texto plano
+- que un agente de IA empaquete código y busque en él a través de un [servidor MCP](/es/guide/mcp-server)
+
 ### ¿Funciona Repomix con repositorios privados?
 
 Sí. Ejecuta Repomix localmente dentro de un checkout al que tu máquina ya tenga acceso:
@@ -43,24 +75,46 @@ repomix --style json
 
 Consulta [Formatos de salida](/es/guide/output).
 
+### ¿Cómo cambio el formato de salida?
+
+Usa la opción `--style`:
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+Consulta [Formatos de salida](/es/guide/output) para ver una comparación detallada.
+
+### ¿Puedo añadir instrucciones personalizadas para el asistente de IA?
+
+Sí. Usa `output.instructionFilePath` en `repomix.config.json` o proporciona un texto de encabezado para que la salida incluya indicaciones específicas del proyecto. Es útil para estándares de código, notas de arquitectura, objetivos de revisión y requisitos de respuesta.
+
+Consulta [Instrucciones Personalizadas](/es/guide/custom-instructions) para ver ejemplos.
+
 ## Reducir tokens
 
 ### El archivo generado es demasiado grande. ¿Qué hago?
 
-Reduce el contexto:
+Empaqueta solo las carpetas sobre las que trata tu pregunta y luego reduce lo que quede. Si tu herramienta de IA indica que hay demasiados tokens o el archivo no cabe en la ventana de contexto, sigue estos pasos en orden y detente en cuanto quepa.
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-Combina patrones include e ignore con compresión de código en repositorios grandes.
+1. **Mide.** `repomix --token-count-tree 1000` muestra las carpetas y los archivos con 1000 tokens o más. El total aparece en **Pack Summary**. De forma predeterminada, Repomix cuenta los tokens con una codificación de OpenAI (`o200k_base`). Para Claude, Gemini y otros modelos la cifra es una estimación, así que deja algo de margen.
+2. **Acota.** Conserva lo que la pregunta necesita y deja fuera las pruebas, los archivos generados y los datos: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
+3. **Comprime.** `--compress` conserva la estructura del código y omite el cuerpo de la mayoría de las funciones. Puede reducir los tokens de tu código hasta un 70%, pero la mayoría de los repositorios completos ahorran menos. No lo uses cuando el modelo tenga que leer la lógica, por ejemplo para encontrar un error o reescribir una función. También puedes [comprimir solo algunas carpetas](/es/guide/configuration#niveles-de-inclusion-por-archivo).
+4. **Elimina los comentarios.** Añade `--remove-comments` si los comentarios no le aportan al modelo nada que necesite.
+5. **Divide.** `--split-output 1mb` ayuda cuando la herramienta rechaza el archivo por su tamaño en MB. No reduce los tokens, así que enviar todas las partes llena la ventana de contexto igualmente.
+6. **Pon un límite.** Con `--token-budget 100000`, Repomix escribe el archivo de todos modos, pero termina con un error si tiene más de 100 000 tokens. Úsalo en scripts y en CI para detectar cuándo la salida crece demasiado.
 
 ### ¿Qué hace `--compress`?
 
 `--compress` conserva estructura importante como imports, exports, clases, funciones e interfaces, pero elimina muchos detalles de implementación. Es útil cuando el modelo necesita entender la arquitectura.
+
+### ¿Debo eliminar los comentarios?
+
+Usa `--remove-comments` cuando los comentarios estorben o consuman demasiados tokens. Conserva los comentarios que contengan conocimiento del dominio, contratos de API, advertencias o razones importantes de la implementación.
+
+Consulta [Eliminación de comentarios](/es/guide/comment-removal) para conocer el comportamiento admitido.
 
 ## Seguridad y privacidad
 
@@ -72,11 +126,25 @@ La CLI de Repomix se ejecuta localmente y escribe un archivo de salida en tu má
 
 Repomix usa controles basados en Secretlint. Trátalos como una capa adicional y revisa siempre la salida.
 
+### ¿Debo enviar una base de código privada completa a un asistente de IA?
+
+Envía solo el código que tu organización te permita compartir con ese proveedor de IA. En proyectos sensibles, usa un patrón include más reducido, elimina los archivos innecesarios y revisa la salida generada. Si es posible, usa controles empresariales o modelos locales aprobados por tu equipo.
+
 ## Solución de problemas
 
 ### ¿Por qué faltan archivos en la salida?
 
-Repomix respeta `.gitignore`, reglas ignore predeterminadas y patrones personalizados. Revisa `repomix.config.json`, `--ignore` y las reglas de git.
+Repomix respeta `.gitignore`, reglas ignore predeterminadas y patrones personalizados. Revisa `repomix.config.json`, `--ignore` y las reglas de git. Los archivos de bloqueo (lock) habituales se ignoran de forma predeterminada. Repomix también omite el contenido de los archivos binarios, de los archivos de más de 50 MB y de aquellos en los que la comprobación de seguridad encuentra un secreto.
+
+### ¿Por qué Repomix incluyó archivos que no quería?
+
+Añade un patrón ignore:
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+Para que se aplique siempre, guarda los patrones ignore en `repomix.config.json`.
 
 ### ¿Cómo hago que la salida sea reproducible en equipo?
 
@@ -85,6 +153,12 @@ Crea y versiona una configuración compartida:
 ```bash
 repomix --init
 ```
+
+### ¿Cómo puedo usar Repomix en CI?
+
+Usa la integración con GitHub Actions para generar la salida empaquetada como parte de un flujo de trabajo. Es útil para revisiones automatizadas, creación de artefactos o análisis con IA en pipelines controlados. La acción oficial comprime el código de forma predeterminada, por lo que omite el cuerpo de la mayoría de las funciones. Configura `compress: false` para conservar el código completo.
+
+Consulta [Usar Repomix con GitHub Actions](/es/guide/github-actions).
 
 ## Preguntas frecuentes adicionales
 

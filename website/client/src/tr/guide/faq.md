@@ -13,6 +13,38 @@ Bu sayfa doğru Repomix iş akışını seçmenize, büyük çıktıları azaltm
 
 Repomix bir depoyu tek bir AI-friendly dosyaya paketler. ChatGPT, Claude, Gemini veya diğer asistanlara codebase bağlamı vererek code review, bug investigation, refactoring, dokümantasyon ve onboarding için kullanabilirsiniz.
 
+### Claude Code, Grok Build (eski adıyla Cursor) veya GitHub bağlayıcısı varken Repomix'e hâlâ ihtiyacım var mı?
+
+Çoğu zaman yok. Claude Code ve Grok Build (eski adıyla Cursor) gibi kodlama ajanları çalışırken projenizdeki dosyaları kendileri arar ve okur. Bu yüzden günlük düzenleme ve hata ayıklama için projeyi önceden paketlemeniz gerekmez. Kodunuz GitHub'daysa ve kullandığınız AI sohbeti ona bağlanabiliyorsa bağlayıcı da yeterli olabilir.
+
+Repomix şu durumlarda kullanışlıdır:
+
+- **AI koda erişemiyorsa.** Örneğin bağlayıcısı olmayan bir sohbet veya yerel bir model kullanıyorsanız ya da kod GitHub'da değilse.
+- **Modelin tam olarak neyi okuyacağını seçmek istiyorsanız** veya aynı girdiyi birden fazla modele ya da kişiye vermek istiyorsanız.
+- **Soru kod tabanının tamamıyla ilgiliyse**, örneğin mimarisiyle, ve paketlenen dosya bağlam penceresine sığıyorsa.
+
+Paketlenen dosya, kodun o anki halini içerir. Kod değiştiğinde yeniden paketleyin.
+
+İkisini birlikte de kullanabilirsiniz: [MCP sunucusu](/tr/guide/mcp-server) veya [Claude Code eklentileri](/tr/guide/claude-code-plugins) ile bir ajan Repomix'i kendisi çalıştırabilir, örneğin klonlamadığınız bir GitHub deposunu okumak için.
+
+### Repomix'in gitingest'ten farkı nedir?
+
+İkisi de bir depoyu veya yerel bir klasörü LLM için metne dönüştürür. Nasıl çalıştırıldıkları ve başka neler yapabildikleri farklıdır. Herkese açık bir GitHub deposuna hızlıca bakmak için ikisi de iş görür.
+
+Şunları yapmak istediğinizde [Gitingest](https://github.com/coderamp-labs/gitingest) daha iyi bir seçimdir:
+
+- GitHub URL'sindeki `hub` kısmını `ingest` yaparak bir depoyu açmak
+- GitHub URL'sini vererek tek bir klasörü paketlemek (Repomix URL'deki klasörü yok sayar ve `--include` gerektirir)
+- özel bir depoyu GitHub token'ı ile tarayıcıda okumak (repomix.com yalnızca herkese açık depo URL'lerini kabul eder)
+- aracı Python'dan veya bir Jupyter notebook'undan çağırmak
+
+Şunları yapmak istediğinizde Repomix daha iyi bir seçimdir:
+
+- [`--compress`](/tr/guide/code-compress) ile kodu yapısına indirgemek veya çıktıyı birden fazla dosyaya bölmek
+- komutu çalıştırırken dosyalarda [gizli bilgi](/tr/guide/security) kontrolü yapılmasını sağlamak
+- XML, Markdown, JSON ve düz metin arasından seçim yapmak
+- bir AI ajanının [MCP sunucusu](/tr/guide/mcp-server) üzerinden kodu paketlemesini ve kodda arama yapmasını sağlamak
+
 ### Repomix özel depolarla çalışır mı?
 
 Evet. Makinenizin zaten erişebildiği bir checkout içinde Repomix'i yerel olarak çalıştırın:
@@ -43,24 +75,46 @@ repomix --style json
 
 Bkz. [Çıktı formatları](/tr/guide/output).
 
+### Çıktı formatını nasıl değiştiririm?
+
+`--style` seçeneğini kullanın:
+
+```bash
+repomix --style markdown
+repomix --style json
+repomix --style plain
+```
+
+Ayrıntılı karşılaştırma için bkz. [Çıktı Formatları](/tr/guide/output).
+
+### AI asistanı için özel talimatlar ekleyebilir miyim?
+
+Evet. Çıktının projeye özgü yönlendirmeler içermesi için `repomix.config.json` içinde `output.instructionFilePath` kullanın veya bir başlık metni verin. Bu, kodlama standartları, mimari notları, inceleme hedefleri ve yanıt gereksinimleri için kullanışlıdır.
+
+Örnekler için bkz. [Özel Talimatlar](/tr/guide/custom-instructions).
+
 ## Token kullanımını azaltma
 
 ### Üretilen dosya çok büyük. Ne yapmalıyım?
 
-Bağlamı daraltın:
+Yalnızca sorunuzla ilgili klasörleri paketleyin, ardından kalanı küçültün. AI aracınız çok fazla token olduğunu bildiriyorsa veya dosya bağlam penceresine sığmıyorsa bu adımları sırayla izleyin ve sığdığı anda durun.
 
-```bash
-repomix --include "src/**/*.ts,docs/**/*.md"
-repomix --ignore "**/*.test.ts,dist/**"
-repomix --compress
-repomix --remove-comments
-```
-
-Büyük depolarda include/ignore pattern'larını kod sıkıştırma ile birlikte kullanın.
+1. **Ölçün.** `repomix --token-count-tree 1000`, 1.000 veya daha fazla token içeren klasörleri ve dosyaları gösterir. Toplam, **Pack Summary** altındadır. Repomix token'ları varsayılan olarak bir OpenAI kodlamasıyla (`o200k_base`) sayar. Claude, Gemini ve diğer modeller için bu sayı bir tahmindir, bu yüzden biraz pay bırakın.
+2. **Daraltın.** Sorunun gerektirdiklerini tutun; testleri, üretilen dosyaları ve verileri dışarıda bırakın: `repomix --include "src/auth/**,docs/**" --ignore "**/*.test.ts"`.
+3. **Sıkıştırın.** `--compress` kodun yapısını korur ve fonksiyon gövdelerinin çoğunu çıkarır. Kodunuzun token sayısını %70'e varan oranda azaltabilir, ancak bütün olarak paketlenen depoların çoğu daha az tasarruf sağlar. Modelin mantığı okuması gerektiğinde, örneğin bir hatayı bulmak veya bir fonksiyonu yeniden yazmak için kullanmayın. [Yalnızca bazı klasörleri sıkıştırabilirsiniz](/tr/guide/configuration#dosya-bazında-dahil-etme-duzeyleri).
+4. **Yorumları kaldırın.** Yorumlar modele gereken bir şey anlatmıyorsa `--remove-comments` ekleyin.
+5. **Bölün.** `--split-output 1mb`, araç dosyayı MB cinsinden boyutu yüzünden reddettiğinde işe yarar. Token sayısını azaltmaz, bu yüzden tüm parçaları göndermek bağlam penceresini aynı şekilde doldurur.
+6. **Sınır koyun.** `--token-budget 100000` ile Repomix dosyayı yine yazar, ancak dosyada 100.000'den fazla token varsa hatayla sonlanır. Çıktının fazla büyüdüğünü fark etmek için betiklerde ve CI'da kullanın.
 
 ### `--compress` ne yapar?
 
 `--compress` import, export, class, function ve interface gibi önemli yapıları korur, birçok implementation detail'i kaldırır. Modelin mimariyi anlaması gerektiğinde kullanışlıdır.
+
+### Yorumları kaldırmalı mıyım?
+
+Yorumlar dikkat dağıtıyorsa veya çok fazla token tüketiyorsa `--remove-comments` kullanın. Alan bilgisi, API sözleşmeleri, uyarılar veya önemli uygulama gerekçeleri içeren yorumları tutun.
+
+Desteklenen davranış için bkz. [Yorum Kaldırma](/tr/guide/comment-removal).
 
 ## Güvenlik ve gizlilik
 
@@ -72,11 +126,25 @@ Repomix CLI yerel çalışır ve çıktı dosyasını makinenize yazar. Web site
 
 Repomix Secretlint tabanlı güvenlik kontrolleri kullanır. Bunu ek bir koruma olarak görün ve çıktıyı her zaman gözden geçirin.
 
+### Özel bir kod tabanının tamamını bir AI asistanına göndermeli miyim?
+
+Yalnızca kuruluşunuzun o AI sağlayıcısıyla paylaşmanıza izin verdiği kodu gönderin. Hassas projelerde include pattern'larını daraltın, gereksiz dosyaları çıkarın ve üretilen çıktıyı inceleyin. Mümkünse kurumsal denetimleri veya ekibinizin onayladığı yerel modelleri kullanın.
+
 ## Sorun giderme
 
 ### Çıktıda neden dosyalar eksik?
 
-Repomix `.gitignore`, varsayılan ignore kuralları ve özel pattern'ları dikkate alır. `repomix.config.json`, `--ignore` ve git ignore kurallarınızı kontrol edin.
+Repomix `.gitignore`, varsayılan ignore kuralları ve özel pattern'ları dikkate alır. `repomix.config.json`, `--ignore` ve git ignore kurallarınızı kontrol edin. Yaygın kilit (lock) dosyaları varsayılan olarak yok sayılır. Repomix ayrıca ikili dosyaların, 50 MB'tan büyük dosyaların ve güvenlik kontrolünün gizli bilgi bulduğu dosyaların içeriğini çıktıya eklemez.
+
+### Repomix neden istemediğim dosyaları dahil etti?
+
+Bir ignore pattern'ı ekleyin:
+
+```bash
+repomix --ignore "dist/**,coverage/**,*.log"
+```
+
+Her çalıştırmada uygulanması için ignore pattern'larını `repomix.config.json` içinde saklayın.
 
 ### Ekip için tekrarlanabilir çıktı nasıl sağlanır?
 
@@ -85,6 +153,12 @@ Paylaşılan bir yapılandırma oluşturup commit edin:
 ```bash
 repomix --init
 ```
+
+### Repomix'i CI'da nasıl kullanabilirim?
+
+Paketlenmiş çıktıyı bir iş akışının parçası olarak üretmek için GitHub Actions entegrasyonunu kullanın. Bu, otomatik inceleme, artifact oluşturma veya kontrollü işlem hatlarında AI analizi için kullanışlıdır. Resmi action kodu varsayılan olarak sıkıştırır, bu yüzden fonksiyon gövdelerinin çoğu çıktıda yer almaz. Kodun tamamını korumak için `compress: false` ayarlayın.
+
+Bkz. [Repomix'i GitHub Actions ile Kullanma](/tr/guide/github-actions).
 
 ## Ek sık sorulan sorular
 
