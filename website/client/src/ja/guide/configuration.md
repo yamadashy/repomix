@@ -319,13 +319,13 @@ dist/**
 
 **ディレクトリ構造出力：**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 これにより、AIツールはこれらのバイナリファイルがプロジェクト構造に存在することを理解できますが、そのバイナリ内容は処理しません。

@@ -319,13 +319,13 @@ dist/**
 
 **디렉토리 구조 출력:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 이렇게 하면 AI 도구가 바이너리 내용을 처리하지 않고도 프로젝트 구조에 이러한 바이너리 파일이 존재함을 이해할 수 있습니다.

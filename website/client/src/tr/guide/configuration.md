@@ -319,13 +319,13 @@ Yerel klasörünüz `logo.png` ve `app.jar` içeriyorsa:
 
 **Dizin Yapısı Çıktısı:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 Bu sayede AI araçları, ikili içeriklerini işlemeden bu ikili dosyaların proje yapınızda var olduğunu anlayabilir.

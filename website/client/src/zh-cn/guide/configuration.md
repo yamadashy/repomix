@@ -319,13 +319,13 @@ dist/**
 
 **目录结构输出：**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 这样，AI 工具可以理解这些二进制文件存在于你的项目结构中，而无需处理其二进制内容。

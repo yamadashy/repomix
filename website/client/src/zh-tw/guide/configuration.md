@@ -319,13 +319,13 @@ dist/**
 
 **目錄結構輸出：**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 這樣，AI工具可以理解這些二進制檔案存在於您的專案結構中，而無需處理其二進制內容。

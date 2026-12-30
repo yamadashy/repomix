@@ -319,13 +319,13 @@ If your local folder contains `logo.png` and `app.jar`:
 
 **Directory Structure Output:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 This way, AI tools can understand that these binary files exist in your project structure without processing their binary contents.

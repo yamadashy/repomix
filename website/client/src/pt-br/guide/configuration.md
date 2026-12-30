@@ -319,13 +319,13 @@ Se a sua pasta local contém `logo.png` e `app.jar`:
 
 **Saída de Estrutura de Diretórios:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 Dessa forma, as ferramentas de IA podem entender que esses arquivos binários existem na estrutura do seu projeto sem processar seus conteúdos binários.

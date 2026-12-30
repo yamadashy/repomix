@@ -319,13 +319,13 @@ Wenn Ihr lokaler Ordner `logo.png` und `app.jar` enthält:
 
 **Verzeichnisstruktur-Ausgabe:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 Auf diese Weise können KI-Tools verstehen, dass diese Binärdateien in Ihrer Projektstruktur existieren, ohne deren Binärinhalte zu verarbeiten.
