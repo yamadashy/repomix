@@ -10,7 +10,7 @@ Repomix 会将 GitHub 仓库中的代码和其他文本文件放进一个文件�
 有两种方式可以获得它：
 
 - **在浏览器中**：打开 [repomix.com](https://repomix.com/zh-cn/)，粘贴仓库 URL，点击 **Pack**，然后点击 **Download**。此方式适用于公开仓库。
-- **在你的计算机上**：运行以下命令。需要 Node.js，对你有访问权限的私有仓库同样适用。
+- **在你的计算机上**：运行以下命令。需要 Node.js，对你有访问权限的私有仓库同样适用。如果你只能通过 SSH 访问，请使用 [SSH 地址](#私有仓库)。
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,15 +28,16 @@ Repomix 会将 GitHub 仓库中的代码和其他文本文件放进一个文件�
 | 文件夹 | 你计算机上的文件夹 | 压缩后 10 MB |
 | ZIP 文件 | `.zip` 文件 | 10 MB |
 
-- **分支或标签**：粘贴分支页面的地址，例如 `https://github.com/owner/repo/tree/develop`。如果要指定提交，或分支名称中包含 `/`，请使用[命令行](#分支和提交选择)。
+- **分支或标签**：粘贴分支页面的地址，例如 `https://github.com/owner/repo/tree/develop`。如果要指定提交，或分支、标签的名称中包含 `/`，请使用[命令行](#分支和提交选择)。
 - **仓库的一部分**：在 **Include Patterns** 中输入 `src/**` 之类的模式。URL 中的文件夹会被忽略，整个仓库都会被打包。
 - **打包 URL 之后**：打开 **File Selection** 标签页，取消勾选不需要的文件，然后点击 **Re-pack Selected**。
 - **文件夹大小**：浏览器会先压缩文件夹再发送，限制针对的是压缩后的大小。文件夹中的所有内容都计算在内，包括 `node_modules`。如果超出限制，请选择更小的文件夹或使用命令行。
+- **文件夹和 ZIP 文件的内容**：文件和文件夹合计最多 10,000 个，压缩前最大 100 MB。
 - **大型仓库**：打包可能超时。请用 **Include Patterns** 缩小范围，或使用命令行。
 
 文件夹和 ZIP 文件会上传到 Repomix 服务器，并在处理后删除。如果代码不能离开你的计算机，请使用命令行。请参阅[隐私政策](/zh-cn/guide/privacy)。
 
-repomix.com 会对文件夹和 ZIP 文件运行[密钥检查](/zh-cn/guide/security)，但不会对仓库 URL 运行，因为这些仓库本来就是公开的。
+repomix.com 会对文件夹和 ZIP 文件运行[敏感信息检查](/zh-cn/guide/security)，但不会对仓库 URL 运行，因为这些仓库本来就是公开的。
 
 ### 直接打开仓库的链接
 
@@ -61,7 +62,7 @@ https://repomix.com/zh-cn/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | 设为 `true` 时主要保留代码结构，参见[代码压缩](/zh-cn/guide/code-compress) |
 | `removeComments` | 设为 `true` 时移除注释 |
 
-其他选项请在页面上设置，然后从浏览器复制地址。地址会随你的修改而变化。
+其他选项请在页面上设置，然后从浏览器复制地址。地址会随你的修改而变化。在 **File Selection** 中取消勾选的文件不会保存在地址中。
 
 ## 用一条命令完成
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix 优先使用 GitHub 归档文件，否则会克隆仓库（深度通常为 1）并删除 `.git`。无论哪种方式，生成的文件都只包含仓库的一个版本，不含 Git 历史记录。使用 `--remote` 时，按更改频率排序、`--include-diffs` 和 `--include-logs` 都不起作用，即使加上 `--remote-trust-config` 也是如此。要使用这些功能，请克隆仓库并在其中运行 `repomix`。在这种情况下，默认在最近 100 次提交中更改越频繁的文件越靠后。
+Repomix 优先使用 GitHub 归档文件，否则会克隆仓库（深度通常为 1）并删除 `.git`。无论哪种方式，生成的文件都只包含仓库的一个版本，不含 Git 历史记录。使用 `--remote` 时，按更改频率排序、`--include-diffs` 和 `--include-logs` 都不起作用，即使加上 `--remote-trust-config` 也是如此。要使用这些功能，请克隆仓库并在其中运行 `repomix`。这时，默认在最近 100 次提交中更改越频繁的文件越靠后。要包含差异和日志，请加上 `--include-diffs` 和 `--include-logs`。请只对你信任的仓库这样做：在克隆的仓库中运行时，Repomix 会加载该仓库的 `repomix.config.*` 文件，而该文件可以在你的计算机上执行代码。
 
 ## 私有仓库
 
@@ -124,7 +125,7 @@ Repomix 优先使用 GitHub 归档文件，否则会克隆仓库（深度通常�
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix 不会要求输入密码。如果你已经有仓库的副本，请直接在该文件夹中运行 `repomix`。
+如果 Git 已经可以通过 HTTPS 克隆该仓库，也可以使用 `owner/repo`。否则，请像上面那样使用 SSH 地址。Repomix 不会要求输入密码。如果你已经有仓库的副本，请直接在该文件夹中运行 `repomix`。
 
 ## 输出控制
 

@@ -10,7 +10,7 @@ Repomix menggabungkan kode dan file teks lain dari sebuah repositori GitHub ke d
 Ada dua cara untuk mendapatkannya:
 
 - **Di browser**: buka [repomix.com](https://repomix.com/id/), tempel URL repositori, klik **Pack**, lalu **Download**. Cara ini berlaku untuk repositori publik.
-- **Di komputer Anda**: jalankan perintah ini. Perintah ini memerlukan Node.js, dan juga berfungsi untuk repositori privat yang dapat Anda akses.
+- **Di komputer Anda**: jalankan perintah ini. Perintah ini memerlukan Node.js, dan juga berfungsi untuk repositori privat yang dapat Anda akses. Jika Anda hanya memiliki akses SSH, gunakan [alamat SSH](#repositori-privat).
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ Tiga tombol di sebelah kolom input menentukan apa yang Anda kemas:
 | Folder | Sebuah folder di komputer Anda | 10 MB setelah kompresi |
 | File ZIP | Sebuah file `.zip` | 10 MB |
 
-- **Branch atau tag**: tempel alamat halaman branch, seperti `https://github.com/owner/repo/tree/develop`. Untuk commit, atau branch dengan `/` pada namanya, gunakan [baris perintah](#pemilihan-branch-dan-commit).
+- **Branch atau tag**: tempel alamat halaman branch, seperti `https://github.com/owner/repo/tree/develop`. Untuk commit, atau branch maupun tag dengan `/` pada namanya, gunakan [baris perintah](#pemilihan-branch-dan-commit).
 - **Sebagian repositori**: masukkan pola seperti `src/**` di **Include Patterns**. Folder di URL diabaikan, dan seluruh repositori dikemas.
 - **Setelah mengemas URL**: buka tab **File Selection**, hapus centang pada file yang tidak Anda perlukan, lalu klik **Re-pack Selected**.
 - **Ukuran folder**: browser Anda mengompresi folder sebelum mengirimnya, dan batas berlaku untuk ukuran setelah kompresi. Semua isi folder dihitung, termasuk `node_modules`. Jika terlalu besar, pilih folder yang lebih kecil atau gunakan baris perintah.
+- **Isi folder dan file ZIP**: maksimal 10.000 file dan folder, dan 100 MB sebelum kompresi.
 - **Repositori besar**: pengemasan bisa melampaui batas waktu. Persempit dengan **Include Patterns** atau gunakan baris perintah.
 
 Folder dan file ZIP diunggah ke server Repomix dan dihapus setelah diproses. Jika kode tidak boleh keluar dari komputer Anda, gunakan baris perintah. Lihat [Kebijakan Privasi](/id/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/id/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | `true` untuk mempertahankan terutama struktur kode, lihat [Kompresi Kode](/id/guide/code-compress) |
 | `removeComments` | `true` untuk menghapus komentar |
 
-Untuk opsi lainnya, atur di halaman tersebut dan salin alamat dari browser Anda. Alamat berubah saat Anda mengedit.
+Untuk opsi lainnya, atur di halaman tersebut dan salin alamat dari browser Anda. Alamat berubah saat Anda mengedit. File yang Anda hapus centangnya di **File Selection** tidak disimpan di alamat.
 
 ## Dengan satu perintah
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix menggunakan arsip GitHub jika tersedia. Jika tidak, Repomix mengkloning repositori (biasanya dengan kedalaman 1) lalu menghapus `.git`. Dalam kedua kasus, file berisi satu versi repositori, tanpa riwayat Git. Pengurutan berdasarkan frekuensi perubahan, `--include-diffs`, dan `--include-logs` tidak berpengaruh dengan `--remote`, bahkan dengan `--remote-trust-config`. Untuk menggunakannya, klon repositori dan jalankan `repomix` di dalamnya. Di sana, secara default, file yang paling sering berubah dalam 100 commit terakhir muncul di akhir.
+Repomix menggunakan arsip GitHub jika tersedia. Jika tidak, Repomix mengkloning repositori (biasanya dengan kedalaman 1) lalu menghapus `.git`. Dalam kedua kasus, file berisi satu versi repositori, tanpa riwayat Git. Pengurutan berdasarkan frekuensi perubahan, `--include-diffs`, dan `--include-logs` tidak berpengaruh dengan `--remote`, bahkan dengan `--remote-trust-config`. Untuk menggunakannya, klon repositori dan jalankan `repomix` di dalamnya. Secara default, file yang paling sering berubah dalam 100 commit terakhir kemudian muncul di akhir. Untuk menyertakan diff dan log, tambahkan `--include-diffs` dan `--include-logs`. Lakukan ini hanya dengan repositori yang Anda percayai: di dalam klon, Repomix memuat file `repomix.config.*` milik repositori tersebut, yang dapat menjalankan kode di komputer Anda.
 
 ## Repositori privat
 
@@ -124,7 +125,7 @@ Baris perintah dapat mengemas repositori privat jika Git di komputer Anda sudah 
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix tidak meminta kata sandi. Jika Anda sudah memiliki salinan repositori, jalankan `repomix` di dalam folder tersebut.
+`owner/repo` juga berfungsi jika Git sudah dapat mengkloning repositori melalui HTTPS. Jika tidak, gunakan alamat SSH seperti di atas. Repomix tidak meminta kata sandi. Jika Anda sudah memiliki salinan repositori, jalankan `repomix` di dalam folder tersebut.
 
 ## Kontrol Output
 

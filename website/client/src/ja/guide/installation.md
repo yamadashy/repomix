@@ -75,7 +75,7 @@ GitHubリポジトリから直接Repomixにアクセスできます！Chrome拡�
 ## システム要件
 
 - Node.js: 22.18.0 以上
-- Git: リモートリポジトリを処理する場合はインストールしてください
+- Git: [一部のリモートリポジトリ](/ja/guide/remote-repository-processing#必要条件)を処理する場合にのみ必要
 
 ## インストールの確認
 

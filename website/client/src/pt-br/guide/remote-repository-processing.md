@@ -10,7 +10,7 @@ O Repomix reúne o código e os outros arquivos de texto de um repositório GitH
 Há duas maneiras de obtê-lo:
 
 - **No navegador**: abra o [repomix.com](https://repomix.com/pt-br/), cole a URL do repositório, clique em **Pack** e depois em **Download**. Isso funciona com repositórios públicos.
-- **No seu computador**: execute este comando. Ele precisa do Node.js e também funciona com repositórios privados aos quais você tem acesso.
+- **No seu computador**: execute este comando. Ele precisa do Node.js e também funciona com repositórios privados aos quais você tem acesso. Se você só tem acesso por SSH, use o [endereço SSH](#repositorios-privados).
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ Os três botões ao lado do campo de entrada definem o que você vai empacotar:
 | Pasta | Uma pasta do seu computador | 10 MB após a compactação |
 | Arquivo ZIP | Um arquivo `.zip` | 10 MB |
 
-- **Branch ou tag**: cole o endereço da página do branch, como `https://github.com/owner/repo/tree/develop`. Para um commit, ou um branch com `/` no nome, use a [linha de comando](#selecao-de-branch-e-commit).
+- **Branch ou tag**: cole o endereço da página do branch, como `https://github.com/owner/repo/tree/develop`. Para um commit, ou um branch ou tag com `/` no nome, use a [linha de comando](#selecao-de-branch-e-commit).
 - **Parte de um repositório**: digite um padrão como `src/**` em **Include Patterns**. Uma pasta na URL é ignorada, e o repositório inteiro é empacotado.
 - **Depois de empacotar uma URL**: abra a aba **File Selection**, desmarque os arquivos de que não precisa e clique em **Re-pack Selected**.
 - **Tamanho da pasta**: seu navegador compacta a pasta antes de enviá-la, e o limite se aplica ao tamanho compactado. Tudo o que está na pasta conta, inclusive `node_modules`. Se ela for grande demais, escolha uma pasta menor ou use a linha de comando.
+- **Conteúdo de pastas e arquivos ZIP**: no máximo 10.000 arquivos e pastas, e 100 MB antes da compactação.
 - **Repositórios grandes**: o empacotamento pode exceder o tempo limite. Restrinja-o com **Include Patterns** ou use a linha de comando.
 
 Pastas e arquivos ZIP são enviados ao servidor do Repomix e excluídos após o processamento. Se o código não puder sair do seu computador, use a linha de comando. Consulte a [Política de Privacidade](/pt-br/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/pt-br/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | `true` para manter principalmente a estrutura do código, consulte [Compressão de Código](/pt-br/guide/code-compress) |
 | `removeComments` | `true` para remover comentários |
 
-Para as demais opções, configure-as na página e copie o endereço do navegador. Ele muda à medida que você edita.
+Para as demais opções, configure-as na página e copie o endereço do navegador. Ele muda à medida que você edita. Os arquivos que você desmarca em **File Selection** não são salvos no endereço.
 
 ## Com um único comando
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-O Repomix usa um arquivo compactado do GitHub quando disponível. Caso contrário, clona o repositório (geralmente com profundidade 1) e remove `.git`. Nos dois casos, o arquivo gerado contém uma única versão do repositório, sem o histórico do Git. A ordenação por frequência de alterações, `--include-diffs` e `--include-logs` não têm efeito com `--remote`, mesmo com `--remote-trust-config`. Para usá-los, clone o repositório e execute `repomix` dentro dele. Ali, por padrão, os arquivos alterados com mais frequência nos últimos 100 commits aparecem por último.
+O Repomix usa um arquivo compactado do GitHub quando disponível. Caso contrário, clona o repositório (geralmente com profundidade 1) e remove `.git`. Nos dois casos, o arquivo gerado contém uma única versão do repositório, sem o histórico do Git. A ordenação por frequência de alterações, `--include-diffs` e `--include-logs` não têm efeito com `--remote`, mesmo com `--remote-trust-config`. Para usá-los, clone o repositório e execute `repomix` dentro dele. Por padrão, os arquivos alterados com mais frequência nos últimos 100 commits aparecem então por último. Para incluir diffs e logs, adicione `--include-diffs` e `--include-logs`. Faça isso apenas com repositórios em que você confia: dentro de um clone, o Repomix carrega o arquivo `repomix.config.*` desse repositório, que pode executar código no seu computador.
 
 ## Repositórios privados
 
@@ -124,7 +125,7 @@ A linha de comando pode empacotar um repositório privado se o Git do seu comput
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-O Repomix não pede senha. Se você já tem uma cópia do repositório, execute `repomix` dentro dessa pasta.
+`owner/repo` também funciona se o Git já conseguir clonar o repositório por HTTPS. Caso contrário, use o endereço SSH como acima. O Repomix não pede senha. Se você já tem uma cópia do repositório, execute `repomix` dentro dessa pasta.
 
 ## Controle de Saída
 

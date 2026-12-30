@@ -35,7 +35,7 @@ Vậy là xong! Bạn sẽ tìm thấy một tệp `repomix-output.xml` chứa t
 Các bước giống nhau với mọi ứng dụng chat AI có nhận tệp.
 
 1. **Đóng gói mã nguồn.** Chạy `npx repomix@latest` trong dự án của bạn. Với kho lưu trữ trên GitHub, bạn cũng có thể [dùng repomix.com hoặc URL của kho](remote-repository-processing.md).
-2. **Đính kèm tệp.** Mở một cuộc trò chuyện mới và thêm `repomix-output.xml` làm tệp đính kèm. Đừng dán nội dung, vì toàn bộ codebase thường quá dài so với ô tin nhắn.
+2. **Đính kèm tệp.** Mở một cuộc trò chuyện mới và đính kèm tệp bạn đã tải xuống từ repomix.com, hoặc `repomix-output.xml`. Đừng dán nội dung, vì toàn bộ codebase thường quá dài so với ô tin nhắn.
 3. **Nói điều bạn muốn.** Nêu nhiệm vụ và yêu cầu đường dẫn tệp để bạn có thể kiểm tra câu trả lời:
 
    ```text

@@ -73,7 +73,7 @@ Accedi istantaneamente a Repomix direttamente da qualsiasi repository GitHub! La
 ## Requisiti di Sistema
 
 - Node.js: ≥ 22.18.0
-- Git: Richiesto per l'elaborazione dei repository remoti
+- Git: Richiesto solo per [alcuni repository remoti](/it/guide/remote-repository-processing#prerequisiti)
 
 ## Verifica
 

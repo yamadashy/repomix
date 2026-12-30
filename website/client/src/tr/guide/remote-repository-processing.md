@@ -10,7 +10,7 @@ Repomix, bir GitHub deposundaki kodu ve diğer metin dosyalarını ChatGPT, Clau
 Bu dosyayı elde etmenin iki yolu vardır:
 
 - **Tarayıcıda**: [repomix.com](https://repomix.com/tr/) adresini açın, depo URL’sini yapıştırın, **Pack** düğmesine, ardından **Download** düğmesine tıklayın. Bu yöntem herkese açık depolarda çalışır.
-- **Bilgisayarınızda**: şu komutu çalıştırın. Node.js gerektirir ve erişiminiz olan özel depolarda da çalışır.
+- **Bilgisayarınızda**: şu komutu çalıştırın. Node.js gerektirir ve erişiminiz olan özel depolarda da çalışır. Yalnızca SSH erişiminiz varsa [SSH adresini](#ozel-depolar) kullanın.
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ Giriş alanının yanındaki üç düğme neyi paketleyeceğinizi belirler:
 | Klasör | Bilgisayarınızdaki bir klasör | Sıkıştırma sonrası 10 MB |
 | ZIP dosyası | Bir `.zip` dosyası | 10 MB |
 
-- **Dal veya etiket**: dal sayfasının adresini yapıştırın, örneğin `https://github.com/owner/repo/tree/develop`. Bir commit veya adında `/` bulunan bir dal için [komut satırını](#dal-ve-commit-secimi) kullanın.
+- **Dal veya etiket**: dal sayfasının adresini yapıştırın, örneğin `https://github.com/owner/repo/tree/develop`. Bir commit veya adında `/` bulunan bir dal ya da etiket için [komut satırını](#dal-ve-commit-secimi) kullanın.
 - **Deponun bir bölümü**: **Include Patterns** alanına `src/**` gibi bir kalıp girin. URL’deki klasör yok sayılır ve deponun tamamı paketlenir.
 - **Bir URL’yi paketledikten sonra**: **File Selection** sekmesini açın, ihtiyacınız olmayan dosyaların işaretini kaldırın ve **Re-pack Selected** düğmesine tıklayın.
 - **Klasör boyutu**: tarayıcınız klasörü göndermeden önce sıkıştırır ve sınır sıkıştırılmış boyuta uygulanır. `node_modules` dahil klasördeki her şey hesaba katılır. Klasör çok büyükse daha küçük bir klasör seçin veya komut satırını kullanın.
+- **Klasör ve ZIP içeriği**: en fazla 10.000 dosya ve klasör, sıkıştırma öncesi en fazla 100 MB.
 - **Büyük depolar**: paketleme zaman aşımına uğrayabilir. **Include Patterns** ile kapsamı daraltın veya komut satırını kullanın.
 
 Klasörler ve ZIP dosyaları Repomix sunucusuna yüklenir ve işlendikten sonra silinir. Kodun bilgisayarınızdan çıkmaması gerekiyorsa komut satırını kullanın. Bkz. [Gizlilik Politikası](/tr/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/tr/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | Ağırlıklı olarak kod yapısını korumak için `true`, bkz. [Kod Sıkıştırma](/tr/guide/code-compress) |
 | `removeComments` | Yorumları kaldırmak için `true` |
 
-Diğer seçenekleri sayfada ayarlayın ve adresi tarayıcınızdan kopyalayın. Adres, siz düzenledikçe değişir.
+Diğer seçenekleri sayfada ayarlayın ve adresi tarayıcınızdan kopyalayın. Adres, siz düzenledikçe değişir. **File Selection** sekmesinde işaretini kaldırdığınız dosyalar adrese kaydedilmez.
 
 ## Tek komutla
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix varsa GitHub arşivini kullanır. Aksi hâlde depoyu klonlar (genellikle derinlik 1) ve `.git` dizinini siler. Her iki durumda da dosya, deponun Git geçmişi olmayan tek bir sürümünü içerir. Değişiklik sıklığına göre sıralama, `--include-diffs` ve `--include-logs`, `--remote` ile kullanıldığında `--remote-trust-config` olsa bile etkisizdir. Bunları kullanmak için depoyu klonlayın ve `repomix` komutunu deponun içinde çalıştırın. Orada varsayılan olarak son 100 commit içinde en sık değişen dosyalar en sonda yer alır.
+Repomix varsa GitHub arşivini kullanır. Aksi hâlde depoyu klonlar (genellikle derinlik 1) ve `.git` dizinini siler. Her iki durumda da dosya, deponun Git geçmişi olmayan tek bir sürümünü içerir. Değişiklik sıklığına göre sıralama, `--include-diffs` ve `--include-logs`, `--remote` ile kullanıldığında `--remote-trust-config` olsa bile etkisizdir. Bunları kullanmak için depoyu klonlayın ve `repomix` komutunu deponun içinde çalıştırın. Bu durumda varsayılan olarak son 100 commit içinde en sık değişen dosyalar en sonda yer alır. Git farklarını ve günlüklerini eklemek için `--include-diffs` ve `--include-logs` kullanın. Bunu yalnızca güvendiğiniz depolarda yapın: Repomix, klonun içinde o deponun `repomix.config.*` dosyasını yükler ve bu dosya bilgisayarınızda kod çalıştırabilir.
 
 ## Özel depolar
 
@@ -124,7 +125,7 @@ Bilgisayarınızdaki Git, SSH veya kayıtlı kimlik bilgileri aracılığıyla �
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix parola sormaz. Deponun bir kopyası zaten elinizdeyse bunun yerine `repomix` komutunu o klasörün içinde çalıştırın.
+Git depoyu HTTPS üzerinden zaten klonlayabiliyorsa `owner/repo` da çalışır. Aksi hâlde yukarıdaki gibi SSH adresini kullanın. Repomix parola sormaz. Deponun bir kopyası zaten elinizdeyse bunun yerine `repomix` komutunu o klasörün içinde çalıştırın.
 
 ## Çıktı Kontrolü
 

@@ -35,7 +35,7 @@ npx repomix@latest
 Los pasos son los mismos en cualquier chat de IA que acepte archivos.
 
 1. **Empaqueta el código.** Ejecuta `npx repomix@latest` en tu proyecto. Para un repositorio en GitHub, también puedes [usar repomix.com o la URL del repositorio](remote-repository-processing.md).
-2. **Adjunta el archivo.** Abre un chat nuevo y añade `repomix-output.xml` como archivo adjunto. No pegues su contenido, porque una base de código completa suele ser demasiado larga para el cuadro de mensaje.
+2. **Adjunta el archivo.** Abre un chat nuevo y adjunta el archivo que descargaste de repomix.com o `repomix-output.xml`. No pegues su contenido, porque una base de código completa suele ser demasiado larga para el cuadro de mensaje.
 3. **Di lo que quieres.** Indica la tarea y pide las rutas de los archivos para poder comprobar la respuesta:
 
    ```text

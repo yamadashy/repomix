@@ -35,7 +35,7 @@ Hepsi bu kadar! Tüm deponuzu yapay zeka dostu bir formatta içeren bir `repomix
 Adımlar, dosya kabul eden tüm yapay zeka sohbetlerinde aynıdır.
 
 1. **Kodu paketleyin.** Projenizde `npx repomix@latest` komutunu çalıştırın. GitHub’daki bir depo için [repomix.com’u veya deponun URL’sini de kullanabilirsiniz](remote-repository-processing.md).
-2. **Dosyayı ekleyin.** Yeni bir sohbet başlatın ve `repomix-output.xml` dosyasını ek olarak yükleyin. İçeriğini yapıştırmayın, çünkü bir kod tabanının tamamı genellikle mesaj kutusu için fazla uzundur.
+2. **Dosyayı ekleyin.** Yeni bir sohbet başlatın ve repomix.com’dan indirdiğiniz dosyayı veya `repomix-output.xml` dosyasını ekleyin. İçeriğini yapıştırmayın, çünkü bir kod tabanının tamamı genellikle mesaj kutusu için fazla uzundur.
 3. **Ne istediğinizi söyleyin.** Görevi belirtin ve yanıtı kontrol edebilmek için dosya yollarını isteyin:
 
    ```text

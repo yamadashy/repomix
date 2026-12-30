@@ -35,7 +35,7 @@ C'est tout! Vous trouverez un fichier `repomix-output.xml` contenant l'intégral
 Les étapes sont les mêmes pour toute IA conversationnelle qui accepte les fichiers.
 
 1. **Empaquetez le code.** Exécutez `npx repomix@latest` dans votre projet. Pour un dépôt sur GitHub, vous pouvez aussi [utiliser repomix.com ou l'URL du dépôt](remote-repository-processing.md).
-2. **Joignez le fichier.** Démarrez une nouvelle conversation et ajoutez `repomix-output.xml` en pièce jointe. Ne collez pas son contenu, car une base de code entière est généralement trop longue pour la zone de message.
+2. **Joignez le fichier.** Démarrez une nouvelle conversation et joignez le fichier téléchargé depuis repomix.com ou `repomix-output.xml`. Ne collez pas son contenu, car une base de code entière est généralement trop longue pour la zone de message.
 3. **Dites ce que vous voulez.** Décrivez la tâche et demandez les chemins des fichiers afin de pouvoir vérifier la réponse :
 
    ```text

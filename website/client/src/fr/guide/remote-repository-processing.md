@@ -10,7 +10,7 @@ Repomix réunit le code et les autres fichiers texte d'un dépôt GitHub dans un
 Il y a deux façons de l'obtenir :
 
 - **Dans le navigateur** : ouvrez [repomix.com](https://repomix.com/fr/), collez l'URL du dépôt, cliquez sur **Pack**, puis sur **Download**. Cela fonctionne pour les dépôts publics.
-- **Sur votre ordinateur** : exécutez cette commande. Elle nécessite Node.js et fonctionne aussi avec les dépôts privés auxquels vous avez accès.
+- **Sur votre ordinateur** : exécutez cette commande. Elle nécessite Node.js et fonctionne aussi avec les dépôts privés auxquels vous avez accès. Si vous n'avez accès que par SSH, utilisez l'[adresse SSH](#depots-prives).
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ Les trois boutons à côté du champ de saisie permettent de choisir ce que vous
 | Dossier | Un dossier de votre ordinateur | 10 Mo après compression |
 | Fichier ZIP | Un fichier `.zip` | 10 Mo |
 
-- **Branche ou tag** : collez l'adresse de la page de la branche, par exemple `https://github.com/owner/repo/tree/develop`. Pour un commit, ou une branche dont le nom contient `/`, utilisez la [ligne de commande](#selection-de-branche-et-de-commit).
+- **Branche ou tag** : collez l'adresse de la page de la branche, par exemple `https://github.com/owner/repo/tree/develop`. Pour un commit, ou une branche ou un tag dont le nom contient `/`, utilisez la [ligne de commande](#selection-de-branche-et-de-commit).
 - **Une partie d'un dépôt** : saisissez un motif tel que `src/**` sous **Include Patterns**. Un dossier indiqué dans l'URL est ignoré et le dépôt entier est empaqueté.
 - **Après avoir empaqueté une URL** : ouvrez l'onglet **File Selection**, décochez les fichiers dont vous n'avez pas besoin et cliquez sur **Re-pack Selected**.
 - **Taille du dossier** : votre navigateur compresse le dossier avant de l'envoyer, et la limite s'applique à la taille compressée. Tout le contenu du dossier compte, y compris `node_modules`. S'il est trop volumineux, choisissez un dossier plus petit ou utilisez la ligne de commande.
+- **Contenu des dossiers et des fichiers ZIP** : au maximum 10 000 fichiers et dossiers, et 100 Mo avant compression.
 - **Dépôts volumineux** : l'empaquetage peut dépasser le délai d'attente. Restreignez-le avec **Include Patterns** ou utilisez la ligne de commande.
 
 Les dossiers et les fichiers ZIP sont envoyés au serveur Repomix et supprimés après traitement. Si le code ne doit pas quitter votre ordinateur, utilisez la ligne de commande. Consultez la [Politique de confidentialité](/fr/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/fr/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | `true` pour conserver principalement la structure du code, voir [Compression de code](/fr/guide/code-compress) |
 | `removeComments` | `true` pour supprimer les commentaires |
 
-Pour les autres options, réglez-les sur la page et copiez l'adresse depuis votre navigateur. Elle change à mesure que vous modifiez les réglages.
+Pour les autres options, réglez-les sur la page et copiez l'adresse depuis votre navigateur. Elle change à mesure que vous modifiez les réglages. Les fichiers que vous décochez dans **File Selection** ne sont pas enregistrés dans l'adresse.
 
 ## Avec une seule commande
 
@@ -112,7 +113,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix utilise une archive GitHub si possible. Sinon, il clone le dépôt (généralement avec une profondeur de 1) et supprime `.git`. Dans les deux cas, le fichier contient une seule version du dépôt, sans l'historique Git. Le tri par fréquence de modification, `--include-diffs` et `--include-logs` n'ont aucun effet avec `--remote`, même avec `--remote-trust-config`. Pour les utiliser, clonez le dépôt et exécutez `repomix` à l'intérieur. Dans ce cas, les fichiers les plus souvent modifiés au cours des 100 derniers commits apparaissent en dernier par défaut.
+Repomix utilise une archive GitHub si possible. Sinon, il clone le dépôt (généralement avec une profondeur de 1) et supprime `.git`. Dans les deux cas, le fichier contient une seule version du dépôt, sans l'historique Git. Le tri par fréquence de modification, `--include-diffs` et `--include-logs` n'ont aucun effet avec `--remote`, même avec `--remote-trust-config`. Pour les utiliser, clonez le dépôt et exécutez `repomix` à l'intérieur. Par défaut, les fichiers les plus souvent modifiés au cours des 100 derniers commits apparaissent alors en dernier. Pour inclure les différences et l'historique, ajoutez `--include-diffs` et `--include-logs`. Ne le faites qu'avec des dépôts de confiance : dans un clone, Repomix charge le fichier `repomix.config.*` de ce dépôt, qui peut exécuter du code sur votre ordinateur.
 
 ## Dépôts privés
 
@@ -122,7 +123,7 @@ La ligne de commande peut empaqueter un dépôt privé si Git sur votre ordinate
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix ne demande pas de mot de passe. Si vous avez déjà une copie du dépôt, exécutez plutôt `repomix` dans ce dossier.
+`owner/repo` fonctionne aussi si Git peut déjà cloner le dépôt via HTTPS. Sinon, utilisez l'adresse SSH comme ci-dessus. Repomix ne demande pas de mot de passe. Si vous avez déjà une copie du dépôt, exécutez plutôt `repomix` dans ce dossier.
 
 ## Contrôle de la sortie
 

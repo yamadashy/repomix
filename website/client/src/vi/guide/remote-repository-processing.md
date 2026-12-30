@@ -10,7 +10,7 @@ Repomix gộp mã nguồn và các tệp văn bản khác của một kho lưu t
 Có hai cách để tạo tệp này:
 
 - **Trên trình duyệt**: mở [repomix.com](https://repomix.com/vi/), dán URL của kho lưu trữ, nhấp **Pack**, rồi **Download**. Cách này dùng được với các kho lưu trữ công khai.
-- **Trên máy tính của bạn**: chạy lệnh sau. Lệnh cần Node.js và cũng dùng được với các kho lưu trữ riêng tư mà bạn có quyền truy cập.
+- **Trên máy tính của bạn**: chạy lệnh sau. Lệnh cần Node.js và cũng dùng được với các kho lưu trữ riêng tư mà bạn có quyền truy cập. Nếu bạn chỉ có quyền truy cập qua SSH, hãy dùng [địa chỉ SSH](#kho-luu-tru-rieng-tu).
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ Ba nút cạnh ô nhập cho phép bạn chọn nội dung cần đóng gói:
 | Thư mục | Một thư mục trên máy tính của bạn | 10 MB sau khi nén |
 | Tệp ZIP | Một tệp `.zip` | 10 MB |
 
-- **Nhánh hoặc tag**: dán địa chỉ trang của nhánh, ví dụ `https://github.com/owner/repo/tree/develop`. Với một commit, hoặc nhánh có `/` trong tên, hãy dùng [dòng lệnh](#lua-chon-nhanh-va-commit).
+- **Nhánh hoặc tag**: dán địa chỉ trang của nhánh, ví dụ `https://github.com/owner/repo/tree/develop`. Với một commit, hoặc nhánh hay tag có `/` trong tên, hãy dùng [dòng lệnh](#lua-chon-nhanh-va-commit).
 - **Một phần của kho lưu trữ**: nhập một mẫu như `src/**` vào ô **Include Patterns**. Thư mục trong URL bị bỏ qua, và toàn bộ kho lưu trữ được đóng gói.
 - **Sau khi đóng gói từ URL**: mở tab **File Selection**, bỏ chọn các tệp bạn không cần, rồi nhấp **Re-pack Selected**.
 - **Kích thước thư mục**: trình duyệt nén thư mục trước khi gửi, và giới hạn áp dụng cho kích thước sau khi nén. Mọi thứ trong thư mục đều được tính, kể cả `node_modules`. Nếu thư mục quá lớn, hãy chọn thư mục nhỏ hơn hoặc dùng dòng lệnh.
+- **Nội dung thư mục và tệp ZIP**: tối đa 10.000 tệp và thư mục, và 100 MB trước khi nén.
 - **Kho lưu trữ lớn**: việc đóng gói có thể bị hết thời gian chờ. Hãy thu hẹp bằng **Include Patterns** hoặc dùng dòng lệnh.
 
 Thư mục và tệp ZIP được tải lên máy chủ Repomix và bị xóa sau khi xử lý. Nếu mã không được phép rời khỏi máy tính của bạn, hãy dùng dòng lệnh. Xem [Chính sách quyền riêng tư](/vi/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/vi/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | `true` để giữ lại chủ yếu cấu trúc mã, xem [Nén mã](/vi/guide/code-compress) |
 | `removeComments` | `true` để xóa comment |
 
-Với các tùy chọn khác, hãy thiết lập trên trang rồi sao chép địa chỉ từ trình duyệt. Địa chỉ thay đổi khi bạn chỉnh sửa.
+Với các tùy chọn khác, hãy thiết lập trên trang rồi sao chép địa chỉ từ trình duyệt. Địa chỉ thay đổi khi bạn chỉnh sửa. Các tệp bạn bỏ chọn trong **File Selection** không được lưu trong địa chỉ.
 
 ## Chỉ với một lệnh
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix dùng tệp lưu trữ từ GitHub nếu có. Nếu không, Repomix nhân bản kho lưu trữ (thường với độ sâu 1) rồi xóa `.git`. Trong cả hai trường hợp, tệp chứa một phiên bản của kho lưu trữ, không có lịch sử Git. Việc sắp xếp theo tần suất thay đổi, `--include-diffs` và `--include-logs` không có tác dụng với `--remote`, ngay cả khi dùng `--remote-trust-config`. Để dùng chúng, hãy nhân bản kho lưu trữ và chạy `repomix` bên trong đó. Khi đó, theo mặc định, các tệp thay đổi thường xuyên nhất trong 100 commit gần nhất nằm ở cuối.
+Repomix dùng tệp lưu trữ từ GitHub nếu có. Nếu không, Repomix nhân bản kho lưu trữ (thường với độ sâu 1) rồi xóa `.git`. Trong cả hai trường hợp, tệp chứa một phiên bản của kho lưu trữ, không có lịch sử Git. Việc sắp xếp theo tần suất thay đổi, `--include-diffs` và `--include-logs` không có tác dụng với `--remote`, ngay cả khi dùng `--remote-trust-config`. Để dùng chúng, hãy nhân bản kho lưu trữ và chạy `repomix` bên trong đó. Khi đó, theo mặc định, các tệp thay đổi thường xuyên nhất trong 100 commit gần nhất nằm ở cuối. Để thêm bản diff và nhật ký, hãy dùng `--include-diffs` và `--include-logs`. Chỉ làm vậy với kho lưu trữ mà bạn tin cậy: bên trong bản sao, Repomix tải tệp `repomix.config.*` của kho đó, và tệp này có thể chạy mã trên máy tính của bạn.
 
 ## Kho lưu trữ riêng tư
 
@@ -124,7 +125,7 @@ Dòng lệnh có thể đóng gói kho lưu trữ riêng tư nếu Git trên má
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix không hỏi mật khẩu. Nếu bạn đã có bản sao của kho lưu trữ, hãy chạy `repomix` bên trong thư mục đó.
+`owner/repo` cũng dùng được nếu Git đã có thể nhân bản kho lưu trữ qua HTTPS. Nếu không, hãy dùng địa chỉ SSH như trên. Repomix không hỏi mật khẩu. Nếu bạn đã có bản sao của kho lưu trữ, hãy chạy `repomix` bên trong thư mục đó.
 
 ## Kiểm soát đầu ra
 

@@ -35,7 +35,7 @@ npx repomix@latest
 任何支持附加文件的 AI 聊天工具，步骤都相同。
 
 1. **打包代码。** 在项目中运行 `npx repomix@latest`。对于 GitHub 上的仓库，你也可以[使用 repomix.com 或仓库 URL](remote-repository-processing.md)。
-2. **附加文件。** 开始一个新对话，将 `repomix-output.xml` 作为附件添加。不要粘贴其内容，因为整个代码库通常太长，消息框装不下。
+2. **附加文件。** 开始一个新对话，附加从 repomix.com 下载的文件或 `repomix-output.xml`。不要粘贴其内容，因为整个代码库通常太长，消息框装不下。
 3. **说明你的需求。** 写明任务，并要求给出文件路径，以便核对回答：
 
    ```text
@@ -57,7 +57,7 @@ npx repomix@latest --include "src/auth/**" --copy
 
 支持的文件类型和大小限制取决于所用工具和订阅方案。请查看 [ChatGPT](https://help.openai.com/zh-hans-cn/articles/8555545-uploading-files-audio-and-videos-to-chatgpt)、[Claude](https://support.claude.com/zh-CN/articles/8241126) 和 [Gemini](https://support.google.com/gemini/answer/14903178?hl=zh-CN) 的官方帮助。
 
-附加文件会将其内容发送给相应的服务。`repomix` 命令会排除其中发现已知类型密钥的文件，但无法找出全部密钥，因此在分享私有代码之前请先检查该文件。请参阅[安全性](security.md)。
+附加文件会将其内容发送给相应的服务。`repomix` 命令会排除其中发现已知类型敏感信息的文件，但无法找出全部敏感信息，因此在分享私有代码之前请先检查该文件。请参阅[安全性](security.md)。
 
 AI 将分析你的整个代码库并提供全面的见解：
 

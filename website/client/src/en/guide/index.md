@@ -53,7 +53,7 @@ That's it! You'll find a `repomix-output.xml` file containing your entire reposi
 The steps are the same for any AI chat that accepts files.
 
 1. **Pack the code.** Run `npx repomix@latest` in your project. For a repository on GitHub, you can also [use repomix.com or the repository URL](remote-repository-processing.md).
-2. **Attach the file.** Start a new chat and add `repomix-output.xml` as an attachment. Do not paste it, because a whole codebase is usually too long for the message box.
+2. **Attach the file.** Start a new chat and attach the file you downloaded from repomix.com, or `repomix-output.xml`. Do not paste it, because a whole codebase is usually too long for the message box.
 3. **Say what you want.** Name the task, and ask for file paths so that you can check the answer:
 
    ```text

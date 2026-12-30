@@ -35,7 +35,7 @@ Das war's! Sie finden eine `repomix-output.xml` Datei, die Ihr gesamtes Reposito
 Die Schritte sind bei jedem KI-Chat, der Dateien annimmt, dieselben.
 
 1. **Code packen.** Führen Sie `npx repomix@latest` in Ihrem Projekt aus. Für ein Repository auf GitHub können Sie auch [repomix.com oder die URL des Repositorys verwenden](remote-repository-processing.md).
-2. **Datei anhängen.** Starten Sie einen neuen Chat und fügen Sie `repomix-output.xml` als Anhang hinzu. Fügen Sie den Inhalt nicht als Text ein, denn eine ganze Codebasis ist meist zu lang für das Eingabefeld.
+2. **Datei anhängen.** Starten Sie einen neuen Chat und hängen Sie die von repomix.com heruntergeladene Datei oder `repomix-output.xml` an. Fügen Sie den Inhalt nicht als Text ein, denn eine ganze Codebasis ist meist zu lang für das Eingabefeld.
 3. **Sagen, was Sie möchten.** Benennen Sie die Aufgabe und bitten Sie um Dateipfade, damit Sie die Antwort überprüfen können:
 
    ```text

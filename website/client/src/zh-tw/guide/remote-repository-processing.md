@@ -10,7 +10,7 @@ Repomix 會將 GitHub 儲存庫中的程式碼和其他文字檔案放進一個�
 有兩種方式可以取得它：
 
 - **在瀏覽器中**：開啟 [repomix.com](https://repomix.com/zh-tw/)，貼上儲存庫 URL，點擊 **Pack**，然後點擊 **Download**。此方式適用於公開儲存庫。
-- **在你的電腦上**：執行以下命令。需要 Node.js，對你有存取權限的私有儲存庫同樣適用。
+- **在你的電腦上**：執行以下命令。需要 Node.js，對你有存取權限的私有儲存庫同樣適用。如果你只能透過 SSH 存取，請使用 [SSH 位址](#私有儲存庫)。
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,15 +28,16 @@ Repomix 會將 GitHub 儲存庫中的程式碼和其他文字檔案放進一個�
 | 資料夾 | 你電腦上的資料夾 | 壓縮後 10 MB |
 | ZIP 檔案 | `.zip` 檔案 | 10 MB |
 
-- **分支或標籤**：貼上分支頁面的網址，例如 `https://github.com/owner/repo/tree/develop`。如果要指定提交，或分支名稱中包含 `/`，請使用[命令列](#分支和提交選擇)。
+- **分支或標籤**：貼上分支頁面的網址，例如 `https://github.com/owner/repo/tree/develop`。如果要指定提交，或分支、標籤的名稱中包含 `/`，請使用[命令列](#分支和提交選擇)。
 - **儲存庫的一部分**：在 **Include Patterns** 中輸入 `src/**` 之類的模式。URL 中的資料夾會被忽略，整個儲存庫都會被打包。
 - **打包 URL 之後**：開啟 **File Selection** 分頁，取消勾選不需要的檔案，然後點擊 **Re-pack Selected**。
 - **資料夾大小**：瀏覽器會先壓縮資料夾再傳送，限制針對的是壓縮後的大小。資料夾中的所有內容都計算在內，包括 `node_modules`。如果超出限制，請選擇較小的資料夾或使用命令列。
+- **資料夾和 ZIP 檔案的內容**：檔案和資料夾合計最多 10,000 個，壓縮前最大 100 MB。
 - **大型儲存庫**：打包可能逾時。請用 **Include Patterns** 縮小範圍，或使用命令列。
 
 資料夾和 ZIP 檔案會上傳到 Repomix 伺服器，並在處理後刪除。如果程式碼不能離開你的電腦，請使用命令列。請參閱[隱私權政策](/zh-tw/guide/privacy)。
 
-repomix.com 會對資料夾和 ZIP 檔案執行[密鑰檢查](/zh-tw/guide/security)，但不會對儲存庫 URL 執行，因為這些儲存庫本來就是公開的。
+repomix.com 會對資料夾和 ZIP 檔案執行[敏感資訊檢查](/zh-tw/guide/security)，但不會對儲存庫 URL 執行，因為這些儲存庫本來就是公開的。
 
 ### 直接開啟儲存庫的連結
 
@@ -61,7 +62,7 @@ https://repomix.com/zh-tw/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | 設為 `true` 時主要保留程式碼結構，請參閱[程式碼壓縮](/zh-tw/guide/code-compress) |
 | `removeComments` | 設為 `true` 時移除註解 |
 
-其他選項請在頁面上設定，再從瀏覽器複製網址。網址會隨你的修改而改變。
+其他選項請在頁面上設定，再從瀏覽器複製網址。網址會隨你的修改而改變。在 **File Selection** 中取消勾選的檔案不會儲存在網址中。
 
 ## 用一行命令完成
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix 優先使用 GitHub 封存檔，否則會複製儲存庫（深度通常為 1）並刪除 `.git`。無論哪種方式，產生的檔案都只包含儲存庫的一個版本，不含 Git 歷史記錄。使用 `--remote` 時，依變更頻率排序、`--include-diffs` 和 `--include-logs` 都不會生效，即使加上 `--remote-trust-config` 也一樣。要使用這些功能，請複製儲存庫並在其中執行 `repomix`。在這種情況下，預設在最近 100 次提交中變更越頻繁的檔案越靠後。
+Repomix 優先使用 GitHub 封存檔，否則會複製儲存庫（深度通常為 1）並刪除 `.git`。無論哪種方式，產生的檔案都只包含儲存庫的一個版本，不含 Git 歷史記錄。使用 `--remote` 時，依變更頻率排序、`--include-diffs` 和 `--include-logs` 都不會生效，即使加上 `--remote-trust-config` 也一樣。要使用這些功能，請複製儲存庫並在其中執行 `repomix`。這時，預設在最近 100 次提交中變更越頻繁的檔案越靠後。要包含差異和記錄，請加上 `--include-diffs` 和 `--include-logs`。請只對你信任的儲存庫這樣做：在複製的儲存庫中執行時，Repomix 會載入該儲存庫的 `repomix.config.*` 檔案，而該檔案可以在你的電腦上執行程式碼。
 
 ## 私有儲存庫
 
@@ -124,7 +125,7 @@ Repomix 優先使用 GitHub 封存檔，否則會複製儲存庫（深度通常�
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix 不會要求輸入密碼。如果你已經有儲存庫的副本，請直接在該資料夾中執行 `repomix`。
+如果 Git 已經可以透過 HTTPS 複製該儲存庫，也可以使用 `owner/repo`。否則，請像上面那樣使用 SSH 位址。Repomix 不會要求輸入密碼。如果你已經有儲存庫的副本，請直接在該資料夾中執行 `repomix`。
 
 ## 輸出控制
 

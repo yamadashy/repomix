@@ -10,7 +10,7 @@ Repomix puts the code and other text files of a GitHub repository into one file 
 There are two ways to get it:
 
 - **In the browser**: open [repomix.com](https://repomix.com), paste the repository URL, click **Pack**, then **Download**. This works for public repositories.
-- **On your computer**: run this command. It needs Node.js, and it also works for private repositories you have access to.
+- **On your computer**: run this command. It needs Node.js, and it also works for private repositories you have access to. If you only have SSH access, use the [SSH address](#private-repositories).
 
   ```bash
   npx repomix@latest --remote owner/repo
@@ -28,10 +28,11 @@ The three buttons next to the input field choose what you pack:
 | Folder | A folder on your computer | 10 MB after compression |
 | ZIP file | A `.zip` file | 10 MB |
 
-- **Branch or tag**: paste the address of the branch page, such as `https://github.com/owner/repo/tree/develop`. For a commit, or a branch with `/` in its name, use the [command line](#branch-and-commit-selection).
+- **Branch or tag**: paste the address of the branch page, such as `https://github.com/owner/repo/tree/develop`. For a commit, or a branch or tag with `/` in its name, use the [command line](#branch-and-commit-selection).
 - **Part of a repository**: enter a pattern such as `src/**` under **Include Patterns**. A folder in the URL is ignored, and the whole repository is packed.
 - **After packing a URL**: open the **File Selection** tab, untick the files you do not need, and click **Re-pack Selected**.
 - **Folder size**: your browser compresses the folder before sending it, and the limit applies to the compressed size. Everything in the folder counts, including `node_modules`. If it is too big, choose a smaller folder or use the command line.
+- **Folder and ZIP contents**: at most 10,000 files and folders, and 100 MB before compression.
 - **Large repositories**: packing can time out. Narrow it with **Include Patterns** or use the command line.
 
 Folders and ZIP files are uploaded to the Repomix server and deleted after processing. If the code must not leave your computer, use the command line. See the [Privacy Policy](/guide/privacy).
@@ -61,7 +62,7 @@ https://repomix.com/?repo=owner/repo&format=markdown&include=src/**
 | `compress` | `true` to keep mainly the code structure, see [Code Compression](/guide/code-compress) |
 | `removeComments` | `true` to remove comments |
 
-For the other options, set them on the page and copy the address from your browser. It changes as you edit.
+For the other options, set them on the page and copy the address from your browser. It changes as you edit. Files you untick under **File Selection** are not saved in the address.
 
 ## With one command
 
@@ -114,7 +115,7 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
-Repomix uses a GitHub archive when available. Otherwise it clones the repository (usually at depth 1) and removes `.git`. Either way, the file contains one version of the repository, without Git history. Sorting by change frequency, `--include-diffs` and `--include-logs` have no effect with `--remote`, even with `--remote-trust-config`. To use them, clone the repository and run `repomix` inside it. There, files changed most often in the last 100 commits come last by default.
+Repomix uses a GitHub archive when available. Otherwise it clones the repository (usually at depth 1) and removes `.git`. Either way, the file contains one version of the repository, without Git history. Sorting by change frequency, `--include-diffs` and `--include-logs` have no effect with `--remote`, even with `--remote-trust-config`. To use them, clone the repository and run `repomix` inside it. Files changed most often in the last 100 commits then come last by default. For diffs and logs, add `--include-diffs` and `--include-logs`. Do this only with repositories you trust: inside a clone, Repomix loads that repository's `repomix.config.*` file, which can run code on your computer.
 
 ## Private repositories
 
@@ -124,7 +125,7 @@ The command line can pack a private repository if Git on your computer can alrea
 repomix --remote git@github.com:owner/private-repo.git
 ```
 
-Repomix does not ask for a password. If you already have a copy of the repository, run `repomix` inside that folder instead.
+`owner/repo` also works if Git can already clone the repository over HTTPS. Otherwise, use the SSH address as above. Repomix does not ask for a password. If you already have a copy of the repository, run `repomix` inside that folder instead.
 
 ## Output Control
 

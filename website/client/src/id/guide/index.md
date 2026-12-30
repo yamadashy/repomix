@@ -35,7 +35,7 @@ Itu saja! Anda akan menemukan file `repomix-output.xml` yang berisi seluruh repo
 Langkahnya sama untuk semua chat AI yang menerima file.
 
 1. **Kemas kode.** Jalankan `npx repomix@latest` di proyek Anda. Untuk repositori di GitHub, Anda juga bisa [menggunakan repomix.com atau URL repositori](remote-repository-processing.md).
-2. **Lampirkan file.** Mulai chat baru dan tambahkan `repomix-output.xml` sebagai lampiran. Jangan menempelkan isinya, karena seluruh basis kode biasanya terlalu panjang untuk kotak pesan.
+2. **Lampirkan file.** Mulai chat baru dan lampirkan file yang Anda unduh dari repomix.com, atau `repomix-output.xml`. Jangan menempelkan isinya, karena seluruh basis kode biasanya terlalu panjang untuk kotak pesan.
 3. **Sampaikan yang Anda inginkan.** Sebutkan tugasnya, dan minta path file agar Anda bisa memeriksa jawabannya:
 
    ```text
