@@ -177,7 +177,7 @@ export const run = async () => {
       )
       .option(
         '--no-git-sort-by-changes',
-        "Don't sort files by git change frequency (default: most changed files first)",
+        'Do not sort files by Git change frequency (default: most changed files last)',
       )
       .option('--include-diffs', 'Add git diff section showing working tree and staged changes')
       .option('--include-logs', 'Add git commit history with messages and changed files')
