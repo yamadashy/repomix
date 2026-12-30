@@ -389,27 +389,36 @@ describe('remoteAction functions', () => {
       expect(isGitInstalledMock).not.toHaveBeenCalled(); // Git check should not be called when archive succeeds
     });
 
-    test('should fallback to git clone when archive download fails', async () => {
+    test.each([
+      ['yamadashy/repomix', 'https://github.com/yamadashy/repomix.git'],
+      ['ssh://git@ssh.github.com:443/octocat/Hello-World.git', 'ssh://git@ssh.github.com:443/octocat/Hello-World.git'],
+    ])('falls back to cloning %s when the archive download fails', async (remote, cloneUrl) => {
       const downloadGitHubArchiveMock = vi.fn().mockRejectedValue(new Error('Archive download failed'));
       const execGitShallowCloneMock = vi.fn(async (_url: string, directory: string) => {
         await fs.writeFile(path.join(directory, 'README.md'), 'Hello, world!');
       });
 
-      await runRemoteAction('yamadashy/repomix', {}, undefined, {
+      await runRemoteAction(remote, {}, undefined, {
         isGitInstalled: async () => Promise.resolve(true),
         execGitShallowClone: execGitShallowCloneMock,
         getRemoteRefs: async () => Promise.resolve(['main']),
         runDefaultAction: async () => createMockDefaultActionResult(),
         downloadGitHubArchive: downloadGitHubArchiveMock,
-        parseGitHubRepoInfo: vi.fn().mockReturnValue({ owner: 'yamadashy', repo: 'repomix' }),
-        isArchiveDownloadSupported: vi.fn().mockReturnValue(true),
         confirmRemoteConfigTrust: vi.fn(),
         copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,
         Spinner: MockSpinner,
       });
 
       expect(downloadGitHubArchiveMock).toHaveBeenCalledTimes(1);
+      expect(downloadGitHubArchiveMock).toHaveBeenCalledBefore(execGitShallowCloneMock);
       expect(execGitShallowCloneMock).toHaveBeenCalledTimes(1);
+      expect(execGitShallowCloneMock).toHaveBeenCalledWith(
+        cloneUrl,
+        expect.any(String),
+        undefined,
+        undefined,
+        undefined,
+      );
     });
 
     test('warns that a path in a /tree/ URL is ignored and clones the branch', async () => {

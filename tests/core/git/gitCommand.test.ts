@@ -29,6 +29,12 @@ const expectGitProbeOpts = expect.objectContaining({
   env: expect.objectContaining({ GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }),
 });
 
+const cloneUrls = [
+  'https://github.com/user/repo.git',
+  'ssh://deploy@git.example.com:2222/group/team/repo.git',
+  'ssh://us%40er@git.example.com:2222/group/team/repo.git',
+];
+
 describe('gitCommand', () => {
   beforeEach(() => {
     silenceLogger();
@@ -136,9 +142,8 @@ file2.ts
       await expect(fs.access(path.join(directory, '.git'))).rejects.toThrow();
     });
 
-    test('should execute without branch option if not specified by user', async () => {
+    test.each(cloneUrls)('clones %s without a branch when none is specified', async (url) => {
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: '', stderr: '' });
-      const url = 'https://github.com/user/repo.git';
       const directory = await createTempDir('repomix-clone-');
       const remoteBranch = undefined;
 
@@ -189,10 +194,9 @@ file2.ts
       );
     });
 
-    test('should execute commands correctly when branch is specified', async () => {
+    test.each(cloneUrls)('fetches a specified branch from %s', async (url) => {
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: '', stderr: '' });
 
-      const url = 'https://github.com/user/repo.git';
       const directory = await createTempDir('repomix-clone-');
       const remoteBranch = 'main';
 
@@ -412,6 +416,34 @@ file.txt`;
 
   describe('validateGitUrl security checks', () => {
     test.each([
+      'git://example.com/o/r.git',
+      'http://example.com/o/r.git',
+      'file:///tmp/o/r.git',
+      'helper::example.com/o/r.git',
+      'ssh://git@example.com:65536/o/r.git',
+      'ssh://git@example.com:2222',
+      'ssh://git@ex%61mple.com:2222/o/r.git',
+      'ssh://team%2Fuser@example.com:2222/o/r.git',
+      'ssh://[team]@example.com:2222/o/r.git',
+      'ssh://user%ZZ@example.com:2222/o/r.git',
+    ])('rejects %s before invoking git', async (url) => {
+      const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
+      await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow(/Invalid/);
+      expect(execFileAsync).not.toHaveBeenCalled();
+    });
+
+    test.each(['%2F', '%5B', '%5D', '%ZZ'])(
+      'rejects unsafe SSH password encoding %s before invoking git',
+      async (value) => {
+        const execFileAsync = vi.fn().mockResolvedValue({ stdout: '' });
+        const url = `ssh://user:${value}@example.com:2222/o/r.git`;
+        await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow('ssh://***@example.com:2222/o/r.git');
+        expect(execFileAsync).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each([
+      ['--upload-pack', 'ssh://git@example.com:2222/user/repo.git --upload-pack=evil-command'],
       ['--upload-pack', 'https://github.com/user/repo.git --upload-pack=evil-command'],
       ['--receive-pack', 'https://github.com/user/repo.git --receive-pack=evil-command'],
       ['--config', 'https://github.com/user/repo.git --config=core.sshCommand=evil-command'],
@@ -430,7 +462,7 @@ file.txt`;
   });
 
   describe('execLsRemote', () => {
-    test('should return git ls-remote output', async () => {
+    test.each(cloneUrls)('lists refs for %s', async (url) => {
       const mockOutput = `
 a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6\trefs/heads/main
 b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7\trefs/heads/develop
@@ -438,13 +470,24 @@ c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8\trefs/tags/v1.0.0
 `.trim();
       const mockFileExecAsync = vi.fn().mockResolvedValue({ stdout: mockOutput });
 
-      const result = await execLsRemote('https://github.com/user/repo.git', { execFileAsync: mockFileExecAsync });
+      const result = await execLsRemote(url, { execFileAsync: mockFileExecAsync });
 
       expect(result).toBe(mockOutput);
       expect(mockFileExecAsync).toHaveBeenCalledWith(
         'git',
-        ['ls-remote', '--heads', '--tags', '--', 'https://github.com/user/repo.git'],
+        ['ls-remote', '--heads', '--tags', '--', url],
         expectGitRemoteOpts,
+      );
+    });
+
+    test('redacts SSH credentials from git errors while keeping the port', async () => {
+      const user = 'verify-user';
+      const url = `ssh://${user}:password@example.com:2222/o/r.git`;
+      const execFileAsync = vi.fn().mockRejectedValue(new Error(`git ls-remote -- ${url}`));
+      await expect(execLsRemote(url, { execFileAsync })).rejects.toThrow('git ls-remote');
+      expect(logger.trace).toHaveBeenCalledWith(
+        'Failed to execute git ls-remote:',
+        'git ls-remote -- ssh://***@example.com:2222/o/r.git',
       );
     });
 
