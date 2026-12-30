@@ -150,7 +150,7 @@ const readLog = async (run: typeof execFileAsync, directory: string, args: strin
   }
 };
 
-const GIT_REMOTE_TIMEOUT = 30000;
+export const GIT_REMOTE_TIMEOUT = 30000;
 const gitRemoteEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
 const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv, maxBuffer: GIT_MAX_BUFFER };
 

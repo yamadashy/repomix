@@ -78,6 +78,7 @@ describe('Git calls in the target directory', () => {
 
   test('covers every command other than installation checks and remote acquisition', () => {
     const otherExports = [
+      'GIT_REMOTE_TIMEOUT',
       'execGitVersion',
       'execGitShallowClone',
       'execLsRemote',
