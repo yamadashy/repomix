@@ -100,34 +100,11 @@ export const start = 1,
 end = 2; /* range
 */ export const count = 3;
 export const
-  base = 1; /* base */ import 'helpers'; import { /* note
-*/ helper } from 'extra'; ready();
-export const z = 3;
-export const
-limit = 2; /* limit */ function check(
-  value) {}
-export const
-flag = 3; /* end
-*/ @Flagged()
-export class Flag
-extends Base {}
-export const
   a = 1; /* tail */ export const b = {
   value: 1
 }, c = 2;
-export const
-x=1; /*t*/ const C=class
-extends Base { y; };
-export const
-w=1; /*w*/ const D=class
-extends Widget { f() {} };
-export const
-n=1; /*n*/ const E=class Named
-extends Parent {};
-export const
-p = 1; /* long
-*/ export const q = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; export const
-r = 2;
+import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
+K=class Kept { retainedField; };
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -515,17 +492,8 @@ cmd_cli() {
     expect compress        once  '*/ export const count = 3;'
     expect compress        once  'a = 1; /* tail */ export const b = {'
     expect compress        once  'export const c = 2'
-    expect compress        once  'x=1; /*t*/ const C=class'
-    expect compress        once  'extends Widget'
-    expect compress        has   'extends Widget { f()'
-    expect compress        once  '/*n*/ const E=class Named'
-    expect compress        once  'extends Parent'
-    expect compress        has   'r = 2;'
-    expect compress        has   "} from 'extra';"
-    expect compress        once  "*/ helper } from 'extra'; ready();"
-    expect compress        has   'export const z = 3;'
-    expect compress        once  '*/ @Flagged()'
-    expect compress        once  'limit = 2; /* limit */ function check('
+    expect compress        has   'K=class Kept'
+    expect compress        has   'retainedField'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"

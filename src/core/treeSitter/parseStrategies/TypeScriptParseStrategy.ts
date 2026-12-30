@@ -83,23 +83,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           if (rows.has(row)) continue;
           if (node.parent?.type === 'arguments') capture.statements = [context.fileContent.slice(node.startIndex, end)];
         }
-        // A trailing comment prints the class expression, but can miss the next line of its header.
-        const group = commentEnds.has(row) ? [] : (rows.get(row) ?? []);
-        const comment = group.find(
-          (part) => part.name === CaptureType.Comment && part.node.previousSibling?.type === 'export_statement',
-        );
-        const previous = comment?.node.previousSibling;
-        if (comment && previous && previous.startPosition.row < row && previous.endPosition.row === row) {
-          if (comment.statements || node.childForFieldName('name')?.type !== 'identifier') continue;
-          const outer = group.find((c) => c.name === CaptureType.Class && c.node.endIndex > node.endIndex)?.node;
-          if ((outer?.childForFieldName('body')?.startIndex ?? 0) > node.startIndex) continue;
-          const line = context.lines[row].trim();
-          const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
-          if (header?.includes('\n') && (header.length > line.length || group.some(isDeclaration))) {
-            comment.statements = [line, ...header.split('\n').slice(1)];
-          }
-          continue;
-        }
         if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }
       if (name === CaptureType.Constant) {
@@ -116,9 +99,11 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         ) {
           continue;
         }
+        // A discarded export cannot cover nested declarations or a trailing comment.
+        const row = node.startPosition.row;
+        if (context.lines[row].length > lineLimit && (rows.has(row) || bindings.length > 1)) continue;
         // Mixed declarations already emit the arrow and its name as part of the constant.
         if (bindings.length > 1 && declaration) {
-          if (context.lines[node.startPosition.row].length > lineLimit) continue;
           handled.add(declaration.id);
           for (const binding of bindings) {
             handled.add(binding.id);
@@ -140,18 +125,14 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         capture.statements = [context.fileContent.slice(start.startIndex, signatureEnd).trimEnd()];
         capture.statementRow = start.startPosition.row;
       }
-      const row = start.startPosition.row;
-      const group = rows.get(row);
       // Only the printed span covers nested captures. Decorators and function bodies
       // can have their own comments outside that span.
       if (isDeclaration(capture) && capture.statements?.length === 1) {
         printedStart = start.startIndex;
         printedEnd = printedStart + capture.statements[0].length;
-        // An export omitted on a long shared row cannot cover its trailing comment.
-        if (group && context.lines[row].length > lineLimit && !commentEnds.has(row)) {
-          printedEnd = Math.min(printedEnd, node.endIndex);
-        }
       }
+      const row = start.startPosition.row;
+      const group = rows.get(row);
       if (group) group.push(capture);
       else rows.set(row, [capture]);
     }
@@ -456,8 +437,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
-        const first = classNode?.descendantForPosition?.({ row: startRow + 1, column: 0 });
-        if (first?.type !== 'comment' || first.startPosition.row > startRow) selectedLines.push(nextLine);
+        selectedLines.push(nextLine);
       }
     }
 
