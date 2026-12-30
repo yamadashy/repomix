@@ -238,6 +238,21 @@ test('preserves a longer comment row when the named class method already shows i
   expect(output?.match(/extends Base/g)).toHaveLength(1);
 });
 
+test.each(['js', 'ts'])('keeps a trailing comment after an initializer comment in .%s', async (ext) => {
+  const source = 'export const\nx=/*i*/1; /*t*/ const C=class\nextends BaseClass { v; };';
+  const output = await compress(source, ext);
+  expect(output).toContain('x=/*i*/1; /*t*/ const C=class');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+});
+
+test('keeps one comment and class header for an exported named expression', async () => {
+  const source = 'export const x={\n}; /*t*/ export const C=class D\nextends A {};';
+  const output = await compress(source, 'js');
+  expect(output).toContain('/*t*/ export const C=class D\nextends A');
+  expect(output?.match(/\/\*t\*\//g)).toHaveLength(1);
+  expect(output?.match(/export const C/g)).toHaveLength(1);
+});
+
 test('does not recapture a class initializer when the export starts on a long shared row', async () => {
   const source = `${' '.repeat(104)}/**/ export const\nb=class{x}; /*t*/ class C\nextends B {}`;
   const output = await compress(source);

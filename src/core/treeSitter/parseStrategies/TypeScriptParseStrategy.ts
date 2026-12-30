@@ -84,20 +84,20 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           if (node.parent?.type === 'arguments') capture.statements = [context.fileContent.slice(node.startIndex, end)];
         }
         // A trailing export comment already prints a class expression on its row.
-        const first = rows.get(row)?.[0];
-        const previous = first?.name === CaptureType.Comment ? first.node.previousSibling : null;
-        if (
-          previous?.type === 'export_statement' &&
-          previous.startPosition.row < row &&
-          previous.endPosition.row === row
-        ) {
+        const group = rows.get(row);
+        const comment = group?.find(
+          (part) => part.name === CaptureType.Comment && part.node.previousSibling?.type === 'export_statement',
+        );
+        const previous = comment?.node.previousSibling;
+        if (previous && previous.startPosition.row < row && previous.endPosition.row === row) {
           // JavaScript already captures named class expressions. Keep their next-line
           // heritage together with the comment if the class wins this row.
           if (node.childForFieldName('name')?.type !== 'identifier') continue;
           const line = context.lines[row];
           const header = this.parseClassDefinition(node, context.lines, row, node.endPosition.row, new Set()).content;
           if (header && header.length > line.trim().length) {
-            const prefix = line.slice(previous.endPosition.column, this.getStatementStartColumn(node, row));
+            const start = group?.some(isDeclaration) ? 0 : previous.endPosition.column;
+            const prefix = line.slice(start, this.getStatementStartColumn(node, row));
             capture.statements = [prefix.trimStart() + header];
           }
         }
