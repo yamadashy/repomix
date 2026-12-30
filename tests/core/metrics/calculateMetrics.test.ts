@@ -260,6 +260,9 @@ describe('calculateMetrics fast/slow path equivalence', () => {
     ).rejects.toThrow('file metrics failed');
 
     expect(initTaskRunner).toHaveBeenCalledTimes(1);
+    expect(initTaskRunner).toHaveBeenCalledWith(
+      expect.objectContaining({ runtime: 'worker_threads', maxYoungGenerationSizeMb: 8 }),
+    );
     expect(failingTaskRunner.cleanup).toHaveBeenCalledTimes(1);
   });
 });
@@ -285,7 +288,9 @@ describe('createMetricsTaskRunner', () => {
     const initTaskRunner = createMockInitTaskRunner();
     await createMetricsTaskRunner([], 100, 'o200k_base', undefined, { initTaskRunner }).warmupPromise;
 
-    expect(initTaskRunner).toHaveBeenCalledWith(expect.objectContaining({ maxYoungGenerationSizeMb: 8 }));
+    expect(initTaskRunner).toHaveBeenCalledWith(
+      expect.objectContaining({ runtime: 'worker_threads', maxYoungGenerationSizeMb: 8 }),
+    );
   });
 
   it('should fire a warmup task with empty content', async () => {
