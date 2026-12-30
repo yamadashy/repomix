@@ -10,11 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert, describe, expect, test } from 'vitest';
-import {
-  getCommentRemover,
-  supportedCommentExtensions,
-  supportedCommentFileNames,
-} from '../../../src/core/file/fileManipulate.js';
+import { supportedCommentExtensions, supportedCommentFileNames } from '../../../src/core/file/fileManipulate.js';
+import { getFixtureRemover } from '../../testing/commentRemoval.js';
 
 const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const EXPECTED_SUFFIX = '.expected';
@@ -82,7 +79,7 @@ describe('removeComments golden fixtures', () => {
   test.each(cases)('$lang/$target', async ({ lang, fileName, target }) => {
     const inputPath = path.join(fixturesDir, lang, fileName);
 
-    const removeComments = getCommentRemover(target);
+    const removeComments = getFixtureRemover(target);
     assert(removeComments);
     const content = fs.readFileSync(inputPath, 'utf8');
     if (fileName === 'heredoc-crlf.sh') {
