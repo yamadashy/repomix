@@ -227,7 +227,7 @@ Repomix tìm kiếm file cấu hình theo thứ tự sau:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Các tùy chọn CLI thường được ưu tiên. Các mẫu từ `--include` và `--ignore` được thêm vào danh sách mẫu trong tệp cấu hình.
+Với cùng một thiết lập, giá trị từ CLI được ưu tiên hơn giá trị trong tệp cấu hình. Các mẫu từ `--include` và `--ignore` được thêm vào danh sách mẫu trong tệp cấu hình.
 
 ## Mẫu Ignore
 

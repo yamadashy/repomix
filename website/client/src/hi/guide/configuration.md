@@ -227,7 +227,7 @@ Repomix निम्नलिखित क्रम में कॉन्फि
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-आम तौर पर CLI विकल्पों को प्राथमिकता मिलती है। `--include` और `--ignore` के पैटर्न कॉन्फ़िगरेशन फ़ाइल के पैटर्न में जुड़ जाते हैं।
+एक ही सेटिंग दोनों जगह होने पर CLI का मान कॉन्फ़िगरेशन फ़ाइल के मान की जगह लेता है। `--include` और `--ignore` के पैटर्न कॉन्फ़िगरेशन फ़ाइल के पैटर्न में जुड़ जाते हैं।
 
 ## Ignore पैटर्न
 

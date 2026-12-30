@@ -227,7 +227,7 @@ Repomix sucht in folgender Reihenfolge nach Konfigurationsdateien:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-CLI-Optionen haben in der Regel Vorrang. `--include` und `--ignore` ergänzen die Muster aus der Konfigurationsdatei.
+Bei derselben Einstellung hat der CLI-Wert Vorrang vor der Konfigurationsdatei. Muster aus `--include` und `--ignore` werden zu den Mustern aus der Konfigurationsdatei hinzugefügt.
 
 ## Include-Muster
 

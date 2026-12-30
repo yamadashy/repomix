@@ -227,7 +227,7 @@ Repomix, yapılandırma dosyalarını aşağıdaki sırayla arar:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Genellikle CLI seçenekleri önceliklidir. `--include` ve `--ignore` kalıpları yapılandırma dosyasındaki kalıplara eklenir.
+Aynı ayar için CLI değeri, yapılandırma dosyasındaki değerin yerine geçer. `--include` ve `--ignore` kalıpları yapılandırma dosyasındaki kalıplara eklenir.
 
 ## Dahil Etme Kalıpları
 

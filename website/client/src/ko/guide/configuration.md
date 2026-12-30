@@ -227,7 +227,7 @@ Repomix는 다음 순서로 설정 파일을 찾습니다:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-일반적으로 CLI 옵션이 우선합니다. `--include`와 `--ignore`로 지정한 패턴은 설정 파일의 패턴에 추가됩니다.
+같은 설정을 양쪽에 지정하면 CLI 값이 설정 파일의 값보다 우선합니다. `--include`와 `--ignore`로 지정한 패턴은 설정 파일의 패턴에 추가됩니다.
 
 ## 포함 패턴
 

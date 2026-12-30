@@ -227,7 +227,7 @@ Repomix cerca i file di configurazione nel seguente ordine:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Di norma le opzioni della CLI hanno la precedenza. I pattern di `--include` e `--ignore` si aggiungono a quelli del file di configurazione.
+Per la stessa impostazione, il valore della CLI prevale su quello del file di configurazione. I pattern di `--include` e `--ignore` si aggiungono a quelli del file di configurazione.
 
 ## Pattern di Inclusione
 

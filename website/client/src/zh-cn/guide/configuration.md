@@ -227,7 +227,7 @@ Repomix 按以下顺序查找配置文件：
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-命令行选项通常优先。`--include` 和 `--ignore` 指定的模式会追加到配置文件中的相应列表。
+对于同一设置，命令行的值优先于配置文件中的值。`--include` 和 `--ignore` 指定的模式会追加到配置文件中的相应列表。
 
 ## 包含模式
 

@@ -227,7 +227,7 @@ Repomix按以下順序尋找設定檔：
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-命令列選項通常優先。`--include` 和 `--ignore` 指定的模式會附加到設定檔中的對應清單。
+對於同一設定，命令列的值優先於設定檔中的值。`--include` 和 `--ignore` 指定的模式會附加到設定檔中的對應清單。
 
 ## 包含模式
 
