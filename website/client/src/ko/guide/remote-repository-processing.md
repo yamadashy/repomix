@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 Git이 이미 HTTPS로 저장소를 복제할 수 있다면 `owner/repo`도 사용할 수 있습니다. 그렇지 않으면 위와 같이 SSH 주소를 사용하세요. Repomix는 비밀번호를 묻지 않습니다. 저장소 사본이 이미 있다면 그 폴더 안에서 `repomix`를 실행하세요.
 
+## GitHub 이외의 저장소
+
+`--remote`는 GitLab, Bitbucket, Codeberg와 자체 호스팅 GitLab에서도 사용할 수 있습니다. `owner/repo`는 항상 GitHub를 가리키므로 전체 URL을 사용하세요.
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# 브랜치, 태그 또는 커밋
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+GitLab과 Bitbucket에서는 브랜치나 태그의 파일 목록 주소를 붙여넣을 수도 있습니다.
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix는 이러한 저장소를 복제하므로 Git이 설치되어 있어야 합니다.
+
+repomix.com에서도 이러한 호스트에 있는 공개 저장소의 `https://` URL을 사용할 수 있습니다.
+
 ## 출력 제어
 
 ```bash

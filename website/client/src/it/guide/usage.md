@@ -13,6 +13,8 @@ Impacchetta l'intero repository:
 repomix
 ```
 
+Per mantenere aggiornato l'output mentre modifichi i file, esegui Repomix in [modalità watch](/it/guide/watch-mode).
+
 ## Casi d'Uso Comuni
 
 ### Impacchettare Directory Specifiche
@@ -34,6 +36,48 @@ repomix --include "src/**/*.ts,**/*.md"
 ```bash
 repomix --ignore "**/*.log,tmp/"
 ```
+
+### Impacchettare Solo l'Albero delle Directory
+
+Usa `--no-files` per mostrare all'IA com'è organizzato un progetto senza inviare il contenuto dei file:
+
+```bash
+repomix --no-files
+
+# Ometti anche il riepilogo iniziale
+repomix --no-files --no-file-summary
+
+# Un repository GitHub che non hai clonato
+repomix --remote user/repo --no-files
+```
+
+Se `output.git.includeDiffs` è `true` nel tuo file di configurazione, un'esecuzione locale aggiunge comunque le modifiche non committate come diff. Impostalo su `false` per ometterle.
+
+### Impacchettare File Selezionati con l'Albero Completo
+
+Con `--include`, l'albero delle directory elenca normalmente solo i file selezionati. Aggiungi `--include-full-directory-structure` per mostrare nell'albero anche il resto del progetto:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+I file ignorati non compaiono nell'albero.
+
+### Impacchettare Solo le Tue Modifiche
+
+Esegui questi comandi dalla radice del repository:
+
+```bash
+# Modifiche non committate come diff, con l'albero delle directory
+repomix --no-files --include-diffs
+
+# Contenuto completo dei file che differiscono dal branch main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Nessuno dei due comandi include il contenuto dei nuovi file finché non esegui `git add` su di essi.
+
+Il secondo comando impacchetta anche i file che corrispondono a `include` nel tuo file di configurazione. Per impacchettare solo i file modificati, usa una configurazione senza `include`.
 
 ### Dividere l'Output in Più File
 

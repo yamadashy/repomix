@@ -45,6 +45,8 @@ async function packProject() {
 - `fileCharCounts`：每个文件的字符数
 - `fileTokenCounts`：每个文件的 token 数
 
+处理本地目录时，`runCli` 也会像 CLI 一样加载配置文件：默认使用工作目录中的配置文件，如果没有，则使用全局配置文件。配置文件与传入的选项如何结合，请参阅[配置](/zh-cn/guide/configuration)。
+
 ## 处理远程仓库
 
 要下载并打包远程仓库，请将 `remote` 设为仓库的 URL。

@@ -20,7 +20,7 @@ Tambahkan langkah berikut ke YAML alur kerja Anda untuk mengemas repositori:
 
 ## Menggunakan Format Output Lain
 
-Anda dapat menentukan format output lain dengan parameter `style` (default-nya `xml`):
+Anda dapat menentukan format output lain dengan parameter `style` (default-nya `xml`). [Format Output](/id/guide/output) menjelaskan format mana yang sebaiknya dipilih.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Anda dapat menentukan beberapa direktori serta pola include/exclude, dan mengakt
     compress: true
 ```
 
+Action ini mengompresi kode secara default, sehingga [sebagian besar isi fungsi dihilangkan](/id/guide/code-compress). Untuk menonaktifkan kompresi, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkannya lagi.
+
 ## Mengunggah Output sebagai Artifact
 
 Agar file hasil pengemasan tersedia untuk langkah alur kerja berikutnya atau untuk diunduh, unggah sebagai artifact:
@@ -71,6 +73,8 @@ Agar file hasil pengemasan tersedia untuk langkah alur kerja berikutnya atau unt
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix tidak menyertakan file yang menurut [pemeriksaan keamanan](/id/guide/security) berisi secret, tetapi tinjau output sebelum membagikan artifact.
 
 ## Input Action
 

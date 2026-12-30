@@ -13,6 +13,8 @@ Empaquetez tout votre dépôt:
 repomix
 ```
 
+Pour garder la sortie à jour pendant que vous modifiez vos fichiers, lancez Repomix en [mode surveillance](/fr/guide/watch-mode).
+
 ## Cas d'utilisation courants
 
 ### Empaqueter des répertoires spécifiques
@@ -34,6 +36,48 @@ repomix --include "src/**/*.ts,**/*.md"
 ```bash
 repomix --ignore "**/*.log,tmp/"
 ```
+
+### Empaqueter uniquement l'arborescence des répertoires
+
+Utilisez `--no-files` pour montrer à l'IA comment un projet est organisé sans envoyer le contenu des fichiers :
+
+```bash
+repomix --no-files
+
+# Omettre aussi le résumé du début
+repomix --no-files --no-file-summary
+
+# Un dépôt GitHub que vous n'avez pas cloné
+repomix --remote user/repo --no-files
+```
+
+Si `output.git.includeDiffs` vaut `true` dans votre fichier de configuration, une exécution locale ajoute quand même vos modifications non commitées sous forme de diffs. Définissez-le sur `false` pour les omettre.
+
+### Empaqueter des fichiers choisis avec l'arborescence complète
+
+Avec `--include`, l'arborescence ne liste normalement que les fichiers sélectionnés. Ajoutez `--include-full-directory-structure` pour y afficher aussi le reste du projet :
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Les fichiers ignorés n'apparaissent pas dans l'arborescence.
+
+### Empaqueter uniquement vos modifications
+
+Exécutez ces commandes depuis la racine du dépôt :
+
+```bash
+# Modifications non commitées sous forme de diff, avec l'arborescence des répertoires
+repomix --no-files --include-diffs
+
+# Contenu complet des fichiers qui diffèrent de la branche main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Aucune de ces commandes n'inclut le contenu des nouveaux fichiers tant que vous ne les avez pas ajoutés avec `git add`.
+
+La seconde commande empaquette aussi les fichiers qui correspondent à `include` dans votre fichier de configuration. Pour empaqueter uniquement les fichiers modifiés, utilisez une configuration sans `include`.
 
 ### Diviser la Sortie en Plusieurs Fichiers
 

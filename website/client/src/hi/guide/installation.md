@@ -83,6 +83,8 @@ docker run -v .:/app -it --rm ghcr.io/yamadashy/repomix
 - किसी भी GitHub रिपॉजिटरी के लिए वन-क्लिक Repomix पहुंच
 - और भी रोमांचक सुविधाएं जल्द ही आ रही हैं!
 
+डेस्कटॉप ऐप और कम्युनिटी के बनाए अन्य टूल के लिए [कम्युनिटी प्रोजेक्ट्स](/hi/guide/community-projects) देखें।
+
 ## GitHub Actions के साथ उपयोग
 
 Repomix को GitHub Actions में एक एक्शन के रूप में भी उपयोग किया जा सकता है। अधिक जानकारी के लिए [GitHub Actions गाइड](github-actions.md) देखें।

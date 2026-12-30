@@ -227,7 +227,7 @@ Repomix निम्नलिखित क्रम में कॉन्फि
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-एक ही सेटिंग दोनों जगह होने पर CLI का मान कॉन्फ़िगरेशन फ़ाइल के मान की जगह लेता है। `--include` और `--ignore` के पैटर्न कॉन्फ़िगरेशन फ़ाइल के पैटर्न में जुड़ जाते हैं।
+एक ही सेटिंग दोनों जगह होने पर CLI का मान कॉन्फ़िगरेशन फ़ाइल के मान की जगह लेता है। `--include` और `--ignore` के पैटर्न कॉन्फ़िगरेशन फ़ाइल के पैटर्न में जुड़ जाते हैं। [Node.js से `runCli` कॉल करते समय](/hi/guide/development/using-repomix-as-a-library) दिए गए विकल्पों पर भी यही नियम लागू होते हैं, लेकिन कुछ Boolean विकल्प किसी सेटिंग को केवल बंद या केवल चालू कर सकते हैं। उदाहरण के लिए, फ़ाइल में `output.files: false` होने पर `files: true` उसे वापस चालू नहीं करता।
 
 ## Ignore पैटर्न
 

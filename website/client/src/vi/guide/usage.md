@@ -12,6 +12,8 @@ description: Sử dụng Repomix CLI để đóng gói thư mục, kho lưu tr�
 repomix
 ```
 
+Để đầu ra luôn được cập nhật trong khi bạn chỉnh sửa, hãy chạy Repomix ở [chế độ theo dõi](/vi/guide/watch-mode).
+
 ## Các trường hợp sử dụng phổ biến
 
 ### Đóng gói các thư mục cụ thể
@@ -29,6 +31,48 @@ repomix --include "src/**/*.ts,**/*.md"
 ```bash
 repomix --ignore "**/*.log,tmp/"
 ```
+
+### Chỉ đóng gói cây thư mục
+
+Dùng `--no-files` để cho AI thấy cách tổ chức của dự án mà không gửi nội dung tệp:
+
+```bash
+repomix --no-files
+
+# Bỏ cả phần tóm tắt ở đầu
+repomix --no-files --no-file-summary
+
+# Một kho lưu trữ GitHub bạn chưa nhân bản
+repomix --remote user/repo --no-files
+```
+
+Nếu `output.git.includeDiffs` là `true` trong tệp cấu hình của bạn, khi chạy cục bộ, các thay đổi chưa commit vẫn được thêm vào dưới dạng diff. Đặt thành `false` để bỏ chúng.
+
+### Đóng gói các tệp đã chọn cùng cây thư mục đầy đủ
+
+Với `--include`, cây thư mục thường chỉ liệt kê các tệp đã chọn. Thêm `--include-full-directory-structure` để cây thư mục hiển thị cả phần còn lại của dự án:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Các tệp bị bỏ qua không xuất hiện trong cây thư mục.
+
+### Chỉ đóng gói các thay đổi của bạn
+
+Chạy các lệnh này từ thư mục gốc của kho lưu trữ:
+
+```bash
+# Các thay đổi chưa commit dưới dạng diff, kèm cây thư mục
+repomix --no-files --include-diffs
+
+# Nội dung đầy đủ của các tệp khác với nhánh main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Cả hai lệnh đều không bao gồm nội dung của tệp mới cho đến khi bạn chạy `git add` cho các tệp đó.
+
+Lệnh thứ hai cũng đóng gói các tệp khớp với `include` trong tệp cấu hình của bạn. Để chỉ đóng gói các tệp đã thay đổi, hãy dùng cấu hình không có `include`.
 
 ### Chia đầu ra thành nhiều tệp
 

@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 `owner/repo` cũng dùng được nếu Git đã có thể nhân bản kho lưu trữ qua HTTPS. Nếu không, hãy dùng địa chỉ SSH như trên. Repomix không hỏi mật khẩu. Nếu bạn đã có bản sao của kho lưu trữ, hãy chạy `repomix` bên trong thư mục đó.
 
+## Kho lưu trữ ngoài GitHub
+
+`--remote` cũng dùng được với GitLab, Bitbucket và Codeberg, và với GitLab tự lưu trữ. Hãy dùng URL đầy đủ, vì `owner/repo` luôn có nghĩa là GitHub:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# Nhánh, thẻ hoặc commit
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+Với GitLab và Bitbucket, bạn cũng có thể dán địa chỉ trang danh sách tệp của một nhánh hoặc thẻ:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix nhân bản các kho lưu trữ này, vì vậy cần cài đặt Git.
+
+repomix.com cũng chấp nhận URL `https://` của kho lưu trữ công khai trên các máy chủ này.
+
 ## Kiểm soát đầu ra
 
 ```bash

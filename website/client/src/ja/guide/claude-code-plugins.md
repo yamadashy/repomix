@@ -85,6 +85,8 @@ Repomix CLIを使用してコードベースをインテリジェントに探索
 2. GrepとReadツールを使用して効率的に出力を検索
 3. 過度なコンテキスト消費なしで包括的な分析を提供
 
+Agent Skills形式に対応したほかのAIアシスタントで同じようにリポジトリを探索するには、[Repomix Explorerスキル](/ja/guide/repomix-explorer-skill)をインストールします。
+
 ## 使用例
 
 ### ローカルコードベースのパッキング
@@ -145,10 +147,10 @@ yamadashy/repomixリポジトリからTypeScriptファイルのみをパッキ�
 
 ## 関連リソース
 
-- [MCPサーバードキュメント](/guide/mcp-server) - 基盤となるMCPサーバーについて学ぶ
-- [設定](/guide/configuration) - Repomixの動作をカスタマイズ
-- [セキュリティ](/guide/security) - セキュリティ機能の理解
-- [コマンドラインオプション](/guide/command-line-options) - 利用可能なCLIオプション
+- [MCPサーバードキュメント](/ja/guide/mcp-server) - 基盤となるMCPサーバーについて学ぶ
+- [設定](/ja/guide/configuration) - Repomixの動作をカスタマイズ
+- [セキュリティ](/ja/guide/security) - セキュリティ機能の理解
+- [コマンドラインオプション](/ja/guide/command-line-options) - 利用可能なCLIオプション
 
 ## プラグインのソースコード
 

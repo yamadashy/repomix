@@ -20,7 +20,7 @@ Deponuzu paketlemek için iş akışı YAML dosyanıza aşağıdaki adımı ekle
 
 ## Farklı Çıktı Formatlarını Kullanma
 
-`style` parametresiyle farklı çıktı formatları belirtebilirsiniz (varsayılan değer `xml`'dir):
+`style` parametresiyle farklı çıktı formatları belirtebilirsiniz (varsayılan değer `xml`'dir). Hangisini seçeceğiniz [Çıktı Formatları](/tr/guide/output) sayfasında açıklanır.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Birden fazla dizin, dahil etme/hariç tutma kalıpları belirtebilir ve akıllı
     compress: true
 ```
 
+Action kodu varsayılan olarak sıkıştırır, bu yüzden [fonksiyon gövdelerinin çoğu çıktıda yer almaz](/tr/guide/code-compress). Sıkıştırmayı kapatmak için `compress: false` ayarlayın ve yapılandırma dosyanızdaki `output.compress` ile `output.patterns` ayarlarının onu yeniden açmadığından emin olun.
+
 ## Çıktıyı Artifact Olarak Yükleme
 
 Paketlenmiş dosyayı sonraki iş akışı adımlarında kullanabilmek veya indirilebilir hale getirmek için artifact olarak yükleyin:
@@ -71,6 +73,8 @@ Paketlenmiş dosyayı sonraki iş akışı adımlarında kullanabilmek veya indi
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix, [güvenlik kontrolünün](/tr/guide/security) gizli bilgi bulduğu dosyaları çıktıya eklemez; yine de artifact'i paylaşmadan önce çıktıyı gözden geçirin.
 
 ## Action Girdileri
 

@@ -8,8 +8,9 @@ a branch from a fork.** Even `terraform plan` can execute code with your credent
   Cloud Build trigger, `api.repomix.com` mapping, [metrics and dashboard](../server/monitoring/),
   uptime checks and alert policies for Cloud Run and the public API.
 - [Cloudflare](cloudflare/) manages the `api.repomix.com` CNAME, Google verification
-  TXT record, SSL, HTTPS redirects and rewrites, IPv6, custom firewall rules,
-  rate limiting and single redirects for `repomix.com`.
+  TXT record, Full (strict) SSL, a TLS 1.2 minimum, HTTPS redirects and rewrites,
+  IPv6, and [Bot Management settings](cloudflare/bots.tf) for AI crawlers and
+  agents on `repomix.com`.
 
 Both DNS records have `prevent_destroy`. Removing a resource block also removes
 that protection. The Cloudflare provider has no separate deletion policy, so
@@ -23,8 +24,8 @@ use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
 `terraform init`.
 
 For Cloudflare, also set `CLOUDFLARE_API_TOKEN` in the environment from a
-password manager. Limit it to `repomix.com` with [Read permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
-for Zone, DNS, Zone Settings, Zone WAF and Single Redirect (Dynamic URL Redirects).
+password manager. Limit it to `repomix.com` and grant the [zone permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/#zone-permissions)
+`Zone Read`, `DNS Read`, `Zone Settings Read`, and `Bot Management Read`.
 For changes, grant Edit only for the features being changed.
 
 ```sh
@@ -60,4 +61,4 @@ Keep the plan private. When finished, remove the temporary directory and run
 - The site and Git-connected build use the Workers deployment workflow.
   The [Workers custom domain](../client/wrangler.jsonc) manages the apex AAAA record.
 - The `http_request_late_transform` ruleset and Turnstile widget would put
-  secrets in state. Bot settings and other zone defaults stay with Cloudflare.
+  secrets in state. Other bot settings and zone defaults stay with Cloudflare.

@@ -85,6 +85,8 @@ Agente di analisi repository alimentato dall'IA che esplora intelligentemente le
 2. Usa gli strumenti Grep e Read per cercare efficientemente l'output
 3. Fornisce un'analisi completa senza consumare contesto eccessivo
 
+Per esplorare i repository in questo modo con altri assistenti IA compatibili con il formato Agent Skills, installa la [skill Repomix Explorer](/it/guide/repomix-explorer-skill).
+
 ## Esempi d'Uso
 
 ### Impacchettamento di una Codebase Locale

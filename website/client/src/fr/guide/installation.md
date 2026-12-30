@@ -56,6 +56,8 @@ Fonctionnalités:
 
 Installez-la depuis le [Marketplace VSCode](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner).
 
+Vous trouverez une application de bureau et d'autres outils créés par la communauté dans [Projets Communautaires](/fr/guide/community-projects).
+
 ## Extension de navigateur
 
 Accédez instantanément à Repomix directement depuis n'importe quel dépôt GitHub ! Notre extension Chrome ajoute un bouton "Repomix" pratique aux pages de dépôt GitHub.

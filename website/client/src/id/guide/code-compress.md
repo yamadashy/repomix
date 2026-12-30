@@ -1,12 +1,12 @@
 ---
-title: Kompresi Kode
-description: Gunakan kompresi kode berbasis Tree-sitter di Repomix untuk mengurangi penggunaan token sambil mempertahankan import, export, class, function, interface, dan struktur.
+title: "Kompresi Kode: Kurangi Token yang Dikirim ke AI"
+description: "Kurangi token kode yang Anda kirim ke AI hingga 70%. Kompresi kode Repomix mempertahankan struktur seperti import, signature, dan tipe, serta menghilangkan sebagian besar isi fungsi."
 ---
 
 # Kompresi Kode
 
 
-Kompresi kode mempertahankan struktur kode Anda dan menghilangkan sebagian besar implementasinya. Gunakan fitur ini ketika model perlu memahami susunan basis kode, tetapi tidak perlu melihat setiap baris.
+Kompresi kode mengurangi token yang Anda kirim ke AI dengan mempertahankan struktur kode dan menghilangkan sebagian besar implementasinya. Gunakan fitur ini ketika model perlu memahami susunan basis kode, tetapi tidak perlu melihat setiap baris. Fitur ini tidak cocok ketika model harus membaca logikanya, misalnya untuk menemukan bug atau menulis ulang fungsi.
 
 > [!NOTE]  
 > Ini adalah fitur eksperimental yang akan kami tingkatkan secara aktif berdasarkan umpan balik pengguna dan penggunaan dunia nyata
@@ -152,6 +152,8 @@ Anda dapat mengaktifkan kompresi dalam file konfigurasi Anda:
   }
 }
 ```
+
+[Action Repomix untuk GitHub Actions](/id/guide/github-actions) mengompresi kode secara default. Untuk menonaktifkan kompresi, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkannya lagi.
 
 ## Kasus Penggunaan
 

@@ -20,7 +20,7 @@ Aggiungi il seguente step al tuo file YAML del workflow per impacchettare il tuo
 
 ## Usare Diversi Formati di Output
 
-Puoi specificare diversi formati di output usando il parametro `style` (il formato predefinito è `xml`):
+Puoi specificare diversi formati di output usando il parametro `style` (il formato predefinito è `xml`). La pagina [Formati di Output](/it/guide/output) spiega quale scegliere.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Puoi specificare più cartelle, pattern di inclusione/esclusione e abilitare la 
     compress: true
 ```
 
+L'action comprime per impostazione predefinita, quindi [omette il corpo della maggior parte delle funzioni](/it/guide/code-compress). Per disattivare la compressione, imposta `compress: false` e verifica che `output.compress` e `output.patterns` nel tuo file di configurazione non la riattivino.
+
 ## Caricare il File Generato come Artifact
 
 Per rendere il file impacchettato disponibile per gli step successivi o per il download, caricalo come artifact:
@@ -71,6 +73,8 @@ Per rendere il file impacchettato disponibile per gli step successivi o per il d
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix esclude i file in cui il [controllo di sicurezza](/it/guide/security) trova un segreto, ma verifica l'output prima di condividere l'artifact.
 
 ## Parametri di Input dell'Action
 

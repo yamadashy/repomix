@@ -33,7 +33,7 @@ Each feature file has an H1, one paragraph, then four H2s in order: `Sub-feature
 
 ## Features
 
-- [Output styles](./output-styles.md): xml, markdown, json, plain; parsable style, line numbers, stdout, header text.
+- [Output styles](./output-styles.md) covers XML, Markdown, JSON, plain text, parsable style, line numbers, split output, stdout and header text.
 - [File selection and config](./file-selection.md): include/ignore globs, .gitignore, stdin file lists, config files.
 - [Content transforms](./content-transforms.md): Tree-sitter compression, comment and empty-line removal, base64 truncation.
 - [Security check and token budget](./security-and-tokens.md): secret scanning, token counts, `--token-budget`.
@@ -41,5 +41,5 @@ Each feature file has an H1, one paragraph, then four H2s in order: `Sub-feature
 - [Remote repositories](./remote-repos.md): `--remote` packing of a GitHub repo.
 - [MCP server](./mcp-server.md): `--mcp` tools for AI clients, normal and `--sandbox`.
 
-Not mapped (rarely used or interactive): `--split-output`, `--watch`, `--skill-generate`,
+Not mapped (rarely used or interactive): `--watch`, `--skill-generate`,
 `--init`, `--copy`, the website and the browser extension.

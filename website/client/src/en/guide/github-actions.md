@@ -20,7 +20,7 @@ Add the following step to your workflow YAML to pack your repository:
 
 ## Using Different Output Formats
 
-You can specify different output formats using the `style` parameter (the default is `xml`):
+You can specify different output formats using the `style` parameter (the default is `xml`). [Output Formats](/guide/output) explains which one to choose:
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ You can specify multiple directories, include/exclude patterns, and enable smart
     compress: true
 ```
 
+The action compresses by default, which [leaves out most function bodies](/guide/code-compress). To turn this off, set `compress: false` and make sure that `output.compress` and `output.patterns` in your config file do not turn it on again.
+
 ## Uploading the Output as an Artifact
 
 To make the packed file available for later workflow steps or for download, upload it as an artifact:
@@ -71,6 +73,8 @@ To make the packed file available for later workflow steps or for download, uplo
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Repomix leaves out files in which its [security check](/guide/security) finds a secret, but review the output before you share the artifact.
 
 ## Action Inputs
 

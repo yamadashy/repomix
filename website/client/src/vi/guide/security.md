@@ -32,7 +32,7 @@ Theo mặc định, Repomix thực hiện kiểm tra bảo mật trên tất c�
 
 ### Bật kiểm tra bảo mật (mặc định)
 
-Kiểm tra bảo mật được bật theo mặc định. Không cần thực hiện bất kỳ hành động nào để sử dụng tính năng này.
+Kiểm tra bảo mật được bật theo mặc định. Không cần thực hiện bất kỳ hành động nào để sử dụng tính năng này. Điều này cũng áp dụng cho [action Repomix cho GitHub Actions](/vi/guide/github-actions).
 
 ### Tắt kiểm tra bảo mật
 

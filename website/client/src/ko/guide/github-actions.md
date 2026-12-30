@@ -20,7 +20,7 @@ GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 �
 
 ## 다양한 출력 형식 사용하기
 
-`style` 매개변수를 사용하여 다양한 출력 형식을 지정할 수 있습니다(기본값은 `xml`):
+`style` 매개변수를 사용하여 다양한 출력 형식을 지정할 수 있습니다(기본값은 `xml`). 어떤 형식을 선택할지는 [출력 형식](/ko/guide/output)을 참고하세요.
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 �
     compress: true
 ```
 
+이 액션은 기본적으로 코드를 압축하므로 [함수 본문이 대부분 생략됩니다](/ko/guide/code-compress). 압축을 끄려면 `compress: false`를 설정하고, 설정 파일의 `output.compress`와 `output.patterns`에서도 켜져 있지 않은지 확인하세요.
+
 ## 출력 파일을 아티팩트로 업로드
 
 생성된 파일을 후속 스텝이나 다운로드용으로 업로드하는 예시입니다.
@@ -71,6 +73,8 @@ GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 �
     name: repomix-output
     path: repomix-output.xml
 ```
+
+[보안 검사](/ko/guide/security)에서 비밀 정보가 발견된 파일은 출력에서 제외되지만, 아티팩트를 공유하기 전에 출력을 확인하세요.
 
 ## Action 입력 파라미터
 

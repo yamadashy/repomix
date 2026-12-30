@@ -16,7 +16,7 @@ Repomixは[Secretlint](https://github.com/secretlint/secretlint)を使用して�
 
 ## 設定
 
-セキュリティチェックはデフォルトで有効になっています。
+セキュリティチェックはデフォルトで有効になっています。[GitHub Actions用のアクション](/ja/guide/github-actions)でも同じです。
 
 CLIで無効化する場合
 ```bash

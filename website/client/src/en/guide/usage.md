@@ -12,6 +12,8 @@ Pack your entire repository:
 repomix
 ```
 
+To keep the output up to date while you edit, run Repomix in [watch mode](/guide/watch-mode).
+
 ## Common Use Cases
 
 ### Pack Specific Directories
@@ -29,6 +31,48 @@ repomix --include "src/**/*.ts,**/*.md"
 ```bash
 repomix --ignore "**/*.log,tmp/"
 ```
+
+### Pack Only the Directory Tree
+
+Use `--no-files` to show the AI how a project is organized without sending file contents:
+
+```bash
+repomix --no-files
+
+# Leave out the summary at the top too
+repomix --no-files --no-file-summary
+
+# A GitHub repository you have not cloned
+repomix --remote user/repo --no-files
+```
+
+If `output.git.includeDiffs` is `true` in your config file, a local run still adds your uncommitted changes as diffs. Set it to `false` to leave them out.
+
+### Pack Selected Files With the Full Directory Tree
+
+With `--include`, the directory tree normally lists only the selected files. Add `--include-full-directory-structure` to show the rest of the project in the tree as well:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Ignored files stay out of the tree.
+
+### Pack Only Your Changes
+
+Run these from the root of the repository:
+
+```bash
+# Uncommitted changes as a diff, with the directory tree
+repomix --no-files --include-diffs
+
+# Full content of the files that differ from the main branch
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Neither command includes the content of new files until you run `git add` on them.
+
+The second command also packs files that match `include` in your config file. To pack only the changed files, use a config without `include`.
 
 ### Split Output Into Multiple Files
 

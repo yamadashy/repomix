@@ -12,6 +12,8 @@ Compacte todo o seu repositório:
 repomix
 ```
 
+Para manter a saída atualizada enquanto você edita, execute o Repomix no [modo de observação](/pt-br/guide/watch-mode).
+
 ## Casos de Uso Comuns
 
 ### Compactar Diretórios Específicos
@@ -29,6 +31,48 @@ repomix --include "src/**/*.ts,**/*.md"
 ```bash
 repomix --ignore "**/*.log,tmp/"
 ```
+
+### Empacotar Apenas a Árvore de Diretórios
+
+Use `--no-files` para mostrar à IA como um projeto está organizado sem enviar o conteúdo dos arquivos:
+
+```bash
+repomix --no-files
+
+# Omitir também o resumo do início
+repomix --no-files --no-file-summary
+
+# Um repositório GitHub que você não clonou
+repomix --remote user/repo --no-files
+```
+
+Se `output.git.includeDiffs` for `true` no seu arquivo de configuração, uma execução local ainda adiciona suas alterações não commitadas como diffs. Defina-o como `false` para omiti-las.
+
+### Empacotar Arquivos Selecionados com a Árvore de Diretórios Completa
+
+Com `--include`, a árvore de diretórios normalmente lista apenas os arquivos selecionados. Adicione `--include-full-directory-structure` para mostrar também o restante do projeto na árvore:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Arquivos ignorados não aparecem na árvore.
+
+### Empacotar Apenas Suas Alterações
+
+Execute estes comandos na raiz do repositório:
+
+```bash
+# Alterações não commitadas como diff, com a árvore de diretórios
+repomix --no-files --include-diffs
+
+# Conteúdo completo dos arquivos que diferem da branch main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Nenhum dos dois comandos inclui o conteúdo de arquivos novos até que você execute `git add` neles.
+
+O segundo comando também empacota os arquivos que correspondem a `include` no seu arquivo de configuração. Para empacotar apenas os arquivos alterados, use uma configuração sem `include`.
 
 ### Dividir Saída em Múltiplos Arquivos
 

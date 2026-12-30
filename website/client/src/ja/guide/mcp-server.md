@@ -194,6 +194,31 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
 }
 ```
 
+### attach_packed_output
+
+このツールは、Repomixで作成済みの出力ファイルを開きます。AIアシスタントは、もう一度パッケージ化しなくても内容を読んだり検索したりできます。メトリクスとディレクトリ構造のほか、`read_repomix_output`と`grep_repomix_output`に渡す`outputId`を返します。ディレクトリ構造は出力内のファイルから組み立てるため、`--no-files`で作成した出力では空になります。[サンドボックスモード](#サンドボックスモード)では利用できません。
+
+**パラメータ：**
+
+| パラメータ | 必須 | デフォルト | 説明 |
+|-----------|------|----------|------|
+| `path` | はい | — | 出力ファイル（`.xml`、`.md`、`.txt`、`.json`）のパス。`repomix-output.xml`などデフォルト名の出力ファイルがあるディレクトリのパスも指定可能 |
+| `topFilesLength` | いいえ | `10` | メトリクス要約に表示する最大ファイル数（サイズ順） |
+
+**機能：**
+- 4つの出力形式すべてに対応
+- トークン数は文字数からの概算のため、`pack_codebase`の値とは異なる
+- 既知のシークレット形式がファイルに含まれている場合、内容を返さない
+- ファイルの更新後に再度呼び出すと、メトリクスを更新して新しい`outputId`を返す
+
+**例：**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 このツールはRepomixで生成された出力ファイルの内容を読み込みます。大きなファイルに対する行範囲指定による部分読み込みをサポートします。このツールは直接ファイルシステムアクセスが制限された環境向けに設計されています。
@@ -252,9 +277,48 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
 }
 ```
 
+### generate_skill
+
+このツールは、ローカルのコードディレクトリから[Claude Agent Skill](/ja/guide/agent-skills-generation)を作成します。作成したスキルは、以降のセッションでもClaudeがコードの参照用に使えます。保存先は、そのディレクトリ内の`.claude/skills/<skill-name>/`です。[サンドボックスモード](#サンドボックスモード)では利用できません。
+
+**パラメータ：**
+
+| パラメータ | 必須 | デフォルト | 説明 |
+|-----------|------|----------|------|
+| `directory` | はい | — | パッケージ化するディレクトリの絶対パス |
+| `skillName` | いいえ | `repomix-reference-<フォルダ名>` | スキルの名前（最大64文字）。ケバブケースに変換される（例：`MyProject Reference`は`my-project-reference`になる） |
+| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化 |
+| `includePatterns` | いいえ | — | fast-globパターンを使用して含めるファイル。カンマ区切り（例：`"**/*.{js,ts}"`、`"src/**,docs/**"`） |
+| `ignorePatterns` | いいえ | — | `.gitignore`パターンを使用して除外する追加ファイル。カンマ区切り（例：`"test/**,*.spec.js"`）。`.gitignore`と組み込み除外を補完。`!`で始まるパターンは効果がありません。 |
+
+**出力：**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # 検出された場合のみ
+```
+
+同じ名前のスキルがすでにある場合はエラーを返し、既存のスキルは変更しません。`pack_codebase`と同じように、ディレクトリ内の`repomix.config.*`を読み込んで信頼します。
+
+**例：**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
+}
+```
+
 ### file_system_read_file と file_system_read_directory
 
-この2つのファイルシステムツールは、[サンドボックスモード](#サンドボックスモード)（`--sandbox`）でのみ利用可能で、到達範囲はワークスペースのルートによって制限されます。`--sandbox`なしでは登録されません。
+この2つのファイルシステムツールは、[サンドボックスモード](#サンドボックスモード)（`--sandbox`）でのみ利用可能で、到達範囲はワークスペースのルートによって制限されます。`--sandbox`なしでは登録されません。
 
 1. `file_system_read_file`
   - ワークスペースのルートからの相対パス（例：`src/index.ts`）でファイルの内容を読み取り

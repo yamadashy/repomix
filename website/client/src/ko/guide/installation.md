@@ -58,6 +58,8 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 
 [VSCode 마켓플레이스](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)에서 설치하세요.
 
+데스크톱 앱 등 커뮤니티에서 만든 다른 도구는 [커뮤니티 프로젝트](/ko/guide/community-projects)에서 확인하세요.
+
 ## 브라우저 확장 프로그램
 
 GitHub 저장소에서 직접 Repomix에 액세스하세요! Chrome 확장 프로그램이 GitHub 저장소 페이지에 편리한 "Repomix" 버튼을 추가합니다.

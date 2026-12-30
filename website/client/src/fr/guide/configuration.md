@@ -227,7 +227,7 @@ Repomix recherche les fichiers de configuration dans l'ordre suivant :
      - JavaScript : `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON : `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Pour un même paramètre, la valeur de la CLI prévaut sur celle du fichier de configuration. Les motifs de `--include` et `--ignore` s’ajoutent à ceux du fichier de configuration.
+Pour un même paramètre, la valeur de la CLI prévaut sur celle du fichier de configuration. Les motifs de `--include` et `--ignore` s’ajoutent à ceux du fichier de configuration. Les options que vous passez en [appelant `runCli` depuis Node.js](/fr/guide/development/using-repomix-as-a-library) suivent les mêmes règles, mais certaines options booléennes peuvent seulement désactiver un paramètre ou seulement l’activer. Par exemple, `files: true` n’annule pas `output.files: false` dans le fichier.
 
 ## Motifs d'inclusion
 

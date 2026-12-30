@@ -16,7 +16,7 @@ Repomix 使用 [Secretlint](https://github.com/secretlint/secretlint) 检测文�
 
 ## 配置
 
-安全检查默认启用。
+安全检查默认启用。在[用于 GitHub Actions 的 Repomix Action](/zh-cn/guide/github-actions) 中也是如此。
 
 通过命令行禁用：
 ```bash

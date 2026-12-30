@@ -85,6 +85,8 @@ Agente de analisis de repositorios impulsado por IA que explora bases de codigo 
 2. Usa herramientas Grep y Read para buscar eficientemente la salida
 3. Proporciona analisis integral sin consumir contexto excesivo
 
+Para explorar repositorios de esta forma en otros asistentes de IA compatibles con el formato Agent Skills, instale la [skill Repomix Explorer](/es/guide/repomix-explorer-skill).
+
 ## Ejemplos de Uso
 
 ### Empaquetando una Base de Codigo Local
@@ -145,10 +147,10 @@ Otros ejemplos:
 
 ## Recursos Relacionados
 
-- [Documentacion del Servidor MCP](/guide/mcp-server) - Aprenda sobre el servidor MCP subyacente
-- [Configuracion](/guide/configuration) - Personalice el comportamiento de Repomix
-- [Seguridad](/guide/security) - Comprenda las caracteristicas de seguridad
-- [Opciones de Linea de Comandos](/guide/command-line-options) - Opciones CLI disponibles
+- [Documentacion del Servidor MCP](/es/guide/mcp-server) - Aprenda sobre el servidor MCP subyacente
+- [Configuracion](/es/guide/configuration) - Personalice el comportamiento de Repomix
+- [Seguridad](/es/guide/security) - Comprenda las caracteristicas de seguridad
+- [Opciones de Linea de Comandos](/es/guide/command-line-options) - Opciones CLI disponibles
 
 ## Codigo Fuente de los Plugins
 

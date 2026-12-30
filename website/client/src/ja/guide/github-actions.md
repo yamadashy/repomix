@@ -20,7 +20,7 @@ GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用
 
 ## 異なる出力形式の使用
 
-`style`パラメータを使用して異なる出力形式を指定できます（デフォルトは`xml`です）：
+`style`パラメータを使用して異なる出力形式を指定できます（デフォルトは`xml`です）。どれを選ぶかは[出力フォーマット](/ja/guide/output)を参照してください。
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用
     compress: true
 ```
 
+このアクションはデフォルトで圧縮するため、[関数の中身はほとんど省かれます](/ja/guide/code-compress)。圧縮を止めるには、`compress: false`を指定し、設定ファイルの`output.compress`と`output.patterns`でも有効になっていないことを確認してください。
+
 ## 出力ファイルをアーティファクトとしてアップロード
 
 生成したファイルを後続ステップやダウンロード用にアップロードする例です。
@@ -71,6 +73,8 @@ GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用
     name: repomix-output
     path: repomix-output.xml
 ```
+
+[セキュリティチェック](/ja/guide/security)で機密情報が見つかったファイルは出力から除外されますが、アーティファクトを共有する前に内容を確認してください。
 
 ## Actionの入力パラメータ
 

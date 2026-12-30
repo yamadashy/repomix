@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 GitがHTTPSでクローンできる状態なら、`owner/repo`でも指定できます。できない場合は、上の例のようにSSHのアドレスを使ってください。Repomixがパスワードを尋ねることはありません。手元にリポジトリがある場合は、そのフォルダの中で`repomix`を実行してください。
 
+## GitHub以外のリポジトリ
+
+`--remote`は、GitLab、Bitbucket、Codebergと、セルフホストのGitLabでも使えます。`owner/repo`は常にGitHubのリポジトリを指すため、完全なURLを指定してください。
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# ブランチ、タグ、コミット
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+GitLabとBitbucketでは、ブランチやタグのファイル一覧ページのURLも、そのまま指定できます。
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+これらのリポジトリはクローンして処理するため、Gitのインストールが必要です。
+
+repomix.comでも、これらのホストにある公開リポジトリの`https://`のURLを指定できます。
+
 ## 出力の制御
 
 ```bash

@@ -33,6 +33,7 @@ Preconditions: doctor OK; the sample has `dist/` in `.gitignore`, Python in `src
 - **.git/info/exclude.** Same run, the sample's exclude file has `/gen-*/`: `xml lacks verify-marker: exclude-folder` (`gen-out/a.txt`) and `has verify-marker: exclude-file` (`gen-notes.txt`), as Git does.
 - **Wildcard ignores (#1963).** Case `ignore-wildcard` (`--ignore '**/.*'`): `lacks verify-marker: env-example`; the default `xml` case checks the built-ins drop `npm-debug.log.1` and `repomix-output.1.xml`.
 - **Directory-only ignores (#2237).** Case `ignore-directory` runs `--ignore 'docs/'`. It keeps `src/docs` (`verify-marker: docs-file`) and drops `docs/guide.md` (`verify-marker: guide`).
+- **Wildcard directories (#2219).** The `xml` case packs `cmake-build-debug/d.txt`. Case `ignore-wildcard-dir` uses `--ignore '**/cmake-build-*/'` to drop it while keeping `src/app.ts`.
 - **Directory contents.** Case `ignore-contents` runs `--ignore '**/docs/**'`. It also keeps the file `src/docs` and drops `docs/guide.md`.
 - **Negated ignore (#400, #1975).** Case `ignore-negation` (`--ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'`): `has verify-marker: exclude-file`, which an earlier pattern excludes, `lacks verify-marker: exclude-folder`, which `.git/info/exclude` excludes too, and `lacks <file path="src/app.ts">`, because `app.ts` applies at every level.
 - **Nested .gitignore (#1622).** Case `nested-gitignore` (`--ignore '**/.gitignore'`): `has <file path="pkg/index.ts">`, `lacks verify-marker: nested-draft`; `xml` checks the same rule without the flag.
