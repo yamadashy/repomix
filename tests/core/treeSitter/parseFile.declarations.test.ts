@@ -167,6 +167,16 @@ test('keeps an import after consecutive commented declarations', async () => {
   expect(await compress(source)).toBe(source);
 });
 
+test('prints a nested block comment in a following import once', async () => {
+  const source = "export const\n  x = 1; /*a*/ import { /*b\n*/ y } from 'm';";
+  expect(await compress(source, 'js')).toBe(source);
+});
+
+test('keeps a decorated class and its extends clause in order after a trailing comment', async () => {
+  const header = 'export const\nx = 1; /*a\n*/ @d\nclass C\nextends B';
+  expect(await compress(`${header} {}`)).toBe(header);
+});
+
 test('keeps a multiline signature after a trailing comment without repeating its first row', async () => {
   const signature = 'export const\n  value = 1; /*t*/ function f(\n  x)';
   expect(await compress(`${signature} {}`)).toBe(signature);

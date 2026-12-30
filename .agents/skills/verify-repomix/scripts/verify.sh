@@ -100,12 +100,17 @@ export const start = 1,
 end = 2; /* range
 */ export const count = 3;
 export const
-  base = 1; /* base */ import 'helpers'; import {
-  helper
+  base = 1; /* base */ import 'helpers'; import { /* note
+*/ helper
 } from 'extra';
 export const
 limit = 2; /* limit */ function check(
   value) {}
+export const
+flag = 3; /* end
+*/ @Flagged()
+class Flag
+extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -490,6 +495,8 @@ cmd_cli() {
     expect compress        once  'end = 2; /* range'
     expect compress        has   '*/ export const count = 3;'
     expect compress        has   "} from 'extra';"
+    expect compress        once  '*/ helper'
+    expect compress        once  '*/ @Flagged()'
     expect compress        once  'limit = 2; /* limit */ function check('
   fi
   expect compress        has   "export * from './a.js';"
