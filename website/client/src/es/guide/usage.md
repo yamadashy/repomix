@@ -46,7 +46,7 @@ Esto genera archivos numerados como:
 El tamaño se puede especificar con unidades: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Se admiten valores decimales.
 
 > [!NOTE]
-> Los archivos se agrupan por directorio de nivel superior para mantener el contexto. Un solo archivo o directorio nunca se dividirá entre múltiples archivos de salida.
+> Los archivos se agrupan por directorio de nivel superior para mantener el contexto. Un archivo nunca se divide entre varios archivos de salida, pero un directorio demasiado grande para un solo archivo de salida se divide en un nivel inferior.
 
 ### Repositorios remotos
 ```bash

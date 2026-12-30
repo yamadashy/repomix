@@ -46,7 +46,7 @@ This generates numbered files like:
 Size can be specified with units: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Decimal values are supported.
 
 > [!NOTE]
-> Files are grouped by top-level directory to maintain context. A single file or directory will never be split across multiple output files.
+> Files are grouped by top-level directory to maintain context. A single file is never split across output files, but a directory that is too large for one output file is split at a lower level.
 
 ### Remote Repositories
 ```bash

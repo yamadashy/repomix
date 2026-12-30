@@ -46,7 +46,7 @@ Ini menghasilkan file bernomor seperti:
 Ukuran dapat ditentukan dengan satuan: `500kb`, `1mb`, `2mb`, `1.5mb`, dll. Nilai desimal didukung.
 
 > [!NOTE]
-> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file atau direktori tidak akan pernah dibagi ke beberapa file output.
+> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file tidak pernah dibagi ke beberapa file output, tetapi direktori yang terlalu besar untuk satu file output dibagi di tingkat yang lebih rendah.
 
 ### Repositori Remote
 ```bash

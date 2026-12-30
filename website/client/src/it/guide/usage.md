@@ -51,7 +51,7 @@ Questo genera file numerati come:
 La dimensione può essere specificata con unità: `500kb`, `1mb`, `2mb`, `1.5mb`, ecc. Sono supportati valori decimali.
 
 > [!NOTE]
-> I file sono raggruppati per directory di primo livello per mantenere il contesto. Un singolo file o directory non verrà mai diviso tra più file di output.
+> I file sono raggruppati per directory di primo livello per mantenere il contesto. Un singolo file non viene mai diviso tra più file di output, ma una directory troppo grande per un solo file di output viene divisa a un livello inferiore.
 
 ### Repository Remoti
 
