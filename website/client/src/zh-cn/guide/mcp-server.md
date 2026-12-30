@@ -194,6 +194,31 @@ claude mcp add repomix -- npx -y repomix --mcp
 }
 ```
 
+### attach_packed_output
+
+该工具打开 Repomix 已生成的输出文件，让助手无需重新打包即可读取和搜索。它返回指标、目录结构，以及供 `read_repomix_output` 和 `grep_repomix_output` 使用的 `outputId`。目录结构根据输出中的文件重建，因此如果该输出是用 `--no-files` 生成的，目录结构为空。该工具在[沙箱模式](#沙箱模式)下不可用。
+
+**参数：**
+
+| 参数 | 必需 | 默认值 | 说明 |
+|------|------|--------|------|
+| `path` | 是 | — | 已打包文件（`.xml`、`.md`、`.txt` 或 `.json`）的路径，或包含默认名称输出文件（例如 `repomix-output.xml`）的目录的路径 |
+| `topFilesLength` | 否 | `10` | 在指标摘要中显示的最大文件数（按大小排序） |
+
+**功能：**
+- 支持全部四种输出格式
+- 根据字符数估算 token 数，因此与 `pack_codebase` 的结果不同
+- 如果文件包含已知的密钥格式，则拒绝返回内容
+- 文件更改后再次调用时，会刷新指标并返回新的 `outputId`
+
+**示例：**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 此工具读取 Repomix 生成的输出文件的内容。支持对大文件进行行范围指定的部分读取。此工具专为直接文件系统访问受限的环境而设计。
@@ -249,6 +274,45 @@ claude mcp add repomix -- npx -y repomix --mcp
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+该工具根据本地代码目录创建 [Claude Agent Skill](/zh-cn/guide/agent-skills-generation)，让 Claude 在之后的会话中也能参考这些代码。它将技能写入该目录下的 `.claude/skills/<skill-name>/`。该工具在[沙箱模式](#沙箱模式)下不可用。
+
+**参数：**
+
+| 参数 | 必需 | 默认值 | 说明 |
+|------|------|--------|------|
+| `directory` | 是 | — | 要打包的目录的绝对路径 |
+| `skillName` | 否 | `repomix-reference-<文件夹名>` | 技能名称，最多 64 个字符。会转换为 kebab-case（例如 `MyProject Reference` 会变为 `my-project-reference`）。 |
+| `compress` | 否 | `false` | 启用 Tree-sitter 压缩以提取基本代码签名和结构，同时删除实现细节 |
+| `includePatterns` | 否 | — | 使用 fast-glob 模式指定要包含的文件。多个模式用逗号分隔（例如 `"**/*.{js,ts}"`、`"src/**,docs/**"`） |
+| `ignorePatterns` | 否 | — | 使用 `.gitignore` 模式指定要排除的其他文件。多个模式用逗号分隔（例如 `"test/**,*.spec.js"`）。补充 `.gitignore` 和内置排除。以 `!` 开头的模式不起作用。 |
+
+**输出：**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # 检测到时生成
+```
+
+如果同名技能已存在，该工具会返回错误，并保持现有技能不变。与 `pack_codebase` 一样，它会加载并信任目录中的 `repomix.config.*`。
+
+**示例：**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

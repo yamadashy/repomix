@@ -194,6 +194,31 @@ Công cụ này lấy, clone và đóng gói một repository GitHub thành mộ
 }
 ```
 
+### attach_packed_output
+
+Công cụ này mở một file đầu ra mà Repomix đã tạo, để trợ lý có thể đọc và tìm kiếm trong đó mà không cần đóng gói lại. Nó trả về các metrics, cấu trúc thư mục và một `outputId` để dùng với `read_repomix_output` và `grep_repomix_output`. Cấu trúc thư mục được dựng lại từ các file có trong đầu ra, nên sẽ trống nếu đầu ra đó được tạo với `--no-files`. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
+
+**Tham số:**
+
+| Tham số | Bắt buộc | Mặc định | Mô tả |
+|---------|----------|----------|-------|
+| `path` | Có | — | Đường dẫn đến một file đã đóng gói (`.xml`, `.md`, `.txt` hoặc `.json`), hoặc đến thư mục chứa file đó với tên mặc định, chẳng hạn `repomix-output.xml` |
+| `topFilesLength` | Không | `10` | Số lượng file lớn nhất theo kích thước để hiển thị trong tóm tắt metrics |
+
+**Tính năng:**
+- Chấp nhận cả bốn định dạng đầu ra
+- Ước tính số token từ số ký tự, nên khác với số liệu của `pack_codebase`
+- Không trả về nội dung nếu file chứa một định dạng bí mật đã biết
+- Cập nhật metrics khi bạn gọi lại sau khi file thay đổi, và trả về một `outputId` mới
+
+**Ví dụ:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 Công cụ này đọc nội dung của một file đầu ra được tạo bởi Repomix. Hỗ trợ đọc một phần với chỉ định phạm vi dòng cho các file lớn. Công cụ này được thiết kế cho các môi trường mà việc truy cập hệ thống file trực tiếp bị hạn chế.
@@ -249,6 +274,45 @@ Công cụ này tìm kiếm các pattern trong một file đầu ra Repomix sử
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Công cụ này tạo một [Claude Agent Skill](/vi/guide/agent-skills-generation) từ một thư mục code cục bộ, để Claude có thể dùng code đó làm tài liệu tham khảo trong các phiên sau. Nó ghi skill vào `.claude/skills/<skill-name>/` bên trong thư mục đó. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
+
+**Tham số:**
+
+| Tham số | Bắt buộc | Mặc định | Mô tả |
+|---------|----------|----------|-------|
+| `directory` | Có | — | Đường dẫn tuyệt đối đến thư mục cần đóng gói |
+| `skillName` | Không | `repomix-reference-<tên-thư-mục>` | Tên của skill, tối đa 64 ký tự. Được chuyển sang kebab-case (ví dụ: `MyProject Reference` thành `my-project-reference`). |
+| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai |
+| `includePatterns` | Không | — | File để bao gồm sử dụng pattern fast-glob. Tách bằng dấu phẩy (ví dụ: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Không | — | File bổ sung để loại trừ sử dụng pattern `.gitignore`. Tách bằng dấu phẩy (ví dụ: `"test/**,*.spec.js"`). Bổ sung cho `.gitignore` và loại trừ tích hợp. Pattern bắt đầu bằng `!` không có tác dụng. |
+
+**Đầu ra:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # nếu phát hiện được
+```
+
+Nếu đã có skill cùng tên, công cụ trả về lỗi và giữ nguyên skill hiện có. Giống như `pack_codebase`, nó tải `repomix.config.*` trong thư mục và tin cậy tệp đó.
+
+**Ví dụ:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

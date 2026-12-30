@@ -194,6 +194,31 @@ claude mcp add repomix -- npx -y repomix --mcp
 }
 ```
 
+### attach_packed_output
+
+此工具會開啟 Repomix 已產生的輸出檔案，讓助手無需重新打包即可讀取和搜尋。它會返回指標、目錄結構，以及供 `read_repomix_output` 和 `grep_repomix_output` 使用的 `outputId`。目錄結構是根據輸出中的檔案重建的，因此如果該輸出是以 `--no-files` 產生的，目錄結構會是空的。此工具在[沙箱模式](#沙箱模式)下無法使用。
+
+**參數：**
+
+| 參數 | 必需 | 預設值 | 說明 |
+|------|------|--------|------|
+| `path` | 是 | — | 已打包檔案（`.xml`、`.md`、`.txt` 或 `.json`）的路徑，或包含預設名稱輸出檔案（例如 `repomix-output.xml`）的目錄的路徑 |
+| `topFilesLength` | 否 | `10` | 在指標摘要中顯示的最大檔案數（按大小排序） |
+
+**功能：**
+- 支援全部四種輸出格式
+- 根據字元數估算令牌數，因此與 `pack_codebase` 的結果不同
+- 如果檔案包含已知的機密格式，則拒絕返回內容
+- 檔案變更後再次呼叫時，會更新指標並返回新的 `outputId`
+
+**示例：**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
+  "topFilesLength": 10
+}
+```
+
 ### read_repomix_output
 
 此工具讀取 Repomix 生成的輸出文件的內容。支援對大文件進行行範圍指定的部分讀取。此工具專為直接文件系統存取受限的環境而設計。
@@ -249,6 +274,45 @@ claude mcp add repomix -- npx -y repomix --mcp
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+此工具會根據本機程式碼目錄建立 [Claude Agent Skill](/zh-tw/guide/agent-skills-generation)，讓 Claude 在之後的工作階段中也能參考這些程式碼。它會將技能寫入該目錄下的 `.claude/skills/<skill-name>/`。此工具在[沙箱模式](#沙箱模式)下無法使用。
+
+**參數：**
+
+| 參數 | 必需 | 預設值 | 說明 |
+|------|------|--------|------|
+| `directory` | 是 | — | 要打包的目錄的絕對路徑 |
+| `skillName` | 否 | `repomix-reference-<資料夾名稱>` | 技能名稱，最多 64 個字元。會轉換為 kebab-case（例如 `MyProject Reference` 會變成 `my-project-reference`）。 |
+| `compress` | 否 | `false` | 啟用 Tree-sitter 壓縮以提取基本程式碼簽名和結構，同時刪除實現細節 |
+| `includePatterns` | 否 | — | 使用 fast-glob 模式指定要包含的檔案。多個模式用逗號分隔（例如 `"**/*.{js,ts}"`、`"src/**,docs/**"`） |
+| `ignorePatterns` | 否 | — | 使用 `.gitignore` 模式指定要排除的其他檔案。多個模式用逗號分隔（例如 `"test/**,*.spec.js"`）。補充 `.gitignore` 和內建排除。以 `!` 開頭的模式不起作用。 |
+
+**輸出：**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # 偵測到時產生
+```
+
+如果同名技能已存在，此工具會返回錯誤，並保持現有技能不變。與 `pack_codebase` 一樣，它會載入並信任目錄中的 `repomix.config.*`。
+
+**示例：**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

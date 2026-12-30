@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 अगर Git पहले से HTTPS के ज़रिए रिपॉजिटरी क्लोन कर सकता है, तो `owner/repo` भी काम करता है। नहीं तो ऊपर की तरह SSH पता इस्तेमाल करें। Repomix पासवर्ड नहीं माँगता। अगर आपके पास रिपॉजिटरी की कॉपी पहले से है, तो उसके बजाय उस फ़ोल्डर के अंदर `repomix` चलाएँ।
 
+## GitHub के बाहर की रिपॉजिटरी
+
+`--remote` GitLab, Bitbucket और Codeberg के साथ, और सेल्फ़-होस्टेड GitLab के साथ भी काम करता है। पूरा URL इस्तेमाल करें, क्योंकि `owner/repo` का मतलब हमेशा GitHub होता है:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# ब्रांच, टैग या कमिट
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+GitLab और Bitbucket के लिए, आप किसी ब्रांच या टैग की फ़ाइल सूची का पता भी पेस्ट कर सकते हैं:
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix इन रिपॉजिटरी को क्लोन करता है, इसलिए Git इंस्टॉल होना ज़रूरी है।
+
+repomix.com भी इन होस्ट पर मौजूद सार्वजनिक रिपॉजिटरी का `https://` URL स्वीकार करता है।
+
 ## आउटपुट नियंत्रण
 
 ```bash

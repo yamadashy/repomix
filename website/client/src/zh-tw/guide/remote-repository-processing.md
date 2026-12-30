@@ -127,6 +127,28 @@ repomix --remote git@github.com:owner/private-repo.git
 
 如果 Git 已經可以透過 HTTPS 複製該儲存庫，也可以使用 `owner/repo`。否則，請像上面那樣使用 SSH 位址。Repomix 不會要求輸入密碼。如果你已經有儲存庫的副本，請直接在該資料夾中執行 `repomix`。
 
+## GitHub 以外的儲存庫
+
+`--remote` 也支援 GitLab、Bitbucket 和 Codeberg，以及自行託管的 GitLab。請使用完整 URL，因為 `owner/repo` 一律指 GitHub：
+
+```bash
+repomix --remote https://gitlab.com/owner/repo
+
+# 分支、標籤或提交
+repomix --remote https://gitlab.com/owner/repo --remote-branch v1.0.0
+```
+
+對於 GitLab 和 Bitbucket，你也可以貼上某個分支或標籤的檔案列表頁面位址：
+
+```bash
+repomix --remote https://gitlab.com/owner/repo/-/tree/develop
+repomix --remote https://bitbucket.org/owner/repo/src/develop
+```
+
+Repomix 會複製這些儲存庫，因此必須安裝 Git。
+
+repomix.com 也接受這些平台上公開儲存庫的 `https://` URL。
+
 ## 輸出控制
 
 ```bash
