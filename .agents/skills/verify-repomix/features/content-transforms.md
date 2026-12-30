@@ -15,6 +15,24 @@ comments and blank lines, or truncate long base64 blobs.
 - `repomix --compress`, `repomix --remove-comments --remove-empty-lines`.
 - `output.compress`, `output.removeComments`, `output.removeEmptyLines`, `output.truncateBase64` in config.
 
+## Compare real files
+
+After `baseline`, run `node .agents/skills/verify-repomix/scripts/compress.mjs c cpp` for
+C and C++ or omit the names for every [pin](../scripts/repositories.txt). Each row gives
+the language, repository, commit and path globs. The script samples up to 200 regular UTF-8
+files per row by Git blob ID, skipping empty, binary, minified (`.min.`), bundled (`.bundle.`)
+and over-128 KiB files. It reads blobs without a checkout. Only numbered copies with the
+original extensions reach the CLI, with an explicit empty config and ignore rules disabled.
+
+In the printed evidence directory, `summary.json` records the builds, pins and counts.
+Read `changes.jsonl` in order and open `<id>.json` for the source, both outputs and a pinned
+link. `lost` and `added` count occurrences of trimmed nonblank lines, excluding `⋮----`.
+For lines printed at least twice in head, `repeated` counts occurrences beyond the source
+count in changed files. Shortened signatures and existing repeats can show up here.
+`statusDiff` flags a missing file or a logged fallback on just one side. `bytes` is head
+minus base across file contents. Check additions too. A new field can appear without
+its class header even when no line was lost.
+
 ## Driving it with verify.sh
 
 Preconditions: doctor OK; `src/app.ts` has line, block and trailing comments; `src/util.py` has a docstring.

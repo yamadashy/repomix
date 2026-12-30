@@ -67,6 +67,23 @@ repo exists, and which baseline SHA is built. A stale `lib/` is the most common 
 code you did not run. The staleness check is a heuristic (newer `.ts` files only; it misses
 deleted sources and non-TS inputs), so rebuild when in doubt.
 
+## Compare compression on real files
+
+Run this for any change to `src/core/treeSitter/`, queries or grammars. After Launch with a
+baseline, reuse the exported `VERIFY_RUN`. The script runs `doctor` and both CLIs via `verify.sh`.
+
+```sh
+C=.agents/skills/verify-repomix/scripts/compress.mjs
+node "$C" javascript typescript tsx  # focus on named languages while iterating
+node "$C"                            # all pinned languages before merge
+```
+
+Git downloads [pinned public sources](scripts/repositories.txt) once per run directory.
+Review `evidence/compress-*/changes.jsonl` starting with possible losses. Differences do
+not fail the command. This is a sample. Both builds can share a bug, and line counts cannot
+tell which class owns a member. Use hand-made inputs for rare forms and check the
+[full outputs](features/content-transforms.md#compare-real-files) in context.
+
 ## Drive
 
 ```sh
