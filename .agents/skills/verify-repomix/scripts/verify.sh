@@ -471,6 +471,7 @@ cmd_cli() {
   run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
     --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case include-through-file 0 - --include 'src/docs/**,docs/guide.md'
   run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
   run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
   run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
@@ -583,6 +584,8 @@ cmd_cli() {
   expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
+  expect include-through-file has   'verify-marker: guide'
+  expect include-through-file lacks 'verify-marker: docs-file'
   expect include-outside has   '<file path="src/app.ts">'
   expect include-outside has   '<file path="../outside/a.ts">'
   expect include-outside has   'verify-marker: outside-include'
