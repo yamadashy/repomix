@@ -45,7 +45,13 @@ export const includesForRoot = async (
       // A different spelling of the root (e.g. /tmp on macOS) is still inside.
       const base = literalBase(asGlob(pattern), path.resolve(root).split(path.sep).join('/'));
       const resolved = await realpath(base).catch(() => base);
-      return isPathWithin(realRoot, resolved) || isPathWithin(resolved, realRoot) ? pattern : relative;
+      if (isPathWithin(resolved, realRoot)) {
+        // Use the root's spelling for both ignore prefixes and duplicate detection.
+        const parent = path.resolve(root, path.relative(realRoot, resolved));
+        if ((await realpath(parent).catch(() => parent)) !== resolved) return pattern;
+        return [parent.split(path.sep).join('/'), asGlob(pattern).slice(base.length)].filter(Boolean).join('/');
+      }
+      return isPathWithin(realRoot, resolved) ? pattern : relative;
     }),
   );
 };

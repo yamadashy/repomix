@@ -769,12 +769,22 @@ const getOutputIgnorePatterns = (rootDir: string, config: RepomixConfigMerged): 
 
 export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMerged): Promise<string[]> => {
   const ignorePatterns = new Set<string>();
+  const absoluteInclude = config.include.some(path.isAbsolute);
 
   // Add default ignore patterns
   if (config.ignore.useDefaultPatterns) {
     logger.trace('Adding default ignore patterns');
+    // Escape the root as a directory, leaving the glob in the final segment intact.
+    const prefix = absoluteInclude
+      ? escapeGlobLiteralPath(path.join(path.resolve(rootDir), path.sep).split(path.sep).join('/'))
+      : '';
     for (const pattern of defaultIgnoreList) {
       ignorePatterns.add(pattern);
+      // Fast-glob tests absolute includes against the full path. Plain names and
+      // globs apply only at the root, unlike the same patterns in custom ignores.
+      if (prefix && !pattern.includes('/')) {
+        ignorePatterns.add(prefix + pattern);
+      }
     }
   }
 
@@ -788,7 +798,6 @@ export const getIgnorePatterns = async (rootDir: string, config: RepomixConfigMe
   const { customPatterns } = config.ignore;
   logger.trace('Adding custom ignore patterns:', customPatterns);
   const orderedCount = countOrderedPatterns(config);
-  const absoluteInclude = config.include.some(path.isAbsolute);
   let hasExclusion = false;
   for (const [index, pattern] of customPatterns.entries()) {
     if (isNegatedIgnorePattern(pattern)) {
