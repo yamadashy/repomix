@@ -7,7 +7,7 @@ test.each([
   ['c:/repo', 'C:\\out\\**', '../out/**'],
   ['C:/repo', 'c:/REPO/..cache/**', '..cache/**'],
   ['C:/repo', 'c:/REPO/src/*.ts', 'src/*.ts'],
-  ['C:/repo', 'C:/repo/!missing.ts', './\\!missing.ts'],
+  ['C:/repo', 'C:/repo/!missing.ts', 'C:/repo/!missing.ts'],
   ['C:/repo', 'C:/repo/a\\*.ts', 'a\\*.ts'],
   ['//host/share/repo', '//HOST/share/repo/src/**', 'src/**'],
   ['C:/repo', 'D:/out/**', 'D:/out/**'],

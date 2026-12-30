@@ -48,10 +48,14 @@ describe('absolute includes outside the search root', () => {
   test('keeps inside paths and names starting with two dots or an exclamation mark', async () => {
     await writeFixture(root, { '!keep.ts': 'x' });
     expect(await files([`${root}/!missing.ts`])).toEqual([]);
-    expect(await files([`${root}/!keep.ts`])).toEqual(['!keep.ts']);
-    expect(await files([`${root}/!*.ts`])).toEqual(['!keep.ts']);
+    expect(await files([`${root}/!keep.ts`])).toEqual([`${root}/!keep.ts`]);
+    expect(await files([`${root}/!*.ts`])).toEqual([`${root}/!keep.ts`]);
     expect(await files(['**', `!${root}/!keep.ts`])).toEqual(['..cache/x', 'a.ts']);
     expect(await files([`${root}/..cache/**`, `${outside}/b.ts`])).toEqual(['../outside/b.ts', '..cache/x'].sort());
+    await writeFixture(root, { '!dir/a.ts': 'x' });
+    for (const pattern of ['!dir', '!dir/**', '!dir/a.ts']) {
+      expect(await files([`${root}/${pattern}`])).toEqual([`${root}/!dir/a.ts`]);
+    }
   });
 
   test('applies absolute exclusions and later additions in order to a relative search', async () => {
@@ -89,6 +93,9 @@ describe('absolute includes outside the search root', () => {
     const nested = `${root}/..cache`;
     expect(await perRoot([root, nested], [`${nested}/**`])).toEqual([[], ['x']]);
     expect(await perRoot([nested, root], [`${nested}/**`])).toEqual([['x'], []]);
+    const siblings = [`${parent}/pkg{1,2}`, `${parent}/pkg1`];
+    await writeFixture(parent, { 'pkg{1,2}/a.ts': 'x', 'pkg1/a.ts': 'x' });
+    expect(await perRoot(siblings, ['**', `!${siblings[0]}/*.ts`])).toEqual([[], ['a.ts']]);
   });
 
   test('keeps root-anchored negations alongside absolute negations', async () => {

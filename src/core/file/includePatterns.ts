@@ -30,7 +30,7 @@ export const relativeInclude = (root: string, pattern: string, paths = path): st
   if (relative && isPathWithin(base, root, paths)) return pattern;
   const result = [relative, glob.slice(base.length)].filter(Boolean).join('/');
   // A leading ! in the file name must not become a negation.
-  return result.startsWith('!') ? `./\\${result}` : result || '.';
+  return result.startsWith('!') ? pattern : result || '.';
 };
 
 // Resolve spelling before assigning a pattern to a root. Relative patterns

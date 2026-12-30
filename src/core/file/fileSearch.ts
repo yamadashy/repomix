@@ -456,12 +456,13 @@ export const searchFiles = async (
     logger.trace('Deferred ignore patterns:', deferredIgnorePatterns);
 
     // Absolute exclusions keep their root prefix. Only the suffix is a glob.
-    const prefix = rootPrefix(rootDir);
-    let includePatterns = config.include.map((pattern) =>
-      pattern.startsWith(`!${prefix}`)
+    const prefixes = rootDirs.map(rootPrefix).sort((a, b) => b.length - a.length);
+    let includePatterns = config.include.map((pattern) => {
+      const prefix = prefixes.find((candidate) => pattern.startsWith(`!${candidate}`));
+      return prefix
         ? `!${escapeGlobLiteralPath(prefix)}${escapeGlobPattern(pattern.slice(prefix.length + 1))}`
-        : escapeGlobPattern(pattern),
-    );
+        : escapeGlobPattern(pattern);
+    });
 
     // If explicit files are provided, add them to include patterns
     if (explicitFiles) {
