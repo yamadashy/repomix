@@ -87,6 +87,8 @@ function makeView() { return class extends Base {
   item = 1;
 } }
 { class Local { left; } } { class Local { right; } }
+const double = function (n: number) { return n * 2; };
+export default (n: number) => double(n);
 EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
@@ -111,6 +113,7 @@ export const
 }, c = 2;
 import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
 K=class Kept { retainedField; };
+export default class extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -546,6 +549,11 @@ cmd_cli() {
     expect compress        once  'export const c = 2'
     expect compress        has   'K=class Kept'
     expect compress        has   'retainedField'
+    expect compress        once  'const double = function (n: number)'
+    expect compress        once  'export default (n: number) =>'
+    expect compress        once  'export default class extends Base'
+    expect compress        lacks 'return n * 2;'
+    expect compress        lacks '=> double(n)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"

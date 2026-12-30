@@ -5,6 +5,58 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  describe.each(['js', 'jsx', 'ts', 'tsx'])('function expressions and default exports in .%s', (ext) => {
+    const file = `a.${ext}`;
+
+    test('keeps a nested binding with a multiline signature and its leading comment', async () => {
+      const source = `function setup() {
+  // Load a record
+  const read = async function load(
+    { id },
+    options = {}
+  ) { return fetch(id, options); };
+}`;
+      expect(await compress(source, file)).toBe(
+        'function setup()\n⋮----\n// Load a record\nconst read = async function load(\n    { id },\n    options = {}\n  )',
+      );
+    });
+
+    test('keeps a later function declarator', async () => {
+      const source = 'let ready = false,\n  start = function (item) { return item; };';
+      expect(await compress(source, file)).toMatch(/start = function \(item\)$/);
+    });
+
+    test.each([
+      'var next = function* (items)',
+      'export let read = function (id)',
+      'export default function (id)',
+      'export default async function* (items)',
+      'export default ({ value }) =>',
+    ])('stops at the body of %s', async (signature) => {
+      expect(await compress(`${signature} { return hidden(); }`, file)).toBe(signature);
+    });
+
+    test('keeps a decorated anonymous default class above its members', async () => {
+      const source = '// View\n@register()\nexport default class extends Base {\n  render() { return hidden(); }\n}';
+      expect(await compress(source, file)).toBe(
+        '// View\n@register()\nexport default class extends Base\n⋮----\nrender()',
+      );
+    });
+
+    test('keeps an empty anonymous default class', async () => {
+      expect(await compress('export default class {}', file)).toBe('export default class');
+    });
+
+    test('keeps a decorator between the default export and its class', async () => {
+      expect(await compress('export default\n@register()\nclass {}', file)).toBe('export default @register()\nclass');
+    });
+  });
+
+  test('keeps a multiline typed default arrow without its expression body', async () => {
+    const signature = 'export default async (\n  { id }: { id: number },\n): Promise<Item> =>';
+    expect(await compress(`${signature} fetchItem(id);`, 'a.ts')).toBe(signature);
+  });
+
   describe.each(['ts', 'js'])('same-line functions in .%s', (extension) => {
     test.each(['const outer = () =>', 'function outer()', 'export const outer = () =>'])(
       'omits inner statements from %s',
