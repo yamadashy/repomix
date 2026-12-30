@@ -12,7 +12,10 @@ const runGit = (args: string[]) => {
 
 // VitePress uses git log for both the page footer and the sitemap. A shallow
 // boundary makes unchanged files appear to have been edited in that commit.
-export const prepareLastUpdated = (command: 'serve' | 'build', deps = { runGit, warn: console.warn }) => {
+export const prepareLastUpdated = (
+  command: 'serve' | 'build',
+  deps = { runGit, warn: console.warn, env: process.env },
+) => {
   const info = deps.runGit(['rev-parse', '--is-shallow-repository', 'HEAD']);
   if (info === null) {
     return false;
@@ -20,6 +23,12 @@ export const prepareLastUpdated = (command: 'serve' | 'build', deps = { runGit, 
 
   const [shallow, head] = info.split(/\s+/);
   if (command === 'build' && shallow === 'true') {
+    // A filtered fetch permanently configures origin as a promisor remote. Leave local clones alone.
+    if (deps.env.CI !== 'true' && deps.env.WORKERS_CI !== '1') {
+      deps.warn('Building from a local shallow checkout. Last updated and sitemap dates may be inaccurate.');
+      return true;
+    }
+
     // Only commit and tree history for this revision is needed, including on detached HEADs.
     const result = deps.runGit(['fetch', '--unshallow', '--no-tags', '--filter=blob:none', 'origin', head]);
     if (result === null) {

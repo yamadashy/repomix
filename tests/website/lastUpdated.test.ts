@@ -9,15 +9,23 @@ describe('prepareLastUpdated', () => {
   ] as const)('skips fetching for %s with Git state %s', (command, info, enabled) => {
     const runGit = vi.fn().mockReturnValue(info);
     const warn = vi.fn();
-    expect(prepareLastUpdated(command, { runGit, warn })).toBe(enabled);
+    expect(prepareLastUpdated(command, { runGit, warn, env: { CI: 'true' } })).toBe(enabled);
     expect(runGit).toHaveBeenCalledExactlyOnceWith(['rev-parse', '--is-shallow-repository', 'HEAD']);
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('fetches the history of the checked-out revision before a shallow build', () => {
+  it('warns without changing a local shallow checkout', () => {
+    const runGit = vi.fn().mockReturnValue('true\nabc123');
+    const warn = vi.fn();
+    expect(prepareLastUpdated('build', { runGit, warn, env: {} })).toBe(true);
+    expect(runGit).toHaveBeenCalledExactlyOnceWith(['rev-parse', '--is-shallow-repository', 'HEAD']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('sitemap dates may be inaccurate'));
+  });
+
+  it.each([{ CI: 'true' }, { WORKERS_CI: '1' }])('fetches the checked-out revision in CI with %o', (env) => {
     const runGit = vi.fn().mockReturnValueOnce('true\nabc123').mockReturnValueOnce('');
     const warn = vi.fn();
-    expect(prepareLastUpdated('build', { runGit, warn })).toBe(true);
+    expect(prepareLastUpdated('build', { runGit, warn, env })).toBe(true);
     expect(runGit).toHaveBeenLastCalledWith([
       'fetch',
       '--unshallow',
@@ -32,7 +40,7 @@ describe('prepareLastUpdated', () => {
   it('warns and keeps using the available history when the fetch fails', () => {
     const runGit = vi.fn().mockReturnValueOnce('true\nabc123').mockReturnValueOnce(null);
     const warn = vi.fn();
-    expect(prepareLastUpdated('build', { runGit, warn })).toBe(true);
+    expect(prepareLastUpdated('build', { runGit, warn, env: { CI: 'true' } })).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('sitemap dates may be inaccurate'));
   });
 });
