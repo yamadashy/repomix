@@ -42,7 +42,7 @@ const flowInput = (source: string) =>
   source
     .replace(
       /\/\/[^\r\n]*|(\bfor(?:\s+await)?\s*\(\s*(?:const|let|var)\s+(?:[\w$]+|\[[^\]()]*\]|\{[^}()]*\})\s*)(:[^;()/'"`]*?)(?=\s(?:in|of)\b)/g,
-      (match, binding, type) => (binding ? binding + type.replace(/[^\r\n]/g, ' ') : match),
+      (match, binding, type) => (binding && !type.includes('${') ? binding + type.replace(/[^\r\n]/g, ' ') : match),
     )
     .replace(/(?<=\(|[\w$?]: ?)[\w$]+ => (?=[\w$])/g, (arg) => '()=>'.padEnd(arg.length))
     .replace(/\bcomponent(?= [\w$]+[<(])/g, 'function ');

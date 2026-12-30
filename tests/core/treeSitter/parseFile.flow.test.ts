@@ -82,6 +82,18 @@ export class A {}`);
     expect(result).toContain('export class After');
   });
 
+  test('keeps declarations interpolated into a template that looks like a typed loop', async () => {
+    const result = await compress(`// @flow
+const text = \`for (const k:
+\${class Hidden {
+  field: string
+}} in obj)\`;
+export class After {}`);
+    expect(result).toContain('class Hidden');
+    expect(result).toContain('field: string');
+    expect(result).toContain('export class After');
+  });
+
   test('does not pair a commented loop with a later in operator', async () => {
     const result = await compress(`// @flow
 // for (const k: string
