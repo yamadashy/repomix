@@ -5,6 +5,7 @@ import {
   getCommentRemover,
   rtrimLines,
   supportedCommentExtensions,
+  tidyLines,
 } from '../../../src/core/file/fileManipulate.js';
 
 const removerFor = (ext: string): CommentRemover => {
@@ -59,7 +60,7 @@ const contentArb = fc
 const countLf = (s: string): number => s.split('\n').length - 1;
 const toLf = (s: string): string => s.replace(/\r\n/g, '\n');
 
-test('rtrimLines matches trimming each LF-delimited line independently', async () => {
+describe('line transforms', () => {
   const whitespace = fc.constantFrom(
     ' ',
     '\t',
@@ -76,17 +77,32 @@ test('rtrimLines matches trimming each LF-delimited line independently', async (
     '\u2003',
   );
   const part = fc.oneof(whitespace, whitespace, fc.string({ unit: 'binary', maxLength: 6 }));
-  await fc.assert(
-    fc.property(fc.array(part), (parts) => {
-      const content = parts.join('');
-      expect(rtrimLines(content)).toBe(
-        content
+  const lines = fc.array(part).map((parts) => parts.join(''));
+  const trimLineEnds = (content: string) =>
+    content
+      .split('\n')
+      .map((line) => line.trimEnd())
+      .join('\n');
+
+  test('rtrimLines matches trimming each LF-delimited line independently', async () => {
+    await fc.assert(
+      fc.property(lines, (content) => {
+        expect(rtrimLines(content)).toBe(trimLineEnds(content));
+      }),
+    );
+  });
+
+  test.each([true, false])('tidyLines matches separate passes with trimEnds=%s', async (trimEnds) => {
+    await fc.assert(
+      fc.property(lines, (content) => {
+        const expected = (trimEnds ? trimLineEnds(content) : content)
           .split('\n')
-          .map((line) => line.trimEnd())
-          .join('\n'),
-      );
-    }),
-  );
+          .filter((line) => line.trim() !== '')
+          .join('\n');
+        expect(tidyLines(content, { trimEnds, dropEmptyLines: true })).toBe(expected);
+      }),
+    );
+  });
 });
 
 describe('removeComments (property)', () => {

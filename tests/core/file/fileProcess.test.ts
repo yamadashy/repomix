@@ -271,6 +271,49 @@ describe('fileProcess', () => {
       ]);
     });
 
+    it('removes empty lines in the worker only, before numbering on the main thread', async () => {
+      const config = createMockConfig({
+        output: { removeComments: true, removeEmptyLines: true, showLineNumbers: true },
+      });
+      const files = [{ path: 'a.ts', content: '  first  // note\n\n// comment\nsecond\n' }];
+      const initTaskRunner = inlineInitTaskRunner(async (task: FileProcessTask) => {
+        const [file] = await fileProcessWorker(task);
+        expect(file.content).toBe('  first\nsecond');
+        // A second pass would silently remove this extra blank line.
+        return [{ ...file, content: file.content.replace('\n', '\n\n') }];
+      });
+
+      const [result] = await processFiles(files, config, () => {}, { initTaskRunner });
+      expect(result.content).toBe('1:   first\n2: \n3: second');
+    });
+
+    it('trims line ends only when the selected comment remover would trim them', async () => {
+      const config = createMockConfig({ output: { removeComments: true, removeEmptyLines: true } });
+      const files = [
+        { path: 'a.md', content: 'title  \n\nbody' },
+        { path: 'map.mm', content: '<map>  \n\n</map>' },
+        { path: 'a.php', content: '<html>  \n\n</html>' },
+        { path: 'a.rb', content: 'first  # note\n\nsecond' },
+      ];
+
+      const result = await processFiles(files, config, () => {}, { initTaskRunner: mockInitTaskRunner });
+      expect(result.map((file) => file.content)).toEqual([
+        'title  \nbody',
+        '<map>  \n</map>',
+        '<html>\n</html>',
+        'first\nsecond',
+      ]);
+    });
+
+    it('keeps blank lines in the worker when base64 truncation must run first', async () => {
+      const config = createMockConfig({
+        output: { removeComments: true, removeEmptyLines: true, truncateBase64: true },
+      });
+      const rawFile = { path: 'a.ts', content: 'first  // note\n\nsecond' };
+      const [result] = await fileProcessWorker({ files: [{ rawFile, level: 'full' }], config });
+      expect(result.content).toBe('first\n\nsecond');
+    });
+
     it('keeps deps as the fourth positional parameter and takes the abort signal after it', async () => {
       const { seenOptions, recordingInitTaskRunner } = createRecordingTaskRunner();
       const rawFiles: RawFile[] = [{ path: 'file1.js', content: '// comment\nconst a = 1;' }];
@@ -309,7 +352,7 @@ describe('fileProcess', () => {
         initTaskRunner: mockInitTaskRunner,
       });
 
-      // removeComments removes comment, removeEmptyLines cleans up, truncateBase64 truncates, showLineNumbers adds numbers
+      // Comment removal and base64 truncation precede blank-line removal and numbering.
       expect(result.length).toBe(1);
       expect(result[0].content).toContain('1:');
       expect(result[0].content).toContain('2:');

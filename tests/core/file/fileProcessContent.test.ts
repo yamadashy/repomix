@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RepomixConfigMerged } from '../../../src/config/configSchema.js';
 import type { CommentRemover } from '../../../src/core/file/fileManipulate.js';
+import { getCommentRemover as realGetCommentRemover } from '../../../src/core/file/fileManipulate.js';
 import { processContent } from '../../../src/core/file/fileProcessContent.js';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
 import type { parseFile as parseFileType } from '../../../src/core/treeSitter/parseFile.js';
@@ -74,6 +75,17 @@ describe('processContent', () => {
     const result = await processContent(rawFile, config, undefined, deps);
     expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
     expect(result).toBe('parsed content');
+  });
+
+  it('drops empty lines only after per-file compression, including when it falls back', async () => {
+    const rawFile = { path: 'a.ts', content: 'first  // note\n\nsecond' };
+    const config = { output: { removeComments: true, removeEmptyLines: true, compress: false } } as RepomixConfigMerged;
+    getCommentRemover.mockImplementation(realGetCommentRemover);
+    parseFile.mockResolvedValueOnce('signature  \n\nnext').mockResolvedValueOnce(undefined);
+
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('signature  \nnext');
+    expect(parseFile).toHaveBeenCalledWith('first\n\nsecond', rawFile.path, config);
+    expect(await processContent(rawFile, config, 'compress', deps)).toBe('first\nsecond');
   });
 
   it('should handle Tree-sitter parse failure gracefully', async () => {

@@ -1,37 +1,48 @@
 import path from 'node:path';
 import strip from '@repomix/strip-comments';
 
-export type CommentRemover = (content: string) => string;
+export type CommentRemover = (content: string, dropEmptyLines?: boolean) => string;
 
-export const rtrimLines = (content: string): string => {
+// Copy unchanged runs together. A line is blank exactly when trimEnd() leaves nothing,
+// even when we need to keep trailing whitespace (including CR) on nonblank lines.
+export const tidyLines = (
+  content: string,
+  { trimEnds, dropEmptyLines }: { trimEnds: boolean; dropEmptyLines: boolean },
+): string => {
   let result = '';
   let copyFrom = 0;
   let start = 0;
   while (start < content.length) {
     const newline = content.indexOf('\n', start);
     const end = newline === -1 ? content.length : newline;
-    if (end > start && /\s/.test(content[end - 1])) {
-      // Keep earlier newlines outside trimEnd() even when this whole line is whitespace.
-      result += content.slice(copyFrom, start) + content.slice(start, end).trimEnd();
+    const line = content.slice(start, end);
+    const body = line.trimEnd();
+    if (dropEmptyLines && body === '') {
+      result += content.slice(copyFrom, start);
+      copyFrom = end + 1;
+    } else if (trimEnds && body.length !== line.length) {
+      result += content.slice(copyFrom, start) + body;
       copyFrom = end;
     }
     start = end + 1;
   }
-  return copyFrom === 0 ? content : result + content.slice(copyFrom);
+  result += content.slice(copyFrom);
+  // A final LF belongs to the last kept line, even if blank lines followed it.
+  return dropEmptyLines && result.endsWith('\n') ? result.slice(0, -1) : result;
 };
+
+export const rtrimLines = (content: string, dropEmptyLines = false): string =>
+  tidyLines(content, { trimEnds: true, dropEmptyLines });
 
 // Language-agnostic, so output.removeEmptyLines also applies to files that have no
 // comment remover (Markdown, JSON, plain text, ...).
 export const removeEmptyLines = (content: string): string =>
-  content
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .join('\n');
+  tidyLines(content, { trimEnds: false, dropEmptyLines: true });
 
 const stripWith =
   (language: string): CommentRemover =>
-  (content) =>
-    rtrimLines(strip(content, { language, preserveNewlines: true }));
+  (content, dropEmptyLines) =>
+    rtrimLines(strip(content, { language, preserveNewlines: true }), dropEmptyLines);
 
 // The shared `javascript` profile is regex-based and mistakes `//` or `/*` inside a regex
 // literal, a template literal, JSX text or after an empty `''` for a comment, cutting the
@@ -42,13 +53,13 @@ const stripWith =
 // in JavaScript).
 const stripWithJsScanner =
   (options: { jsx: boolean; typescript: boolean }): CommentRemover =>
-  (content) =>
-    rtrimLines(strip(content, { language: 'js-scanner', ...options, preserveNewlines: true }));
+  (content, dropEmptyLines) =>
+    rtrimLines(strip(content, { language: 'js-scanner', ...options, preserveNewlines: true }), dropEmptyLines);
 
 const stripPhp = stripWith('php');
-const removePhpComments: CommentRemover = (content) => {
+const removePhpComments: CommentRemover = (content, dropEmptyLines) => {
   // Without an opening tag the whole file is markup, where `//` and `#` are literal text.
-  return content.includes('<?') ? stripPhp(content) : rtrimLines(content);
+  return content.includes('<?') ? stripPhp(content, dropEmptyLines) : rtrimLines(content, dropEmptyLines);
 };
 
 // Keys starting with a dot are extensions. Other keys match the entire basename.
@@ -122,8 +133,11 @@ register(['.tsx', '.mtsx'], stripWithJsScanner({ jsx: true, typescript: true }))
 // Decide only when stripping comments so ambiguous files can pass through unchanged.
 const byContent =
   (select: (content: string) => CommentRemover | null): CommentRemover =>
-  (content) =>
-    select(content)?.(content) ?? content;
+  (content, dropEmptyLines) => {
+    const remove = select(content);
+    if (remove) return remove(content, dropEmptyLines);
+    return dropEmptyLines ? removeEmptyLines(content) : content;
+  };
 
 const cpp = stripWith('cpp');
 register(['.hpp', '.cpp', '.cc', '.cxx', '.hh', '.hxx', '.hlsl', '.hlsli', '.cu', '.ino'], cpp);

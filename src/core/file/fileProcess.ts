@@ -80,10 +80,9 @@ export const getFileProcessMaxWorkerThreads = (
 };
 
 /**
- * Apply lightweight transforms on the main thread after worker processing.
- * All lightweight transforms are centralized here to avoid duplication with workers.
+ * Apply the remaining transforms on the main thread.
  *
- * Transform order: [removeComments → compress] (worker) → truncateBase64 → removeEmptyLines → trim → showLineNumbers
+ * Transform order: removeComments → compress → truncateBase64 → removeEmptyLines → trim or showLineNumbers
  * - showLineNumbers drops surrounding blank lines itself but labels each line with its source line number.
  * - removeEmptyLines runs after removeComments so that empty lines created by comment removal are cleaned up.
  */
@@ -95,6 +94,7 @@ export const applyLightweightTransforms = (
   // the showLineNumbers guard reuses them instead of recomputing via
   // resolveFileLevel; callers without the map fall back to recomputing.
   fileLevels?: Map<string, FileInclusionLevel>,
+  phase: 'main-only' | 'after-worker' = 'main-only',
 ): ProcessedFile[] => {
   const totalFiles = files.length;
   const results: ProcessedFile[] = Array.from({ length: totalFiles }) as ProcessedFile[];
@@ -107,8 +107,8 @@ export const applyLightweightTransforms = (
       content = truncateBase64Content(content);
     }
 
-    if (config.output.removeEmptyLines) {
-      // Files without a comment remover still get their empty lines removed.
+    // Workers remove empty lines unless they have to wait for base64 truncation.
+    if (config.output.removeEmptyLines && (phase === 'main-only' || config.output.truncateBase64)) {
       content = removeEmptyLines(content);
     }
 
@@ -144,16 +144,8 @@ export const applyLightweightTransforms = (
 };
 
 /**
- * Process files through a two-phase pipeline:
- *
- * 1. Heavy transforms (worker threads, skipped when not needed):
- *    removeComments → compress
- *
- * 2. Lightweight transforms (main thread, always applied):
- *    truncateBase64 → removeEmptyLines → trim → showLineNumbers
- *
- * removeEmptyLines intentionally runs after removeComments so that
- * empty lines created by comment removal are cleaned up.
+ * Use workers for comment removal and compression. When possible, they also
+ * remove empty lines before sending the content back to the main thread.
  */
 export const processFiles = async (
   rawFiles: RawFile[],
@@ -242,7 +234,7 @@ export const processFiles = async (
     }
 
     // Phase 2: Lightweight transforms (no progress - already reported by workers)
-    files = applyLightweightTransforms(files, config, () => {}, fileLevels);
+    files = applyLightweightTransforms(files, config, () => {}, fileLevels, 'after-worker');
   } else {
     // No heavy processing needed - apply lightweight transforms directly
     logger.trace(`Starting file processing for ${leveledFiles.length} files in main thread (lightweight mode)`);

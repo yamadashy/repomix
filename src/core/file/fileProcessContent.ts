@@ -2,17 +2,12 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { parseFile } from '../treeSitter/parseFile.js';
 import { type FileInclusionLevel, resolveFileLevel } from './fileLevelResolve.js';
-import { getCommentRemover } from './fileManipulate.js';
+import { getCommentRemover, removeEmptyLines } from './fileManipulate.js';
 import type { RawFile } from './fileTypes.js';
 
 /**
- * Process the content of a file for CPU-intensive operations.
- * Only handles heavy transformations that benefit from worker threads:
- * - Remove comments (language-specific AST manipulation)
- * - Compress content using Tree-sitter
- *
- * Lightweight transforms (truncateBase64, removeEmptyLines, trim, showLineNumbers)
- * are applied separately on the main thread by processFiles().
+ * Run the worker transforms. Base64 truncation must precede empty-line removal,
+ * so when requested, leave both to the main thread.
  */
 export const processContent = async (
   rawFile: RawFile,
@@ -25,19 +20,23 @@ export const processContent = async (
 ): Promise<string> => {
   const processStartAt = process.hrtime.bigint();
   let processedContent = rawFile.content;
-  const removeComments = deps.getCommentRemover(rawFile.path);
+  const removeComments = config.output.removeComments ? deps.getCommentRemover(rawFile.path) : null;
+  const dropEmptyLines = config.output.removeEmptyLines && !config.output.truncateBase64;
 
   logger.trace(`Processing file: ${rawFile.path}`);
-
-  if (removeComments && config.output.removeComments) {
-    processedContent = removeComments(processedContent);
-  }
 
   // Compress when this file resolves to the 'compress' level. The level is
   // normally precomputed in the main thread and threaded through; fall back to
   // resolving it here when it is not supplied. This honors per-file
   // output.patterns overrides and the global output.compress setting.
   const effectiveLevel = level ?? resolveFileLevel(rawFile.path, config.output);
+  // Only fuse the two line passes when compression doesn't need the original line breaks.
+  if (dropEmptyLines && effectiveLevel !== 'compress') {
+    processedContent = removeComments ? removeComments(processedContent, true) : removeEmptyLines(processedContent);
+  } else if (removeComments) {
+    processedContent = removeComments(processedContent);
+  }
+
   if (effectiveLevel === 'compress') {
     // Compression is best-effort. parseFile returns undefined when it cannot
     // compress a file (unsupported language, parse failure, or a tree-sitter
@@ -53,6 +52,9 @@ export const processContent = async (
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       logger.warn(`Failed to compress ${rawFile.path}, using uncompressed content: ${message}`);
+    }
+    if (dropEmptyLines) {
+      processedContent = removeEmptyLines(processedContent);
     }
   }
 
