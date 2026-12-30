@@ -44,7 +44,8 @@ export const processContent = async (
     // parseFile returns undefined for unsupported files or parse failures.
     // Even if it throws, keep the uncompressed content and finish processing it.
     try {
-      const parsedContent = await deps.parseFile(content, rawFile.path, config);
+      // A leading language pragma may have been stripped with the comments.
+      const parsedContent = await deps.parseFile(content, rawFile.path, config, undefined, rawFile.content);
       if (parsedContent === undefined) {
         logger.trace(`Could not compress ${rawFile.path}. Using uncompressed content.`);
       }

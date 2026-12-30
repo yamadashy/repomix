@@ -18,7 +18,7 @@
  * The performance overhead of WASM is acceptable for the compress feature's use case.
  */
 
-import type { Tree } from 'web-tree-sitter';
+import type { Parser, Tree } from 'web-tree-sitter';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { createAnnotationCollector } from './annotations.js';
@@ -36,6 +36,19 @@ let languageParserSingleton: LanguageParser | null = null;
 
 export const CHUNK_SEPARATOR = '⋮----';
 
+// TSX recovery can swallow the rest of a file after a Flow function type like
+// (T => mixed). Give the parser equivalent declaration shapes at the same offsets.
+const parseFlow = (parser: Parser, source: string) => {
+  let input = source
+    .replace(/(?<=\(|[\w$?]: ?)[\w$]+ => (?=[\w$])/g, (arg) => '()=>'.padEnd(arg.length))
+    .replace(/\bcomponent(?= [\w$]+[<(])/g, 'function ');
+  if (input === source) return parser.parse(source);
+  const tree = parser.parse((index) => input.slice(index));
+  // Tree-sitter reuses the callback for node.text. Always print the original spelling.
+  input = source;
+  return tree;
+};
+
 // Compression is best-effort: this function never throws. On any failure it
 // returns undefined so callers can fall back to the uncompressed content. This
 // matters because tree-sitter runs on WASM, where a pathological file can
@@ -49,7 +62,9 @@ export const parseFile = async (
   deps = {
     createLanguageParser: (): LanguageParser => new LanguageParser(),
   },
-): Promise<string | undefined> => parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser);
+  originalContent?: string,
+): Promise<string | undefined> =>
+  parseWithRecovery(fileContent, filePath, config, deps.createLanguageParser, undefined, originalContent);
 
 const parseWithRecovery = async (
   fileContent: string,
@@ -57,6 +72,7 @@ const parseWithRecovery = async (
   config: RepomixConfigMerged,
   createLanguageParser: () => LanguageParser,
   cppChunks?: CapturedChunk[],
+  originalContent?: string,
 ): Promise<string | undefined> => {
   // Split the file content into individual lines
   const lines = fileContent.split('\n');
@@ -66,7 +82,7 @@ const parseWithRecovery = async (
   try {
     const languageParser = await getLanguageParserSingleton(createLanguageParser);
 
-    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent);
+    const lang = cppChunks ? 'c' : languageParser.guessTheLang(filePath, fileContent, originalContent);
     if (lang === undefined) {
       // Language not supported: fall back to uncompressed content quietly.
       return undefined;
@@ -78,7 +94,7 @@ const parseWithRecovery = async (
     const capturedChunks: CapturedChunk[] = [];
 
     // Parse the file content into an Abstract Syntax Tree (AST)
-    tree = parser.parse(fileContent);
+    tree = lang === 'flow' ? parseFlow(parser, fileContent) : parser.parse(fileContent);
     if (!tree) {
       logger.debug(`Failed to parse file: ${filePath}`);
       return undefined;

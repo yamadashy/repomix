@@ -95,6 +95,13 @@ function makeView() { return class extends Base {
 const double = function (n: number) { return n * 2; };
 export default (n: number) => double(n);
 EOF
+  cat >"$s/src/flow.js" <<'EOF'
+/* @flow strict-local */
+export type RecordId = string;
+export function lookup(id: RecordId): ?string {
+  return cache.get(id);
+}
+EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
   run() {}
@@ -466,6 +473,7 @@ cmd_cli() {
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case compress         0 - --compress
+  run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
   # Comment removal sends the other transforms through the file processing worker.
   run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
@@ -563,6 +571,12 @@ cmd_cli() {
     expect compress        once  'export const c = 2'
     expect compress        has   'K=class Kept'
     expect compress        has   'retainedField'
+    expect compress        has   'export type RecordId = string;'
+    expect compress        has   'export function lookup(id: RecordId): ?string'
+    expect compress        lacks 'return cache.get(id)'
+    expect flow-stripped   has   'export type RecordId = string;'
+    expect flow-stripped   has   'export function lookup(id: RecordId): ?string'
+    expect flow-stripped   lacks 'return cache.get(id)'
     expect compress        once  'const double = function (n: number)'
     expect compress        once  'export default (n: number) =>'
     expect compress        once  'export default class extends Base'

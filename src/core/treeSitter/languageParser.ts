@@ -7,6 +7,18 @@ import { getLanguageConfigByExtension, getLanguageConfigByName, type SupportedLa
 import { loadLanguage } from './loadLanguage.js';
 import type { ParseStrategy } from './parseStrategies/BaseParseStrategy.js';
 
+const hasFlowPragma = (source: string): boolean => {
+  if (!source.includes('@flow')) return false;
+  // Only inspect comments before the first statement, allowing a shebang and license header.
+  const comments = /\s*(\/\/[^\r\n\u2028\u2029]*|\/\*[\s\S]*?\*\/)/gy;
+  comments.lastIndex = source.match(/^\uFEFF?#![^\r\n]*/)?.[0].length ?? 0;
+  for (const [, comment] of source.matchAll(comments)) {
+    const pragma = /^(?:\/\/|\/\*)?[\t *]*(?:@[\w-]+[ \t]+)*?@(flow|noflow)(?=\s|\*\/|$)/m.exec(comment);
+    if (pragma) return pragma[1] === 'flow';
+  }
+  return false;
+};
+
 // Shared C headers can contain C++ wrappers. Prefer C unless a declaration
 // outside comments and literals clearly identifies a C++ header.
 const isCppHeader = (source: string): boolean => {
@@ -51,7 +63,7 @@ export class LanguageParser {
         throw new RepomixError(`Language configuration not found for: ${name}`);
       }
 
-      const lang = await loadLanguage(name);
+      const lang = await loadLanguage(name === 'flow' ? 'tsx' : name);
       const parser = new Parser();
       parser.setLanguage(lang);
       const query = new Query(lang, config.query);
@@ -104,8 +116,9 @@ export class LanguageParser {
     return resources.strategy;
   }
 
-  public guessTheLang(filePath: string, fileContent = ''): SupportedLang | undefined {
+  public guessTheLang(filePath: string, fileContent = '', originalContent = fileContent): SupportedLang | undefined {
     const ext = this.getFileExtension(filePath);
+    if (/^(?:[cm]?js|jsx)$/.test(ext) && hasFlowPragma(originalContent)) return 'flow';
     if (ext === 'h' && isCppHeader(fileContent)) {
       return 'cpp';
     }
