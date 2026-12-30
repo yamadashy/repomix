@@ -49,7 +49,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const grouped = await groupModuleStatements(captures);
     const rows = new Map<number, ModuleCapture[]>();
     const commentEnds = new Map<number, Node>();
-    const trailingRows = new Map<number, string[]>();
     const handled = new Set<number>();
     let printedStart = 0;
     let printedEnd = 0;
@@ -58,8 +57,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       // A comment can be the only capture showing the rest of a row. Parameter
       // comments inside a printed signature should not bring back the function body.
       const end = node.type === 'class' ? (node.childForFieldName('body')?.startIndex ?? node.endIndex) : node.endIndex;
-      // Grouped imports can continue past the end of the first import node.
-      if (node.startIndex >= printedStart && end <= printedEnd && (capture.statements?.length ?? 0) < 2) {
+      if (node.startIndex >= printedStart && end <= printedEnd) {
         if (name !== CaptureType.Comment) continue;
         const { row, column } = node.endPosition;
         if (end + context.lines[row].trimEnd().length - column <= printedEnd) continue;
@@ -113,7 +111,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
             if (identifier) handled.add(identifier.id);
           }
         }
-        capture.statements = this.constantText(node, bindings, context.fileContent, trailingRows);
+        capture.statements = this.constantText(node, bindings, context);
       }
       if (handled.size && handled.has(node.id)) continue;
       const start = name === CaptureType.Property ? fieldStart(node) : node;
@@ -127,33 +125,13 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         capture.statements = [context.fileContent.slice(start.startIndex, signatureEnd).trimEnd()];
         capture.statementRow = start.startPosition.row;
       }
-      const row = start.startPosition.row;
-      const wrapper = trailingRows.size && name === CaptureType.Class ? node.parent : null;
-      const sharedRow = wrapper?.firstChild?.type === 'decorator' ? wrapper.startPosition.row : row;
-      const trailing = trailingRows.get(sharedRow);
-      if (trailing) {
-        // Keep only the continuation. For grouped imports, only the last can span several rows.
-        const chunk = capture.statements?.at(-1) ?? this.parseCapture(capture, context.lines, new Set(), context);
-        if (row > sharedRow || (chunk && typeof chunk !== 'string' && chunk.startRow > row)) {
-          // The decorator collector prints this whole row before the declaration.
-          trailing[0] = trailing[0].slice(0, trailing[0].lastIndexOf('\n'));
-        } else {
-          const text = typeof chunk === 'string' ? chunk : chunk?.content;
-          if (!text?.includes('\n')) continue;
-          // A nested comment and its container may cover the same continuation.
-          const lineEnd = start.startIndex - start.startPosition.column + context.lines[row].trimEnd().length;
-          const rest = text.slice(text.indexOf('\n') + Math.max(0, printedEnd - lineEnd));
-          trailing[0] += rest;
-          printedEnd += rest.length;
-          continue;
-        }
-      }
       // Only the printed span covers nested captures. Decorators and function bodies
       // can have their own comments outside that span.
       if (isDeclaration(capture) && capture.statements?.length === 1) {
         printedStart = start.startIndex;
         printedEnd = printedStart + capture.statements[0].length;
       }
+      const row = start.startPosition.row;
       const group = rows.get(row);
       if (group) group.push(capture);
       else rows.set(row, [capture]);
@@ -234,19 +212,15 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     return result;
   }
 
-  private constantText(node: Node, bindings: Node[], source: string, trailingRows: Map<number, string[]>): string[] {
+  private constantText(node: Node, bindings: Node[], { fileContent: source, lines }: ParseContext): string[] {
     const ends = bindings.map((binding) => this.bindingEnd(binding, source));
     if (bindings.every((binding, index) => ends[index] === binding.endIndex)) {
       // Keep a trailing comment with the declaration instead of capturing the last row twice.
       const next = node.endPosition.row > node.startPosition.row && node.nextSibling;
       if (next && next.type === 'comment' && next.startPosition.row === node.endPosition.row) {
-        // A separate comment capture would also print any code after the closing */.
-        const lineEnd = source.indexOf('\n', next.endIndex);
-        const statements = [source.slice(node.startIndex, lineEnd < 0 ? undefined : lineEnd).trimEnd()];
-        if (node.startIndex + statements[0].length > next.endIndex) {
-          trailingRows.set(next.endPosition.row, trailingRows.get(node.startPosition.row) ?? statements);
-        }
-        return statements;
+        // Leave code after the comment to the regular captures on that row.
+        const { row, column } = next.endPosition;
+        if (!lines[row].slice(column).trim()) return [source.slice(node.startIndex, next.endIndex)];
       }
       return [node.text];
     }

@@ -162,7 +162,7 @@ test.each(['js', 'ts'])('keeps the last binding when a second export follows a c
 test.each(['/* tail */', '/* first\n  last */', '/* tail */  \r\n', '// tail\r\n'])(
   'keeps a comment that ends the row with its declaration: %s',
   async (comment) => {
-    const source = 'export const\n  c = 1; ' + comment;
+    const source = `export const\n  c = 1; ${comment}`;
     expect(await compress(source)).toBe(source.trimEnd());
   },
 );
@@ -202,7 +202,7 @@ test.each([
 test.each(['export const\nc = 1; /* tail */', 'export declare const x:\n  number; /*t*/ ready();'])(
   'keeps a trailing comment when a long shared row hides the declaration: %s',
   async (declaration) => {
-    const source = '/*' + 'x'.repeat(120) + '*/ ' + declaration;
+    const source = `/*${'x'.repeat(120)}*/ ${declaration}`;
     expect(await compress(source)).toContain(declaration.split('\n')[1].trim());
   },
 );
