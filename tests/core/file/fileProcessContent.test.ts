@@ -97,6 +97,7 @@ describe('processContent', () => {
     parseFile.mockResolvedValueOnce(undefined);
 
     expect(await processContent(rawFile, config, undefined, deps)).toBe('first\nsecond');
+    expect(parseFile).toHaveBeenCalledWith(rawFile.content, rawFile.path, config);
   });
 
   it('should handle Tree-sitter parse failure gracefully', async () => {
