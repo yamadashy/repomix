@@ -5,7 +5,7 @@ description: "Imports, exports, sınıflar, fonksiyonlar, arayüzler ve yapıyı
 
 # Kod Sıkıştırma
 
-Kod sıkıştırma, kodunuzun yapısını korur ve uygulamanın büyük bölümünü çıkarır. Bir modelin kod tabanının nasıl düzenlendiğini görmesi gerektiğinde, ancak her satıra ihtiyaç duymadığında kullanın.
+Kod sıkıştırma, kodunuzun yapısını korur ve gerçekleme kodunun büyük bölümünü atlar. Bir modelin kod tabanının nasıl düzenlendiğini görmesi gerektiğinde, ancak her satıra ihtiyaç duymadığında kullanın.
 
 > [!NOTE]
 > Bu, kullanıcı geri bildirimleri ve gerçek dünya kullanımına göre aktif olarak geliştireceğimiz deneysel bir özelliktir.
@@ -30,27 +30,29 @@ Repomix her dosyayı Tree-sitter ile ayrıştırır, bildirimleri korur ve fonks
 
 Korunanlar:
 - Import ifadeleri
-- Fonksiyon ve metod imzaları
+- Fonksiyon ve metot imzaları
 - Alanlarıyla birlikte sınıflar, arayüzler ve türler
 - Sabitler ve enum değerleri
 - Diziler ve nesneler gibi uzun değerlerin ilk satırı
 - Fonksiyonların içindekilerin çoğu dahil olmak üzere yorumlar
 
 Çıkarılanlar:
-- Fonksiyon ve metod gövdeleri
+- Fonksiyon ve metot gövdeleri
 - Döngüler ve koşullar
 - Yerel değişkenlerin çoğu
 - Uzun değerlerin kalan satırları
 
-`⋮----`, satırların çıkarıldığı yeri gösterir.
+`⋮----`, korunan kod parçalarını birbirinden ayırır.
 
 ### Diller Arasındaki Farklar
 
-- **JavaScript ve TypeScript**: Üst düzey sabitler yalnızca dışa aktarılıyorsa korunur. Fonksiyonlar her durumda korunur.
-- **Python**: Yerel değişkenlere yapılan atamalar da korunur, ancak yalnızca ilk satırları.
-- **Go ve Elixir**: Paket değişkenlerinin ve modül özniteliklerinin uzun değerleri eksiksiz korunur.
+Yukarıdaki listeler olağan sonucu açıklar. Örneğin tek satırda yazılmış bir fonksiyon bütünüyle korunabilir.
+
+- **JavaScript ve TypeScript**: Üst düzey sabitler yalnızca dışa aktarılıyorsa korunur. Adlandırılmış fonksiyon bildirimleri ve ok fonksiyonları her durumda korunur.
+- **Python**: Yerel değişkenlere yapılan atamaların çoğu da korunur, ancak yalnızca ilk satırları.
+- **Go ve Elixir**: Paket değişkenlerinin ve modül özniteliklerinin uzun değerleri genellikle eksiksiz korunur.
 - **Kotlin**: Sabitler ve özellikler, değerleri olmadan korunur.
-- **Lua**: Yerel sabitler çıkarılır.
+- **Lua**: Sayılar ve dizeler gibi basit yerel sabitler atlanır.
 - **CSS**: Seçiciler korunur. Kendi satırında yazılan bildirimler çıkarılır.
 
 ### Örnek

@@ -5,7 +5,7 @@ description: Dùng tính năng nén mã dựa trên Tree-sitter trong Repomix đ
 
 # Nén mã
 
-Tính năng nén mã giữ lại cấu trúc mã của bạn và lược bỏ phần lớn phần triển khai. Hãy dùng khi mô hình cần thấy codebase được tổ chức như thế nào nhưng không cần đọc từng dòng.
+Tính năng nén mã giữ lại cấu trúc mã của bạn và lược bỏ phần lớn mã triển khai. Hãy dùng khi mô hình cần thấy codebase được tổ chức như thế nào nhưng không cần đọc từng dòng.
 
 > [!NOTE]
 > Đây là tính năng thử nghiệm mà chúng tôi sẽ tích cực cải thiện dựa trên phản hồi của người dùng và việc sử dụng thực tế.
@@ -42,15 +42,17 @@ Những phần bị loại bỏ:
 - Phần lớn biến cục bộ
 - Các dòng còn lại của những giá trị dài
 
-`⋮----` đánh dấu vị trí có các dòng bị lược bỏ.
+`⋮----` ngăn cách các phần được trích xuất.
 
 ### Khác biệt giữa các ngôn ngữ
 
-- **JavaScript và TypeScript**: hằng số ở cấp cao nhất chỉ được giữ lại nếu được export. Hàm luôn được giữ lại, dù có export hay không.
-- **Python**: lệnh gán cho biến cục bộ cũng được giữ lại, nhưng chỉ đến hết dòng đầu tiên.
-- **Go và Elixir**: giá trị dài của biến cấp package và thuộc tính module được giữ lại đầy đủ.
+Các danh sách trên mô tả kết quả thường gặp. Ví dụ, một hàm viết trên một dòng có thể được giữ lại toàn bộ.
+
+- **JavaScript và TypeScript**: hằng số ở cấp cao nhất chỉ được giữ lại nếu được export. Khai báo hàm và hàm mũi tên có tên luôn được giữ lại, dù có export hay không.
+- **Python**: phần lớn lệnh gán cho biến cục bộ cũng được giữ lại, nhưng chỉ đến hết dòng đầu tiên.
+- **Go và Elixir**: giá trị dài của biến cấp package và thuộc tính module thường được giữ lại đầy đủ.
 - **Kotlin**: hằng số và thuộc tính được giữ lại nhưng không kèm giá trị.
-- **Lua**: hằng số cục bộ bị lược bỏ.
+- **Lua**: các hằng số cục bộ đơn giản, như số và chuỗi, bị lược bỏ.
 - **CSS**: bộ chọn được giữ lại. Các khai báo nằm trên dòng riêng bị lược bỏ.
 
 ### Ví dụ
@@ -156,7 +158,7 @@ Nén mã đặc biệt hữu ích khi:
 - Phân tích cấu trúc và kiến trúc mã
 - Giảm số lượng token để LLM xử lý
 - Tạo tài liệu tổng quan
-- Tìm hiểu các mẫu mã và chữ ký
+- Tìm hiểu các mẫu thường gặp trong mã và chữ ký của hàm, phương thức
 - Chia sẻ thiết kế API và interface
 
 ## Tùy chọn liên quan

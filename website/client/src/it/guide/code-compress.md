@@ -42,15 +42,17 @@ La compressione rimuove:
 - La maggior parte delle variabili locali
 - Le righe restanti dei valori più lunghi
 
-`⋮----` indica un punto in cui sono state omesse delle righe.
+`⋮----` separa le parti estratte.
 
 ### Differenze tra i linguaggi
 
-- **JavaScript e TypeScript**: le costanti di primo livello vengono mantenute solo se sono esportate. Le funzioni vengono mantenute in ogni caso.
-- **Python**: vengono mantenute anche le assegnazioni a variabili locali, ma solo la prima riga.
-- **Go ed Elixir**: i valori più lunghi delle variabili di package e degli attributi di modulo vengono mantenuti per intero.
+Gli elenchi sopra descrivono il risultato abituale. Per esempio, una funzione scritta su una sola riga può essere mantenuta per intero.
+
+- **JavaScript e TypeScript**: le costanti di primo livello vengono mantenute solo se sono esportate. Le dichiarazioni di funzione e le arrow function con un nome vengono mantenute in ogni caso.
+- **Python**: viene mantenuta anche la maggior parte delle assegnazioni a variabili locali, ma solo la prima riga.
+- **Go ed Elixir**: i valori più lunghi delle variabili di package e degli attributi di modulo vengono di solito mantenuti per intero.
 - **Kotlin**: costanti e proprietà vengono mantenute senza i loro valori.
-- **Lua**: le costanti locali vengono omesse.
+- **Lua**: le costanti locali semplici, come numeri e stringhe, vengono omesse.
 - **CSS**: i selettori vengono mantenuti. Le dichiarazioni su righe proprie vengono omesse.
 
 ### Esempio

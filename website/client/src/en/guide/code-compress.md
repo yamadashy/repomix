@@ -42,15 +42,17 @@ Compression removes:
 - Most local variables
 - The remaining lines of longer values
 
-`⋮----` marks a place where lines were left out.
+`⋮----` separates the extracted parts.
 
 ### Differences Between Languages
 
-- **JavaScript and TypeScript**: top-level constants are kept only if they are exported. Functions are kept either way.
-- **Python**: assignments to local variables are kept too, up to their first line.
-- **Go and Elixir**: longer values of package variables and module attributes are kept in full.
+The lists above describe the usual result. For example, a function written on a single line can be kept whole.
+
+- **JavaScript and TypeScript**: top-level constants are kept only if they are exported. Named function declarations and arrow functions are kept either way.
+- **Python**: most assignments to local variables are kept too, up to their first line.
+- **Go and Elixir**: longer values of package variables and module attributes are usually kept in full.
 - **Kotlin**: constants and properties are kept without their values.
-- **Lua**: local constants are left out.
+- **Lua**: simple local constants, such as numbers and strings, are left out.
 - **CSS**: selectors are kept. Declarations on their own lines are left out.
 
 ### Example

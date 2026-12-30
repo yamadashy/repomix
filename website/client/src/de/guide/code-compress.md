@@ -42,15 +42,17 @@ Entfernt werden:
 - Die meisten lokalen Variablen
 - Die übrigen Zeilen längerer Werte
 
-`⋮----` markiert eine Stelle, an der Zeilen ausgelassen wurden.
+`⋮----` trennt die extrahierten Teile voneinander.
 
 ### Unterschiede zwischen den Sprachen
 
-- **JavaScript und TypeScript**: Konstanten auf oberster Ebene bleiben nur erhalten, wenn sie exportiert werden. Funktionen bleiben in jedem Fall erhalten.
-- **Python**: Auch Zuweisungen an lokale Variablen bleiben erhalten, allerdings nur mit ihrer ersten Zeile.
-- **Go und Elixir**: Längere Werte von Paketvariablen und Modulattributen bleiben vollständig erhalten.
+Die Listen oben beschreiben das übliche Ergebnis. Eine einzeilige Funktion kann zum Beispiel vollständig erhalten bleiben.
+
+- **JavaScript und TypeScript**: Konstanten auf oberster Ebene bleiben nur erhalten, wenn sie exportiert werden. Benannte Funktionsdeklarationen und Pfeilfunktionen bleiben in jedem Fall erhalten.
+- **Python**: Auch die meisten Zuweisungen an lokale Variablen bleiben erhalten, allerdings nur mit ihrer ersten Zeile.
+- **Go und Elixir**: Längere Werte von Paketvariablen und Modulattributen bleiben in der Regel vollständig erhalten.
 - **Kotlin**: Konstanten und Eigenschaften bleiben ohne ihre Werte erhalten.
-- **Lua**: Lokale Konstanten werden weggelassen.
+- **Lua**: Einfache lokale Konstanten wie Zahlen und Strings werden weggelassen.
 - **CSS**: Selektoren bleiben erhalten. Deklarationen in eigenen Zeilen werden weggelassen.
 
 ### Beispiel

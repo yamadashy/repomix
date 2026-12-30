@@ -43,15 +43,17 @@ Yang dihapus:
 - Sebagian besar variabel lokal
 - Baris selebihnya dari nilai yang lebih panjang
 
-`⋮----` menandai tempat baris dihilangkan.
+`⋮----` memisahkan bagian-bagian yang diekstrak.
 
 ### Perbedaan Antarbahasa
 
-- **JavaScript dan TypeScript**: konstanta di tingkat teratas hanya dipertahankan jika diekspor. Fungsi tetap dipertahankan, baik diekspor maupun tidak.
-- **Python**: penetapan nilai ke variabel lokal juga dipertahankan, tetapi hanya baris pertamanya.
-- **Go dan Elixir**: nilai panjang pada variabel paket dan atribut modul dipertahankan secara utuh.
+Daftar di atas menggambarkan hasil yang umum. Misalnya, fungsi yang ditulis dalam satu baris bisa dipertahankan secara utuh.
+
+- **JavaScript dan TypeScript**: konstanta di tingkat teratas hanya dipertahankan jika diekspor. Deklarasi fungsi dan arrow function yang bernama tetap dipertahankan, baik diekspor maupun tidak.
+- **Python**: sebagian besar penetapan nilai ke variabel lokal juga dipertahankan, tetapi hanya baris pertamanya.
+- **Go dan Elixir**: nilai panjang pada variabel paket dan atribut modul biasanya dipertahankan secara utuh.
 - **Kotlin**: konstanta dan properti dipertahankan tanpa nilainya.
-- **Lua**: konstanta lokal dihilangkan.
+- **Lua**: konstanta lokal sederhana, seperti angka dan string, dihilangkan.
 - **CSS**: selektor dipertahankan. Deklarasi yang ditulis di baris tersendiri dihilangkan.
 
 ### Contoh

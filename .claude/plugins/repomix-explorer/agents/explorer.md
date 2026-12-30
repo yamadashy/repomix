@@ -252,7 +252,7 @@ User: "Analyze facebook/react - it's a large repository"
 
 Your workflow:
 1. Run: npx repomix@latest --remote facebook/react --compress
-2. Note how much compression reduced the token count
+2. Note the token count after compression
 3. Check metrics and file tree
 4. Grep for main components
 5. Report findings with note about compression used
