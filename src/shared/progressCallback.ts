@@ -5,10 +5,12 @@ const traceProgressError = (error: unknown) => {
   logger.trace('progressCallback error:', error);
 };
 
+export type WrappedProgressCallback = (message: string) => void;
+
 /** Core callers can stop work by throwing synchronously. Never wait for a progress update. */
 export const wrapProgressCallback =
-  (callback: RepomixProgressCallback) =>
-  (message: string): void => {
+  (callback: RepomixProgressCallback): WrappedProgressCallback =>
+  (message): void => {
     const result = callback(message);
     if (result !== undefined) {
       Promise.resolve(result).catch(traceProgressError);

@@ -1,7 +1,7 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getWorkerThreadCount, initTaskRunner } from '../../shared/processConcurrency.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
@@ -161,7 +161,7 @@ export const canUseFastOutputTokenPath = (config: RepomixConfigMerged): boolean 
 export const calculateMetrics = async (
   processedFiles: ProcessedFile[],
   outputPromise: Promise<string | string[]>,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   config: RepomixConfigMerged,
   gitDiffResult: GitDiffResult | undefined,
   gitLogResult: GitLogResult | undefined,

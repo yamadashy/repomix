@@ -3,7 +3,7 @@ import pc from 'picocolors';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { FilesByRoot } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
@@ -191,7 +191,7 @@ export const generateSplitOutputParts = async ({
   maxBytesPerPart: number;
   gitDiffResult: GitDiffResult | undefined;
   gitLogResult: GitLogResult | undefined;
-  progressCallback: RepomixProgressCallback;
+  progressCallback: WrappedProgressCallback;
   filePathsByRoot?: FilesByRoot[];
   emptyDirPaths?: string[];
   deps: {

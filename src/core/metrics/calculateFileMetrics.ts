@@ -1,6 +1,6 @@
 import pc from 'picocolors';
 import { logger } from '../../shared/logger.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import { type MetricsWorkerDeps, runBatchTokenCount } from './metricsWorkerRunner.js';
 import type { TokenEncoding } from './TokenCounter.js';
@@ -20,7 +20,7 @@ export const calculateFileMetrics = async (
   processedFiles: ProcessedFile[],
   targetFilePaths: string[],
   tokenCounterEncoding: TokenEncoding,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   deps: MetricsWorkerDeps,
 ): Promise<FileMetrics[]> => {
   const targetFileSet = new Set(targetFilePaths);
