@@ -42,7 +42,7 @@
   },
   "overrides": [
     {
-      "includes": ["tests/**/*.ts"],
+      "includes": ["src/**/*.ts", "tests/**/*.ts"],
       "linter": {
         "rules": {
           "nursery": {

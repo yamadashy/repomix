@@ -1,6 +1,6 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { withMemoryLogging } from '../../shared/memoryUtils.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { FilesByRoot } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
@@ -28,7 +28,7 @@ export const produceOutput = async (
   allFilePaths: string[],
   gitDiffResult: GitDiffResult | undefined,
   gitLogResult: GitLogResult | undefined,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   filePathsByRoot?: FilesByRoot[],
   emptyDirPaths?: string[],
   overrideDeps: Partial<typeof defaultDeps> = {},
@@ -75,7 +75,7 @@ const generateAndWriteSplitOutput = async (
   splitMaxBytes: number,
   gitDiffResult: GitDiffResult | undefined,
   gitLogResult: GitLogResult | undefined,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   filePathsByRoot: FilesByRoot[] | undefined,
   emptyDirPaths: string[] | undefined,
   deps: typeof defaultDeps,
@@ -128,7 +128,7 @@ const generateAndWriteSingleOutput = async (
   allFilePaths: string[],
   gitDiffResult: GitDiffResult | undefined,
   gitLogResult: GitLogResult | undefined,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   filePathsByRoot: FilesByRoot[] | undefined,
   emptyDirPaths: string[] | undefined,
   deps: typeof defaultDeps,
