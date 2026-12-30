@@ -140,7 +140,8 @@ To pack a remote repository:
 # Using shorthand format
 npx repomix --remote yamadashy/repomix
 
-# Using full URL (supports branches and specific paths)
+# Full repository or branch URL
+# The CLI ignores subfolder paths with a warning and packs the whole repository. Use --include "path/**" for one folder.
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

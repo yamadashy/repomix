@@ -140,7 +140,8 @@ Untuk mengemas repositori jarak jauh:
 # Menggunakan format singkat
 npx repomix --remote yamadashy/repomix
 
-# Menggunakan URL lengkap (mendukung cabang dan jalur tertentu)
+# URL lengkap repositori atau cabang
+# CLI memberi peringatan, mengabaikan subfolder dalam URL, dan mengemas seluruh repositori. Untuk memilih folder, gunakan --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

@@ -138,7 +138,8 @@ Um ein Remote-Repository zu packen:
 # Kurzform verwenden
 npx repomix --remote yamadashy/repomix
 
-# Vollständige URL verwenden (unterstützt Branches und spezifische Pfade)
+# Vollständige URL des Repositorys oder Branches
+# Die CLI warnt, ignoriert Unterordner in der URL und packt das gesamte Repository. Für einen Ordner verwenden Sie --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

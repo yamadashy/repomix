@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Ini menambahkan konteks berharga tentang:
-- **Perubahan terbaru**: Git diff menunjukkan modifikasi yang belum di-commit
+- **Perubahan terbaru**: Diff Git menampilkan perubahan yang belum di-commit, termasuk perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`.
 - **Pola pengembangan**: Git log mengungkapkan file mana yang biasanya diubah bersama
 - **Riwayat commit**: Pesan commit terbaru memberikan wawasan tentang fokus pengembangan
 - **Hubungan file**: Memahami file mana yang dimodifikasi dalam commit yang sama

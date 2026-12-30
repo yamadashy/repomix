@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 Tùy chọn `--skill-generate` không thể sử dụng với:
 - `--stdout` - Đầu ra Skills yêu cầu ghi vào hệ thống file
 - `--copy` - Đầu ra Skills là thư mục, không thể sao chép vào clipboard
+- `--split-output` - Skills được ghi vào một thư mục
+- `--watch` - Chế độ theo dõi không hỗ trợ tạo Skills
 
 ## Sử Dụng Skills Đã Tạo
 

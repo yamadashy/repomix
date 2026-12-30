@@ -50,6 +50,8 @@ La modalità watch funziona solo con directory locali, quindi non può essere co
 
 Se combini una di queste con `--watch`, Repomix termina con un errore che spiega il conflitto.
 
+Se il limite di `--token-budget` viene superato alla prima esecuzione o durante un aggiornamento, Repomix scrive l’output, segnala l’errore e continua a monitorare le modifiche.
+
 ## Risorse Correlate
 
 - [Opzioni della Riga di Comando](/it/guide/command-line-options) - Riferimento completo della CLI, incluso `--watch`

@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix는 가능하면 GitHub 아카이브를 사용합니다. 그 외에는 Git으로 저장소를 복제한 뒤(일반적으로 깊이 1) `.git`을 삭제합니다. 원격 저장소에서는 `--remote-trust-config`를 사용해도 Git 변경 빈도에 따른 정렬, diff, 로그가 비활성화됩니다. 변경 빈도순으로 정렬하려면 로컬 저장소를 패키징하세요. 기본적으로 최근 100개 커밋에서 자주 변경된 파일일수록 뒤에 표시됩니다.
+
 ## 요구 사항
 
 - Git이 설치되어 있어야 함

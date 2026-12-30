@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # Sử dụng định dạng rút gọn
 npx repomix --remote yamadashy/repomix
 
-# Sử dụng URL đầy đủ (hỗ trợ nhánh và đường dẫn cụ thể)
+# URL đầy đủ của kho lưu trữ hoặc nhánh
+# CLI đưa ra cảnh báo, bỏ qua đường dẫn thư mục con trong URL và đóng gói toàn bộ kho lưu trữ. Để chọn thư mục, dùng --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

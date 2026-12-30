@@ -18,7 +18,7 @@ description: Understand how the Repomix CLI, website, and browser extension hand
 
 - **Data Collection**: The Repomix website uses **Google Analytics** to collect usage data, such as page views and user interactions. This helps us understand how the website is used and improve the user experience.
 - **Bot Protection**: We use **Cloudflare Turnstile** in invisible mode to protect the Pack form from automated abuse. Turnstile runs in the background and may collect browser and network signals to perform this check, without displaying a CAPTCHA. See the [Cloudflare Turnstile Privacy Policy](https://www.cloudflare.com/en-gb/turnstile-privacy-policy/) for details.
-- **File Processing**: When uploading ZIP files or folders, your files are temporarily stored on our servers for processing. All uploaded files and processed data are automatically deleted immediately after processing is complete.
+- **File Processing**: Our servers temporarily store uploaded ZIP files and folders and automatically delete these uploads and their results as soon as processing finishes. For public repository URLs, the server caches the packed result in memory and can reuse it for 10 minutes.
 
 ## Repomix Browser Extension
 

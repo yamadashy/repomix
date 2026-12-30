@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Bu seçenek şu değerli bağlamları ekler:
-- **Son değişiklikler**: Git diff'leri kaydedilmemiş değişiklikleri gösterir
+- **Son değişiklikler**: Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardakiler de dahil olmak üzere henüz commit edilmemiş değişiklikleri gösterir.
 - **Geliştirme desenleri**: Git logları hangi dosyaların genellikle birlikte değiştirildiğini ortaya koyar
 - **Commit geçmişi**: Son commit mesajları geliştirme odağına ilişkin bilgi sağlar
 - **Dosya ilişkileri**: Hangi dosyaların aynı commit'lerde değiştirildiğini anlamayı kolaylaştırır

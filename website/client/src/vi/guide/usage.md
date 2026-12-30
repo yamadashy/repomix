@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 Điều này bổ sung ngữ cảnh có giá trị về:
-- **Các thay đổi gần đây**: Git diff hiển thị các sửa đổi chưa được commit
+- **Các thay đổi gần đây**: Bản diff của Git hiển thị các thay đổi chưa được commit, kể cả những thay đổi trong các tệp bị loại bởi `--include` hoặc `--ignore`.
 - **Các mẫu phát triển**: Nhật ký git tiết lộ những tệp nào thường được thay đổi cùng nhau
 - **Lịch sử commit**: Các thông điệp commit gần đây cung cấp cái nhìn sâu sắc về trọng tâm phát triển
 - **Mối quan hệ giữa các tệp**: Hiểu rõ những tệp nào được sửa đổi trong cùng các commit

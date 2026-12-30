@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+Repomix dùng tệp lưu trữ từ GitHub nếu có. Nếu không, Repomix dùng Git để nhân bản kho lưu trữ (thường với độ sâu 1) rồi xóa `.git`. Với kho lưu trữ từ xa, Repomix bỏ qua việc sắp xếp theo tần suất thay đổi, bản diff và nhật ký Git ngay cả khi dùng `--remote-trust-config`. Để sắp xếp theo tần suất thay đổi, hãy đóng gói bản sao cục bộ. Theo mặc định, các tệp thay đổi thường xuyên nhất trong 100 commit gần nhất nằm ở cuối.
+
 ## Yêu cầu
 
 - Phải cài đặt Git

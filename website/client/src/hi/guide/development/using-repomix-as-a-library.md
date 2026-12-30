@@ -192,26 +192,7 @@ async function withErrorHandling() {
 
 ## वेब एप्लिकेशन में उपयोग
 
-Repomix को वेब एप्लिकेशन में भी उपयोग किया जा सकता है, लेकिन कुछ सीमाएं हैं:
-
-```typescript
-import { processContent } from 'repomix';
-
-async function processInBrowser() {
-  // फाइल कंटेंट का एक ऑब्जेक्ट
-  const files = {
-    'src/index.ts': 'console.log("Hello, world!");',
-    'README.md': '# My Project\n\nThis is a sample project.',
-  };
-  
-  const result = await processContent({
-    files,
-    outputStyle: 'markdown',
-  });
-  
-  return result.output;
-}
-```
+Repomix की वेबसाइट रिमोट रिपॉजिटरी को प्रोसेस करने के लिए सर्वर पर Repomix लाइब्रेरी का उपयोग करती है। इसका कोड `website/server/src/domains/pack/remoteRepo.ts` में देख सकते हैं।
 
 ## बंडलिंग
 

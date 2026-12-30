@@ -10,9 +10,9 @@ description: "Repomix가 Secretlint와 안전성 검사를 사용해 패키징 �
 Repomix는 [Secretlint](https://github.com/secretlint/secretlint)를 사용하여 파일 내의 민감한 정보를 감지합니다:
 - API 키
 - 액세스 토큰
-- 인증 정보
+- AWS 자격 증명
 - 개인 키
-- 환경 변수
+- 인증 정보가 포함된 데이터베이스 연결 문자열
 
 ## 설정
 

@@ -76,7 +76,7 @@ npx repomix --remote yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix
 ```
 
-You can also target a branch, tag, commit, or subdirectory from a supported GitHub URL.
+A GitHub URL can specify a branch, tag or commit. If it includes a subfolder path, the CLI warns you, ignores the path and packs the whole repository. Use `--include "path/**"` to select a folder.
 
 ### How do I use Repomix to help an AI assistant understand a new library or framework?
 

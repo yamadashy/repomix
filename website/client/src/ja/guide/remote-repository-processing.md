@@ -37,6 +37,8 @@ repomix --remote user/repo --remote-branch v1.0.0
 repomix --remote user/repo --remote-branch 935b695
 ```
 
+GitHubのアーカイブが利用できない場合は、Gitでクローン（通常は深さ1）して`.git`を削除します。リモート処理では`--remote-trust-config`を指定しても、Gitの変更回数による並べ替え、差分、ログは無効です。ローカルのリポジトリをパックすると、デフォルトでは直近100コミットで変更回数の多いファイルほど後に並びます。
+
 ## 必要条件
 
 - Gitがインストールされていること

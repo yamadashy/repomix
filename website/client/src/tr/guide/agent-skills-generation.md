@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate` seçeneği şunlarla birlikte kullanılamaz:
 - `--stdout` - Beceriler çıktısı dosya sistemine yazılmasını gerektirir
 - `--copy` - Beceriler çıktısı bir dizindir, panoya kopyalanamaz
+- `--split-output` - Beceriler bir dizine yazılır
+- `--watch` - İzleme modunda Beceri oluşturulamaz
 
 ## Oluşturulan Becerileri Kullanma
 

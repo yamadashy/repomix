@@ -138,7 +138,8 @@ Para compactar um repositório remoto:
 # Usando formato abreviado
 npx repomix --remote yamadashy/repomix
 
-# Usando URL completa (suporta branches e caminhos específicos)
+# URL completa do repositório ou da branch
+# A CLI exibe um aviso, ignora a subpasta na URL e empacota todo o repositório. Para selecionar uma pasta, use --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

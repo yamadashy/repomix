@@ -144,7 +144,7 @@ repomix --include-diffs --include-logs
 ```
 
 Questo aggiunge contesto prezioso su:
-- **Modifiche recenti**: I diff Git mostrano le modifiche non committate
+- **Modifiche recenti**: I diff di Git mostrano le modifiche non ancora incluse in un commit, comprese quelle ai file esclusi da `--include` o `--ignore`.
 - **Pattern di sviluppo**: I log Git rivelano quali file vengono tipicamente modificati insieme
 - **Cronologia dei commit**: I messaggi dei commit recenti danno un'idea del focus di sviluppo
 - **Relazioni tra file**: Comprendere quali file vengono modificati negli stessi commit

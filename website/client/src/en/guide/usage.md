@@ -140,7 +140,7 @@ repomix --include-diffs --include-logs
 ```
 
 This adds valuable context about:
-- **Recent changes**: Git diffs show uncommitted modifications
+- **Recent changes**: Git diffs show uncommitted changes, including changes to files excluded by `--include` or `--ignore`.
 - **Development patterns**: Git logs reveal which files are typically changed together
 - **Commit history**: Recent commit messages provide insight into development focus
 - **File relationships**: Understanding which files are modified in the same commits

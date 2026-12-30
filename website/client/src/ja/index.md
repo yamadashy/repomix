@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # ショートハンド形式を使用
 npx repomix --remote yamadashy/repomix
 
-# 完全なURL（ブランチや特定のパスをサポート）
+# リポジトリまたはブランチの完全なURL
+# URL内のサブフォルダは無視され、CLIは警告を表示してリポジトリ全体をパックします。対象を絞るには --include "path/**" を使います。
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

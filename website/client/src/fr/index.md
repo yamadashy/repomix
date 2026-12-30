@@ -135,7 +135,8 @@ Pour empaqueter un dépôt distant :
 # Utilisation du format abrégé
 npx repomix --remote yamadashy/repomix
 
-# Utilisation de l'URL complète (prend en charge les branches et les chemins spécifiques)
+# URL complète du dépôt ou de la branche
+# La CLI affiche un avertissement, ignore le sous-dossier de l’URL et empaquette tout le dépôt. Pour cibler un dossier, utilisez --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 

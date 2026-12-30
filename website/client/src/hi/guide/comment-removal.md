@@ -29,7 +29,7 @@ repomix --remove-comments --style markdown --output-file output.md
 
 ```json
 {
-  "processing": {
+  "output": {
     "removeComments": true
   }
 }

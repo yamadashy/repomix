@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 `--skill-generate` 选项不能与以下选项一起使用：
 - `--stdout` - Skills 输出需要写入文件系统
 - `--copy` - Skills 输出是目录，无法复制到剪贴板
+- `--split-output` - Skills 会写入目录
+- `--watch` - 监视模式不支持生成 Skills
 
 ## 使用生成的 Skills
 
