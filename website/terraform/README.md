@@ -12,10 +12,16 @@ a branch from a fork.** Even `terraform plan` can execute code with your credent
   IPv6, and [Bot Management settings](cloudflare/bots.tf) for AI crawlers and
   agents on `repomix.com`. A proxied AAAA record and [301 redirect](cloudflare/redirects.tf)
   send `www.repomix.com` to `repomix.com`, preserving the path and query string.
+  A [response header rule](cloudflare/response_headers.tf) lets browsers cache
+  hashed files under `repomix.com/assets/` for one year. It applies only to
+  200 and 304 responses.
 
 Only the `api` CNAME and Google verification TXT record have `prevent_destroy`.
 Removing a resource block also removes that protection. The Cloudflare provider
 has no separate deletion policy, so applying the resulting plan deletes the record.
+
+Terraform owns all Single Redirects and response header rules of the zone. The next
+apply removes any that were added in the dashboard.
 
 ## Review and apply a change
 
@@ -26,8 +32,14 @@ use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
 
 For Cloudflare, also set `CLOUDFLARE_API_TOKEN` in the environment from a
 password manager. Limit it to `repomix.com` and grant the [zone permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/#zone-permissions)
-`Zone Read`, `DNS Read`, `Single Redirect Read`, `Zone Settings Read`, and
-`Bot Management Read`. For changes, grant Edit only for the features being changed.
+`Zone Read`, `DNS Read`, `Single Redirect Read`, `Transform Rules Read`,
+`Zone Settings Read`, and `Bot Management Read`. For changes, grant Edit only
+for the features being changed.
+
+To change the response header rule, grant `Transform Rules Edit`. Even
+`Transform Rules Read` grants access to the `http_request_late_transform`
+ruleset, which contains a secret. Protect any token with either permission
+as you would the secret itself and never give it to automation.
 
 ```sh
 cd website/terraform/gcp  # or website/terraform/cloudflare

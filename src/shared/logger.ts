@@ -34,7 +34,7 @@ class RepomixLogger {
   }
 
   /**
-   * Send diagnostics to stderr when stdout carries a pack or MCP JSON-RPC frames.
+   * Select the diagnostic stream. Quiet packs, stdout packs and MCP use stderr.
    * {@link RepomixLogger.error} always uses stderr.
    */
   setOutputStream(stream: 'stdout' | 'stderr') {
