@@ -29,3 +29,7 @@ require("alt")
 ⋮----
 require("other")
 function M.other(x)
+⋮----
+function M.visible(x)
+require("first")
+function M.ready(x)

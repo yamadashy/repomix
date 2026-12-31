@@ -51,3 +51,7 @@ elseif require("alt") then M.run = wrap(function(y) return y end) end
 if require("other") then
   function M.other(x) return x end
 end
+
+if check(function() return require("hidden") end) then function M.visible(x) return x end end
+if require("first")
+  and ready then function M.ready(x) return x end end

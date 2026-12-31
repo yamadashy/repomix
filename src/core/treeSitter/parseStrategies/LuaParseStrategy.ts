@@ -73,7 +73,10 @@ export class LuaParseStrategy extends BaseParseStrategy {
           return null;
         }
         const test = parent.childForFieldName('condition');
-        if (test?.endPosition.row === statement.startPosition.row && context.query.captures(test).length) return null;
+        if (test?.endPosition.row !== statement.startPosition.row) continue;
+        const sameRow = context.query.captures(test).filter((c) => c.node.startPosition.row === test.endPosition.row);
+        if (sameRow.some((c) => c.name === 'require' && this.parseCapture(c, _lines, _processedChunks, context)))
+          return null;
       }
       // A longer signature would displace a neighboring statement on the same row.
       for (const scope of [statement, context.tree.rootNode.childWithDescendant(node)]) {
