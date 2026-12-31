@@ -221,6 +221,7 @@ describe('urlRedact', () => {
       `img:tag@sha256:${'ab'.repeat(32)}`,
       `img:tag@sha512:${'cd'.repeat(64)}`,
       `registry.example.invalid:5000/team/img:1.2@sha256:${'ef'.repeat(32)}`,
+      `--image=img:tag@sha256:${'ab'.repeat(32)}`,
     ])('keeps the full image name for a processor pinned by digest: %s', (image) => {
       const command = `docker run -v a:b ${image} {file}`;
       expect(redactProcessorCommand(command)).toBe(command);
@@ -233,7 +234,25 @@ describe('urlRedact', () => {
       );
     });
 
-    test.each(['%NAME%', '!NAME!', '^&other'])('keeps cmd.exe syntax visible: %s', (syntax) => {
+    test('masks a later query parameter that ends like an image digest', () => {
+      expect(redactProcessorCommand('tool "https://example.invalid/x?ref=main&token=value@sha256:abcd" {file}')).toBe(
+        'tool "https://example.invalid/x?ref=main&token=***" {file}',
+      );
+    });
+
+    test.each(['p%40ss', 'p%40%3Aq'])('masks percent-encoded userinfo on Windows: %s', (password) => {
+      expect(redactProcessorCommand(`tool https://${USER}:${password}@h.invalid/x {file}`, 'win32')).toBe(
+        'tool https://***@h.invalid/x {file}',
+      );
+    });
+
+    test('masks the full percent-encoded token on Windows', () => {
+      expect(redactProcessorCommand('tool https://h.invalid/x?token=ab%2Fcd {file}', 'win32')).toBe(
+        'tool https://h.invalid/x?token=*** {file}',
+      );
+    });
+
+    test.each(['%NAME%', '%CD%', '!NAME!', '^&other'])('keeps cmd.exe syntax visible: %s', (syntax) => {
       expect(redactProcessorCommand(`tool {file} https://h.invalid/?token=x${syntax}`, 'win32')).toBe(
         `tool {file} https://h.invalid/?token=***${syntax}`,
       );

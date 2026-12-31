@@ -95,10 +95,14 @@ export const redactUrl = (value: string): string =>
 export const redactProcessorCommand = (command: string, platform: NodeJS.Platform = process.platform): string => {
   // Keep a leading & for later query parameters. cmd.exe also interprets
   // escapes (^) and variable expansions (%NAME% and !NAME!).
-  const pieces = platform === 'win32' ? /&?[^\s&;|<>()${}`"'\\^!%]+/g : /&?[^\s&;|<>()${}`"'\\]+/g;
+  // Keep %HH bytes together, but preserve %CD% unless its closing % starts another encoded byte.
+  const pieces =
+    platform === 'win32'
+      ? /&?(?:[^\s&;|<>()${}`"'\\^!%]|%[\da-f]{2}(?=$|[^%]|%[\da-f]{2}))+/gi
+      : /&?[^\s&;|<>()${}`"'\\]+/g;
   return command.replace(pieces, (piece) => {
     // The scp-style matcher mistakes the name and tag in img:tag@sha256:... for credentials.
-    if (!piece.includes('://') && /@sha(?:256|512):[0-9a-fA-F]+$/.test(piece)) {
+    if (!piece.includes('://') && /^[^?&]*@sha(?:256|512):[0-9a-fA-F]+$/.test(piece)) {
       return piece;
     }
     const masked = redactUrl(piece);
