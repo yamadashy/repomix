@@ -454,11 +454,25 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     endRow: number,
     processedChunks: Set<string>,
   ): ParseResult {
-    const selectedLines = [lines[startRow]];
     const classNode = this.findClassNode(node);
     const bodyStart = classNode?.childForFieldName('body')?.startPosition;
+    let lastRow = startRow;
+    // Only expand the declaration, not the separate capture of its name.
+    if (classNode === node && bodyStart && bodyStart.row > startRow) {
+      // Flow recovery can put whole methods in the heritage clause. A multiline
+      // mixin argument can also contain code that should stay out of the header.
+      const heritage = classNode.namedChildren.find((child) => child?.type === 'class_heritage');
+      const expressions = heritage?.descendantsOfType(['arguments', 'class_body']);
+      if (
+        !heritage?.hasError &&
+        !expressions?.some((part) => part && part.startPosition.row !== part.endPosition.row)
+      ) {
+        lastRow = bodyStart.row;
+      }
+    }
+    const selectedLines = lines.slice(startRow, lastRow + 1);
     // Keep the declaration fallback for members without a query capture, e.g. quoted methods.
-    if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
+    if (lastRow === startRow && startRow < endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
         selectedLines.push(nextLine);

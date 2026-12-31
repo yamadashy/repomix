@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -195,6 +196,69 @@ second = (y: number) => {
   });
 
   describe('TypeScript classes', () => {
+    test('keeps a function sharing the first row of a multiline class', async () => {
+      const source = 'function run() {} class C<T,\n  U> extends Base<T, U> {}';
+      expect(await compress(source, 'a.ts')).toBe('function run()\nclass C<T,\nU> extends Base<T, U>');
+    });
+
+    test('keeps type parameters, comments and every implemented interface before the class body', async () => {
+      const source = `@Service()
+export abstract class Page<
+  T extends { id: string },
+  U
+>
+  extends Base<T>
+  /* lifecycle */
+  implements
+    OnInit,
+    OnDestroy
+{
+  run() { hidden(); }
+}`;
+      expect(await compress(source, 'a.ts')).toBe(
+        '@Service()\nexport abstract class Page<\nT extends { id: string },\nU\n>\nextends Base<T>\n/* lifecycle */\nimplements\nOnInit,\nOnDestroy\n⋮----\nrun()',
+      );
+    });
+
+    test('keeps multiline type arguments and a field on the opening row of a class expression', async () => {
+      const source = 'const C = class extends Base<\r\n  One,\r\n  Two\r\n> { value = 1; }';
+      expect(await compress(source, 'a.ts')).toBe('const C = class extends Base<\nOne,\nTwo\n>\n⋮----\nvalue = 1');
+    });
+
+    test('keeps a JavaScript base on its own row when the class name is also split', async () => {
+      const source = 'class\n  Page\n  extends\n    Parent {\n  run() { hidden(); }\n}';
+      expect(await compress(source, 'a.js')).toBe('class\nPage\nextends\nParent\n⋮----\nrun()');
+    });
+
+    test('keeps Flow type arguments without pulling in a method during recovery from empty arguments', async () => {
+      const source = `// @flow
+class Page extends Base<
+  Props,
+  State
+> {}
+class Child extends Page<> {
+  run(x: Options<>): number { return 1; }
+}
+function after() { next(); }`;
+      const output = await compress(source, 'a.js');
+      expect(output).toContain('class Page extends Base<\nProps,\nState\n>');
+      expect(output).toContain('run(x: Options<>): number\n⋮----\nfunction after()');
+      expect(output).not.toContain('return 1');
+    });
+
+    test('preserves every type across line breaks in a class header', async () => {
+      const gap = fc.constantFrom(' ', '\n  ', '\r\n    ');
+      await fc.assert(
+        fc.property(fc.tuple(gap, gap, gap, gap, gap), async ([a, b, c, d, e]) => {
+          const header = `export class Foo${a}extends Base<${b}One,${c}Two>${d}implements A,${e}B`;
+          const output = await compress(`${header} {\n  run() { hidden(); }\n}`, 'a.ts');
+          expect(output?.replace(/\s+/g, ' ')).toBe(
+            'export class Foo extends Base< One, Two> implements A, B ⋮---- run()',
+          );
+        }),
+      );
+    });
+
     test('keeps braces in type parameters and heritage before the class body', async () => {
       expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
         'class C<T extends {id: string}>\n⋮----\nx = 1',
