@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Açık Kaynak Ödülleri Adaylığı
-
-Onurlandırıldık! Repomix, [JSNation Open Source Awards 2025](https://osawards.com/javascript/) etkinliğinde **Powered by AI** kategorisine aday gösterildi.
-
-Bu, Repomix'i kullanan ve destekleyen herkesiz olmazdı. Teşekkürler!
-
 ## Repomix Nedir?
 
 Repomix, tüm kod tabanınızı tek bir yapay zeka dostu dosyada paketleyen güçlü bir araçtır. İster kod incelemesi yapıyor, ister yeniden yapılandırma üzerinde çalışıyor, ister projeniz için yapay zekadan yardım alıyor olun; Repomix tüm depo bağlamını yapay zeka araçlarıyla paylaşmanızı kolaylaştırır.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Açık Kaynak Ödülleri Adaylığı
+
+Onurlandırıldık! Repomix, [JSNation Open Source Awards 2025](https://osawards.com/javascript/) etkinliğinde **Powered by AI** kategorisine aday gösterildi.
+
+Repomix'i kullanan ve destekleyen sizler olmasaydınız bu mümkün olmazdı. Teşekkürler!
 
 ## Hızlı Başlangıç
 

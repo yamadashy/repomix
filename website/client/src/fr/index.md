@@ -32,17 +32,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Nomination aux Open Source Awards
-
-Nous sommes honorés ! Repomix a été nominé dans la catégorie **Powered by AI** aux [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Cela n'aurait pas été possible sans vous tous qui utilisez et soutenez Repomix. Merci !
-
 ## Qu'est-ce que Repomix ?
 
 Repomix est un outil puissant qui package votre base de code entière en un seul fichier compatible avec l'IA. Que vous travailliez sur des revues de code, du refactoring ou que vous ayez besoin d'assistance IA pour votre projet, Repomix facilite le partage de tout le contexte de votre dépôt avec les outils d'IA.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Nomination aux Open Source Awards
+
+Nous sommes honorés ! Repomix a été nominé dans la catégorie **Powered by AI** aux [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Cela n'aurait pas été possible sans vous tous qui utilisez et soutenez Repomix. Merci !
 
 ## Démarrage rapide
 
