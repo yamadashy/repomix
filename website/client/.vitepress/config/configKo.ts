@@ -20,6 +20,7 @@ export const configKo = defineConfig({
             { text: '시작하기', link: '/ko/guide/' },
             { text: '설치', link: '/ko/guide/installation' },
             { text: '기본 사용법', link: '/ko/guide/usage' },
+            { text: 'Repomix의 작동 방식', link: '/ko/guide/how-it-works' },
             { text: '프롬프트 예제', link: '/ko/guide/prompt-examples' },
             { text: '사용 사례', link: '/ko/guide/use-cases' },
             { text: 'FAQ 및 문제 해결', link: '/ko/guide/faq' },

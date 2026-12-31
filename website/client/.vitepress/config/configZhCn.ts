@@ -20,6 +20,7 @@ export const configZhCn = defineConfig({
             { text: '开始使用', link: '/zh-cn/guide/' },
             { text: '安装', link: '/zh-cn/guide/installation' },
             { text: '基本用法', link: '/zh-cn/guide/usage' },
+            { text: 'Repomix 的工作原理', link: '/zh-cn/guide/how-it-works' },
             { text: '提示示例', link: '/zh-cn/guide/prompt-examples' },
             { text: '使用场景', link: '/zh-cn/guide/use-cases' },
             { text: '常见问题和故障排除', link: '/zh-cn/guide/faq' },

@@ -19,7 +19,7 @@ When you pack a local folder, all of this happens on your computer. Repomix itse
 6. **[Write the output](#_6-write-the-output)** as one file, or as several if you ask for a split.
 7. **[Count the tokens](#_7-count-the-tokens)** and show the summary.
 
-Some of these overlap. Steps 4 and 5 both start from the text read in step 3, and Repomix leaves out the files that the check flagged before it writes the output. Token counting starts while the output is being written, and the total is ready after that.
+Some steps overlap. For example, token counting starts while the output is being written, and the total is ready after that.
 
 ## Example
 
@@ -108,7 +108,7 @@ A small cart example.
 |---|---|---|
 | `node_modules/`, `debug.log` | Ignored, so they do not appear at all | 2 |
 | `assets/logo.png` | Binary, so only its path is listed | 3 |
-| `config/deploy.pem` | Contains a private key, so only its path is listed | 4 |
+| `config/deploy.pem` | Contains a private key, so its contents are left out | 4 |
 | `src/cart.ts` | The comment and the function body were left out | 5 |
 | `src/item.ts` | Unchanged, because compression keeps types | 5 |
 

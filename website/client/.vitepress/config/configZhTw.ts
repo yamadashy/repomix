@@ -20,6 +20,7 @@ export const configZhTw = defineConfig({
             { text: '開始使用', link: '/zh-tw/guide/' },
             { text: '安裝', link: '/zh-tw/guide/installation' },
             { text: '基本用法', link: '/zh-tw/guide/usage' },
+            { text: 'Repomix 的運作方式', link: '/zh-tw/guide/how-it-works' },
             { text: '提示範例', link: '/zh-tw/guide/prompt-examples' },
             { text: '使用案例', link: '/zh-tw/guide/use-cases' },
             { text: '常見問題與疑難排解', link: '/zh-tw/guide/faq' },

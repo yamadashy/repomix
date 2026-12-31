@@ -20,6 +20,7 @@ export const configTr = defineConfig({
             { text: 'Başlarken', link: '/tr/guide/' },
             { text: 'Kurulum', link: '/tr/guide/installation' },
             { text: 'Temel Kullanım', link: '/tr/guide/usage' },
+            { text: 'Repomix Nasıl Çalışır?', link: '/tr/guide/how-it-works' },
             { text: 'Prompt Örnekleri', link: '/tr/guide/prompt-examples' },
             { text: 'Kullanım Senaryoları', link: '/tr/guide/use-cases' },
             { text: 'SSS ve sorun giderme', link: '/tr/guide/faq' },
