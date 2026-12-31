@@ -43,6 +43,7 @@ export const configKo = defineConfig({
         {
           text: '고급',
           items: [
+            { text: '코딩 에이전트에서 사용하기', link: '/ko/guide/coding-agents' },
             { text: 'MCP 서버', link: '/ko/guide/mcp-server' },
             { text: 'Claude Code 플러그인', link: '/ko/guide/claude-code-plugins' },
             { text: 'Agent Skills 생성', link: '/ko/guide/agent-skills-generation' },

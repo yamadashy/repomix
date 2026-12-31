@@ -43,6 +43,7 @@ export const configRu = defineConfig({
         {
           text: 'Продвинутое',
           items: [
+            { text: 'Работа с агентами для программирования', link: '/ru/guide/coding-agents' },
             { text: 'MCP-сервер', link: '/ru/guide/mcp-server' },
             { text: 'Плагины Claude Code', link: '/ru/guide/claude-code-plugins' },
             { text: 'Генерация Agent Skills', link: '/ru/guide/agent-skills-generation' },

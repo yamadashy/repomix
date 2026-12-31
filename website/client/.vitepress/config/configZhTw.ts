@@ -43,6 +43,7 @@ export const configZhTw = defineConfig({
         {
           text: '高級',
           items: [
+            { text: '在程式開發 agent 中使用', link: '/zh-tw/guide/coding-agents' },
             { text: 'MCP 伺服器', link: '/zh-tw/guide/mcp-server' },
             { text: 'Claude Code 外掛', link: '/zh-tw/guide/claude-code-plugins' },
             { text: 'Agent Skills 生成', link: '/zh-tw/guide/agent-skills-generation' },

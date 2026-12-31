@@ -43,6 +43,7 @@ export const configVi = defineConfig({
         {
           text: 'Nâng cao',
           items: [
+            { text: 'Dùng với agent lập trình', link: '/vi/guide/coding-agents' },
             { text: 'Máy chủ MCP', link: '/vi/guide/mcp-server' },
             { text: 'Plugin Claude Code', link: '/vi/guide/claude-code-plugins' },
             { text: 'Tạo Agent Skills', link: '/vi/guide/agent-skills-generation' },

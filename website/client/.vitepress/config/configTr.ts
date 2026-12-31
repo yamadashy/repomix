@@ -43,6 +43,7 @@ export const configTr = defineConfig({
         {
           text: 'Gelişmiş',
           items: [
+            { text: 'Kodlama Ajanlarıyla Kullanma', link: '/tr/guide/coding-agents' },
             { text: 'MCP Sunucusu', link: '/tr/guide/mcp-server' },
             { text: 'Claude Code Eklentileri', link: '/tr/guide/claude-code-plugins' },
             { text: 'Agent Becerileri Oluşturma', link: '/tr/guide/agent-skills-generation' },

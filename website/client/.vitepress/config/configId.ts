@@ -43,6 +43,7 @@ export const configId = defineConfig({
         {
           text: 'Lanjutan',
           items: [
+            { text: 'Menggunakan Repomix dengan Agen Coding', link: '/id/guide/coding-agents' },
             { text: 'Server MCP', link: '/id/guide/mcp-server' },
             { text: 'Plugin Claude Code', link: '/id/guide/claude-code-plugins' },
             { text: 'Pembuatan Agent Skills', link: '/id/guide/agent-skills-generation' },

@@ -43,6 +43,7 @@ export const configZhCn = defineConfig({
         {
           text: '高级',
           items: [
+            { text: '在编程 agent 中使用', link: '/zh-cn/guide/coding-agents' },
             { text: 'MCP 服务器', link: '/zh-cn/guide/mcp-server' },
             { text: 'Claude Code 插件', link: '/zh-cn/guide/claude-code-plugins' },
             { text: 'Agent Skills 生成', link: '/zh-cn/guide/agent-skills-generation' },

@@ -85,7 +85,7 @@ Googleは2026年6月に、無料、Google AI Pro、Google AI Ultraのアカウ�
 
 コマンドが変わっている場合は、各社のドキュメントを確認してください：[Claude Code](https://code.claude.com/docs/en/mcp)、[Codex](https://learn.chatgpt.com/docs/extend/mcp)、[Antigravity CLI](https://antigravity.google/docs/mcp/)、[Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)、[OpenCode](https://opencode.ai/docs/mcp-servers/)、[Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)、Grok Build（[ターミナル](https://docs.grok.com/build/features/mcp-servers)、[デスクトップ](https://docs.grok.com/build/agents-window/mcp)）。
 
-MCPサーバーは、初期設定では、そのプロセスが読めるフォルダならどれでもパックできます。[サンドボックスモード](/ja/guide/mcp-server#サンドボックスモード)を使うと1つのフォルダに制限できますが、リモートリポジトリのパックもできなくなります。
+MCPサーバーは、初期設定では、ホストユーザーがアクセスできるパスをすべて読めます。[サンドボックスモード](/ja/guide/mcp-server#サンドボックスモード)を使うと1つのワークスペースディレクトリに制限できますが、リモートリポジトリのパックもできなくなります。
 
 ### Explorerスキル
 

@@ -43,6 +43,7 @@ export const configPtBr = defineConfig({
         {
           text: 'Avançado',
           items: [
+            { text: 'Uso com agentes de programação', link: '/pt-br/guide/coding-agents' },
             { text: 'Servidor MCP', link: '/pt-br/guide/mcp-server' },
             { text: 'Plugins do Claude Code', link: '/pt-br/guide/claude-code-plugins' },
             { text: 'Geração de Agent Skills', link: '/pt-br/guide/agent-skills-generation' },

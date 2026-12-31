@@ -85,7 +85,7 @@ Google moved free, Google AI Pro and Google AI Ultra accounts from Gemini CLI to
 
 Check the vendor's documentation if a command has changed: [Claude Code](https://code.claude.com/docs/en/mcp), [Codex](https://learn.chatgpt.com/docs/extend/mcp), [Antigravity CLI](https://antigravity.google/docs/mcp/), [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), [OpenCode](https://opencode.ai/docs/mcp-servers/), [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), Grok Build ([terminal](https://docs.grok.com/build/features/mcp-servers), [desktop](https://docs.grok.com/build/agents-window/mcp)).
 
-By default, the MCP server can pack any folder that its process can read. [Sandbox mode](/guide/mcp-server#sandbox-mode) limits it to one folder, but also turns off packing remote repositories.
+By default, the MCP server can read any path the host user can. [Sandbox mode](/guide/mcp-server#sandbox-mode) limits it to a single workspace directory, but also turns off packing remote repositories.
 
 ### Explorer skill
 

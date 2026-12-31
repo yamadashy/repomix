@@ -43,6 +43,7 @@ export const configFr = defineConfig({
         {
           text: 'Avancé',
           items: [
+            { text: 'Utilisation avec les agents de code', link: '/fr/guide/coding-agents' },
             { text: 'Serveur MCP', link: '/fr/guide/mcp-server' },
             { text: 'Plugins Claude Code', link: '/fr/guide/claude-code-plugins' },
             { text: "Génération d'Agent Skills", link: '/fr/guide/agent-skills-generation' },
