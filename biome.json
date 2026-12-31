@@ -21,6 +21,7 @@
       "!**/website/client/.vitepress/cache",
       "!**/website/client/stats.html",
       "!**/website/server/dist",
+      "!**/website/server/dist-bundled",
       "!**/website/bench/dist",
       "!**/browser/dist",
       "!**/browser/.output",

@@ -61,9 +61,8 @@ async function bundleAll() {
     chunkFileNames: '[name]-[hash].mjs',
     // Note: No banner - Rolldown generates necessary shims via rolldown-runtime chunk
     minify: true,
-    legalComments: 'inline',
-    // Force code splitting with advancedChunks
-    advancedChunks: {
+    comments: { legal: true },
+    codeSplitting: {
       groups: [
         {
           name: 'shared',
