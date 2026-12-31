@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { renderMarkdownFile, renderMarkdownStyle } from '../../../../src/core/output/outputStyles/markdownStyle.js';
+import {
+  renderMarkdownFile as renderMarkdownFilePieces,
+  renderMarkdownStyle as renderMarkdownStylePieces,
+} from '../../../../src/core/output/outputStyles/markdownStyle.js';
 import { createMockRenderContext } from '../../../testing/testUtils.js';
+
+const renderMarkdownStyle = (...args: Parameters<typeof renderMarkdownStylePieces>): string =>
+  renderMarkdownStylePieces(...args).join('');
+const renderMarkdownFile = (...args: Parameters<typeof renderMarkdownFilePieces>): string =>
+  renderMarkdownFilePieces(...args).join('');
 
 describe('markdownStyle', () => {
   describe('renderMarkdownStyle', () => {

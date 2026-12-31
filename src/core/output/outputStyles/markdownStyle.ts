@@ -37,11 +37,16 @@ const renderDirectoryStructure = (treeString: string, delimiter: string): string
  * Renders one `## File:` entry with its contents in a fenced code block.
  * Shared with the skill output's files section.
  */
-export const renderMarkdownFile = (file: ProcessedFile, delimiter: string): string =>
-  `## File: ${file.path}\n${delimiter}${getLanguageFromFilePath(file.path)}\n${file.content}\n${delimiter}\n\n`;
+export const renderMarkdownFile = (file: ProcessedFile, delimiter: string): string[] => [
+  `## File: ${file.path}\n${delimiter}${getLanguageFromFilePath(file.path)}\n`,
+  file.content,
+  `\n${delimiter}\n\n`,
+];
 
-const renderFiles = (context: RenderContext): string =>
-  `# Files\n\n${renderEach(context.processedFiles, (file) => renderMarkdownFile(file, context.markdownCodeBlockDelimiter))}`;
+const renderFiles = (context: RenderContext): string[] => [
+  '# Files\n\n',
+  ...context.processedFiles.flatMap((file) => renderMarkdownFile(file, context.markdownCodeBlockDelimiter)),
+];
 
 const renderGitDiffs = (context: RenderContext): string => {
   const delimiter = context.markdownCodeBlockDelimiter;
@@ -67,18 +72,17 @@ const renderGitLogs = (commits: ReadonlyArray<GitLogCommit> | undefined): string
 
 const renderInstruction = (instruction: string): string => `# Instruction\n${instruction}\n`;
 
-export const renderMarkdownStyle = (context: RenderContext): string =>
-  [
-    context.fileSummaryEnabled ? renderFileSummary(context) : '',
-    context.headerText ? renderHeader(context.headerText) : '',
-    context.directoryStructureEnabled
-      ? renderDirectoryStructure(context.treeString, context.markdownCodeBlockDelimiter)
-      : '',
-    context.filesEnabled ? renderFiles(context) : '',
-    '\n',
-    context.gitDiffEnabled ? renderGitDiffs(context) : '',
-    '\n',
-    context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
-    '\n',
-    context.instruction ? renderInstruction(context.instruction) : '',
-  ].join('');
+export const renderMarkdownStyle = (context: RenderContext): string[] => [
+  context.fileSummaryEnabled ? renderFileSummary(context) : '',
+  context.headerText ? renderHeader(context.headerText) : '',
+  context.directoryStructureEnabled
+    ? renderDirectoryStructure(context.treeString, context.markdownCodeBlockDelimiter)
+    : '',
+  ...(context.filesEnabled ? renderFiles(context) : []),
+  '\n',
+  context.gitDiffEnabled ? renderGitDiffs(context) : '',
+  '\n',
+  context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
+  '\n',
+  context.instruction ? renderInstruction(context.instruction) : '',
+];

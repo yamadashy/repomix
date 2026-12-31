@@ -5,6 +5,7 @@ import { createMockConfig } from '../../testing/testUtils.js';
 describe('produceOutput', () => {
   const createMockDeps = () => ({
     generateOutput: vi.fn().mockResolvedValue('generated output'),
+    generateOutputPieces: vi.fn().mockResolvedValue(['generated ', 'output']),
     writeOutputToDisk: vi.fn().mockResolvedValue(undefined),
     copyToClipboardIfEnabled: vi.fn().mockResolvedValue(undefined),
   });
@@ -30,7 +31,7 @@ describe('produceOutput', () => {
         mockDeps,
       );
 
-      expect(mockDeps.generateOutput).toHaveBeenCalledWith(
+      expect(mockDeps.generateOutputPieces).toHaveBeenCalledWith(
         ['/root'],
         mockConfig,
         processedFiles,
@@ -40,15 +41,15 @@ describe('produceOutput', () => {
         undefined,
         undefined,
       );
-      expect(mockDeps.writeOutputToDisk).toHaveBeenCalledWith('generated output', mockConfig);
-      expect(mockDeps.copyToClipboardIfEnabled).toHaveBeenCalledWith('generated output', progressCallback, mockConfig);
+      expect(mockDeps.writeOutputToDisk).toHaveBeenCalledWith(['generated ', 'output'], mockConfig);
+      expect(mockDeps.copyToClipboardIfEnabled).not.toHaveBeenCalled();
       expect(result).toEqual({
-        outputForMetrics: 'generated output',
+        outputForMetrics: { pieces: ['generated ', 'output'] },
       });
       expect(result.outputFiles).toBeUndefined();
     });
 
-    it('passes git diff and log results to generateOutput', async () => {
+    it('passes git diff and log results to generateOutputPieces', async () => {
       const mockDeps = createMockDeps();
       const mockConfig = createMockConfig();
       const gitDiffResult = { workTreeDiffContent: 'diff', stagedDiffContent: '' };
@@ -67,7 +68,7 @@ describe('produceOutput', () => {
         mockDeps,
       );
 
-      expect(mockDeps.generateOutput).toHaveBeenCalledWith(
+      expect(mockDeps.generateOutputPieces).toHaveBeenCalledWith(
         ['/root'],
         mockConfig,
         [],
@@ -77,6 +78,27 @@ describe('produceOutput', () => {
         undefined,
         undefined,
       );
+    });
+
+    it('copies the joined output to the clipboard when enabled', async () => {
+      const mockDeps = createMockDeps();
+      const mockConfig = createMockConfig({ output: { copyToClipboard: true } });
+      const progressCallback = vi.fn();
+
+      await produceOutput(
+        ['/root'],
+        mockConfig,
+        [],
+        [],
+        undefined,
+        undefined,
+        progressCallback,
+        undefined,
+        undefined,
+        mockDeps,
+      );
+
+      expect(mockDeps.copyToClipboardIfEnabled).toHaveBeenCalledWith('generated output', progressCallback, mockConfig);
     });
 
     it('calls progress callback with correct message', async () => {
@@ -179,13 +201,13 @@ describe('produceOutput', () => {
       expect(result.outputForMetrics).toEqual(['content b', 'content a']);
       expect(mockDeps.writeOutputToDisk).toHaveBeenCalledTimes(2);
       expect(mockDeps.writeOutputToDisk).toHaveBeenCalledWith(
-        'content b',
+        ['content b'],
         expect.objectContaining({
           output: expect.objectContaining({ filePath: 'repomix-output.1.xml', stdout: false }),
         }),
       );
       expect(mockDeps.writeOutputToDisk).toHaveBeenCalledWith(
-        'content a',
+        ['content a'],
         expect.objectContaining({
           output: expect.objectContaining({ filePath: 'repomix-output.2.xml', stdout: false }),
         }),

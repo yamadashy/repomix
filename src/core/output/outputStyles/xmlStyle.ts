@@ -43,10 +43,13 @@ const renderHeader = (headerText: string): string =>
 const renderDirectoryStructure = (treeString: string): string =>
   `<directory_structure>\n${treeString}\n</directory_structure>\n\n`;
 
-const renderFile = (file: ProcessedFile): string => `<file path="${file.path}">\n${file.content}\n</file>\n\n`;
+const renderFile = (file: ProcessedFile): string[] => [`<file path="${file.path}">\n`, file.content, '\n</file>\n\n'];
 
-const renderFiles = (files: ReadonlyArray<ProcessedFile>): string =>
-  `<files>\nThis section contains the contents of the repository's files.\n\n${renderEach(files, renderFile)}</files>\n`;
+const renderFiles = (files: ReadonlyArray<ProcessedFile>): string[] => [
+  `<files>\nThis section contains the contents of the repository's files.\n\n`,
+  ...files.flatMap(renderFile),
+  '</files>\n',
+];
 
 const renderGitDiffs = (context: RenderContext): string => `<git_diffs>
 <git_diff_work_tree>
@@ -71,16 +74,15 @@ const renderGitLogs = (commits: ReadonlyArray<GitLogCommit> | undefined): string
 
 const renderInstruction = (instruction: string): string => `<instruction>\n${instruction}\n</instruction>\n`;
 
-export const renderXmlStyle = (context: RenderContext): string =>
-  [
-    context.fileSummaryEnabled ? renderFileSummary(context) : '',
-    context.headerText ? renderHeader(context.headerText) : '',
-    context.directoryStructureEnabled ? renderDirectoryStructure(context.treeString) : '',
-    context.filesEnabled ? renderFiles(context.processedFiles) : '',
-    '\n',
-    context.gitDiffEnabled ? renderGitDiffs(context) : '',
-    '\n',
-    context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
-    '\n',
-    context.instruction ? renderInstruction(context.instruction) : '',
-  ].join('');
+export const renderXmlStyle = (context: RenderContext): string[] => [
+  context.fileSummaryEnabled ? renderFileSummary(context) : '',
+  context.headerText ? renderHeader(context.headerText) : '',
+  context.directoryStructureEnabled ? renderDirectoryStructure(context.treeString) : '',
+  ...(context.filesEnabled ? renderFiles(context.processedFiles) : []),
+  '\n',
+  context.gitDiffEnabled ? renderGitDiffs(context) : '',
+  '\n',
+  context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
+  '\n',
+  context.instruction ? renderInstruction(context.instruction) : '',
+];

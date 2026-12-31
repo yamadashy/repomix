@@ -31,7 +31,7 @@ import { goldenRenderContexts } from './goldenRenderContexts.js';
 
 const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 
-const renderers: ReadonlyArray<{ extension: string; render: (context: RenderContext) => string }> = [
+const renderers: ReadonlyArray<{ extension: string; render: (context: RenderContext) => string[] }> = [
   { extension: 'xml', render: renderXmlStyle },
   { extension: 'md', render: renderMarkdownStyle },
   { extension: 'txt', render: renderPlainStyle },
@@ -41,7 +41,7 @@ describe('output style renderers (golden)', () => {
   for (const [caseName, context] of Object.entries(goldenRenderContexts)) {
     for (const { extension, render } of renderers) {
       test(`${caseName}.${extension}`, async () => {
-        await expect(render(context)).toMatchFileSnapshot(path.join(fixturesDir, `${caseName}.${extension}`));
+        await expect(render(context).join('')).toMatchFileSnapshot(path.join(fixturesDir, `${caseName}.${extension}`));
       });
     }
   }

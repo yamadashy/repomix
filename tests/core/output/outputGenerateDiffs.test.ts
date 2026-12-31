@@ -82,7 +82,7 @@ describe('Output Generation with Diffs', () => {
       expect(renderContext.gitDiffWorkTree).toBe(sampleDiff);
 
       // Simulate the rendered output to check later
-      return `<diffs>${renderContext.gitDiffWorkTree}</diffs>`;
+      return [`<diffs>${renderContext.gitDiffWorkTree}</diffs>`];
     });
 
     // Generate the output
@@ -154,7 +154,7 @@ describe('Output Generation with Diffs', () => {
       expect(renderContext.gitDiffWorkTree).toBe(sampleDiff);
 
       // Simulate the markdown output
-      return `# Git Diffs\n\`\`\`diff\n${renderContext.gitDiffWorkTree}\n\`\`\``;
+      return [`# Git Diffs\n\`\`\`diff\n${renderContext.gitDiffWorkTree}\n\`\`\``];
     });
 
     // Generate the output
@@ -190,7 +190,7 @@ describe('Output Generation with Diffs', () => {
       expect(renderContext.gitDiffWorkTree).toBe(sampleDiff);
 
       // Simulate the plain text output
-      return `===============\nGit Diffs\n===============\n${renderContext.gitDiffWorkTree}`;
+      return [`===============\nGit Diffs\n===============\n${renderContext.gitDiffWorkTree}`];
     });
 
     // Generate the output
@@ -236,7 +236,7 @@ describe('Output Generation with Diffs', () => {
       expect(renderContext.gitDiffWorkTree).toBeUndefined();
 
       // Simulate the output without diffs
-      return 'Output without diffs';
+      return ['Output without diffs'];
     });
 
     // Generate the output

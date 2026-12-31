@@ -88,7 +88,7 @@ export const generateFilesSection = (context: RenderContext): string => {
   }
 
   const files = renderEach(context.processedFiles, (file) =>
-    renderMarkdownFile(file, context.markdownCodeBlockDelimiter),
+    renderMarkdownFile(file, context.markdownCodeBlockDelimiter).join(''),
   );
   return `# Files\n\n${files}`.trim();
 };

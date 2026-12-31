@@ -54,7 +54,7 @@ describe('outputGenerate', () => {
       instruction: '',
       filesEnabled: true,
     });
-    mockDeps.generateTemplateOutput.mockResolvedValue('mock output');
+    mockDeps.generateTemplateOutput.mockResolvedValue(['mock ', 'output']);
 
     const output = await generateOutput(
       [process.cwd()],
@@ -676,7 +676,7 @@ describe('trimAndTerminateOutput', () => {
   test.each(edgeStrings.map((input) => [JSON.stringify(input), input]))(
     'matches trim() + newline for %s',
     (_, input) => {
-      expect(trimAndTerminateOutput(input)).toBe(`${input.trim()}\n`);
+      expect(trimAndTerminateOutput([input]).join('')).toBe(`${input.trim()}\n`);
     },
   );
 });

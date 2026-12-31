@@ -28,27 +28,26 @@ const pieceArb = fc.constantFrom(
   '\n\n',
 );
 
-const whitespaceBiasedArb = fc.array(pieceArb, { maxLength: 30 }).map((pieces) => pieces.join(''));
+const whitespaceBiasedArb = fc.array(pieceArb, { maxLength: 30 });
 
 const inputArb = fc.oneof(
   { weight: 4, arbitrary: whitespaceBiasedArb },
-  { weight: 1, arbitrary: fc.constant('') },
-  { weight: 1, arbitrary: fc.string({ unit: 'grapheme' }) },
-  { weight: 1, arbitrary: fc.string({ unit: 'binary' }) },
+  { weight: 1, arbitrary: fc.array(fc.string({ unit: 'grapheme' })) },
+  { weight: 1, arbitrary: fc.array(fc.string({ unit: 'binary' })) },
   // Random content wrapped in whitespace, the shape rendered output usually has.
   {
     weight: 2,
     arbitrary: fc
       .tuple(whitespaceBiasedArb, fc.string({ unit: 'grapheme' }), whitespaceBiasedArb)
-      .map(([a, b, c]) => a + b + c),
+      .map(([a, b, c]) => [...a, b, ...c]),
   },
 );
 
 describe('trimAndTerminateOutput (property)', () => {
-  test('equals s.trim() + "\\n" for any string', async () => {
+  test('equals the joined pieces trimmed + "\\n"', async () => {
     await fc.assert(
-      fc.property(inputArb, (s) => {
-        expect(trimAndTerminateOutput(s)).toBe(`${s.trim()}\n`);
+      fc.property(inputArb, (pieces) => {
+        expect(trimAndTerminateOutput(pieces).join('')).toBe(`${pieces.join('').trim()}\n`);
       }),
     );
   });

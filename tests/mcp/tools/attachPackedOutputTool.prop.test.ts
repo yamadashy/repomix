@@ -47,7 +47,7 @@ const filesWithPaths = (pathArb: fc.Arbitrary<string>) =>
 const filesArb = filesWithPaths(textArb.filter((path) => path.length > 0 && !/[\r\n]/.test(path)));
 const xmlFilesArb = filesWithPaths(textArb.filter((path) => path.length > 0));
 
-const render = (renderer: (context: RenderContext) => string, files: ProcessedFile[]): string =>
+const render = (renderer: (context: RenderContext) => string[], files: ProcessedFile[]): string =>
   trimAndTerminateOutput(
     renderer(
       createRenderContext({
@@ -60,7 +60,7 @@ const render = (renderer: (context: RenderContext) => string, files: ProcessedFi
         gitLogResult: undefined,
       }),
     ),
-  );
+  ).join('');
 
 // A content ending in '\r' is indistinguishable from a CRLF line break before the
 // closing markup, which the extractors accept.

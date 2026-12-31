@@ -1,8 +1,11 @@
 import process from 'node:process';
 import { describe, expect, test } from 'vitest';
 import { generateOutput } from '../../../../src/core/output/outputGenerate.js';
-import { renderXmlStyle } from '../../../../src/core/output/outputStyles/xmlStyle.js';
+import { renderXmlStyle as renderXmlStylePieces } from '../../../../src/core/output/outputStyles/xmlStyle.js';
 import { createMockConfig, createMockRenderContext } from '../../../testing/testUtils.js';
+
+const renderXmlStyle = (...args: Parameters<typeof renderXmlStylePieces>): string =>
+  renderXmlStylePieces(...args).join('');
 
 describe('xmlStyle', () => {
   test('generateOutput for xml should include user-provided header text', async () => {
