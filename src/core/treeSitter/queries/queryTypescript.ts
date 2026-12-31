@@ -1,6 +1,6 @@
 import { functionExpressions, queryModuleStatements } from './queryJavascript.js';
 
-export const queryTypescript = `
+export const queryTypescriptBase = `
 ${queryModuleStatements}
 (program (export_statement declaration: (ambient_declaration (lexical_declaration "const"))) @definition.constant)
 (import_alias) @definition.import
@@ -65,3 +65,5 @@ ${queryModuleStatements}
     right: (arrow_function)
 ) @definition.function
 `;
+
+export const queryTypescript = `${queryTypescriptBase}(generator_function_declaration) @definition.function.generator`;

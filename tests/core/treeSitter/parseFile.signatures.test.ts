@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { parseFile } from '../../../src/core/treeSitter/parseFile.js';
 import { createMockConfig } from '../../testing/testUtils.js';
@@ -5,6 +6,36 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  test.each(['ts', 'tsx', 'mts', 'cts'])('keeps named generator declarations in .%s', async (ext) => {
+    const signatures = [
+      'export function* ids<T extends { id: string }>(\n  item: T,\n): Generator<{ id: string }>',
+      'export async function* pages(url: string)',
+      'function* local()',
+      'export default function* named()',
+    ];
+    const source = signatures.map((signature) => `${signature} { yield hidden(); }`).join('\n');
+    expect(await compress(source, `a.${ext}`)).toBe(signatures.join('\n'));
+  });
+
+  test('keeps generators in namespaces and nested functions like ordinary declarations', async () => {
+    const source = `namespace Iterators {
+  export function* values() {
+    function* nested() { yield 1; }
+    yield* nested();
+  }
+}`;
+    expect(await compress(source, 'a.ts')).toBe('export function* values()\n⋮----\nfunction* nested()');
+  });
+
+  test('keeps declarations after a generator on the same row', async () => {
+    const generator = 'export function* ids() { yield 1; }';
+    expect(await compress(`${generator} export class C {}`, 'a.ts')).toBe('export function* ids()\nexport class C');
+    const withArrow = `${generator} export const next = () => 42;`;
+    expect(await compress(withArrow, 'a.ts')).toContain('export const next = () =>');
+    expect(await compress(withArrow, 'a.js')).toBe('export function* ids()');
+    expect(await compress(`// @flow\n${withArrow}`, 'a.js')).toBe('// @flow\nexport function* ids()');
+  });
+
   describe.each(['js', 'jsx', 'ts', 'tsx'])('function expressions and default exports in .%s', (ext) => {
     const file = `a.${ext}`;
 
@@ -165,6 +196,69 @@ second = (y: number) => {
   });
 
   describe('TypeScript classes', () => {
+    test('keeps a function sharing the first row of a multiline class', async () => {
+      const source = 'function run() {} class C<T,\n  U> extends Base<T, U> {}';
+      expect(await compress(source, 'a.ts')).toBe('function run()\nclass C<T,\nU> extends Base<T, U>');
+    });
+
+    test('keeps type parameters, comments and every implemented interface before the class body', async () => {
+      const source = `@Service()
+export abstract class Page<
+  T extends { id: string },
+  U
+>
+  extends Base<T>
+  /* lifecycle */
+  implements
+    OnInit,
+    OnDestroy
+{
+  run() { hidden(); }
+}`;
+      expect(await compress(source, 'a.ts')).toBe(
+        '@Service()\nexport abstract class Page<\nT extends { id: string },\nU\n>\nextends Base<T>\n/* lifecycle */\nimplements\nOnInit,\nOnDestroy\n⋮----\nrun()',
+      );
+    });
+
+    test('keeps multiline type arguments and a field on the opening row of a class expression', async () => {
+      const source = 'const C = class extends Base<\r\n  One,\r\n  Two\r\n> { value = 1; }';
+      expect(await compress(source, 'a.ts')).toBe('const C = class extends Base<\nOne,\nTwo\n>\n⋮----\nvalue = 1');
+    });
+
+    test('keeps a JavaScript base on its own row when the class name is also split', async () => {
+      const source = 'class\n  Page\n  extends\n    Parent {\n  run() { hidden(); }\n}';
+      expect(await compress(source, 'a.js')).toBe('class\nPage\nextends\nParent\n⋮----\nrun()');
+    });
+
+    test('keeps Flow type arguments without pulling in a method during recovery from empty arguments', async () => {
+      const source = `// @flow
+class Page extends Base<
+  Props,
+  State
+> {}
+class Child extends Page<> {
+  run(x: Options<>): number { return 1; }
+}
+function after() { next(); }`;
+      const output = await compress(source, 'a.js');
+      expect(output).toContain('class Page extends Base<\nProps,\nState\n>');
+      expect(output).toContain('run(x: Options<>): number\n⋮----\nfunction after()');
+      expect(output).not.toContain('return 1');
+    });
+
+    test('preserves every type across line breaks in a class header', async () => {
+      const gap = fc.constantFrom(' ', '\n  ', '\r\n    ');
+      await fc.assert(
+        fc.property(fc.tuple(gap, gap, gap, gap, gap), async ([a, b, c, d, e]) => {
+          const header = `export class Foo${a}extends Base<${b}One,${c}Two>${d}implements A,${e}B`;
+          const output = await compress(`${header} {\n  run() { hidden(); }\n}`, 'a.ts');
+          expect(output?.replace(/\s+/g, ' ')).toBe(
+            'export class Foo extends Base< One, Two> implements A, B ⋮---- run()',
+          );
+        }),
+      );
+    });
+
     test('keeps braces in type parameters and heritage before the class body', async () => {
       expect(await compress('class C<T extends {id: string}> {\n  x = 1;\n}\n', 'a.ts')).toBe(
         'class C<T extends {id: string}>\n⋮----\nx = 1',

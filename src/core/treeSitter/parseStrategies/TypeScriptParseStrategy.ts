@@ -167,6 +167,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       const classes = group.filter(({ name }) => name === CaptureType.Class);
       const sharedClasses =
         classes.length > 1 ||
+        (classes.length > 0 && group.some(({ name }) => name.startsWith(CaptureType.Function))) ||
         (classes[0]?.node.type === 'class' &&
           group.some(({ name }) => name !== CaptureType.Comment && !name.endsWith(CaptureType.Class)));
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
@@ -283,7 +284,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
       if (content !== null) {
-        processedChunks.add(startKey);
+        // A newly captured generator must not suppress a following variable on the same row.
+        if (name !== 'definition.function.generator' || !lines[endRow].slice(node.endPosition.column).trim())
+          processedChunks.add(startKey);
         const end = startRow + content.split('\n').length;
         for (let row = startRow; row < end; row++) {
           processedChunks.add(`signature-row:${row}`);
@@ -451,11 +454,26 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     endRow: number,
     processedChunks: Set<string>,
   ): ParseResult {
-    const selectedLines = [lines[startRow]];
     const classNode = this.findClassNode(node);
     const bodyStart = classNode?.childForFieldName('body')?.startPosition;
+    let lastRow = startRow;
+    // Only expand the declaration, not the separate capture of its name.
+    if (classNode === node && bodyStart && bodyStart.row > startRow) {
+      // Flow recovery can put whole methods in the heritage clause. A multiline
+      // mixin argument can also contain code that should stay out of the header.
+      const heritage = classNode.namedChildren.find((child) => child?.type === 'class_heritage');
+      const containers = ['arguments', 'class_body', 'statement_block', 'arrow_function', 'object', 'array'];
+      const expressions = heritage?.descendantsOfType([...containers, 'ternary_expression', 'sequence_expression']);
+      if (
+        !heritage?.hasError &&
+        !expressions?.some((part) => part && part.startPosition.row !== part.endPosition.row)
+      ) {
+        lastRow = bodyStart.row;
+      }
+    }
+    const selectedLines = lines.slice(startRow, lastRow + 1);
     // Keep the declaration fallback for members without a query capture, e.g. quoted methods.
-    if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
+    if (lastRow === startRow && startRow < endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
         selectedLines.push(nextLine);
