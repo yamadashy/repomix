@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { runDefaultAction, setLogLevel } from 'repomix';
 import type { PackOptions, PackProgressCallback, PackResult, ProcessPackResult } from '../../types.js';
 import { AppError } from '../../utils/errorHandler.js';
 import { logMemoryUsage } from '../../utils/logger.js';
+import { runDefaultAction } from './repomix.js';
 import { cleanupTempDirectory, copyOutputToCurrentDirectory, createTempDirectory } from './utils/fileUtils.js';
 import { buildUntrustedPackCliOptions } from './utils/untrustedPackOptions.js';
 import { decompressZipWithLimits, type ZipExtractionLimits } from './utils/zipDecompression.js';
@@ -56,14 +56,11 @@ export async function processZipFile(
   // repository in remoteRepo.ts, so both build their options the same way.
   const cliOptions = buildUntrustedPackCliOptions({ outputFilePath, format, options, securityCheck: true });
 
-  setLogLevel(-1);
-
   const tempDirPath = await createTempDirectory();
 
   try {
     // Log memory usage before processing
     logMemoryUsage('ZIP file processing started', {
-      fileName: file.name,
       fileSize: file.size,
       format: format,
     });
@@ -119,7 +116,6 @@ export async function processZipFile(
 
     // Log memory usage after processing
     logMemoryUsage('ZIP file processing completed', {
-      fileName: file.name,
       totalFiles: packResult.totalFiles,
       totalCharacters: packResult.totalCharacters,
       totalTokens: packResult.totalTokens,
@@ -129,11 +125,12 @@ export async function processZipFile(
     // remote repos where URL + options form a cache key.
     return { result: packResultData, cached: false };
   } catch (error) {
-    console.error('Error processing uploaded file:', error);
     if (error instanceof AppError) {
       throw error;
     }
-    throw new AppError(`File processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 500);
+    throw new AppError(`File processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`, 500, {
+      cause: error,
+    });
   } finally {
     cleanupTempDirectory(tempDirPath);
     // Clean up the output file
@@ -225,6 +222,8 @@ export async function extractZipWithSecurity(
     if (error instanceof AppError) {
       throw error;
     }
-    throw new AppError(`Failed to extract ZIP file: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new AppError(`Failed to extract ZIP file: ${error instanceof Error ? error.message : 'Unknown error'}`, 500, {
+      cause: error,
+    });
   }
 }

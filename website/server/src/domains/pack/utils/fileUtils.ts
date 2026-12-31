@@ -16,7 +16,7 @@ export const createTempDirectory = async (): Promise<string> => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'repomix-'));
     return tempDir;
   } catch (error) {
-    throw new AppError(`Failed to create temporary directory: ${(error as Error).message}`);
+    throw new AppError(`Failed to create temporary directory: ${(error as Error).message}`, 500, { cause: error });
   }
 };
 
@@ -30,7 +30,8 @@ export const cleanupTempDirectory = async (directory: string): Promise<void> => 
     if (error instanceof AppError) {
       throw error;
     }
-    console.error(`Failed to cleanup temporary directory: ${directory}`, error);
+    // A recursive removal error can contain the path of an uploaded file.
+    console.error(`Failed to cleanup temporary directory: ${directory}`, (error as NodeJS.ErrnoException).code);
   }
 };
 
@@ -55,6 +56,8 @@ export const copyOutputToCurrentDirectory = async (
   } catch (error) {
     throw new AppError(
       `Failed to copy output file: ${(error as Error).message}. Source: ${sourcePath}, Target: ${targetPath}`,
+      500,
+      { cause: error },
     );
   }
 };

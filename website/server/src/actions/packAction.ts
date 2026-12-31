@@ -199,7 +199,7 @@ export const packAction = async (c: Context) => {
         cached,
         source: clientInfo.source,
         durationMs: Date.now() - startTime,
-        repository: result.metadata.repository,
+        repository: validatedData.url,
         duration: formatLatencyForDisplay(startTime),
         packOptions,
         clientInfo: {
@@ -221,9 +221,14 @@ export const packAction = async (c: Context) => {
       // Send the final result
       await writeLine({ type: 'result', data: result });
     } catch (error) {
-      logError('Pack operation failed', error instanceof Error ? error : new Error('Unknown error'), {
+      const { handlePackError } = await import('../utils/errorHandler.js');
+      const appError = handlePackError(error);
+      // ZIP helpers wrap the original failure to provide a client-facing message.
+      const failure = inputType === 'file' && appError.cause instanceof Error ? appError.cause : error;
+      logError('Pack operation failed', failure instanceof Error ? failure : undefined, {
         event: PACK_EVENT,
         outcome: 'pack_error' satisfies PackOutcome,
+        statusCode: appError.statusCode,
         requestId,
         format: validatedData.format,
         inputType,
@@ -232,9 +237,6 @@ export const packAction = async (c: Context) => {
         durationMs: Date.now() - startTime,
         packOptions,
       });
-
-      const { handlePackError } = await import('../utils/errorHandler.js');
-      const appError = handlePackError(error);
 
       await writeLine({ type: 'error', message: appError.message });
     } finally {

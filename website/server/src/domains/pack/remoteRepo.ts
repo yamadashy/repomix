@@ -2,10 +2,10 @@ import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
-import { parseRemoteValue, runDefaultAction } from 'repomix';
 import type { PackOptions, PackProgressCallback, PackResult, ProcessPackResult } from '../../types.js';
 import { AppError } from '../../utils/errorHandler.js';
 import { logMemoryUsage } from '../../utils/logger.js';
+import { parseRemoteValue, runDefaultAction } from './repomix.js';
 import { generateCacheKey } from './utils/cache.js';
 import { cleanupTempDirectory, copyOutputToCurrentDirectory, createTempDirectory } from './utils/fileUtils.js';
 import { cache } from './utils/sharedInstance.js';
@@ -47,6 +47,7 @@ export async function processRemoteRepo(
   format: string,
   options: PackOptions,
   onProgress?: PackProgressCallback,
+  deps = { cloneRepository },
 ): Promise<ProcessPackResult> {
   if (!repoUrl) {
     throw new AppError('Repository URL is required for remote processing', 400);
@@ -84,7 +85,7 @@ export async function processRemoteRepo(
     });
 
     // Clone the repository to temp directory
-    await cloneRepository(parsed.repoUrl, tempDirPath, parsed.remoteBranch);
+    await deps.cloneRepository(parsed.repoUrl, tempDirPath, parsed.remoteBranch);
 
     // Process the cloned repository
     await onProgress?.('processing');
