@@ -54,9 +54,11 @@ test('retains the quoted method that a class declaration printed before class ex
   expect(await compress(source, 'js')).toBe("class C\n'test implements'()");
 });
 
-test('keeps the opening brace in a multiline mixin argument of an anonymous class', async () => {
+test('stops at the opening brace of multiline mixin arguments and function bodies in extends clauses', async () => {
   const source = 'const View = class extends mixin({\n a: 1\n}) {\n x = 2;\n};';
   expect(await compress(source)).toBe('const View = class extends mixin({\n⋮----\nx = 2');
+  const factory = 'class A extends (() => {\n  hidden();\n  return Base;\n})() {\n  run() {}\n}';
+  expect(await compress(factory)).toBe('class A extends (() => {\n⋮----\nrun()');
 });
 
 test('prints the inline decorator and its field type once', async () => {
