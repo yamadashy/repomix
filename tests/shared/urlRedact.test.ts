@@ -217,6 +217,22 @@ describe('urlRedact', () => {
       expect(redactProcessorCommand(`tool&${USER}:${PASSWORD}@h.invalid:path`)).toBe('tool&***@h.invalid:path');
     });
 
+    test.each([
+      `img:tag@sha256:${'ab'.repeat(32)}`,
+      `img:tag@sha512:${'cd'.repeat(64)}`,
+      `registry.example.invalid:5000/team/img:1.2@sha256:${'ef'.repeat(32)}`,
+    ])('keeps the full image name for a processor pinned by digest: %s', (image) => {
+      const command = `docker run -v a:b ${image} {file}`;
+      expect(redactProcessorCommand(command)).toBe(command);
+    });
+
+    test('still masks a URL ending in what looks like an image digest', () => {
+      const digest = `sha256:${'ab'.repeat(32)}`;
+      expect(redactProcessorCommand(`tool https://${USER}:${PASSWORD}@${digest} {file}`)).toBe(
+        `tool https://***@${digest} {file}`,
+      );
+    });
+
     test.each(['%NAME%', '!NAME!', '^&other'])('keeps cmd.exe syntax visible: %s', (syntax) => {
       expect(redactProcessorCommand(`tool {file} https://h.invalid/?token=x${syntax}`, 'win32')).toBe(
         `tool {file} https://h.invalid/?token=***${syntax}`,

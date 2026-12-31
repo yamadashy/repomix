@@ -97,6 +97,10 @@ export const redactProcessorCommand = (command: string, platform: NodeJS.Platfor
   // escapes (^) and variable expansions (%NAME% and !NAME!).
   const pieces = platform === 'win32' ? /&?[^\s&;|<>()${}`"'\\^!%]+/g : /&?[^\s&;|<>()${}`"'\\]+/g;
   return command.replace(pieces, (piece) => {
+    // The scp-style matcher mistakes the name and tag in img:tag@sha256:... for credentials.
+    if (!piece.includes('://') && /@sha(?:256|512):[0-9a-fA-F]+$/.test(piece)) {
+      return piece;
+    }
     const masked = redactUrl(piece);
     // The scp-style matcher can take a leading & for part of the username.
     return piece.startsWith('&') && !masked.startsWith('&') ? `&${masked}` : masked;
