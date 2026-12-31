@@ -87,7 +87,8 @@ export const createOutputErrorHandler =
     originalOutputError(str, write);
   };
 
-export const run = async () => {
+export const run = async (deps = { program }) => {
+  const { program } = deps;
   try {
     program
       .description('Repomix - Pack your repository into a single AI-friendly file')
@@ -257,10 +258,11 @@ export const run = async () => {
       outputError: createOutputErrorHandler(originalOutputError),
     });
 
-    // Argument parsers can throw before runCli, even before Commander reaches --quiet.
-    // Keep hints and blank lines out of stdout on that path too.
+    // Parsing and --watch validation can fail before runCli configures logging.
+    // Matching another option's value is harmless because it only hides hints on a failed parse.
     const endOfOptions = process.argv.indexOf('--', 2);
-    if (process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions).includes('--quiet')) {
+    const args = process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions);
+    if (['--quiet', '--stdout', '-'].some((flag) => args.includes(flag))) {
       logger.setLogLevel(repomixLogLevels.WARN);
     }
     await program.parseAsync(process.argv);

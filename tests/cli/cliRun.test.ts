@@ -49,19 +49,41 @@ describe('CLI diagnostic streams', () => {
 
   const pack = (options: CliOptions) => runCli(['.'], process.cwd(), options, undefined, deps);
 
-  test('hides hints even when argument parsing fails before --quiet', async () => {
+  const runWithInvalidArgs = async (...args: string[]) => {
     const exit = vi.spyOn(process, 'exit').mockImplementationOnce(() => undefined as never);
     const argv = process.argv;
     try {
-      process.argv = [...argv.slice(0, 2), '--token-budget', '0', '--quiet'];
-      await run();
+      process.argv = [...argv.slice(0, 2), ...args];
+      await run({ program: new Command() });
     } finally {
       process.argv = argv;
     }
 
     expect(exit).toHaveBeenCalledWith(1);
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Invalid number for --token-budget'));
+  };
+
+  test.each([['--quiet'], ['--stdout'], ['-o', '-'], ['--output', '-']])(
+    'hides hints even when argument parsing fails before %s',
+    async (...flags) => {
+      await runWithInvalidArgs('--token-budget', '0', ...flags);
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('Invalid number for --token-budget'),
+      );
+      expect(console.log).not.toHaveBeenCalled();
+    },
+  );
+
+  test('keeps stdout empty when --watch conflicts with --stdout', async () => {
+    await runWithInvalidArgs('--watch', '--stdout');
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('--watch cannot be used with --stdout'),
+    );
     expect(console.log).not.toHaveBeenCalled();
+  });
+
+  test('keeps hints when the matching arguments follow --', async () => {
+    await runWithInvalidArgs('--token-budget', '0', '--', '--quiet', '--stdout', '-');
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('For detailed debug information'));
   });
 
   test.each([
