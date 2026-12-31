@@ -34,6 +34,7 @@ export const configEnUs = defineConfig({
             { text: 'Configuration', link: '/guide/configuration' },
             { text: 'Custom Instructions', link: '/guide/custom-instructions' },
             { text: 'GitHub Repository Processing', link: '/guide/remote-repository-processing' },
+            { text: 'Monorepos and Large Repositories', link: '/guide/monorepos' },
             { text: 'Comment Removal', link: '/guide/comment-removal' },
             { text: 'Code Compression', link: '/guide/code-compress' },
             { text: 'Security', link: '/guide/security' },
