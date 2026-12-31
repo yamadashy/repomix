@@ -162,8 +162,7 @@ export const extractOutputWrapper = (
     wrapperSegments.push(rest.slice(0, index));
     rest = rest.slice(index + content.length);
   }
-  wrapperSegments.push(rest, pieces.slice(next).join(''));
-  return wrapperSegments.join('');
+  return wrapperSegments.concat(rest, pieces.slice(next)).join('');
 };
 
 export const canUseFastOutputTokenPath = (config: RepomixConfigMerged): boolean => {

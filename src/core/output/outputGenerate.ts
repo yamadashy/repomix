@@ -120,7 +120,10 @@ export const trimAndTerminateOutput = (pieces: string[]): string[] => {
   const trimmed = pieces.slice(first);
   while (!hasText(trimmed[trimmed.length - 1])) trimmed.pop();
   trimmed[0] = trimmed[0].trimStart();
-  trimmed[trimmed.length - 1] = `${trimmed[trimmed.length - 1].trimEnd()}\n`;
+  // Keep a '\n' that is already there: appending one would copy a large last piece, such as a diff.
+  const last = trimmed[trimmed.length - 1];
+  const end = last.trimEnd().length;
+  trimmed[trimmed.length - 1] = last[end] === '\n' ? last.slice(0, end + 1) : `${last.slice(0, end)}\n`;
   return trimmed;
 };
 
@@ -245,7 +248,8 @@ const generateTemplateOutput = async (
     if (pieces.reduce((length, piece) => length + piece.length, 0) > constants.MAX_STRING_LENGTH) {
       throw new RangeError('Invalid string length');
     }
-    return trimAndTerminateOutput(pieces);
+    // Without file contents there is nothing to share, and writing and counting would each copy a large diff.
+    return trimAndTerminateOutput(config.output.files ? pieces : [pieces.join('')]);
   } catch (error) {
     if (error instanceof RangeError && error.message === 'Invalid string length') {
       let largeFilesInfo = '';
