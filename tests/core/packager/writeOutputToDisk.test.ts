@@ -109,6 +109,12 @@ describe('writePiecesToFile', () => {
     }
   });
 
+  it('writes every piece of an output above the chunk size', async () => {
+    const filePath = path.join(tempDir, 'pieces.txt');
+    await writePiecesToFile(filePath, ['abcd', '', emoji, 'end'], CHUNK_CHARS);
+    await expect(fs.readFile(filePath, 'utf8')).resolves.toBe(`abcd${emoji}end`);
+  });
+
   it('truncates a longer existing file', async () => {
     const filePath = path.join(tempDir, 'existing.txt');
     await fs.writeFile(filePath, 'x'.repeat(1000));
