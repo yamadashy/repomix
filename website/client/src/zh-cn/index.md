@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 开源奖项提名
-
-我们深感荣幸！Repomix 已获得 [JSNation Open Source Awards 2025](https://osawards.com/javascript/) **Powered by AI** 类别的提名。
-
-这一切都离不开所有使用和支持 Repomix 的用户。谢谢大家！
-
 ## 什么是 Repomix？
 
 Repomix 是一个强大的工具，能将整个代码库打包成一个 AI 友好的文件。无论你是在做代码审查、重构，还是需要 AI 辅助开发，Repomix 都能让你轻松地将完整的代码库上下文分享给 AI 工具。
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 开源奖项提名
+
+我们深感荣幸！Repomix 已获得 [JSNation Open Source Awards 2025](https://osawards.com/javascript/) **Powered by AI** 类别的提名。
+
+这一切都离不开所有使用和支持 Repomix 的用户。谢谢大家！
 
 ## 快速开始
 
