@@ -7,6 +7,8 @@ description: "Automatizza Repomix in GitHub Actions per impacchettare repository
 
 Puoi automatizzare l'impacchettamento della tua codebase per l'analisi IA integrando Repomix nei tuoi workflow GitHub Actions. Questo è utile per l'integrazione continua (CI), la revisione del codice o la preparazione per strumenti LLM.
 
+Per GitLab CI, altri sistemi di CI e script di shell, vedi [Script e CI](/it/guide/scripting-and-ci).
+
 ## Utilizzo Base
 
 Aggiungi il seguente step al tuo file YAML del workflow per impacchettare il tuo repository:

@@ -49,6 +49,7 @@ export const configDe = defineConfig({
             { text: 'Agent Skills Generierung', link: '/de/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/de/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/de/guide/github-actions' },
+            { text: 'Skripte und CI', link: '/de/guide/scripting-and-ci' },
             { text: 'Repomix als Bibliothek verwenden', link: '/de/guide/development/using-repomix-as-a-library' },
             { text: 'KI-unterstützte Entwicklungstipps', link: '/de/guide/tips/best-practices' },
           ],

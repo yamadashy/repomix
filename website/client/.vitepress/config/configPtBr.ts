@@ -49,6 +49,7 @@ export const configPtBr = defineConfig({
             { text: 'Geração de Agent Skills', link: '/pt-br/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/pt-br/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/pt-br/guide/github-actions' },
+            { text: 'Scripts e CI', link: '/pt-br/guide/scripting-and-ci' },
             { text: 'Usando Repomix como Biblioteca', link: '/pt-br/guide/development/using-repomix-as-a-library' },
             { text: 'Dicas de Desenvolvimento Assistido por IA', link: '/pt-br/guide/tips/best-practices' },
           ],

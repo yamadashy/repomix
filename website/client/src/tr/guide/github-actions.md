@@ -7,6 +7,8 @@ description: "Repomix’i GitHub Actions içinde otomatikleştirerek depoları y
 
 Repomix'i GitHub Actions iş akışlarınıza entegre ederek kod tabanınızın yapay zeka analizi için paketlenmesi sürecini otomatikleştirebilirsiniz. Bu yöntem; sürekli entegrasyon (CI), kod inceleme veya deponuzu LLM tabanlı araçlar için hazırlama amacıyla oldukça kullanışlıdır.
 
+GitLab CI, diğer CI sistemleri ve kabuk betikleri için [Betikler ve CI](/tr/guide/scripting-and-ci) sayfasına bakın.
+
 ## Temel Kullanım
 
 Deponuzu paketlemek için iş akışı YAML dosyanıza aşağıdaki adımı ekleyin:

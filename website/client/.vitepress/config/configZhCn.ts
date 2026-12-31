@@ -49,6 +49,7 @@ export const configZhCn = defineConfig({
             { text: 'Agent Skills 生成', link: '/zh-cn/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/zh-cn/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/zh-cn/guide/github-actions' },
+            { text: '脚本与 CI', link: '/zh-cn/guide/scripting-and-ci' },
             { text: '作为库使用 Repomix', link: '/zh-cn/guide/development/using-repomix-as-a-library' },
             { text: 'AI 辅助开发技巧', link: '/zh-cn/guide/tips/best-practices' },
           ],

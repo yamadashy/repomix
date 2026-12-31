@@ -49,6 +49,7 @@ export const configTr = defineConfig({
             { text: 'Agent Becerileri Oluşturma', link: '/tr/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Becerisi', link: '/tr/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/tr/guide/github-actions' },
+            { text: 'Betikler ve CI', link: '/tr/guide/scripting-and-ci' },
             {
               text: "Repomix'i Kütüphane Olarak Kullanma",
               link: '/tr/guide/development/using-repomix-as-a-library',

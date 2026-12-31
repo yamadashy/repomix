@@ -7,6 +7,8 @@ description: Automate Repomix in GitHub Actions to package repositories for AI a
 
 You can automate the process of packing your codebase for AI analysis by integrating Repomix into your GitHub Actions workflows. This is useful for continuous integration (CI), code review, or preparing your repository for LLM-based tools.
 
+For GitLab CI, other CI systems and shell scripts, see [Scripts and CI](/guide/scripting-and-ci).
+
 ## Basic Usage
 
 Add the following step to your workflow YAML to pack your repository:

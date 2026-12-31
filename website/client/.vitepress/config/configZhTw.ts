@@ -49,6 +49,7 @@ export const configZhTw = defineConfig({
             { text: 'Agent Skills 生成', link: '/zh-tw/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/zh-tw/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/zh-tw/guide/github-actions' },
+            { text: '腳本與 CI', link: '/zh-tw/guide/scripting-and-ci' },
             { text: '作為庫使用 Repomix', link: '/zh-tw/guide/development/using-repomix-as-a-library' },
             { text: 'AI輔助開發技巧', link: '/zh-tw/guide/tips/best-practices' },
           ],
