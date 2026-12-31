@@ -127,7 +127,7 @@ a fresh directory. An unexpected exit code or failed content check fails the run
 | git-large-diff | `../large-diff --include small.txt --include-diffs` | last line of an uncommitted diff above 1 MiB |
 | git-over-limit | `"$repos/over-limit" --include small.txt --include-diffs` | head warns once and omits the staged diff above 64 MiB while keeping the worktree diff |
 | no-security | `--no-security-check` | fake RSA key and GCP service account JSON included |
-| config | `-c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent |
+| config | `--verbose -c "$VERIFY_RUN/verify.config.json"` | config header and Markdown heading for `src/app.ts` present, guide absent. The README processor receives the original URL. On head, the startup list and config traces mask its credentials |
 | token-budget | `--token-budget 10` | exit 1 and the budget error in the log |
 | remote-redact | `--verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json` | exit 1, log contains `%74oken=***&ref=main` and omits `verify-value` |
 | remote-tag | `--remote https://example.invalid/o/r/-/tags/release%2Fv1 --include README.md` | offline tag has the original README without the second commit marker or an ignored-page warning |

@@ -90,6 +90,27 @@ export const redactUrl = (value: string): string =>
     .replace(SCP_USERINFO_PATTERN, `$1${REDACTED}@`)
     .replace(CREDENTIAL_QUERY_PATTERN, `$1$2=${REDACTED}`);
 
+// The startup list is a trust notice. Keep {file} and shell syntax visible,
+// even when that leaves a credential containing shell characters in plain sight.
+export const redactProcessorCommand = (command: string, platform: NodeJS.Platform = process.platform): string => {
+  // Keep a leading & for later query parameters. cmd.exe also interprets
+  // escapes (^) and variable expansions (%NAME% and !NAME!).
+  // Keep %HH bytes together, but preserve %CD% unless its closing % starts another encoded byte.
+  const pieces =
+    platform === 'win32'
+      ? /&?(?:[^\s&;|<>()${}`"'\\^!%]|%[\da-f]{2}(?=$|[^%]|%[\da-f]{2}))+/gi
+      : /&?[^\s&;|<>()${}`"'\\]+/g;
+  return command.replace(pieces, (piece) => {
+    // The scp-style matcher mistakes the name and tag in img:tag@sha256:... for credentials.
+    if (!piece.includes('://') && /^[^?&]*@sha(?:256|512):[0-9a-fA-F]+$/.test(piece)) {
+      return piece;
+    }
+    const masked = redactUrl(piece);
+    // The scp-style matcher can take a leading & for part of the username.
+    return piece.startsWith('&') && !masked.startsWith('&') ? `&${masked}` : masked;
+  });
+};
+
 /**
  * Extracts an error's message with any embedded credentials redacted.
  *
@@ -102,19 +123,27 @@ export const redactErrorMessage = (error: unknown): string =>
   redactUrl(error instanceof Error ? error.message : String(error));
 
 /**
- * Returns a copy of CLI options with every URL-bearing field redacted.
+ * Returns a copy of CLI options or config with URL credentials redacted.
  *
  * Verbose runs dump the whole options object into the trace log, which would
  * otherwise print these verbatim no matter how carefully the individual call
  * sites redact. Typed structurally so this module stays independent of `cli/`.
  */
-export const redactOptionsForLog = <T extends { remote?: string; skillSourceUrl?: string }>(options: T): T => {
+export const redactOptionsForLog = <
+  T extends { remote?: string; skillSourceUrl?: string; input?: { processors?: { command: string }[] } },
+>(
+  options: T,
+): T => {
   const redacted = { ...options };
   if (typeof redacted.remote === 'string') {
     redacted.remote = redactUrl(redacted.remote);
   }
   if (typeof redacted.skillSourceUrl === 'string') {
     redacted.skillSourceUrl = redactUrl(redacted.skillSourceUrl);
+  }
+  if (redacted.input?.processors) {
+    const processors = redacted.input.processors.map((p) => ({ ...p, command: redactProcessorCommand(p.command) }));
+    redacted.input = { ...redacted.input, processors };
   }
   return redacted;
 };

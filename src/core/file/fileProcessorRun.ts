@@ -11,7 +11,7 @@ import { getErrorMessage, RepomixError } from '../../shared/errorHandle.js';
 import { logger, repomixLogLevels } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
-import { redactUrl } from '../../shared/urlRedact.js';
+import { redactProcessorCommand, redactUrl } from '../../shared/urlRedact.js';
 import type { RawFile } from './fileTypes.js';
 
 const execFileAsync = promisify(execFile);
@@ -103,26 +103,6 @@ export const runProcessorCommand = async (
   return stdout;
 };
 
-/**
- * Turn a raw exec failure into a human-readable cause, distinguishing a timeout
- * and a stdout-overflow from an ordinary non-zero exit so the error message is
- * actionable.
- */
-const describeProcessorError = (error: unknown, timeout: number): string => {
-  const err = error as (NodeJS.ErrnoException & { killed?: boolean; stderr?: string }) | undefined;
-  if (err?.killed && err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
-    return `output exceeded the ${FILE_PROCESSOR_MAX_BUFFER}-byte limit`;
-  }
-  // execFile kills the process (default signal, or SIGKILL here) when `timeout` elapses.
-  if (err?.killed) {
-    return `timed out after ${timeout}ms`;
-  }
-  const base = error instanceof Error ? error.message : String(error);
-  // Surface the command's stderr (capped) so a non-zero exit is diagnosable.
-  const stderr = typeof err?.stderr === 'string' ? err.stderr.trim() : '';
-  return stderr ? `${base}\n  Stderr: ${stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT)}` : base;
-};
-
 const getProcessorFailureReason = (error: unknown, timeout: number): string | undefined => {
   const { code, killed, signal, stderr, cmd } = (error ?? {}) as ExecException;
   if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
@@ -159,6 +139,41 @@ const getProcessorFailureReason = (error: unknown, timeout: number): string | un
   return redactUrl(message);
 };
 
+const createProcessorError = (
+  filePath: string,
+  processor: FileProcessor,
+  timeout: number,
+  error: unknown,
+): RepomixError => {
+  const err = (error ?? {}) as ExecException;
+  const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
+  const stderr = typeof err.stderr === 'string' ? redactUrl(err.stderr) : '';
+  const reason = getProcessorFailureReason(error, timeout);
+  const summary = `File processor failed for "${filePath}".`;
+  const lines = [summary, `  Pattern: ${processor.pattern}`, `  Command: ${redactProcessorCommand(processor.command)}`];
+  if (reason) {
+    lines.push(`  Error: ${reason}`);
+  }
+  if (stderr) {
+    const truncated = !verbose && stderr.length > FILE_PROCESSOR_STDERR_LIMIT;
+    const output = truncated ? stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT) : stderr;
+    lines.push(`  Stderr: ${output.endsWith('\n') ? output.slice(0, -1) : output}`);
+    if (truncated) {
+      lines.push(
+        `  Stderr truncated after ${FILE_PROCESSOR_STDERR_LIMIT} characters. Run with --verbose to see the full output.`,
+      );
+    }
+  }
+  lines.push('  Set "onError": "skip" on this processor to fall back to the original content instead.');
+
+  const failure = new RepomixError(lines.join('\n'));
+  // The verbose CLI also prints the stack. Keep its frames without replaying stderr.
+  if (verbose && failure.stack) {
+    failure.stack = failure.stack.replace(failure.message, () => summary);
+  }
+  return failure;
+};
+
 /**
  * Find the first processor whose glob matches the file. Globs are matched with
  * minimatch (`{ dot: true }` against the posix path) as written. Unlike
@@ -182,7 +197,7 @@ const validateProcessors = (processors: FileProcessor[]): void => {
     if (!processor.command.includes(FILE_PLACEHOLDER)) {
       throw new RepomixError(
         `Invalid file processor for pattern "${processor.pattern}": command must contain the ${FILE_PLACEHOLDER} placeholder.\n` +
-          `  Command: ${processor.command}`,
+          `  Command: ${redactProcessorCommand(processor.command)}`,
       );
     }
   }
@@ -311,13 +326,7 @@ export const applyFileProcessors = async (
       } catch (error) {
         if (onError !== 'skip') {
           aborted = true;
-          throw new RepomixError(
-            `File processor failed for "${rawFile.path}".\n` +
-              `  Pattern: ${processor.pattern}\n` +
-              `  Command: ${processor.command}\n` +
-              `  Error: ${describeProcessorError(error, timeout)}\n` +
-              `  Set "onError": "skip" on this processor to fall back to the original content instead.`,
-          );
+          throw createProcessorError(rawFile.path, processor, timeout, error);
         }
         const reason =
           getProcessorFailureReason(error, timeout)
@@ -333,7 +342,9 @@ export const applyFileProcessors = async (
           const err = (error ?? {}) as ExecException;
           const stderr =
             typeof err.stderr === 'string' ? redactUrl(err.stderr.trim()).slice(0, FILE_PROCESSOR_STDERR_LIMIT) : '';
-          logger.debug(`  Command: ${redactUrl(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`);
+          logger.debug(
+            `  Command: ${redactProcessorCommand(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`,
+          );
         }
         result = rawFile;
         skipped = true;
@@ -391,7 +402,7 @@ export const logFileProcessorStatus = (config: RepomixConfigMerged): void => {
   if (config.enableFileProcessors) {
     logger.log(pc.cyan(`⚙️  ${processors.length} file processor(s) active:`));
     for (const processor of processors) {
-      logger.log(pc.dim(`   ${processor.pattern} → ${processor.command}`));
+      logger.log(pc.dim(`   ${processor.pattern} → ${redactProcessorCommand(processor.command)}`));
     }
   } else {
     logger.note(

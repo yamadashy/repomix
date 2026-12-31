@@ -68,7 +68,7 @@ export const buildMergedConfig = async (
     skipLocalConfig: cliOptions.skipLocalConfig,
     skipGlobalConfig: cliOptions.skipGlobalConfig,
   });
-  logger.trace('Loaded file config:', fileConfig);
+  logger.trace('Loaded file config:', redactOptionsForLog(fileConfig));
 
   // Parse the CLI options into a config
   const cliConfig: RepomixConfigCli = buildCliConfig(cliOptions);
@@ -76,7 +76,7 @@ export const buildMergedConfig = async (
 
   // Merge default, file, and CLI configs
   const config: RepomixConfigMerged = deps.mergeConfigs(cwd, fileConfig, cliConfig);
-  logger.trace('Merged config:', config);
+  logger.trace('Merged config:', redactOptionsForLog(config));
 
   // Surface configured file processors (active or disabled) for visibility, since
   // they run arbitrary commands. Runs for every entry point (local, watch, remote).
