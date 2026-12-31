@@ -169,8 +169,10 @@ repomix --ignore "dist/**,coverage/**,*.log"
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Чтобы упаковать определённую ветку или тег, добавьте `--branch <имя>` к `git clone`.
 
   Делайте так только с репозиториями, которым доверяете: Repomix [загружает файл конфигурации](/ru/guide/remote-repository-processing#безопасность) из папки, в которой запущен.
 

@@ -169,8 +169,10 @@ Node.js 버전이 너무 오래되었습니다. `node --version`으로 확인한
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  특정 브랜치나 태그를 패키징하려면 `git clone`에 `--branch <이름>`을 추가하세요.
 
   Repomix는 실행한 폴더의 [설정 파일을 불러오므로](/ko/guide/remote-repository-processing#보안) 신뢰하는 저장소에서만 이렇게 하세요.
 

@@ -169,8 +169,10 @@ Xem các dòng bên dưới thông báo lỗi:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Để đóng gói một nhánh hoặc tag cụ thể, hãy thêm `--branch <tên>` vào `git clone`.
 
   Chỉ làm vậy với kho lưu trữ mà bạn tin cậy, vì Repomix [tải tệp cấu hình](/vi/guide/remote-repository-processing#bao-mat) của thư mục nơi nó chạy.
 

@@ -169,8 +169,10 @@ Hatanın altındaki satırlara bakın:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Belirli bir dalı veya etiketi paketlemek için `git clone` komutuna `--branch <ad>` ekleyin.
 
   Bunu yalnızca güvendiğiniz depolarda yapın, çünkü Repomix çalıştırıldığı klasörün [yapılandırma dosyasını yükler](/tr/guide/remote-repository-processing#guvenlik).
 

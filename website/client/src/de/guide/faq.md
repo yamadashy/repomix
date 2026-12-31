@@ -169,8 +169,10 @@ Sehen Sie sich die Zeilen unter der Fehlermeldung an:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Um einen bestimmten Branch oder Tag zu packen, ergänzen Sie `git clone` um `--branch <Name>`.
 
   Tun Sie das nur bei Repositories, denen Sie vertrauen, denn Repomix [lädt die Konfigurationsdatei](/de/guide/remote-repository-processing#sicherheit) des Ordners, in dem es läuft.
 

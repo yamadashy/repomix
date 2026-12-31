@@ -264,8 +264,10 @@ Look at the lines below the error:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  To pack a specific branch or tag, add `--branch <name>` to `git clone`.
 
   Do this only with repositories you trust, because Repomix [loads the config file](/guide/remote-repository-processing#security) of the folder it runs in.
 

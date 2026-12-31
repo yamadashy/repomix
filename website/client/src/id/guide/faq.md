@@ -169,8 +169,10 @@ Lihat baris di bawah pesan error:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Untuk mengemas branch atau tag tertentu, tambahkan `--branch <nama>` ke `git clone`.
 
   Lakukan ini hanya pada repositori yang Anda percayai, karena Repomix [memuat file konfigurasi](/id/guide/remote-repository-processing#keamanan) dari folder tempatnya dijalankan.
 

@@ -169,8 +169,10 @@ Node.jsのバージョンが古いためです。`node --version` で確認し�
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  特定のブランチやタグをパックするときは、`git clone` に `--branch <名前>` を付けます。
 
   Repomixは実行したフォルダの[設定ファイルを読み込む](/ja/guide/remote-repository-processing#セキュリティ)ため、信頼できるリポジトリでだけ行ってください。
 

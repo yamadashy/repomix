@@ -169,8 +169,10 @@ Node.js 版本太旧。请用 `node --version` 查看版本，然后安装符合
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  如需打包特定的分支或标签，请在 `git clone` 中加上 `--branch <名称>`。
 
   请只对你信任的仓库这样做，因为 Repomix 会[加载运行目录中的配置文件](/zh-cn/guide/remote-repository-processing#安全性)。
 

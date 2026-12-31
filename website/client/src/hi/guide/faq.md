@@ -169,8 +169,10 @@ repomix --ignore "dist/**,coverage/**,*.log"
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  किसी खास ब्रांच या टैग को पैक करने के लिए `git clone` में `--branch <नाम>` जोड़ें।
 
   ऐसा सिर्फ़ उन्हीं रिपॉजिटरी के साथ करें जिन पर आपको भरोसा है, क्योंकि Repomix जिस फ़ोल्डर में चलता है उसकी [कॉन्फ़िगरेशन फ़ाइल लोड करता है](/hi/guide/remote-repository-processing#सुरक्षा)।
 

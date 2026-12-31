@@ -169,8 +169,10 @@ Veja as linhas abaixo do erro:
   ```bash
   git clone --depth 1 https://gitlab.com/owner/repo
   cd repo
-  repomix
+  npx repomix@latest
   ```
+
+  Para empacotar uma branch ou tag específica, adicione `--branch <nome>` ao `git clone`.
 
   Faça isso apenas com repositórios em que você confia, porque o Repomix [carrega o arquivo de configuração](/pt-br/guide/remote-repository-processing#seguranca) da pasta em que é executado.
 
