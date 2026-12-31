@@ -34,12 +34,15 @@ class RepomixLogger {
   }
 
   /**
-   * Where everything except {@link RepomixLogger.error} is written. stdout carries the stdio MCP
-   * server's JSON-RPC frames, so that server points this at stderr to keep diagnostics from being
-   * parsed as protocol.
+   * Select the diagnostic stream. Quiet packs, stdout packs and MCP use stderr.
+   * {@link RepomixLogger.error} always uses stderr.
    */
   setOutputStream(stream: 'stdout' | 'stderr') {
     this.outputLevel = stream;
+  }
+
+  getOutputStream() {
+    return this.outputLevel;
   }
 
   private write(message: string) {
@@ -111,10 +114,6 @@ export const setLogLevel = (level: RepomixLogLevel) => {
   logger.setLogLevel(level);
 };
 
-/**
- * Set logger log level from workerData if valid.
- * This is used in worker threads where configuration is passed via workerData.
- */
 const isValidLogLevel = (level: number): level is RepomixLogLevel => {
   return (
     level === repomixLogLevels.SILENT ||
@@ -126,21 +125,16 @@ const isValidLogLevel = (level: number): level is RepomixLogLevel => {
 };
 
 export const setLogLevelByWorkerData = (deps = { workerData, env: process.env }) => {
-  // Try to get log level from environment variable first (for child_process workers)
-  const envLogLevel = deps.env.REPOMIX_LOG_LEVEL;
-  if (envLogLevel !== undefined) {
-    const logLevel = Number(envLogLevel);
-    if (!Number.isNaN(logLevel) && isValidLogLevel(logLevel)) {
-      setLogLevel(logLevel);
-      return;
-    }
+  // Tinypool threads inherit process.env, so prefer the pool's explicit settings.
+  // Child processes receive the same settings through the environment alone.
+  const data = Array.isArray(deps.workerData) ? deps.workerData[1] : deps.workerData;
+  const level = data?.logLevel ?? Number(deps.env.REPOMIX_LOG_LEVEL);
+  if (isValidLogLevel(level)) {
+    setLogLevel(level);
   }
 
-  // Fallback to workerData for worker_threads
-  if (Array.isArray(deps.workerData) && deps.workerData.length > 1 && deps.workerData[1]?.logLevel !== undefined) {
-    const logLevel = deps.workerData[1].logLevel;
-    if (isValidLogLevel(logLevel)) {
-      setLogLevel(logLevel);
-    }
+  const stream = data?.outputStream ?? deps.env.REPOMIX_LOG_STREAM;
+  if (stream === 'stdout' || stream === 'stderr') {
+    logger.setOutputStream(stream);
   }
 };

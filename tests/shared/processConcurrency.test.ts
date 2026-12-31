@@ -1,6 +1,7 @@
 import os from 'node:os';
 import type { Tinypool } from 'tinypool';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '../../src/shared/logger.js';
 import {
   cleanupWorkerPool,
   createWorkerPool,
@@ -110,6 +111,11 @@ describe('processConcurrency', () => {
   describe('initWorker', () => {
     beforeEach(() => {
       vi.spyOn(os, 'availableParallelism').mockReturnValue(4);
+      logger.setOutputStream('stderr');
+    });
+
+    afterEach(() => {
+      logger.init();
     });
 
     it('should initialize Tinypool with correct configuration', () => {
@@ -125,9 +131,11 @@ describe('processConcurrency', () => {
         workerData: {
           workerType: 'fileProcess',
           logLevel: 2,
+          outputStream: 'stderr',
         },
         env: expect.objectContaining({
           REPOMIX_LOG_LEVEL: '2',
+          REPOMIX_LOG_STREAM: 'stderr',
           FORCE_COLOR: expect.any(String),
           TERM: expect.any(String),
         }),
@@ -151,6 +159,7 @@ describe('processConcurrency', () => {
         workerData: {
           workerType: 'securityCheck',
           logLevel: 2,
+          outputStream: 'stderr',
         },
       });
       expect(tinypool).toBe(MockTinypool.mock.instances[0]);

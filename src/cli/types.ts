@@ -70,6 +70,7 @@ export interface CliOptions extends OptionValues {
 
   // MCP
   mcp?: boolean;
+  mcpTool?: boolean; // Internal: silence pack diagnostics during an MCP tool call
   sandbox?: boolean | string;
 
   // Skill Generation

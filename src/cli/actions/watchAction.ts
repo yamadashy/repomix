@@ -6,7 +6,6 @@ import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { type PackResult, pack } from '../../core/packager.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
-import { writeStderrLine } from '../../shared/stderrWrite.js';
 import { nodeTimers, type Timers } from '../../shared/timers.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { redactOptionsForLog } from '../../shared/urlRedact.js';
@@ -129,12 +128,7 @@ export const runWatchAction = async (
       if (!(error instanceof RepomixError)) {
         throw error;
       }
-      // --quiet silences the logger, but errors must still reach stderr.
-      if (cliOptions.quiet) {
-        writeStderrLine(pc.red(error.message));
-      } else {
-        logger.error(error.message);
-      }
+      logger.error(error.message);
     }
   };
 

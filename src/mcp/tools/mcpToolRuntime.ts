@@ -209,18 +209,10 @@ let activePacks = 0;
 /**
  * Run the CLI from an MCP tool without losing the operator's diagnostics.
  *
- * `runCli` drives the *shared* logger singleton to the level implied by its options
- * (`quiet`/`stdout` => SILENT) and never restores it, because a one-shot CLI process
- * is about to exit anyway. The MCP server is long-lived, so the change outlives the
- * call: after a single quiet pack, every later `logger.error` from any tool is dropped
- * for the rest of the session, leaving operator-side failures undiagnosable.
- *
- * The level is therefore saved once and put back only by the *last* pack still standing.
- * Restoring per call would be wrong: the MCP SDK starts each tool handler without
- * waiting for the previous one, so two overlapping quiet packs would have the second
- * saving the SILENT level the first one just installed, and restoring *that* on the way
- * out would re-blind the session. Packing stays serialized on the log level this way —
- * no pack can raise it while another one still expects silence.
+ * Tool calls keep pack diagnostics silent even though CLI --quiet allows warnings.
+ * runCli leaves the shared logger at the selected level. Overlapping tool calls
+ * must restore the server level only after the last pack finishes, or a later
+ * call could save SILENT and leave the rest of the session without diagnostics.
  */
 export const runCliPreservingLogLevel = async (
   directories: string[],
@@ -232,7 +224,7 @@ export const runCliPreservingLogLevel = async (
   if (activePacks === 0) logLevelBeforePacks = logger.getLogLevel();
   activePacks++;
   try {
-    return await deps.runCli(directories, cwd, options, progressCallback);
+    return await deps.runCli(directories, cwd, { ...options, mcpTool: true }, progressCallback);
   } finally {
     activePacks--;
     if (activePacks === 0 && logLevelBeforePacks !== undefined) {

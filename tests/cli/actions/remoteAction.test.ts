@@ -1,7 +1,11 @@
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { buildMergedConfig, type DefaultActionRunnerResult } from '../../../src/cli/actions/defaultAction.js';
+import {
+  buildMergedConfig,
+  type DefaultActionRunnerResult,
+  runDefaultAction,
+} from '../../../src/cli/actions/defaultAction.js';
 import {
   cloneRepository,
   copyOutputToCurrentDirectory,
@@ -951,6 +955,18 @@ describe('remoteAction functions', () => {
         skillDir: `/prompted/${skillName}`,
       })),
       Spinner: MockSpinner,
+    });
+
+    test('keeps the skill location prompt off stdout when the options conflict', async () => {
+      const deps = createSkillDeps();
+      await expect(
+        runRemoteAction(repoUrl, { skillGenerate: true, stdout: true, skipGlobalConfig: true }, undefined, {
+          ...deps,
+          runDefaultAction,
+        }),
+      ).rejects.toThrow('--skill-generate cannot be used with --stdout');
+
+      expect(deps.promptSkillLocation).not.toHaveBeenCalled();
     });
 
     test('uses --skill-output without prompting and passes the resolved skill settings to the packer', async () => {

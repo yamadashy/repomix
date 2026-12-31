@@ -285,9 +285,7 @@ describe('handleError', () => {
     expect(errorSpy).toHaveBeenCalledWith('✖ An unknown error occurred');
   });
 
-  it('writes the message to stderr at SILENT, which --quiet and --stdout set', () => {
-    // The documented contract of --quiet is "suppress all console output except errors",
-    // and --stdout shares the level, so a failing pack must still say why it exited 1.
+  it('writes fatal errors to stderr even at SILENT', () => {
     logger.setLogLevel(repomixLogLevels.SILENT);
     const stderrSpy = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
 

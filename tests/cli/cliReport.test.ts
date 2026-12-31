@@ -406,7 +406,7 @@ describe('cliReport', () => {
   });
 });
 
-describe('reportResults token count tree', () => {
+describe('reportResults', () => {
   const packResult: PackResult = {
     totalFiles: 1,
     totalCharacters: 10,
@@ -425,6 +425,37 @@ describe('reportResults token count tree', () => {
 
   beforeEach(() => {
     silenceLogger();
+  });
+
+  describe.each([
+    { stdout: true, quiet: false },
+    { stdout: false, quiet: true },
+    { stdout: true, quiet: true },
+  ])('minimal report for %j', ({ stdout, quiet }) => {
+    test('reports only the number of excluded files', () => {
+      const reportTokenCountTree = vi.fn();
+      const suspiciousFilesResults: SuspiciousFileResult[] = [
+        { filePath: 'private.txt', messages: ['one', 'two'], type: 'file' },
+      ];
+      reportResults(
+        '/test/project',
+        { ...packResult, suspiciousFilesResults },
+        createMockConfig({ output: { stdout, tokenCountTree: 0 } }),
+        { quiet },
+        { reportTokenCountTree },
+      );
+
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith('1 suspicious file(s) were excluded from the output.');
+      expect(logger.log).not.toHaveBeenCalled();
+      expect(reportTokenCountTree).not.toHaveBeenCalled();
+    });
+
+    test('prints nothing when no files were excluded', () => {
+      reportResults('/test/project', packResult, createMockConfig({ output: { stdout } }), { quiet });
+
+      expect(logger.warn).not.toHaveBeenCalled();
+      expect(logger.log).not.toHaveBeenCalled();
+    });
   });
 
   test('should show the tree for a zero threshold', () => {

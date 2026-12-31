@@ -419,8 +419,7 @@ describe('mcpToolRuntime', () => {
 
     const cliSilencesTheLogger = () => {
       runCliMock.mockImplementation(async () => {
-        // What runCli does for { quiet: true } / stdout mode: repoint the shared
-        // singleton and leave it there.
+        // runCli leaves the shared logger at SILENT for MCP tool calls.
         logger.setLogLevel(repomixLogLevels.SILENT);
         return undefined;
       });
@@ -487,7 +486,7 @@ describe('mcpToolRuntime', () => {
 
       await run(['/a', '/b'], '/cwd', cliOptions, progressCallback);
 
-      expect(runCliMock).toHaveBeenCalledWith(['/a', '/b'], '/cwd', cliOptions, progressCallback);
+      expect(runCliMock).toHaveBeenCalledWith(['/a', '/b'], '/cwd', { ...cliOptions, mcpTool: true }, progressCallback);
     });
   });
 

@@ -142,10 +142,25 @@ describe('logger', () => {
 
 describe('setLogLevelByWorkerData', () => {
   // The env and workerData are both injected through deps, so no test touches process.env.
-  const originalLevel = logger.getLogLevel();
-
   afterEach(() => {
-    logger.setLogLevel(originalLevel);
+    logger.init();
+  });
+
+  it.each([
+    { workerData: undefined, env: { REPOMIX_LOG_LEVEL: '1', REPOMIX_LOG_STREAM: 'stderr' } },
+    {
+      workerData: [{}, { logLevel: repomixLogLevels.WARN, outputStream: 'stderr' }],
+      env: { REPOMIX_LOG_LEVEL: '3', REPOMIX_LOG_STREAM: 'stdout' },
+    },
+  ])('uses the pool level and stream for %j', (deps) => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    setLogLevelByWorkerData(deps);
+    logger.warn('worker warning');
+    logger.info('worker info');
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('worker warning'));
+    expect(console.log).not.toHaveBeenCalled();
   });
 
   it('sets log level from REPOMIX_LOG_LEVEL env var', () => {

@@ -87,7 +87,8 @@ export const createOutputErrorHandler =
     originalOutputError(str, write);
   };
 
-export const run = async () => {
+export const run = async (deps = { program }) => {
+  const { program } = deps;
   try {
     program
       .description('Repomix - Pack your repository into a single AI-friendly file')
@@ -104,14 +105,9 @@ export const run = async () => {
         ).conflicts('quiet'),
       )
       .addOption(
-        new Option('--quiet', 'Suppress all console output except errors (useful for scripting)').conflicts('verbose'),
+        new Option('--quiet', 'Print only warnings and errors, to stderr (useful for scripting)').conflicts('verbose'),
       )
-      .addOption(
-        new Option(
-          '--stdout',
-          'Write packed output directly to stdout instead of a file (suppresses all logging)',
-        ).conflicts('output'),
-      )
+      .addOption(new Option('--stdout', 'Write packed output to stdout and warnings to stderr').conflicts('output'))
       .option('--stdin', 'Read file paths from stdin, one per line (specified files are processed directly)')
       .option('--copy', 'Copy the generated output to system clipboard after processing')
       .option(
@@ -262,6 +258,13 @@ export const run = async () => {
       outputError: createOutputErrorHandler(originalOutputError),
     });
 
+    // Parsing and --watch validation can fail before runCli configures logging.
+    // Matching another option's value is harmless because it only hides hints on a failed parse.
+    const endOfOptions = process.argv.indexOf('--', 2);
+    const args = process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions);
+    if (['--quiet', '--stdout', '-'].some((flag) => args.includes(flag))) {
+      logger.setLogLevel(repomixLogLevels.WARN);
+    }
     await program.parseAsync(process.argv);
   } catch (error) {
     handleError(error);
@@ -290,8 +293,7 @@ export const commanderActionEndpoint = async (
 };
 
 /**
- * Validates flags that cannot be combined with --watch. Runs before log-level
- * changes so error messages are not suppressed by --quiet/--stdout.
+ * Validates flags that cannot be combined with --watch before changing the shared logger.
  */
 const validateWatchOptions = (directories: string[], options: CliOptions): void => {
   if (!options.watch) {
@@ -405,29 +407,23 @@ export const runCli = async (
     options.stdout = true;
   }
 
-  // Validate --watch conflicts early, before log level changes can suppress error messages
   validateWatchOptions(directories, options);
 
-  // Set log level based on verbose and quiet flags
-  if (options.quiet) {
+  // Reserve stdout for the pack even with --verbose. A quiet MCP server stays silent.
+  const warningsOnly = options.quiet || options.stdout;
+  if (options.mcpTool || (options.mcp && options.quiet)) {
     logger.setLogLevel(repomixLogLevels.SILENT);
+  } else if (warningsOnly) {
+    logger.setLogLevel(repomixLogLevels.WARN);
   } else if (options.verbose) {
     logger.setLogLevel(repomixLogLevels.DEBUG);
   } else {
     logger.setLogLevel(repomixLogLevels.INFO);
   }
 
-  // In stdout mode, set log level to SILENT
-  if (options.stdout) {
-    logger.setLogLevel(repomixLogLevels.SILENT);
-  }
-
-  // The stdio MCP server puts JSON-RPC frames on stdout, so every diagnostic has to leave that
-  // stream for the whole run: the trace dump below, and anything a tool call re-enters here with.
-  // Unlike stdout mode the information is still wanted, which is why it moves rather than silences.
-  if (options.mcp) {
-    logger.setOutputStream('stderr');
-  }
+  // Each run sets the stream and level and leaves them in place for error handling.
+  // Restoring a previous stream could send an overlapping quiet pack's warnings to stdout.
+  logger.setOutputStream(warningsOnly || options.mcp || options.mcpTool ? 'stderr' : 'stdout');
 
   // A positional argument can itself be a remote URL, and `options.remote` holds
   // one by definition, so both are redacted before being dumped.

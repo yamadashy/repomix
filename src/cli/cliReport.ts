@@ -17,6 +17,7 @@ export const getDisplayPath = (absolutePath: string, cwd: string): string => {
 
 export interface ReportOptions {
   skillDir?: string;
+  quiet?: boolean;
 }
 
 /**
@@ -31,6 +32,14 @@ export const reportResults = (
     reportTokenCountTree,
   },
 ): void => {
+  if (config.output.stdout || options.quiet) {
+    const count = packResult.suspiciousFilesResults.length;
+    if (count > 0) {
+      logger.warn(`${count} suspicious file(s) were excluded from the output.`);
+    }
+    return;
+  }
+
   logger.log('');
 
   if (config.output.topFilesLength > 0) {
