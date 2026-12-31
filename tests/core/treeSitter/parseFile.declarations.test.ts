@@ -54,13 +54,16 @@ test('retains the quoted method that a class declaration printed before class ex
   expect(await compress(source, 'js')).toBe("class C\n'test implements'()");
 });
 
-test('omits multiline mixin arguments and factory bodies in extends clauses', async () => {
+test('omits multiline executable expressions in extends clauses but keeps object types', async () => {
   const source = 'const View = class extends mixin({\n a: 1\n}) {\n x = 2;\n};';
   expect(await compress(source)).toBe('const View = class extends mixin({\n⋮----\nx = 2');
   const factory = 'class A extends (() => {\n  hidden();\n  return Base;\n})() {\n  run() {}\n}';
   expect(await compress(factory)).toBe('class A extends (() => {\n⋮----\nrun()');
   const expression = 'class C extends (() => (\n  hidden(),\n  Base\n))() {\n  run() {}\n}';
   expect(await compress(expression)).toBe('class C extends (() => (\n⋮----\nrun()');
+  const literal = 'class D extends ({\n  a: hidden(),\n}).Base {\n  run() {}\n}';
+  expect(await compress(literal)).toBe('class D extends ({\n⋮----\nrun()');
+  expect(await compress('class E extends Base<{\n  a: string;\n}> {}')).toBe('class E extends Base<{\na: string;\n}>');
 });
 
 test('prints the inline decorator and its field type once', async () => {
