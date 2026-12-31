@@ -577,9 +577,9 @@ cmd_cli() {
   local nodeRef
   nodeRef="$(node -p 'process.platform === "win32" ? "%VERIFY_NODE%" : "$VERIFY_NODE"')"
   # Config file kept outside the sample so the other cases run with no config at all.
-  cat >"$VERIFY_RUN/verify.config.json" <<'EOF'
+  cat >"$VERIFY_RUN/verify.config.json" <<EOF
 {
-  "input":{"processors":[{"pattern":"README.md","command":"node ../verify-processor.cjs {file} https://verify-user@example.invalid/x?token=verify-value"}]},
+  "input":{"processors":[{"pattern":"README.md","command":"\"$nodeRef\" ../verify-processor.cjs {file} https://verify-user@example.invalid/x?token=verify-value"}]},
   "output":{"style":"markdown","headerText":"verify-marker: config"},
   "ignore":{"customPatterns":["docs/**"]}
 }
@@ -855,7 +855,7 @@ EOF
   expect config          lacks 'verify-marker: guide'
   expect config          has   'verify-marker: second commit'
   if [ "$label" = head ]; then
-    expect config has 'README.md → node ../verify-processor.cjs {file} https://***@example.invalid/x?token=***' log
+    expect config has "README.md → \"$nodeRef\" ../verify-processor.cjs {file} https://***@example.invalid/x?token=***" log
     expect config lacks 'verify-user' log
     expect config lacks 'verify-value' log
   fi
