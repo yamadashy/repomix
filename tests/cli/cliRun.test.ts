@@ -49,28 +49,37 @@ describe('CLI diagnostic streams', () => {
 
   const pack = (options: CliOptions) => runCli(['.'], process.cwd(), options, undefined, deps);
 
-  test.each([{ stdout: true }, { output: '-' }, { stdout: true, verbose: true }])(
-    'sends only warnings to stderr for %j',
-    async (options) => {
-      await pack(options);
+  test('hides hints even when argument parsing fails before --quiet', async () => {
+    const exit = vi.spyOn(process, 'exit').mockImplementationOnce(() => undefined as never);
+    const argv = process.argv;
+    try {
+      process.argv = [...argv.slice(0, 2), '--token-budget', '0', '--quiet'];
+      await run();
+    } finally {
+      process.argv = argv;
+    }
 
-      expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
-      expect(console.log).not.toHaveBeenCalled();
-    },
-  );
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Invalid number for --token-budget'));
+    expect(console.log).not.toHaveBeenCalled();
+  });
 
-  test.each([{ quiet: true }, { quiet: true, stdout: true }, { quiet: true, output: '-' }])(
-    'suppresses warnings for %j',
-    async (options) => {
-      await pack(options);
+  test.each([
+    { stdout: true },
+    { output: '-' },
+    { stdout: true, verbose: true },
+    { quiet: true },
+    { quiet: true, stdout: true },
+    { quiet: true, output: '-' },
+  ])('sends only warnings to stderr for %j', async (options) => {
+    await pack(options);
 
-      expect(console.error).not.toHaveBeenCalled();
-      expect(console.log).not.toHaveBeenCalled();
-    },
-  );
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
+    expect(console.log).not.toHaveBeenCalled();
+  });
 
-  test('a later file pack prints to stdout again after a successful stdout pack', async () => {
-    await pack({ stdout: true });
+  test.each([{ stdout: true }, { quiet: true }])('restores stdout after a successful pack with %j', async (options) => {
+    await pack(options);
     await pack({});
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
@@ -78,9 +87,9 @@ describe('CLI diagnostic streams', () => {
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
   });
 
-  test('a later file pack prints to stdout again after a failed stdout pack', async () => {
+  test.each([{ stdout: true }, { quiet: true }])('restores stdout after a failed pack with %j', async (options) => {
     deps.runDefaultAction.mockRejectedValueOnce(new Error('pack failed'));
-    await expect(pack({ stdout: true })).rejects.toThrow('pack failed');
+    await expect(pack(options)).rejects.toThrow('pack failed');
     await pack({});
 
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack warning'));
@@ -88,16 +97,23 @@ describe('CLI diagnostic streams', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
-  test('a quiet MCP tool call leaves diagnostics on stderr after startup', async () => {
+  test.each([{ quiet: true }, {}])('MCP tool logs stay silent independently of CLI options %j', async (options) => {
     await pack({ mcp: true, verbose: true });
-    await runCliPreservingLogLevel(['.'], process.cwd(), { quiet: true }, undefined, {
+    vi.mocked(console.error).mockClear();
+    await runCliPreservingLogLevel(['.'], process.cwd(), options, undefined, {
       runCli: (directories, cwd, options, progress) => runCli(directories, cwd, options, progress, deps),
     });
     logger.trace('after tool call');
 
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('after tool call'));
-    expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining('pack warning'));
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('after tool call'));
     expect(console.log).not.toHaveBeenCalled();
+  });
+
+  test('preserves silent server diagnostics when MCP itself starts with --quiet', async () => {
+    await pack({ mcp: true, quiet: true });
+
+    expect(logger.getLogLevel()).toBe(repomixLogLevels.SILENT);
+    expect(logger.getOutputStream()).toBe('stderr');
   });
 });
 
@@ -684,14 +700,14 @@ describe('cliRun', () => {
   });
 
   describe('quiet mode', () => {
-    test('should set log level to SILENT when quiet option is true', async () => {
+    test('should set log level to WARN when quiet option is true', async () => {
       const options: CliOptions = {
         quiet: true,
       };
 
       await runCli(['.'], process.cwd(), options, undefined, deps);
 
-      expect(logger.getLogLevel()).toBe(repomixLogLevels.SILENT);
+      expect(logger.getLogLevel()).toBe(repomixLogLevels.WARN);
     });
 
     test('should set log level to DEBUG when verbose option is true', async () => {

@@ -42,7 +42,7 @@ export const buildUntrustedPackCliOptions = ({
     topFilesLen: 10,
     include: options.includePatterns,
     ignore: options.ignorePatterns,
-    quiet: true, // Suppress CLI output; this runs inside a request handler
+    quiet: true, // Skip the spinner and full report inside the request handler
     // The packed tree is attacker-controlled. Loading a config from it runs the
     // config module in this process, before packing and before the security
     // check ever looks at file contents.

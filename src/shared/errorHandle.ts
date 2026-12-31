@@ -42,7 +42,7 @@ export const getErrorMessage = (error: unknown): string => {
   }
 };
 
-// --quiet sets the level to SILENT. Fatal failures must still explain the non-zero exit.
+// A silent MCP server can still fail during startup (for example, an invalid sandbox root).
 const logFatalError = (message: string): void => {
   if (logger.getLogLevel() === repomixLogLevels.SILENT) {
     writeStderrLine(pc.red(message));

@@ -271,12 +271,12 @@ describe('sandbox contract', () => {
       assertNoHostPath(r);
     });
     test('a pack restores the log level — it does not permanently silence the operator’s stderr', async () => {
-      // runCli sets the shared logger to SILENT for quiet:true; a pack must not leave
+      // runCli sets the shared logger to SILENT for tool calls. A pack must not leave
       // it there, or every later tool's logger.error (the operator's only diagnostic
       // channel) is suppressed for the rest of the MCP session.
       logger.setLogLevel(repomixLogLevels.INFO);
       runCliDouble.mockImplementationOnce(async () => {
-        logger.setLogLevel(repomixLogLevels.SILENT); // mimic quiet:true inside runCli
+        logger.setLogLevel(repomixLogLevels.SILENT); // mimic an MCP tool call inside runCli
         return undefined as unknown as Awaited<ReturnType<typeof runCli>>;
       });
       await pack({ directory: '.', compress: false, topFilesLength: 10, style: 'xml' });

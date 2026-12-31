@@ -125,6 +125,49 @@ describe('watch option conflicts', () => {
   });
 });
 
+it('keeps watcher and rebuild failures on stderr under --quiet', async () => {
+  const { runCli } = await import('../../../src/cli/cliRun.js');
+  const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
+  const watcher = createMockWatcher();
+  const controller = new AbortController();
+  const { clock, deps } = createFlowDeps();
+  deps.buildMergedConfig.mockResolvedValue(createMockConfig({ cwd: process.cwd() }));
+  deps.pack.mockResolvedValueOnce(createMockPackResult()).mockRejectedValueOnce(new Error('failed to write'));
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const watching = runCli(['.'], process.cwd(), { watch: true, quiet: true }, undefined, {
+    getVersion: vi.fn(),
+    access: vi.fn(),
+    checkRemoteRepoExists: vi.fn(),
+    runMcpAction: vi.fn(),
+    runVersionAction: vi.fn(),
+    runInitAction: vi.fn(),
+    runRemoteAction: vi.fn(),
+    runDefaultAction: vi.fn(),
+    runWatchAction: (directories, cwd, options) =>
+      runWatchAction(directories, cwd, options, {
+        ...deps,
+        watch: createMockWatch(watcher),
+        signal: controller.signal,
+      }),
+  });
+  try {
+    await Promise.race([watcher.started, watching]);
+    watcher.emit('error', new Error('EMFILE'));
+    watcher.emit('change', 'src/index.ts');
+    await clock.advance(350);
+    expect(console.error).toHaveBeenCalledTimes(2);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('File watcher error: Error: EMFILE'));
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Watch rebuild failed: Error: failed to write'));
+    expect(console.log).not.toHaveBeenCalled();
+  } finally {
+    controller.abort();
+    await watching;
+    logger.init();
+  }
+});
+
 describe('watchAction', () => {
   let mockWatcher: ReturnType<typeof createMockWatcher>;
   let flowDeps: ReturnType<typeof createFlowDeps>['deps'];
@@ -590,7 +633,6 @@ describe('watchAction', () => {
     );
     flowDeps.pack.mockResolvedValue(createMockPackResult({ totalTokens: 100 }));
 
-    const errorOutput = quiet ? vi.spyOn(process.stderr, 'write').mockReturnValue(true) : logger.error;
     const controller = new AbortController();
     const mockWatch = createMockWatch(mockWatcher);
     const { runWatchAction } = await import('../../../src/cli/actions/watchAction.js');
@@ -610,8 +652,8 @@ describe('watchAction', () => {
     await watchPromise;
 
     expect(flowDeps.reportResults).toHaveBeenCalledTimes(1);
-    expect(errorOutput).toHaveBeenCalledAfter(flowDeps.reportResults);
-    expect(errorOutput).toHaveBeenCalledExactlyOnceWith(
+    expect(logger.error).toHaveBeenCalledAfter(flowDeps.reportResults);
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
       expect.stringMatching(/^.*Packed output exceeds the token budget: 100 > 50 tokens\..+\n?$/),
     );
     expect(mockSpinner.fail).not.toHaveBeenCalled();

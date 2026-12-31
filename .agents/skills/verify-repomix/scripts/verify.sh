@@ -513,6 +513,11 @@ run_case() {
   local out="$EVID/$name.out" code=0
   if [ "$name" = stdout-warnings ]; then
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@") >"$out" 2>"$EVID/$name.log" </dev/null || code=$?
+  elif [ "$name" = quiet-warnings ]; then
+    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.stdout" 2>"$EVID/$name.log" </dev/null || code=$?
+    if [ -s "$EVID/$name.stdout" ]; then
+      echo "  CHECK FAILED $name wrote to stdout"; FAILS=$((FAILS + 1))
+    fi
   elif [ "$name" = split-output ]; then
     # #1921: write inside a fresh input directory with a part left over from a previous pack.
     local split
@@ -578,9 +583,14 @@ cmd_cli() {
   # A missing grammar forces a real worker warning. The two fake keys trigger the CLI count.
   REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case stdout-warnings 0 - \
     --stdout --style json --compress --include 'src/app.ts,config/**'
-  expect stdout-warnings has 'this.count += 1'
-  expect stdout-warnings once 'Failed to compress src/app.ts, using uncompressed content' log
-  expect stdout-warnings once '2 suspicious file(s) were excluded from the output.' log
+  REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case quiet-warnings 0 - \
+    --quiet --style json --compress --include 'src/app.ts,config/**'
+  local name
+  for name in stdout-warnings quiet-warnings; do
+    expect "$name" has 'this.count += 1'
+    expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
+    expect "$name" once '2 suspicious file(s) were excluded from the output.' log
+  done
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
@@ -675,8 +685,7 @@ cmd_cli() {
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
   fi
-  local name
-  for name in json stdout-warnings; do
+  for name in json stdout-warnings quiet-warnings; do
     if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/$name.out" 2>/dev/null; then
       echo "  check $name parses as JSON"
     else

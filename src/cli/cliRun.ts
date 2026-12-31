@@ -104,7 +104,7 @@ export const run = async () => {
         ).conflicts('quiet'),
       )
       .addOption(
-        new Option('--quiet', 'Suppress all console output except errors (useful for scripting)').conflicts('verbose'),
+        new Option('--quiet', 'Print only warnings and errors, to stderr (useful for scripting)').conflicts('verbose'),
       )
       .addOption(new Option('--stdout', 'Write packed output to stdout and warnings to stderr').conflicts('output'))
       .option('--stdin', 'Read file paths from stdin, one per line (specified files are processed directly)')
@@ -257,6 +257,12 @@ export const run = async () => {
       outputError: createOutputErrorHandler(originalOutputError),
     });
 
+    // Argument parsers can throw before runCli, even before Commander reaches --quiet.
+    // Keep hints and blank lines out of stdout on that path too.
+    const endOfOptions = process.argv.indexOf('--', 2);
+    if (process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions).includes('--quiet')) {
+      logger.setLogLevel(repomixLogLevels.WARN);
+    }
     await program.parseAsync(process.argv);
   } catch (error) {
     handleError(error);
@@ -401,10 +407,11 @@ export const runCli = async (
 
   validateWatchOptions(directories, options);
 
-  // Keep stdout reserved for the pack, even with --verbose. --quiet still takes precedence.
-  if (options.quiet) {
+  // Reserve stdout for the pack even with --verbose. A quiet MCP server stays silent.
+  const warningsOnly = options.quiet || options.stdout;
+  if (options.mcpTool || (options.mcp && options.quiet)) {
     logger.setLogLevel(repomixLogLevels.SILENT);
-  } else if (options.stdout) {
+  } else if (warningsOnly) {
     logger.setLogLevel(repomixLogLevels.WARN);
   } else if (options.verbose) {
     logger.setLogLevel(repomixLogLevels.DEBUG);
@@ -413,7 +420,7 @@ export const runCli = async (
   }
 
   const previousStream = logger.getOutputStream();
-  if (options.stdout || options.mcp) {
+  if (warningsOnly || options.mcp) {
     logger.setOutputStream('stderr');
   }
 
@@ -421,8 +428,8 @@ export const runCli = async (
     return await runAction(directories, cwd, options, progressCallback, deps);
   } finally {
     // Leave the level in place for handleError. Each run sets its own level.
-    // MCP keeps serving JSON-RPC on stdout after startup returns. Quiet tool calls inherit stderr.
-    if (options.stdout && !options.mcp) {
+    // MCP keeps serving JSON-RPC on stdout after startup returns.
+    if (warningsOnly && !options.mcp) {
       logger.setOutputStream(previousStream);
     }
   }

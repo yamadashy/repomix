@@ -186,7 +186,7 @@ export const registerPackCodebaseTool = (
             : {}),
         };
 
-        // Quiet packing must not leave the shared logger SILENT for the rest of the MCP
+        // Tool calls must not leave the shared logger SILENT for the rest of the MCP
         // session, so it goes through the save/restore wrapper all packing tools share.
         // Sandbox: progress messages are reduced to fixed stage strings (see mcpProgress).
         const result = await withMcpProgress(ctx, { sandboxed: config.sandboxed }, (progressCallback) =>
