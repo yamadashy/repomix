@@ -515,7 +515,7 @@ run_case() {
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@") >"$out" 2>"$EVID/$name.log" </dev/null || code=$?
   elif [[ "$name" = quiet-* ]]; then
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.stdout" 2>"$EVID/$name.log" </dev/null || code=$?
-    if [ -s "$EVID/$name.stdout" ]; then
+    if [[ "$label" = head || "$name" = quiet-warnings ]] && [ -s "$EVID/$name.stdout" ]; then
       echo "  CHECK FAILED $name wrote to stdout"; FAILS=$((FAILS + 1))
     fi
   elif [ "$name" = split-output ]; then
@@ -595,11 +595,13 @@ cmd_cli() {
   done
   # An unanswered question still renders and fails, even with quiet logging.
   run_case quiet-init       1 - --quiet --init
-  expect quiet-init has 'Welcome to Repomix' log
-  expect quiet-init has 'Input ended before you answered' log
   run_case quiet-skill      1 - --quiet --skill-generate
-  expect quiet-skill has 'Personal Skills' log
-  expect quiet-skill has 'Input ended before you answered' log
+  if [ "$label" = head ]; then
+    expect quiet-init has 'Welcome to Repomix' log
+    expect quiet-init has 'Input ended before you answered' log
+    expect quiet-skill has 'Personal Skills' log
+    expect quiet-skill has 'Input ended before you answered' log
+  fi
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
