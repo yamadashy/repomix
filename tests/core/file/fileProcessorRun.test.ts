@@ -23,6 +23,8 @@ describe('fileProcessorRun', () => {
     { path: 'a.json', content: '{"a":1}' },
     { path: 'b.ts', content: 'const b = 1;' },
   ];
+  const processorUrl = 'https://verify-user@example.invalid/x?token=verify-value';
+  const maskedUrl = 'https://***@example.invalid/x?token=***';
 
   describe('applyFileProcessors gating', () => {
     it('returns files unchanged when the gate is off, even with processors configured', async () => {
@@ -238,7 +240,7 @@ describe('fileProcessorRun', () => {
     it('logs the command and capped stderr once per skipped file at debug level, redacting URLs before truncation', async () => {
       vi.spyOn(logger, 'getLogLevel').mockReturnValue(repomixLogLevels.DEBUG);
       const debug = vi.spyOn(logger, 'debug').mockImplementation(() => {});
-      const command = 'tool https://example.invalid/?token=command-value {file}';
+      const command = 'tool "https://example.invalid/?token=command-value" {file}';
       const config = createMockConfig({
         enableFileProcessors: true,
         input: { processors: [{ pattern: '**/*', command, onError: 'skip' }] },
@@ -259,7 +261,7 @@ describe('fileProcessorRun', () => {
       for (const file of rawFiles) {
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(`"${file.path}" failed (exit code 3)`));
         expect(debug).toHaveBeenCalledWith(
-          '  Command: tool https://example.invalid/?token=*** {file}\n' +
+          '  Command: tool "https://example.invalid/?token=***" {file}\n' +
             `  Stderr: ${makeStderr(file.content).replace('long-credential-value', '***').slice(0, 500)}`,
         );
       }
@@ -268,7 +270,7 @@ describe('fileProcessorRun', () => {
     it('throws when a processor command is missing the {file} placeholder', async () => {
       const config = createMockConfig({
         enableFileProcessors: true,
-        input: { processors: [{ pattern: '**/*.json', command: 'toon' }] },
+        input: { processors: [{ pattern: '**/*.json', command: `toon ${processorUrl}` }] },
       });
       const runProcessorCommandMock = vi.fn();
 
@@ -276,7 +278,7 @@ describe('fileProcessorRun', () => {
         applyFileProcessors([{ path: 'a.json', content: '{}' }], '/root', config, () => {}, {
           runProcessorCommand: runProcessorCommandMock,
         }),
-      ).rejects.toThrow(/must contain the \{file\} placeholder/);
+      ).rejects.toThrow(`must contain the {file} placeholder.\n  Command: toon ${maskedUrl}`);
       expect(runProcessorCommandMock).not.toHaveBeenCalled();
     });
 
@@ -437,6 +439,26 @@ describe('fileProcessorRun', () => {
           '  Stderr: line one\n  line two\n' +
           '  Set "onError": "skip" on this processor to fall back to the original content instead.',
       });
+    });
+
+    it('masks URLs in the fatal command and stderr while passing the original command to the processor', async () => {
+      const command = `tool --url "${processorUrl}" {file}`;
+      const config = createMockConfig({
+        enableFileProcessors: true,
+        input: { processors: [{ pattern: '**/*.json', command }] },
+      });
+      const run = vi.fn().mockRejectedValue(commandFailure(`failed to reach ${processorUrl}`));
+
+      await expect(
+        applyFileProcessors(rawFiles, '/root', config, () => {}, { runProcessorCommand: run }),
+      ).rejects.toThrow(
+        `  Command: tool --url "${maskedUrl}" {file}\n  Error: exit code 3\n  Stderr: failed to reach ${maskedUrl}\n`,
+      );
+      expect(run).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ command }));
+    });
+
+    it('masks a URL repeated in an unexpected error with no exit status or stderr', async () => {
+      await expect(failProcessor(new Error(`cannot use ${processorUrl}`))).rejects.toThrow(`cannot use ${maskedUrl}`);
     });
 
     it('only marks stderr as truncated when it exceeds the limit', async () => {
@@ -619,15 +641,25 @@ describe('fileProcessorRun', () => {
   });
 
   describe('logFileProcessorStatus', () => {
-    it('logs active processors when enabled', () => {
+    it('shows every active command at startup and masks only URL credentials', () => {
+      const plainCommand = 'tool --name "two words" {file} | format --url https://example.invalid/x?ref=main';
       const config = createMockConfig({
         enableFileProcessors: true,
-        input: { processors: [{ pattern: '**/*.json', command: 'toon {file}' }] },
+        input: {
+          processors: [
+            { pattern: '**/*.json', command: plainCommand },
+            { pattern: '**/*.ts', command: `tool --url "${processorUrl}" {file} | format` },
+          ],
+        },
       });
 
       logFileProcessorStatus(config);
 
-      expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('1 file processor(s) active'));
+      expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('2 file processor(s) active'));
+      expect(logger.log).toHaveBeenCalledWith(expect.stringContaining(`**/*.json → ${plainCommand}`));
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.stringContaining(`**/*.ts → tool --url "${maskedUrl}" {file} | format`),
+      );
       expect(logger.note).not.toHaveBeenCalled();
     });
 

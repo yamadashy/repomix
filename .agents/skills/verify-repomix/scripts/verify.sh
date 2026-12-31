@@ -572,8 +572,18 @@ cmd_cli() {
   printf 'src/app.ts\nREADME.md\n' >"$VERIFY_RUN/stdin-paths.txt"
   printf 'literal/{a,b}.ts\nliteral/q?.ts\nliteral/x[1]\n' >"$VERIFY_RUN/stdin-literal.txt"
   # Config file kept outside the sample so the other cases run with no config at all.
-  printf '{"output":{"style":"markdown","headerText":"verify-marker: config"},"ignore":{"customPatterns":["docs/**"]}}\n' \
-    >"$VERIFY_RUN/verify.config.json"
+  cat >"$VERIFY_RUN/verify.config.json" <<'EOF'
+{
+  "input":{"processors":[{"pattern":"README.md","command":"node ../verify-processor.cjs {file} https://verify-user@example.invalid/x?token=verify-value"}]},
+  "output":{"style":"markdown","headerText":"verify-marker: config"},
+  "ignore":{"customPatterns":["docs/**"]}
+}
+EOF
+  # Only the logs should mask the argument. The processor gets the original URL.
+  cat >"$VERIFY_RUN/verify-processor.cjs" <<'EOF'
+if (process.argv[3] !== 'https://verify-user@example.invalid/x?token=verify-value') process.exit(3);
+process.stdout.write(require('node:fs').readFileSync(process.argv[2]));
+EOF
   run_case xml              0 - --style xml
   run_case markdown         0 - --style markdown
   run_case json             0 - --style json
@@ -617,7 +627,7 @@ EOF
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
   run_case git-large-diff   0 - ../large-diff --include small.txt --include-diffs
   run_case no-security      0 - --no-security-check
-  run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
+  run_case config           0 - --verbose -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
   # A relative config stops remote mode after the options trace and before any clone.
   run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
@@ -829,6 +839,12 @@ EOF
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
   expect config          lacks 'verify-marker: guide'
+  expect config          has   'verify-marker: second commit'
+  if [ "$label" = head ]; then
+    expect config has 'README.md → node ../verify-processor.cjs {file} https://***@example.invalid/x?token=***' log
+    expect config lacks 'verify-user' log
+    expect config lacks 'verify-value' log
+  fi
   expect xml             lacks 'verify-marker: npm-debug'
   expect xml             lacks 'verify-marker: old-output'
   expect xml             lacks 'verify-marker: nested-draft'

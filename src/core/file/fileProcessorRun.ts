@@ -11,7 +11,7 @@ import { getErrorMessage, RepomixError } from '../../shared/errorHandle.js';
 import { logger, repomixLogLevels } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
-import { redactUrl } from '../../shared/urlRedact.js';
+import { redactProcessorCommand, redactUrl } from '../../shared/urlRedact.js';
 import type { RawFile } from './fileTypes.js';
 
 const execFileAsync = promisify(execFile);
@@ -137,12 +137,12 @@ const createProcessorError = (
 ): RepomixError => {
   const err = (error ?? {}) as ExecException;
   const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
-  const stderr = typeof err.stderr === 'string' ? err.stderr : '';
+  const stderr = typeof err.stderr === 'string' ? redactUrl(err.stderr) : '';
   const status = describeProcessorExit(err, timeout);
   // A spawn or filesystem failure can have a message but no process exit or stderr.
-  const reason = !stderr && (!status || err.code === 'ENOENT') ? getErrorMessage(error) : status;
+  const reason = !stderr && (!status || err.code === 'ENOENT') ? redactUrl(getErrorMessage(error)) : status;
   const summary = `File processor failed for "${filePath}".`;
-  const lines = [summary, `  Pattern: ${processor.pattern}`, `  Command: ${processor.command}`];
+  const lines = [summary, `  Pattern: ${processor.pattern}`, `  Command: ${redactProcessorCommand(processor.command)}`];
   if (reason) {
     lines.push(`  Error: ${reason}`);
   }
@@ -189,7 +189,7 @@ const validateProcessors = (processors: FileProcessor[]): void => {
     if (!processor.command.includes(FILE_PLACEHOLDER)) {
       throw new RepomixError(
         `Invalid file processor for pattern "${processor.pattern}": command must contain the ${FILE_PLACEHOLDER} placeholder.\n` +
-          `  Command: ${processor.command}`,
+          `  Command: ${redactProcessorCommand(processor.command)}`,
       );
     }
   }
@@ -330,7 +330,9 @@ export const applyFileProcessors = async (
         if (verbose) {
           const stderr =
             typeof err.stderr === 'string' ? redactUrl(err.stderr.trim()).slice(0, FILE_PROCESSOR_STDERR_LIMIT) : '';
-          logger.debug(`  Command: ${redactUrl(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`);
+          logger.debug(
+            `  Command: ${redactProcessorCommand(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`,
+          );
         }
         result = rawFile;
         skipped = true;
@@ -388,7 +390,7 @@ export const logFileProcessorStatus = (config: RepomixConfigMerged): void => {
   if (config.enableFileProcessors) {
     logger.log(pc.cyan(`⚙️  ${processors.length} file processor(s) active:`));
     for (const processor of processors) {
-      logger.log(pc.dim(`   ${processor.pattern} → ${processor.command}`));
+      logger.log(pc.dim(`   ${processor.pattern} → ${redactProcessorCommand(processor.command)}`));
     }
   } else {
     logger.note(
