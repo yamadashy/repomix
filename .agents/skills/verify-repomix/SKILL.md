@@ -105,6 +105,7 @@ a fresh directory. An unexpected exit code or failed content check fails the run
 | Case | Args | Content check |
 |---|---|---|
 | xml | `--style xml` | `src/app.ts`, `gen-notes.txt`, `cmake-build-debug/d.txt` and the base64 suffix kept, `dist/bundle.js`, `gen-out/a.txt`, `pkg/noisy.draft`, `npm-debug.log.1`, `repomix-output.1.xml` and both fake keys dropped |
+| input-type / input-type-alias | Node `-e` with `--input-type=module` or `--input_type module` and Repomix `--include src/app.ts` | head packs `src/app.ts` with `export const LIMIT = 10;` |
 | markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
 | parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | first text in `indented.txt` on line 3 with four spaces of indentation |
 | split-output | `--split-output 1mb -o pack.xml` | `pack.1.xml` includes `keep.txt` and omits the old `pack.2.xml` contents |

@@ -23,6 +23,11 @@ After `doctor` passes, the sample has a fake RSA key in `config/credentials.pem`
 - **Excluded by default (#2195).** Run `$V cli head`. Case `xml` omits both `MIIBOgIBAAJBAKj34` and the `<file path="config/account.json">` block. The JSON extension matters for the GCP rule.
 - **Opt out.** Case `no-security` includes both the RSA key and the JSON block.
 - **MCP cannot opt out (#1960).** `$V mcp head`, check `pack_codebase keeps the secret scan despite enableSecurityCheck: false in the packed config`: `mcp-call.mjs` packs a temp dir under the run's `tmp/` holding the fake key and a config that disables the scan, then greps for the key (`keyMatches: 0`) and for a control file packed next to it (`controlMatches: 1`).
+- **Worker startup from Node string input.** `$V cli head`: cases `input-type` and
+  `input-type-alias` load the real CLI from Node `-e` with the host option
+  `--input-type=module` or `--input_type module`, respectively. Both must exit 0
+  and pack `src/app.ts` with `export const LIMIT = 10;`. The cases are head-only
+  so a historical base can complete the comparison even if it predates this fix.
 - **Budget.** Case `token-budget` (`--token-budget 10`): exit 1 and the log has `exceeds the token budget`.
 - **Token tree.** `$V run head --token-count-tree -o "$VERIFY_RUN/tt.xml"`: the log shows `🔢 Token Count Tree` with a `src/ (<n> tokens)` row (the count moves whenever the sample changes).
 
