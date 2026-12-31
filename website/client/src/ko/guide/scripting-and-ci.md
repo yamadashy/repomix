@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-`jq -e`는 결과가 `false`이면 종료 코드 1로 끝납니다.
+`jq -e`는 결과가 `false`이면 종료 코드 1로 끝납니다. 이 예시에서는 `jq`가 출력 파일을 하나만 읽으므로 설정 파일에 `output.splitOutput`을 지정하지 마세요.
 
 파일을 하나씩 다른 프로그램에 넘기려면 한 줄에 JSON 객체 하나씩 나오도록 변환하세요.
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

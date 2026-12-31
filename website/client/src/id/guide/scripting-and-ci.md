@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-`jq -e` keluar dengan kode 1 jika hasilnya `false`.
+`jq -e` keluar dengan kode 1 jika hasilnya `false`. Pemeriksaan ini membaca satu file saja, jadi jangan atur `output.splitOutput` di file konfigurasi.
 
 Untuk menyerahkan file satu per satu ke program lain, ubah menjadi satu objek JSON per baris:
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

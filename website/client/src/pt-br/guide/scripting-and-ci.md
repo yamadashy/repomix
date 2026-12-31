@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-`jq -e` termina com o código 1 quando o resultado é `false`.
+`jq -e` termina com o código 1 quando o resultado é `false`. A verificação lê um único arquivo, então não defina `output.splitOutput` no arquivo de configuração.
 
 Para passar os arquivos um a um para outro programa, transforme-os em um objeto JSON por linha:
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

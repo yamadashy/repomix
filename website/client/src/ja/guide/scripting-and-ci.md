@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-`jq -e`は、結果が`false`ならステータス1で終了します。
+`jq -e`は、結果が`false`ならステータス1で終了します。この例は出力が1ファイルであることを前提にしているので、設定ファイルで`output.splitOutput`を指定している場合は外してください。
 
 ファイルを1つずつ別のプログラムに渡すには、1行に1つのJSONオブジェクトが並ぶ形に変換します。
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

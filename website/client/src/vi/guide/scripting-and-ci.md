@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-`jq -e` thoát với mã 1 khi kết quả là `false`.
+`jq -e` thoát với mã 1 khi kết quả là `false`. Bước kiểm tra này chỉ đọc một tệp, vì vậy đừng đặt `output.splitOutput` trong tệp cấu hình.
 
 Để chuyển từng tệp một cho chương trình khác, hãy xuất mỗi tệp thành một đối tượng JSON trên một dòng riêng:
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-結果為 `false` 時，`jq -e` 會以狀態碼 1 結束。
+結果為 `false` 時，`jq -e` 會以狀態碼 1 結束。這項檢查只會讀取一個檔案，因此請不要在設定檔中設定 `output.splitOutput`。
 
 若要把檔案逐一交給其他程式，可以轉換成每行一個 JSON 物件：
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```

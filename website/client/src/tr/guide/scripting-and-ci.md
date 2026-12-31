@@ -68,11 +68,12 @@ repomix --quiet --style json -o repomix-output.json &&
   jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
-Sonuç `false` olduğunda `jq -e` 1 koduyla çıkar.
+Sonuç `false` olduğunda `jq -e` 1 koduyla çıkar. Bu denetim tek bir dosya okur, bu yüzden yapılandırma dosyanızda `output.splitOutput` ayarını kullanmayın.
 
 Dosyaları başka bir programa tek tek vermek için her satırda bir JSON nesnesi olacak biçime dönüştürün:
 
 ```bash
+set -o pipefail
 repomix --stdout --style json |
   jq -c '.files | to_entries[] | {path: .key, content: .value}'
 ```
