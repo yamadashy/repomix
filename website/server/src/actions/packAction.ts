@@ -118,33 +118,33 @@ export const packAction = async (c: Context) => {
   c.header('X-Accel-Buffering', 'no');
 
   return stream(c, async (s) => {
-    const gzip = zlib.createGzip();
-    // Required: without an 'error' listener, a zlib error would crash the
-    // Node process via unhandled EventEmitter error.
-    gzip.on('error', (err) => {
+    const gzip = zlib.createGzip({ flush: zlib.constants.Z_SYNC_FLUSH });
+    s.onAbort(() => {
+      // Let the pack finish so it can populate the cache and log its outcome.
+      gzip.destroy();
+    });
+
+    // Pull only as fast as the client can read, including during a large result.
+    const pipeGzip = async () => {
+      for await (const chunk of gzip) {
+        await s.write(chunk);
+      }
+    };
+    const output = pipeGzip().catch((err) => {
+      if (s.aborted) return;
       logError('Gzip compression error', err instanceof Error ? err : new Error(String(err)), {
         requestId,
       });
     });
 
-    // Serialize downstream writes via a promise chain so each compressed chunk
-    // is awaited before the next, bounding memory under slow-client backpressure.
-    let writeChain: Promise<unknown> = Promise.resolve();
-    gzip.on('data', (chunk: Buffer) => {
-      writeChain = writeChain.then(() => s.write(chunk));
-    });
-
     const writeLine = async (data: unknown) => {
+      if (s.aborted || gzip.destroyed) return;
       const line = `${JSON.stringify(data)}\n`;
-      await new Promise<void>((resolve, reject) => {
-        gzip.write(line, (err) => (err ? reject(err) : resolve()));
+      const written = new Promise<void>((resolve, reject) => {
+        gzip.write(line, (err) => (err && !s.aborted ? reject(err) : resolve()));
       });
-      // zlib flush callback signature is () => void; errors surface via the
-      // 'error' event listener registered above.
-      await new Promise<void>((resolve) => {
-        gzip.flush(zlib.constants.Z_SYNC_FLUSH, () => resolve());
-      });
-      await writeChain;
+      // A cancelled, backpressured transform may never call its write callback.
+      await Promise.race([written, output]);
     };
 
     // Declared outside the try so the catch path can also report durationMs.
@@ -238,8 +238,10 @@ export const packAction = async (c: Context) => {
 
       await writeLine({ type: 'error', message: appError.message });
     } finally {
-      await new Promise<void>((resolve) => gzip.end(() => resolve()));
-      await writeChain;
+      // end(callback) can run before the readable side emits the gzip trailer.
+      // Hono closes the response as soon as this handler returns.
+      gzip.end();
+      await output;
     }
   });
 };
