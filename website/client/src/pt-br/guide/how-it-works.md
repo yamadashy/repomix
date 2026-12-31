@@ -189,7 +189,8 @@ Veja [Otimização da contagem de tokens](/pt-br/guide/usage#otimizacao-da-conta
 Com `--remote`, o Repomix primeiro baixa o repositório para uma pasta temporária no seu computador e depois executa ali as mesmas etapas. As diferenças são estas:
 
 - **Rede**: o Repomix baixa um arquivo compactado do GitHub quando possível; caso contrário, clona o repositório com o Git. As etapas seguintes rodam no seu computador.
-- **Configurações**: o `repomix.config.*` do próprio repositório não é carregado, a menos que você [escolha confiar nele](/pt-br/guide/security#remote-repository-config-trust). Sua configuração global e as opções da linha de comando continuam valendo.
+- **Configurações**: o `repomix.config.*` do próprio repositório não é carregado, a menos que você [escolha confiar nele](/pt-br/guide/security#remote-repository-config-trust). As opções da linha de comando continuam valendo, e sua configuração global só é usada quando a do repositório não é carregada.
+- **Processadores de arquivos**: os [processadores de arquivos](/pt-br/guide/configuration#processadores-de-arquivos) só são executados com `--remote-trust-config`, mesmo que estejam definidos na sua configuração global.
 - **Informações do Git**: diffs, logs e ordenação por frequência de alterações não estão disponíveis.
 - **Arquivos binários**: quando o repositório vem como arquivo compactado do GitHub, os arquivos com extensão binária, como `.png`, também ficam fora da estrutura de diretórios.
 - **Saída**: o resultado é salvo no seu diretório atual, e a pasta temporária é excluída.

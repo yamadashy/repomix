@@ -189,7 +189,8 @@ Bkz. [Token Sayısı Optimizasyonu](/tr/guide/usage#token-sayısı-optimizasyonu
 `--remote` ile Repomix önce depoyu bilgisayarınızdaki geçici bir klasöre indirir, sonra aynı adımları orada çalıştırır. Farklar şunlardır:
 
 - **Ağ**: Repomix mümkünse GitHub'dan bir arşiv indirir, değilse depoyu Git ile klonlar. Sonraki adımlar bilgisayarınızda çalışır.
-- **Ayarlar**: Deponun kendi `repomix.config.*` dosyası, siz [ona güvenmeyi seçmedikçe](/tr/guide/security#remote-repository-config-trust) yüklenmez. Genel yapılandırmanız ve komut satırı seçenekleri geçerli olmaya devam eder.
+- **Ayarlar**: Deponun kendi `repomix.config.*` dosyası, siz [ona güvenmeyi seçmedikçe](/tr/guide/security#remote-repository-config-trust) yüklenmez. Komut satırı seçenekleri geçerli olmaya devam eder; genel yapılandırmanız ise yalnızca deponun yapılandırması yüklenmediğinde kullanılır.
+- **Dosya işlemcileri**: [Dosya işlemcileri](/tr/guide/configuration#dosya-islemcileri), genel yapılandırmanızda tanımlı olsalar bile yalnızca `--remote-trust-config` ile çalışır.
 - **Git bilgileri**: Diff'ler, log'lar ve değişiklik sıklığına göre sıralama kullanılamaz.
 - **İkili dosyalar**: GitHub arşivinde `.png` gibi ikili uzantılı dosyalar dizin yapısında da yer almaz.
 - **Çıktı**: Sonuç geçerli dizininize kaydedilir ve geçici klasör silinir.

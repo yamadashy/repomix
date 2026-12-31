@@ -189,7 +189,8 @@ Vedi [Ottimizzazione del conteggio token](/it/guide/usage#ottimizzazione-del-con
 Con `--remote`, Repomix scarica prima il repository in una cartella temporanea sul tuo computer, poi esegue lì gli stessi passaggi. Ecco le differenze:
 
 - **Rete**: quando può, Repomix scarica un archivio da GitHub; altrimenti clona il repository con Git. I passaggi successivi vengono eseguiti sul tuo computer.
-- **Impostazioni**: il `repomix.config.*` del repository non viene caricato, a meno che tu non [scelga di considerarlo attendibile](/it/guide/security#remote-repository-config-trust). La tua configurazione globale e le opzioni della riga di comando restano valide.
+- **Impostazioni**: il `repomix.config.*` del repository non viene caricato, a meno che tu non [scelga di considerarlo attendibile](/it/guide/security#remote-repository-config-trust). Le opzioni della riga di comando restano valide, mentre la tua configurazione globale viene usata solo quando quella del repository non viene caricata.
+- **Processori di file**: i [processori di file](/it/guide/configuration#processori-di-file) vengono eseguiti solo con `--remote-trust-config`, anche se sono impostati nella tua configurazione globale.
 - **Informazioni di Git**: diff, log e ordinamento per frequenza di modifica non sono disponibili.
 - **File binari**: con un archivio di GitHub, i file con estensione binaria come `.png` non compaiono nemmeno nella struttura delle directory.
 - **Output**: il risultato viene salvato nella directory corrente e la cartella temporanea viene eliminata.

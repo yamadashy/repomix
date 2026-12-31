@@ -189,7 +189,8 @@ See [Token Count Optimization](/guide/usage#token-count-optimization) and [what 
 With `--remote`, Repomix first downloads the repository to a temporary folder on your computer, then runs the same steps there. These things differ:
 
 - **Network**: Repomix downloads an archive from GitHub when it can, and otherwise clones the repository with Git. The steps after that run on your computer.
-- **Settings**: the repository's own `repomix.config.*` is not loaded unless you [choose to trust it](/guide/security#remote-repository-config-trust). Your global config and command line options still apply.
+- **Settings**: the repository's own `repomix.config.*` is not loaded unless you [choose to trust it](/guide/security#remote-repository-config-trust). Your command line options still apply, and your global config is used only when the repository's config is not loaded.
+- **File processors**: [file processors](/guide/configuration#file-processors) run only with `--remote-trust-config`, even if they are set in your global config.
 - **Git information**: diffs, logs and sorting by change frequency are not available.
 - **Binary files**: in a GitHub archive, files with a binary extension such as `.png` are left out of the directory structure too.
 - **Output**: the result is saved in your current directory, and the temporary folder is deleted.

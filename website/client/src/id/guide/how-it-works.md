@@ -189,7 +189,8 @@ Lihat [Optimasi Jumlah Token](/id/guide/usage#optimasi-jumlah-token) dan [apa ya
 Dengan `--remote`, Repomix lebih dulu mengunduh repositori ke folder sementara di komputer Anda, lalu menjalankan langkah yang sama di sana. Perbedaannya:
 
 - **Jaringan**: Repomix mengunduh arsip dari GitHub jika bisa, dan jika tidak, meng-clone repositori dengan Git. Langkah selanjutnya berjalan di komputer Anda.
-- **Pengaturan**: `repomix.config.*` milik repositori itu tidak dimuat kecuali Anda [memilih untuk memercayainya](/id/guide/security#remote-repository-config-trust). Konfigurasi global Anda dan opsi baris perintah tetap berlaku.
+- **Pengaturan**: `repomix.config.*` milik repositori itu tidak dimuat kecuali Anda [memilih untuk memercayainya](/id/guide/security#remote-repository-config-trust). Opsi baris perintah tetap berlaku, dan konfigurasi global Anda hanya dipakai jika konfigurasi repositori tidak dimuat.
+- **Prosesor file**: [prosesor file](/id/guide/configuration#prosesor-file) hanya berjalan dengan `--remote-trust-config`, meskipun diatur di konfigurasi global Anda.
 - **Informasi Git**: diff, log, dan pengurutan berdasarkan frekuensi perubahan tidak tersedia.
 - **File biner**: pada arsip GitHub, file dengan ekstensi biner seperti `.png` juga tidak tercantum di struktur direktori.
 - **Output**: hasilnya disimpan di direktori Anda saat ini, dan folder sementara dihapus.

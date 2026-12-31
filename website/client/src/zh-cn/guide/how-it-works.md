@@ -189,7 +189,8 @@ Repomix 在你的电脑上统计 token，默认使用 OpenAI 的 `o200k_base` �
 使用 `--remote` 时，Repomix 会先把仓库下载到你电脑上的临时文件夹，然后在那里执行同样的步骤。不同之处如下：
 
 - **网络**：Repomix 会尽可能从 GitHub 下载归档文件，否则用 Git 克隆仓库。之后的步骤都在你的电脑上运行。
-- **设置**：除非你[选择信任](/zh-cn/guide/security#remote-repository-config-trust)，否则不会加载仓库自带的 `repomix.config.*`。你的全局配置和命令行选项仍然有效。
+- **设置**：除非你[选择信任](/zh-cn/guide/security#remote-repository-config-trust)，否则不会加载仓库自带的 `repomix.config.*`。命令行选项仍然有效，而你的全局配置只在没有加载仓库配置时使用。
+- **文件处理器**：[文件处理器](/zh-cn/guide/configuration#文件处理器)只有在使用 `--remote-trust-config` 时才会运行，即使它们是在你的全局配置中设置的。
 - **Git 信息**：无法获取 diff 和提交日志，也无法按改动频率排序。
 - **二进制文件**：通过 GitHub 归档下载时，`.png` 等带有二进制扩展名的文件也不会出现在目录结构中。
 - **输出**：结果保存在当前目录，临时文件夹会被删除。

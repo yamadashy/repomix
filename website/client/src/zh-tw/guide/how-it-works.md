@@ -189,7 +189,8 @@ Repomix 在你的電腦上計算 token，預設使用 OpenAI 的 `o200k_base` �
 使用 `--remote` 時，Repomix 會先把儲存庫下載到你電腦上的暫存資料夾，然後在那裡執行同樣的步驟。不同之處如下：
 
 - **網路**：Repomix 會盡可能從 GitHub 下載封存檔，否則用 Git 複製（clone）儲存庫。之後的步驟都在你的電腦上執行。
-- **設定**：除非你[選擇信任](/zh-tw/guide/security#remote-repository-config-trust)，否則不會載入儲存庫自帶的 `repomix.config.*`。你的全域設定和命令列選項仍然有效。
+- **設定**：除非你[選擇信任](/zh-tw/guide/security#remote-repository-config-trust)，否則不會載入儲存庫自帶的 `repomix.config.*`。命令列選項仍然有效，而你的全域設定只在沒有載入儲存庫設定時使用。
+- **檔案處理器**：[檔案處理器](/zh-tw/guide/configuration#檔案處理器)只有在使用 `--remote-trust-config` 時才會執行，即使它們是在你的全域設定中設定的。
 - **Git 資訊**：無法取得 diff 和提交日誌，也無法依變更頻率排序。
 - **二進位檔案**：透過 GitHub 封存檔下載時，`.png` 等帶有二進位副檔名的檔案也不會出現在目錄結構中。
 - **輸出**：結果儲存在目前目錄，暫存資料夾會被刪除。
