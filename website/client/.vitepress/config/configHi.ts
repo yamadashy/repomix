@@ -44,6 +44,7 @@ export const configHi = defineConfig({
         {
           text: 'उन्नत',
           items: [
+            { text: 'कोडिंग एजेंटों के साथ उपयोग', link: '/hi/guide/coding-agents' },
             { text: 'MCP सर्वर', link: '/hi/guide/mcp-server' },
             { text: 'Claude Code प्लगइन्स', link: '/hi/guide/claude-code-plugins' },
             { text: 'Agent Skills जनरेशन', link: '/hi/guide/agent-skills-generation' },

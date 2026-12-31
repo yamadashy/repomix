@@ -42,6 +42,7 @@ export const configJa = defineConfig({
         {
           text: '高度な使い方',
           items: [
+            { text: 'コーディングエージェントで使う', link: '/ja/guide/coding-agents' },
             { text: 'MCPサーバー', link: '/ja/guide/mcp-server' },
             { text: 'Claude Codeプラグイン', link: '/ja/guide/claude-code-plugins' },
             { text: 'Agent Skills生成', link: '/ja/guide/agent-skills-generation' },
