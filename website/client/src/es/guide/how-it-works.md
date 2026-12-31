@@ -130,7 +130,7 @@ Repomix recorre la carpeta. Si defines patrones de inclusión, con `--include` o
 - `.gitignore`, `.ignore` y `.repomixignore`
 - tus propios patrones de exclusión
 
-Las reglas de exclusión también se aplican a los archivos que coinciden con un patrón de inclusión. No hace falta que un archivo esté confirmado en Git para empaquetarlo. Repomix también descarta su propio archivo de salida.
+Las reglas de exclusión también se aplican a los archivos que coinciden con un patrón de inclusión. No hace falta que un archivo esté confirmado en Git para empaquetarlo. Repomix también descarta su propio archivo de salida. Con `--include-diffs`, los diffs pueden mostrar igualmente cambios en archivos excluidos.
 
 Consulta [Patrones de inclusión](/es/guide/configuration#patrones-de-inclusion) y [Patrones de ignorar](/es/guide/configuration#patrones-de-ignorar).
 
@@ -190,7 +190,7 @@ Con `--remote`, Repomix descarga primero el repositorio en una carpeta temporal 
 
 - **Red**: Repomix descarga un archivo comprimido de GitHub cuando puede y, si no, clona el repositorio con Git. Los pasos siguientes se ejecutan en tu ordenador.
 - **Configuración**: el `repomix.config.*` del propio repositorio no se carga a menos que [decidas confiar en él](/es/guide/security#remote-repository-config-trust). Las opciones de la línea de comandos se siguen aplicando, y tu configuración global solo se usa cuando no se carga la del repositorio.
-- **Procesadores de archivos**: los [procesadores de archivos](/es/guide/configuration#procesadores-de-archivos) solo se ejecutan con `--remote-trust-config`, aunque estén definidos en tu configuración global.
+- **Procesadores de archivos**: los [procesadores de archivos](/es/guide/configuration#procesadores-de-archivos) solo se ejecutan si confías en la configuración del repositorio, aunque estén definidos en tu configuración global.
 - **Información de Git**: los diffs, los logs y la ordenación por frecuencia de cambios no están disponibles.
 - **Archivos binarios**: cuando se descarga el archivo comprimido de GitHub, los archivos con extensión binaria, como `.png`, tampoco aparecen en la estructura de directorios.
 - **Salida**: el resultado se guarda en tu directorio actual y la carpeta temporal se elimina.

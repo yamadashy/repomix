@@ -130,7 +130,7 @@ Repomix looks through the folder. If you set include patterns, with `--include` 
 - `.gitignore`, `.ignore` and `.repomixignore`
 - your own ignore patterns
 
-Ignore rules also apply to files that match an include pattern. Files do not have to be committed to Git to be packed. Repomix also leaves out its own output file.
+Ignore rules also apply to files that match an include pattern. Files do not have to be committed to Git to be packed. Repomix also leaves out its own output file. With `--include-diffs`, the diffs can still show changes to excluded files.
 
 See [Include Patterns](/guide/configuration#include-patterns) and [Ignore Patterns](/guide/configuration#ignore-patterns).
 
@@ -190,7 +190,7 @@ With `--remote`, Repomix first downloads the repository to a temporary folder on
 
 - **Network**: Repomix downloads an archive from GitHub when it can, and otherwise clones the repository with Git. The steps after that run on your computer.
 - **Settings**: the repository's own `repomix.config.*` is not loaded unless you [choose to trust it](/guide/security#remote-repository-config-trust). Your command line options still apply, and your global config is used only when the repository's config is not loaded.
-- **File processors**: [file processors](/guide/configuration#file-processors) run only with `--remote-trust-config`, even if they are set in your global config.
+- **File processors**: [file processors](/guide/configuration#file-processors) run only when you trust the repository's config, even if they are set in your global config.
 - **Git information**: diffs, logs and sorting by change frequency are not available.
 - **Binary files**: in a GitHub archive, files with a binary extension such as `.png` are left out of the directory structure too.
 - **Output**: the result is saved in your current directory, and the temporary folder is deleted.

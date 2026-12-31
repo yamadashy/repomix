@@ -130,7 +130,7 @@ Repomix 會走訪資料夾。如果你透過 `--include` 或設定檔設定了�
 - `.gitignore`、`.ignore` 和 `.repomixignore`
 - 你自己設定的忽略模式
 
-忽略規則同樣適用於符合包含模式的檔案。檔案不必提交到 Git 也能打包。Repomix 還會排除自己的輸出檔案。
+忽略規則同樣適用於符合包含模式的檔案。檔案不必提交到 Git 也能打包。Repomix 還會排除自己的輸出檔案。不過，使用 `--include-diffs` 時，diff 中仍可能包含被排除檔案的變更。
 
 請參閱[包含模式](/zh-tw/guide/configuration#包含模式)和[忽略模式](/zh-tw/guide/configuration#忽略模式)。
 
@@ -190,7 +190,7 @@ Repomix 在你的電腦上計算 token，預設使用 OpenAI 的 `o200k_base` �
 
 - **網路**：Repomix 會盡可能從 GitHub 下載封存檔，否則用 Git 複製（clone）儲存庫。之後的步驟都在你的電腦上執行。
 - **設定**：除非你[選擇信任](/zh-tw/guide/security#remote-repository-config-trust)，否則不會載入儲存庫自帶的 `repomix.config.*`。命令列選項仍然有效，而你的全域設定只在沒有載入儲存庫設定時使用。
-- **檔案處理器**：[檔案處理器](/zh-tw/guide/configuration#檔案處理器)只有在使用 `--remote-trust-config` 時才會執行，即使它們是在你的全域設定中設定的。
+- **檔案處理器**：[檔案處理器](/zh-tw/guide/configuration#檔案處理器)只有在你信任儲存庫設定時才會執行，即使它們是在你的全域設定中設定的。
 - **Git 資訊**：無法取得 diff 和提交日誌，也無法依變更頻率排序。
 - **二進位檔案**：透過 GitHub 封存檔下載時，`.png` 等帶有二進位副檔名的檔案也不會出現在目錄結構中。
 - **輸出**：結果儲存在目前目錄，暫存資料夾會被刪除。

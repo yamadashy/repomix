@@ -130,7 +130,7 @@ Repomix는 폴더를 살펴봅니다. `--include`나 설정 파일로 포함 패
 - `.gitignore`, `.ignore`, `.repomixignore`
 - 직접 지정한 무시 패턴
 
-무시 규칙은 포함 패턴과 일치하는 파일에도 적용됩니다. Git에 커밋하지 않은 파일도 패키징됩니다. Repomix 자신의 출력 파일도 제외됩니다.
+무시 규칙은 포함 패턴과 일치하는 파일에도 적용됩니다. Git에 커밋하지 않은 파일도 패키징됩니다. Repomix 자신의 출력 파일도 제외됩니다. 단, `--include-diffs`를 사용하면 제외한 파일의 변경 사항도 diff에 포함될 수 있습니다.
 
 [포함 패턴](/ko/guide/configuration#포함-패턴)과 [무시 패턴](/ko/guide/configuration#무시-패턴)을 참고하세요.
 
@@ -190,7 +190,7 @@ Repomix는 [Secretlint](https://github.com/secretlint/secretlint)로 API 키, �
 
 - **네트워크**: GitHub에서는 가능하면 아카이브를 내려받고, 그렇지 않으면 Git으로 저장소를 클론합니다. 그 이후 단계는 내 컴퓨터에서 실행됩니다.
 - **설정**: 저장소에 들어 있는 `repomix.config.*`는 [신뢰하겠다고 지정](/ko/guide/security#remote-repository-config-trust)하지 않으면 불러오지 않습니다. 명령줄 옵션은 그대로 적용되며, 내 전역 설정은 저장소의 설정을 불러오지 않을 때만 사용됩니다.
-- **파일 프로세서**: [파일 프로세서](/ko/guide/configuration#파일-프로세서)는 내 전역 설정에 지정했더라도 `--remote-trust-config`를 사용할 때만 실행됩니다.
+- **파일 프로세서**: [파일 프로세서](/ko/guide/configuration#파일-프로세서)는 내 전역 설정에 지정했더라도 저장소의 설정을 신뢰할 때만 실행됩니다.
 - **Git 정보**: diff, 로그, 변경 빈도순 정렬은 사용할 수 없습니다.
 - **바이너리 파일**: GitHub 아카이브에서는 `.png`처럼 바이너리 확장자를 가진 파일이 디렉터리 구조에서도 빠집니다.
 - **출력**: 결과는 현재 디렉터리에 저장되고 임시 폴더는 삭제됩니다.

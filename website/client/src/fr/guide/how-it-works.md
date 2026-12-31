@@ -130,7 +130,7 @@ Repomix parcourt le dossier. Si vous définissez des motifs d'inclusion, avec `-
 - à `.gitignore`, `.ignore` et `.repomixignore`
 - à vos propres motifs d'exclusion
 
-Les règles d'exclusion s'appliquent aussi aux fichiers qui correspondent à un motif d'inclusion. Un fichier n'a pas besoin d'être commité dans Git pour être empaqueté. Repomix écarte aussi son propre fichier de sortie.
+Les règles d'exclusion s'appliquent aussi aux fichiers qui correspondent à un motif d'inclusion. Un fichier n'a pas besoin d'être commité dans Git pour être empaqueté. Repomix écarte aussi son propre fichier de sortie. Avec `--include-diffs`, les diffs peuvent quand même montrer des modifications de fichiers exclus.
 
 Voir [Motifs d'inclusion](/fr/guide/configuration#motifs-d-inclusion) et [Motifs d'ignorance](/fr/guide/configuration#motifs-d-ignorance).
 
@@ -190,7 +190,7 @@ Avec `--remote`, Repomix télécharge d'abord le dépôt dans un dossier tempora
 
 - **Réseau** : Repomix télécharge une archive depuis GitHub quand c'est possible, sinon il clone le dépôt avec Git. Les étapes suivantes s'exécutent sur votre ordinateur.
 - **Paramètres** : le `repomix.config.*` du dépôt n'est pas chargé, sauf si vous [choisissez de lui faire confiance](/fr/guide/security#remote-repository-config-trust). Les options de la ligne de commande s'appliquent toujours, et votre configuration globale n'est utilisée que si celle du dépôt n'est pas chargée.
-- **Processeurs de fichiers** : les [processeurs de fichiers](/fr/guide/configuration#processeurs-de-fichiers) ne s'exécutent qu'avec `--remote-trust-config`, même s'ils sont définis dans votre configuration globale.
+- **Processeurs de fichiers** : les [processeurs de fichiers](/fr/guide/configuration#processeurs-de-fichiers) ne s'exécutent que si vous faites confiance à la configuration du dépôt, même s'ils sont définis dans votre configuration globale.
 - **Informations Git** : les diffs, les logs et le tri par fréquence de modification ne sont pas disponibles.
 - **Fichiers binaires** : avec une archive GitHub, les fichiers dont l'extension est binaire, comme `.png`, sont aussi absents de la structure des répertoires.
 - **Sortie** : le résultat est enregistré dans votre répertoire courant et le dossier temporaire est supprimé.

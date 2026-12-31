@@ -130,7 +130,7 @@ Repomix klasörü tarar. `--include` ile veya yapılandırma dosyasında dahil e
 - `.gitignore`, `.ignore` ve `.repomixignore`
 - kendi yok sayma kalıplarınız
 
-Yok sayma kuralları, dahil etme kalıplarıyla eşleşen dosyalar için de geçerlidir. Bir dosyanın paketlenmesi için Git'e commit edilmiş olması gerekmez. Repomix kendi çıktı dosyasını da dışarıda bırakır.
+Yok sayma kuralları, dahil etme kalıplarıyla eşleşen dosyalar için de geçerlidir. Bir dosyanın paketlenmesi için Git'e commit edilmiş olması gerekmez. Repomix kendi çıktı dosyasını da dışarıda bırakır. `--include-diffs` ile diff'ler, hariç tutulan dosyalardaki değişiklikleri yine de gösterebilir.
 
 Bkz. [Dahil Etme Kalıpları](/tr/guide/configuration#dahil-etme-kalıpları) ve [Yok Sayma Kalıpları](/tr/guide/configuration#yoksayma-kalıpları).
 
@@ -190,7 +190,7 @@ Bkz. [Token Sayısı Optimizasyonu](/tr/guide/usage#token-sayısı-optimizasyonu
 
 - **Ağ**: Repomix mümkünse GitHub'dan bir arşiv indirir, değilse depoyu Git ile klonlar. Sonraki adımlar bilgisayarınızda çalışır.
 - **Ayarlar**: Deponun kendi `repomix.config.*` dosyası, siz [ona güvenmeyi seçmedikçe](/tr/guide/security#remote-repository-config-trust) yüklenmez. Komut satırı seçenekleri geçerli olmaya devam eder; genel yapılandırmanız ise yalnızca deponun yapılandırması yüklenmediğinde kullanılır.
-- **Dosya işlemcileri**: [Dosya işlemcileri](/tr/guide/configuration#dosya-islemcileri), genel yapılandırmanızda tanımlı olsalar bile yalnızca `--remote-trust-config` ile çalışır.
+- **Dosya işlemcileri**: [Dosya işlemcileri](/tr/guide/configuration#dosya-islemcileri), genel yapılandırmanızda tanımlı olsalar bile yalnızca deponun yapılandırmasına güvendiğinizde çalışır.
 - **Git bilgileri**: Diff'ler, log'lar ve değişiklik sıklığına göre sıralama kullanılamaz.
 - **İkili dosyalar**: GitHub arşivinde `.png` gibi ikili uzantılı dosyalar dizin yapısında da yer almaz.
 - **Çıktı**: Sonuç geçerli dizininize kaydedilir ve geçici klasör silinir.

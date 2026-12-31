@@ -130,7 +130,7 @@ Repomix durchsucht den Ordner. Wenn Sie Include-Muster angeben, mit `--include` 
 - `.gitignore`, `.ignore` und `.repomixignore`
 - Ihre eigenen Ignorier-Muster
 
-Die Ignorierregeln gelten auch für Dateien, die zu einem Include-Muster passen. Dateien müssen nicht in Git committet sein, um gepackt zu werden. Auch seine eigene Ausgabedatei lässt Repomix weg.
+Die Ignorierregeln gelten auch für Dateien, die zu einem Include-Muster passen. Dateien müssen nicht in Git committet sein, um gepackt zu werden. Auch seine eigene Ausgabedatei lässt Repomix weg. Mit `--include-diffs` können die Diffs trotzdem Änderungen an ausgeschlossenen Dateien enthalten.
 
 Siehe [Include-Muster](/de/guide/configuration#include-muster) und [Ignorier-Muster](/de/guide/configuration#ignorier-muster).
 
@@ -190,7 +190,7 @@ Mit `--remote` lädt Repomix das Repository zuerst in einen temporären Ordner a
 
 - **Netzwerk**: Von GitHub lädt Repomix nach Möglichkeit ein Archiv herunter, sonst klont es das Repository mit Git. Die weiteren Schritte laufen auf Ihrem Rechner.
 - **Einstellungen**: Die `repomix.config.*` des Repositorys wird nur geladen, wenn Sie ihr [ausdrücklich vertrauen](/de/guide/security#remote-repository-config-trust). Ihre Kommandozeilenoptionen gelten weiterhin. Ihre globale Konfiguration wird nur verwendet, wenn die Konfiguration des Repositorys nicht geladen wird.
-- **Dateiprozessoren**: [Dateiprozessoren](/de/guide/configuration#dateiprozessoren) laufen nur mit `--remote-trust-config`, auch wenn sie in Ihrer globalen Konfiguration stehen.
+- **Dateiprozessoren**: [Dateiprozessoren](/de/guide/configuration#dateiprozessoren) laufen nur, wenn Sie der Konfiguration des Repositorys vertrauen, auch wenn sie in Ihrer globalen Konfiguration stehen.
 - **Git-Informationen**: Diffs, Logs und die Sortierung nach Änderungshäufigkeit sind nicht verfügbar.
 - **Binärdateien**: Bei einem GitHub-Archiv fehlen Dateien mit einer binären Dateiendung wie `.png` auch in der Verzeichnisstruktur.
 - **Ausgabe**: Das Ergebnis wird in Ihrem aktuellen Verzeichnis gespeichert, und der temporäre Ordner wird gelöscht.

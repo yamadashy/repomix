@@ -130,7 +130,7 @@ Repomix esamina la cartella. Se imposti dei pattern di inclusione, con `--includ
 - `.gitignore`, `.ignore` e `.repomixignore`
 - i tuoi pattern di esclusione
 
-Le regole di esclusione valgono anche per i file che corrispondono a un pattern di inclusione. Per impacchettare un file non è necessario averlo incluso in un commit Git. Repomix scarta anche il proprio file di output.
+Le regole di esclusione valgono anche per i file che corrispondono a un pattern di inclusione. Per impacchettare un file non è necessario averlo incluso in un commit Git. Repomix scarta anche il proprio file di output. Con `--include-diffs`, i diff possono comunque mostrare modifiche ai file esclusi.
 
 Vedi [Pattern di inclusione](/it/guide/configuration#pattern-di-inclusione) e [Pattern di esclusione](/it/guide/configuration#pattern-di-esclusione).
 
@@ -190,7 +190,7 @@ Con `--remote`, Repomix scarica prima il repository in una cartella temporanea s
 
 - **Rete**: quando può, Repomix scarica un archivio da GitHub; altrimenti clona il repository con Git. I passaggi successivi vengono eseguiti sul tuo computer.
 - **Impostazioni**: il `repomix.config.*` del repository non viene caricato, a meno che tu non [scelga di considerarlo attendibile](/it/guide/security#remote-repository-config-trust). Le opzioni della riga di comando restano valide, mentre la tua configurazione globale viene usata solo quando quella del repository non viene caricata.
-- **Processori di file**: i [processori di file](/it/guide/configuration#processori-di-file) vengono eseguiti solo con `--remote-trust-config`, anche se sono impostati nella tua configurazione globale.
+- **Processori di file**: i [processori di file](/it/guide/configuration#processori-di-file) vengono eseguiti solo se consideri attendibile la configurazione del repository, anche se sono impostati nella tua configurazione globale.
 - **Informazioni di Git**: diff, log e ordinamento per frequenza di modifica non sono disponibili.
 - **File binari**: con un archivio di GitHub, i file con estensione binaria come `.png` non compaiono nemmeno nella struttura delle directory.
 - **Output**: il risultato viene salvato nella directory corrente e la cartella temporanea viene eliminata.

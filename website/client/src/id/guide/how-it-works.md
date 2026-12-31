@@ -130,7 +130,7 @@ Repomix menelusuri folder. Jika Anda menetapkan pola include, dengan `--include`
 - `.gitignore`, `.ignore`, dan `.repomixignore`
 - pola ignore Anda sendiri
 
-Aturan ignore juga berlaku untuk file yang cocok dengan pola include. File tidak harus sudah di-commit ke Git agar bisa dikemas. Repomix juga menyisihkan file output-nya sendiri.
+Aturan ignore juga berlaku untuk file yang cocok dengan pola include. File tidak harus sudah di-commit ke Git agar bisa dikemas. Repomix juga menyisihkan file output-nya sendiri. Dengan `--include-diffs`, diff tetap dapat memuat perubahan pada file yang dikecualikan.
 
 Lihat [Menyertakan file tertentu](/id/guide/usage#menyertakan-file-tertentu) dan [Pola Ignore](/id/guide/configuration#pola-ignore).
 
@@ -190,7 +190,7 @@ Dengan `--remote`, Repomix lebih dulu mengunduh repositori ke folder sementara d
 
 - **Jaringan**: Repomix mengunduh arsip dari GitHub jika bisa, dan jika tidak, meng-clone repositori dengan Git. Langkah selanjutnya berjalan di komputer Anda.
 - **Pengaturan**: `repomix.config.*` milik repositori itu tidak dimuat kecuali Anda [memilih untuk memercayainya](/id/guide/security#remote-repository-config-trust). Opsi baris perintah tetap berlaku, dan konfigurasi global Anda hanya dipakai jika konfigurasi repositori tidak dimuat.
-- **Prosesor file**: [prosesor file](/id/guide/configuration#prosesor-file) hanya berjalan dengan `--remote-trust-config`, meskipun diatur di konfigurasi global Anda.
+- **Prosesor file**: [prosesor file](/id/guide/configuration#prosesor-file) hanya berjalan jika Anda memercayai konfigurasi repositori, meskipun diatur di konfigurasi global Anda.
 - **Informasi Git**: diff, log, dan pengurutan berdasarkan frekuensi perubahan tidak tersedia.
 - **File biner**: pada arsip GitHub, file dengan ekstensi biner seperti `.png` juga tidak tercantum di struktur direktori.
 - **Output**: hasilnya disimpan di direktori Anda saat ini, dan folder sementara dihapus.

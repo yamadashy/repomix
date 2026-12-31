@@ -130,7 +130,7 @@ O Repomix percorre a pasta. Se você definir padrões de inclusão, com `--inclu
 - `.gitignore`, `.ignore` e `.repomixignore`
 - seus próprios padrões de exclusão
 
-As regras de exclusão também valem para os arquivos que correspondem a um padrão de inclusão. Um arquivo não precisa ter sido commitado no Git para ser empacotado. O Repomix também deixa de fora o próprio arquivo de saída.
+As regras de exclusão também valem para os arquivos que correspondem a um padrão de inclusão. Um arquivo não precisa ter sido commitado no Git para ser empacotado. O Repomix também deixa de fora o próprio arquivo de saída. Com `--include-diffs`, os diffs ainda podem mostrar alterações em arquivos excluídos.
 
 Veja [Padrões de inclusão](/pt-br/guide/configuration#padroes-de-inclusao) e [Padrões de ignorar](/pt-br/guide/configuration#padroes-de-ignorar).
 
@@ -190,7 +190,7 @@ Com `--remote`, o Repomix primeiro baixa o repositório para uma pasta temporár
 
 - **Rede**: o Repomix baixa um arquivo compactado do GitHub quando possível; caso contrário, clona o repositório com o Git. As etapas seguintes rodam no seu computador.
 - **Configurações**: o `repomix.config.*` do próprio repositório não é carregado, a menos que você [escolha confiar nele](/pt-br/guide/security#remote-repository-config-trust). As opções da linha de comando continuam valendo, e sua configuração global só é usada quando a do repositório não é carregada.
-- **Processadores de arquivos**: os [processadores de arquivos](/pt-br/guide/configuration#processadores-de-arquivos) só são executados com `--remote-trust-config`, mesmo que estejam definidos na sua configuração global.
+- **Processadores de arquivos**: os [processadores de arquivos](/pt-br/guide/configuration#processadores-de-arquivos) só são executados se você confiar na configuração do repositório, mesmo que estejam definidos na sua configuração global.
 - **Informações do Git**: diffs, logs e ordenação por frequência de alterações não estão disponíveis.
 - **Arquivos binários**: quando o repositório vem como arquivo compactado do GitHub, os arquivos com extensão binária, como `.png`, também ficam fora da estrutura de diretórios.
 - **Saída**: o resultado é salvo no seu diretório atual, e a pasta temporária é excluída.

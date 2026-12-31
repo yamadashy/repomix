@@ -130,7 +130,7 @@ Repomix duyệt qua thư mục. Nếu bạn đặt mẫu include, bằng `--incl
 - `.gitignore`, `.ignore` và `.repomixignore`
 - các mẫu ignore của riêng bạn
 
-Quy tắc loại trừ cũng áp dụng cho các tệp khớp với mẫu include. Tệp chưa được commit vào Git vẫn có thể được đóng gói. Repomix cũng bỏ qua tệp đầu ra của chính nó.
+Quy tắc loại trừ cũng áp dụng cho các tệp khớp với mẫu include. Tệp chưa được commit vào Git vẫn có thể được đóng gói. Repomix cũng bỏ qua tệp đầu ra của chính nó. Với `--include-diffs`, bản diff vẫn có thể chứa thay đổi trong các tệp bị loại trừ.
 
 Xem [Chọn các tệp cụ thể](/vi/guide/usage#bao-gom-cac-tep-cu-the) và [Mẫu ignore](/vi/guide/configuration#mau-ignore).
 
@@ -190,7 +190,7 @@ Với `--remote`, Repomix trước tiên tải kho lưu trữ về một thư m�
 
 - **Mạng**: Repomix tải gói nén từ GitHub khi có thể, nếu không thì clone kho lưu trữ bằng Git. Các bước sau đó chạy trên máy của bạn.
 - **Thiết lập**: `repomix.config.*` của kho lưu trữ đó không được nạp trừ khi bạn [chọn tin cậy nó](/vi/guide/security#remote-repository-config-trust). Các tùy chọn dòng lệnh vẫn có hiệu lực, còn cấu hình toàn cục của bạn chỉ được dùng khi cấu hình của kho lưu trữ không được nạp.
-- **Bộ xử lý file**: [bộ xử lý file](/vi/guide/configuration#bo-xu-ly-file) chỉ chạy khi có `--remote-trust-config`, kể cả khi được đặt trong cấu hình toàn cục của bạn.
+- **Bộ xử lý file**: [bộ xử lý file](/vi/guide/configuration#bo-xu-ly-file) chỉ chạy khi bạn tin cậy cấu hình của kho lưu trữ, kể cả khi được đặt trong cấu hình toàn cục của bạn.
 - **Thông tin Git**: không có diff, log hay tính năng sắp xếp theo tần suất thay đổi.
 - **Tệp nhị phân**: với gói nén từ GitHub, các tệp có phần mở rộng nhị phân như `.png` cũng không có trong cấu trúc thư mục.
 - **Đầu ra**: kết quả được lưu trong thư mục hiện tại của bạn, còn thư mục tạm bị xóa.
