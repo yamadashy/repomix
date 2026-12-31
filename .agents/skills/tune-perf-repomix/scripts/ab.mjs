@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare two Repomix builds on real repositories: wall time, peak memory and output bytes.
+// Compare two Repomix builds on real repositories: wall time, peak memory, instructions and output bytes.
 // Dependency-free. Run without options for the usage.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,13 +10,16 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const USAGE = `usage: ab.mjs --base <dir> --head <dir> --repo <path> [--repo <path> ...]
-              [--runs 10] [--cache warm|cold|both] [-- <repomix options>]
+              [--runs 10] [--cache warm|cold|both|edited] [-- <repomix options>]
 
 --runs is per build, after one unmeasured run. "cold" turns off only the token count cache, not the OS file cache.
+"both" runs warm and cold. "edited" warms the cache, then changes one temporary file per pair of runs.
 Exits 1 when a run fails, the outputs differ, or another timing holds the lock.`;
 const LOCK = path.join(os.tmpdir(), 'repomix-ab.lock');
 
 const cores = os.cpus().length; // the whole machine, like the load figures; taskset does not lower it
+// Some macOS sandboxes deny the sysctl used by time -l, making even a successful run exit 1.
+const macTime = process.platform === 'darwin' && spawnSync('/usr/bin/time', ['-l', '/usr/bin/true']).status === 0;
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'repomix-ab-'));
 let child;
 process.on('exit', () => {
@@ -27,7 +30,12 @@ process.on('exit', () => {
 });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(signal, () => {
-    child?.kill('SIGKILL');
+    // Kill time and the CLI together when they run in their own process group.
+    if (macTime && child?.pid && child.exitCode === null) {
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch {}
+    } else child?.kill('SIGKILL');
     process.exit(130);
   });
 }
@@ -93,9 +101,13 @@ const run = async (build, repo, state, extra) => {
   if (state === 'cold') env.REPOMIX_TOKEN_CACHE = '0';
   // -o comes last so that it wins over one in the extra options and nothing lands in the repository.
   const args = ['--require', hook, path.join(build.dir, 'bin/repomix.cjs'), ...extra, '-o', path.join(out, 'pack')];
+  const timeFile = path.join(work, 'time');
+  if (macTime) args.unshift('-l', '-o', timeFile, process.execPath);
   const log = fs.openSync(logFile, 'w');
   const [busy, start] = [busyTime(), performance.now()];
-  child = spawn(process.execPath, args, { cwd: repo, env, stdio: ['ignore', log, log] });
+  child = spawn(macTime ? '/usr/bin/time' : process.execPath, args, {
+    cwd: repo, env, stdio: ['ignore', log, log], detached: macTime,
+  });
   const [code, signal] = await once(child, 'exit');
   const wall = performance.now() - start;
   const allBusy = busyTime() - busy;
@@ -108,7 +120,9 @@ const run = async (build, repo, state, extra) => {
   for (const file of files) hash.update(`${file}\0`).update(fs.readFileSync(path.join(out, file)));
   const usage = JSON.parse(fs.readFileSync(usageFile, 'utf8'));
   const others = (allBusy - (usage.userCPUTime + usage.systemCPUTime) / 1000) / wall; // in cores
-  return { wall, memory: usage.maxRSS / 1024, others, hash: hash.digest('hex') };
+  const timing = macTime && fs.existsSync(timeFile) ? fs.readFileSync(timeFile, 'utf8') : '';
+  const instr = Number(timing.match(/(\d+)\s+instructions retired/)?.[1] ?? 0) / 1e6;
+  return { wall, memory: usage.maxRSS / 1024, instr, others, hash: hash.digest('hex') };
 };
 
 const median = (sorted) => (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
@@ -121,16 +135,25 @@ const report = (label, unit, samples) => {
 
 const compare = async (dirs, repo, state, runs, extra) => {
   const builds = ['base', 'head'].map((name) => ({ name, dir: dirs[name], results: [] }));
+  // Pack a second root so the edit never touches the shared repository.
+  const editDir = state === 'edited' && fs.mkdtempSync(path.join(work, 'edit-'));
+  const edit = (i) => {
+    if (editDir) fs.writeFileSync(path.join(editDir, 'repomix-ab.txt'), `Repomix benchmark edit ${i}\n`);
+  };
+  if (editDir) extra = ['.', editDir, ...extra];
+  edit(0);
   for (const build of builds) {
     build.cache = fs.mkdtempSync(path.join(work, 'cache-'));
     build.first = await run(build, repo, state, extra); // not timed; also fills the token count cache
   }
   for (let i = 0; i < runs; i++) {
+    edit(i + 1);
     for (const build of i % 2 ? builds.toReversed() : builds) build.results.push(await run(build, repo, state, extra));
   }
   console.log(`\n${repo} (${state}, ${runs} runs per build)`);
   console.log(`  ${''.padEnd(8)}${'base'.padEnd(28)}${'head'.padEnd(28)}change`);
-  for (const [key, unit] of [['wall', 'ms'], ['memory', 'MiB']]) {
+  for (const [key, unit] of [['wall', 'ms'], ['memory', 'MiB'], ['instr', 'M']]) {
+    if (key === 'instr' && !builds.every((build) => build.results.every((r) => r.instr > 0))) continue;
     report(key, unit, builds.map((build) => build.results.map((result) => result[key])));
   }
   // Load that starts midway does not show in the check at the start.
@@ -138,10 +161,13 @@ const compare = async (dirs, repo, state, runs, extra) => {
   const usual = median(others);
   const warning = usual > cores / 8 ? 'WARNING: ' : '';
   console.log(`  ${warning}other processes used ${usual.toFixed(1)} of ${cores} cores (up to ${others.at(-1).toFixed(1)})`);
-  // A build that disagrees with itself (for example, the repository changed meanwhile) proves nothing.
-  const [base, head] = builds.map((build) => new Set([build.first, ...build.results].map((result) => result.hash)));
-  const stable = base.size === 1 && head.size === 1;
-  const same = stable && base.has([...head][0]);
+  // Compare matching edits, including the warm-up. Without edits each build must also agree with itself.
+  const [base, head] = builds.map((build) => [build.first, ...build.results].map((result) => result.hash));
+  if (editDir && [base, head].some((hashes) => new Set(hashes).size !== runs + 1)) {
+    fail('Output did not change with every edit. Check that repomix-ab.txt is included.');
+  }
+  const stable = state === 'edited' || (new Set(base).size === 1 && new Set(head).size === 1);
+  const same = stable && base.every((hash, i) => hash === head[i]);
   console.log(`  output  ${same ? 'identical' : stable ? 'DIFFERENT' : 'UNSTABLE: varies between runs of the same build'}`);
   if (!same) process.exitCode = 1;
 };
@@ -151,7 +177,7 @@ const split = argv.includes('--') ? argv.indexOf('--') : argv.length;
 const text = { type: 'string' };
 const options = { base: text, head: text, repo: { ...text, multiple: true }, runs: text, cache: text };
 const { base, head, repo: repos, runs = '10', cache = 'both' } = parseArgs({ args: argv.slice(0, split), options }).values;
-if (!base || !head || !repos || !/^[1-9]\d*$/.test(runs) || !['warm', 'cold', 'both'].includes(cache)) fail(USAGE);
+if (!base || !head || !repos || !/^[1-9]\d*$/.test(runs) || !['warm', 'cold', 'both', 'edited'].includes(cache)) fail(USAGE);
 const dirs = { base: path.resolve(base), head: path.resolve(head) };
 for (const dir of Object.values(dirs)) {
   if (!fs.existsSync(path.join(dir, 'lib/index.js'))) fail(`${dir} is not built. Run npm run build there.`);
