@@ -5,6 +5,7 @@ import { confirm, isCancel } from '@clack/prompts';
 import { beforeEach, describe, expect, type Mock, test, vi } from 'vitest';
 import { runMigrationAction } from '../../../src/cli/actions/migrationAction.js';
 import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
+import { logger as cliLogger } from '../../../src/shared/logger.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
@@ -211,6 +212,18 @@ describe('migrationAction', () => {
     expect(await pathExists(p.newConfigPath)).toBe(false);
   });
 
+  test.each(['stdout', 'stderr'] as const)('sends terminal migration and overwrite questions to %s', async (stream) => {
+    vi.spyOn(cliLogger, 'getOutputStream').mockReturnValue(stream);
+    const p = paths();
+    await writeFiles({ [p.oldConfigPath]: '{}', [p.newConfigPath]: '{}' });
+    useTerminal('y', 'n');
+
+    await migrate();
+
+    expect(mockConfirm).toHaveBeenCalledTimes(2);
+    for (const [options] of mockConfirm.mock.calls) expect(options.output).toBe(process[stream]);
+  });
+
   test('stops before packing when terminal input ends at the first question', async () => {
     const p = paths();
     await writeFiles({ [p.oldConfigPath]: '{}' });
@@ -247,6 +260,7 @@ describe('migrationAction', () => {
     const result = await migrate();
 
     expect(result.configMigrated).toBe(answer === 'y');
+    expect(mockConfirm.mock.calls[0][0].output).toBe(process.stderr);
     expect(result.error).toBeUndefined();
     expect(await pathExists(p.oldConfigPath)).toBe(answer === 'n');
   });

@@ -4,15 +4,15 @@ import pc from 'picocolors';
 import { getSkillBaseDir, type SkillLocation } from '../../core/skill/skillUtils.js';
 import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.js';
 import { getDisplayPath } from '../cliReport.js';
-import { PromptInputClosedError, prompt } from './prompt.js';
+import { getPromptOptions, PromptInputClosedError, prompt } from './prompt.js';
 
 export interface SkillPromptResult {
   location: SkillLocation;
   skillDir: string;
 }
 
-const onCancelOperation = (cancelFn: (message?: string) => void): never => {
-  cancelFn('Skill generation cancelled.');
+const onCancelOperation = (cancelFn: SkillPromptDeps['cancel']): never => {
+  cancelFn('Skill generation cancelled.', getPromptOptions());
   throw new OperationCancelledError('Skill generation cancelled');
 };
 

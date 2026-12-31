@@ -51,9 +51,8 @@ const confirmMigration = async (message: string, deps: MigrationDeps): Promise<b
     if (options.signal?.aborted) throw new OperationCancelledError('Migration cancelled.');
     return false;
   };
-  // Keep the question visible while waiting on a pipe and leave --stdout for the pack.
-  const output = process.stdin.isTTY ? process.stdout : process.stderr;
-  return prompt(ask, { message, output });
+  // Keep migration questions on stderr for piped input even without --quiet or --stdout.
+  return prompt(ask, process.stdin.isTTY ? { message } : { message, output: process.stderr });
 };
 
 /**
