@@ -49,8 +49,8 @@ export interface RunProcessorCommandParams {
  * sanitized temp path is ever substituted, but tmp directories can legitimately
  * contain spaces, so quoting is still required.
  */
-const quoteForShell = (targetPath: string): string => {
-  if (process.platform === 'win32') {
+const quoteForShell = (targetPath: string, isWindows: boolean): string => {
+  if (isWindows) {
     // cmd.exe: wrap in double quotes. Temp paths never contain `"`.
     return `"${targetPath}"`;
   }
@@ -68,20 +68,25 @@ const quoteForShell = (targetPath: string): string => {
  */
 export const runProcessorCommand = async (
   params: RunProcessorCommandParams,
-  deps = { execFileAsync },
+  deps = { execFileAsync, platform: process.platform },
 ): Promise<string> => {
   const { command, content, tempFilePath, timeout, cwd } = params;
 
   await fs.writeFile(tempFilePath, content, 'utf8');
 
-  const resolvedCommand = command.replaceAll(FILE_PLACEHOLDER, quoteForShell(tempFilePath));
+  const isWindows = deps.platform === 'win32';
+  const resolvedCommand = command.replaceAll(FILE_PLACEHOLDER, quoteForShell(tempFilePath, isWindows));
 
   // Use the shell as the binary and pass the command via -c/-/c so pipes, npx,
   // and other shell features work. Only our quoted temp path is interpolated;
   // the command template itself comes from trusted (gated) config.
-  const isWindows = process.platform === 'win32';
   const shell = isWindows ? process.env.ComSpec || 'cmd.exe' : '/bin/sh';
-  const shellArgs = isWindows ? ['/d', '/s', '/c', resolvedCommand] : ['-c', resolvedCommand];
+  // cmd.exe /s /c strips the first and last quotes when the command starts with a quote.
+  // Supply an outer pair like Node's shell: true, unless the user already wrapped a quoted executable.
+  const alreadyWrapped = command.startsWith('""') && command.trimEnd().endsWith('"');
+  const shellArgs = isWindows
+    ? ['/d', '/s', '/c', alreadyWrapped ? resolvedCommand : `"${resolvedCommand}"`]
+    : ['-c', resolvedCommand];
 
   const { stdout } = await deps.execFileAsync(shell, shellArgs, {
     cwd,
