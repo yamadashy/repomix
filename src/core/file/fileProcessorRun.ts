@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { minimatch } from 'minimatch';
 import pc from 'picocolors';
 import type { FileProcessor, RepomixConfigMerged } from '../../config/configSchema.js';
-import { RepomixError } from '../../shared/errorHandle.js';
+import { getErrorMessage, RepomixError } from '../../shared/errorHandle.js';
 import { logger, repomixLogLevels } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
@@ -123,9 +123,8 @@ const describeProcessorError = (error: unknown, timeout: number): string => {
   return stderr ? `${base}\n  Stderr: ${stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT)}` : base;
 };
 
-// execFile includes the command and stderr in error.message. Only use the exit
-// status for the warning, even when the command echoed the entire input.
-const describeProcessorExit = ({ code, killed, signal, stderr }: ExecException, timeout: number): string => {
+const getProcessorFailureReason = (error: unknown, timeout: number): string | undefined => {
+  const { code, killed, signal, stderr, cmd } = (error ?? {}) as ExecException;
   if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
     return `output exceeded ${FILE_PROCESSOR_MAX_BUFFER / (1024 * 1024)} MiB`;
   }
@@ -140,10 +139,24 @@ const describeProcessorExit = ({ code, killed, signal, stderr }: ExecException, 
     code === 1 &&
     typeof stderr === 'string' &&
     /^'.+' is not recognized as an internal or external command\b/i.test(stderr);
-  if (code === 127 || code === 'ENOENT' || missingInCmd) {
+  if (code === 127 || missingInCmd) {
     return 'command not found';
   }
-  return typeof code === 'number' ? `exit code ${code}` : 'unknown error';
+  if (typeof code === 'number') {
+    return `exit code ${code}`;
+  }
+
+  // A temp file write or shell spawn can fail before there is a process exit.
+  // ENOENT here can mean a missing directory or shell, not a missing processor.
+  if (stderr || error == null) {
+    return undefined;
+  }
+  const message = getErrorMessage(error);
+  // execFile can embed the entire command and its output in the message.
+  if (message.startsWith('Command failed:') || (cmd && message.includes(cmd))) {
+    return 'command failed';
+  }
+  return redactUrl(message);
 };
 
 /**
@@ -306,14 +319,18 @@ export const applyFileProcessors = async (
               `  Set "onError": "skip" on this processor to fall back to the original content instead.`,
           );
         }
-        const err = (error ?? {}) as ExecException;
-        const reason = describeProcessorExit(err, timeout);
+        const reason =
+          getProcessorFailureReason(error, timeout)
+            ?.replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, FILE_PROCESSOR_STDERR_LIMIT) || 'unknown error';
         const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
         const hint = verbose ? '' : ' Run with --verbose for command output.';
         logger.warn(
           `File processor for ${JSON.stringify(rawFile.path)} failed (${reason}), using original content.${hint}`,
         );
         if (verbose) {
+          const err = (error ?? {}) as ExecException;
           const stderr =
             typeof err.stderr === 'string' ? redactUrl(err.stderr.trim()).slice(0, FILE_PROCESSOR_STDERR_LIMIT) : '';
           logger.debug(`  Command: ${redactUrl(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`);
