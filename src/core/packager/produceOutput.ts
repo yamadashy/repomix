@@ -154,6 +154,7 @@ const generateAndWriteSingleOutput = async (
   progressCallback('Writing output file...');
   await withMemoryLogging('Write Output', () => deps.writeOutputToDisk(pieces, config));
 
+  // Checked here as well, so that the pieces are only joined when needed
   if (config.output.copyToClipboard) {
     await deps.copyToClipboardIfEnabled(pieces.join(''), progressCallback, config);
   }

@@ -256,7 +256,7 @@ describe('calculateMetrics fast/slow path equivalence', () => {
     // Fast path: plain/markdown/xml without parsableStyle/splitOutput
     const fastResult = await calculateMetrics(
       processedFiles,
-      Promise.resolve(output),
+      Promise.resolve({ pieces: output.split(/(\n)/) }),
       progressCallback,
       createMockConfig({ output: { style: 'plain' } }),
       undefined,

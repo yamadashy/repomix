@@ -240,12 +240,12 @@ const generateTemplateOutput = async (
 ): Promise<string[]> => {
   try {
     const render = getStyleRenderer(config.output.style);
-    const pieces = trimAndTerminateOutput(render(renderContext));
+    const pieces = render(renderContext);
     // Joining would throw this. Keep the limit, because readers of the output run into it as well.
     if (pieces.reduce((length, piece) => length + piece.length, 0) > constants.MAX_STRING_LENGTH) {
       throw new RangeError('Invalid string length');
     }
-    return pieces;
+    return trimAndTerminateOutput(pieces);
   } catch (error) {
     if (error instanceof RangeError && error.message === 'Invalid string length') {
       let largeFilesInfo = '';
