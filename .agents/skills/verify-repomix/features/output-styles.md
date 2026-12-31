@@ -36,9 +36,11 @@ Preconditions: doctor OK.
 - **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
   contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a line of 64 `=`.
 - **Warnings.** Cases `stdout-warnings` and `quiet-warnings` point `REPOMIX_WASM_DIR` at a missing directory.
+  A processor writes `src/app.ts` to stderr and exits 3 with `onError: "skip"`.
   Both keep the body of `increment()` in the JSON. The first writes JSON to stdout.
-  The second writes it to a file and leaves stdout empty. Only stderr gets the worker's
-  compression warning and the count of two excluded files, each once.
+  The second writes it to a file and leaves stdout empty. On head, stderr reports exit code 3
+  once without the command or input. Both runs also report the worker's compression warning
+  and the count of two excluded files once each on stderr.
 - **Questions.** With empty stdin, `quiet-init` and `quiet-skill` show the welcome line or
   skill options and the unanswered question error on stderr. Both leave stdout empty and exit 1.
 - **Ignore exceptions.** Case `ignore-negation` lists the rules in order in the summary, including

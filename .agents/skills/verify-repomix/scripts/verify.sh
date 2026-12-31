@@ -571,6 +571,11 @@ cmd_cli() {
   rm -rf "$EVID" && mkdir -p "$EVID"
   printf 'src/app.ts\nREADME.md\n' >"$VERIFY_RUN/stdin-paths.txt"
   printf 'literal/{a,b}.ts\nliteral/q?.ts\nliteral/x[1]\n' >"$VERIFY_RUN/stdin-literal.txt"
+  # Processor shells cannot see node(). Expand the quoted variable in the
+  # shell that runs the processor so spaces in the resolved path are safe.
+  export VERIFY_NODE="$NODE"
+  local nodeRef
+  nodeRef="$(node -p 'process.platform === "win32" ? "%VERIFY_NODE%" : "$VERIFY_NODE"')"
   # Config file kept outside the sample so the other cases run with no config at all.
   printf '{"output":{"style":"markdown","headerText":"verify-marker: config"},"ignore":{"customPatterns":["docs/**"]}}\n' \
     >"$VERIFY_RUN/verify.config.json"
@@ -580,15 +585,22 @@ cmd_cli() {
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case split-output     0 - --split-output 1mb
+  # Echo the input to stderr before failing. Only the pack should contain the source.
+  cat >"$VERIFY_RUN/processor.config.json" <<EOF
+{"input":{"processors":[{"pattern":"src/app.ts","onError":"skip","command":"\"$nodeRef\" -e \"process.stderr.write(require('fs').readFileSync(process.argv[1])); process.exitCode = 3\" {file}"}]}}
+EOF
   # A missing grammar forces a real worker warning. The two fake keys trigger the CLI count.
   REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case stdout-warnings 0 - \
-    --stdout --style json --compress --include 'src/app.ts,config/**'
+    --stdout --style json --compress --include 'src/app.ts,config/**' -c "$VERIFY_RUN/processor.config.json"
   REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case quiet-warnings 0 - \
-    --quiet --style json --compress --include 'src/app.ts,config/**'
+    --quiet --style json --compress --include 'src/app.ts,config/**' -c "$VERIFY_RUN/processor.config.json"
   local name
   for name in stdout-warnings quiet-warnings; do
     expect "$name" has 'this.count += 1'
     if [ "$label" = head ]; then
+      expect "$name" once 'File processor for "src/app.ts" failed (exit code 3), using original content' log
+      expect "$name" lacks 'process.exitCode' log
+      expect "$name" lacks 'this.count += 1' log
       expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
       expect "$name" once '2 suspicious file(s) were excluded from the output.' log
     fi

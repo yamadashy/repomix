@@ -7,7 +7,7 @@ import {
   runProcessorCommand,
 } from '../../../src/core/file/fileProcessorRun.js';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
-import { logger } from '../../../src/shared/logger.js';
+import { logger, repomixLogLevels } from '../../../src/shared/logger.js';
 import { createTempDir } from '../../testing/tempDir.js';
 import { createMockConfig } from '../../testing/testUtils.js';
 
@@ -198,19 +198,101 @@ describe('fileProcessorRun', () => {
       ).rejects.toThrow(/File processor failed for "a\.json"/);
     });
 
-    it('falls back to original content and warns when onError is "skip"', async () => {
+    const skipConfig = createMockConfig({
+      enableFileProcessors: true,
+      input: { processors: [{ pattern: '**/*.json', command: 'tool {file}', timeout: 1234, onError: 'skip' }] },
+    });
+
+    const expectSkippedFailure = async (error: Error, reason: string) => {
+      const result = await applyFileProcessors(rawFiles, '/root', skipConfig, () => {}, {
+        runProcessorCommand: vi.fn().mockRejectedValue(error),
+      });
+      expect(result).toEqual(rawFiles);
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+        `File processor for "a.json" failed (${reason}), using original content. Run with --verbose for command output.`,
+      );
+    };
+
+    it.each([
+      [{ code: 3 }, 'exit code 3'],
+      [{ code: 1 }, 'exit code 1'],
+      [{ signal: 'SIGTERM' }, 'signal SIGTERM'],
+      [{ killed: true, signal: 'SIGKILL' }, 'timed out after 1234ms'],
+      [{ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }, 'output exceeded 64 MiB'],
+      [{ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER', killed: true }, 'output exceeded 64 MiB'],
+      [{ code: 127 }, 'command not found'],
+      [
+        {
+          code: 1,
+          stderr: "'tool' is not recognized as an internal or external command,\r\noperable program or batch file.",
+        },
+        'command not found',
+      ],
+      [{}, 'unknown error'],
+      [{ stderr: '' }, 'command failed'],
+    ])('warns once and keeps the original content on skip for %j', async (fields, reason) => {
+      const error = Object.assign(new Error('Command failed: tool /tmp/file\nfile contents'), {
+        stderr: 'file contents',
+        ...fields,
+      });
+      await expectSkippedFailure(error, reason);
+    });
+
+    it.each([
+      ['ENOSPC', "ENOSPC: no space left on device, open '/tmp/0.json'"],
+      ['ENOENT', "ENOENT: no such file or directory, open '/tmp/0.json'"],
+      ['E2BIG', 'spawn E2BIG'],
+    ])('reports %s when writing the temp file or spawning the shell fails', async (code, message) => {
+      await expectSkippedFailure(Object.assign(new Error(message), { code }), message);
+    });
+
+    it('keeps the spawn error when the working directory is missing', async () => {
+      const missing = path.join(await createTempDir('repomix-proc-test-'), 'missing');
+      expect(await applyFileProcessors(rawFiles, missing, skipConfig)).toEqual(rawFiles);
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/failed \(spawn .*ENOENT\),/));
+    });
+
+    it('omits the command even when an exec error has no status or stderr', async () => {
+      const cmd = 'tool /tmp/file';
+      await expectSkippedFailure(Object.assign(new Error(`could not run ${cmd}`), { cmd }), 'command failed');
+    });
+
+    it('redacts and bounds a multiline error without a process exit or stderr', async () => {
+      const message = `cannot use https://verify-user@example.invalid/x?token=value\r\n${'x'.repeat(600)}`;
+      await expectSkippedFailure(
+        new Error(message),
+        'cannot use https://***@example.invalid/x?token=*** '.padEnd(500, 'x'),
+      );
+    });
+
+    it('logs the command and capped stderr once per skipped file at debug level, redacting URLs before truncation', async () => {
+      vi.spyOn(logger, 'getLogLevel').mockReturnValue(repomixLogLevels.DEBUG);
+      const debug = vi.spyOn(logger, 'debug').mockImplementation(() => {});
+      const command = 'tool https://example.invalid/?token=command-value {file}';
       const config = createMockConfig({
         enableFileProcessors: true,
-        input: { processors: [{ pattern: '**/*.json', command: 'toon {file}', onError: 'skip' }] },
+        input: { processors: [{ pattern: '**/*', command, onError: 'skip' }] },
       });
-      const runProcessorCommandMock = vi.fn().mockRejectedValue(new Error('boom'));
+      const makeStderr = (content: string) =>
+        `${content}\n${'x'.repeat(470)} https://long-credential-value@example.invalid/${'y'.repeat(500)}`;
 
-      const result = await applyFileProcessors([{ path: 'a.json', content: '{"a":1}' }], '/root', config, () => {}, {
-        runProcessorCommand: runProcessorCommandMock,
+      const result = await applyFileProcessors(rawFiles, '/root', config, () => {}, {
+        runProcessorCommand: async ({ content }) => {
+          const stderr = makeStderr(content);
+          throw Object.assign(new Error(`Command failed: ${command}\n${stderr}`), { code: 3, stderr });
+        },
       });
 
-      expect(result).toEqual([{ path: 'a.json', content: '{"a":1}' }]);
-      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('using original content'));
+      expect(result).toEqual(rawFiles);
+      expect(logger.warn).toHaveBeenCalledTimes(2);
+      expect(debug).toHaveBeenCalledTimes(2);
+      for (const file of rawFiles) {
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(`"${file.path}" failed (exit code 3)`));
+        expect(debug).toHaveBeenCalledWith(
+          '  Command: tool https://example.invalid/?token=*** {file}\n' +
+            `  Stderr: ${makeStderr(file.content).replace('long-credential-value', '***').slice(0, 500)}`,
+        );
+      }
     });
 
     it('throws when a processor command is missing the {file} placeholder', async () => {
