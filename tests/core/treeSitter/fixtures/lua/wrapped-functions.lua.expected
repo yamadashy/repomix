@@ -22,3 +22,10 @@ local A = {
 local B = {
 local C = {
 local s = require("s")
+⋮----
+require("m")
+⋮----
+require("alt")
+⋮----
+require("other")
+function M.other(x)

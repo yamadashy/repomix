@@ -42,3 +42,12 @@ local A = {}; A.run = wrap(function(opts) return opts end)
 M.start = wrap(function(opts) return opts end); local B = {}
 local C = {} do function C.open(path) return path end end
 if enabled then local run = wrap(function(x) end); local s = require("s") end
+
+if require("m") then function M.f(x) return x end end
+if disabled then
+  cancel()
+elseif require("alt") then M.run = wrap(function(y) return y end) end
+
+if require("other") then
+  function M.other(x) return x end
+end

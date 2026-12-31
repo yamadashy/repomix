@@ -72,6 +72,8 @@ export class LuaParseStrategy extends BaseParseStrategy {
         if (!['block', 'do_statement', 'if_statement', 'elseif_statement', 'else_statement'].includes(parent.type)) {
           return null;
         }
+        const test = parent.childForFieldName('condition');
+        if (test?.endPosition.row === statement.startPosition.row && context.query.captures(test).length) return null;
       }
       // A longer signature would displace a neighboring statement on the same row.
       for (const scope of [statement, context.tree.rootNode.childWithDescendant(node)]) {
