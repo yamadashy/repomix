@@ -11,10 +11,10 @@ import {
 import { getGlobalDirectory } from '../../config/globalDirectory.js';
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
-import { PromptInputClosedError, prompt } from '../prompts/prompt.js';
+import { getPromptOptions, PromptInputClosedError, prompt } from '../prompts/prompt.js';
 
 const onCancelOperation = (clack: typeof prompts) => {
-  clack.cancel('Initialization cancelled.');
+  clack.cancel('Initialization cancelled.', getPromptOptions());
   process.exit(0);
 };
 
@@ -27,7 +27,7 @@ export const runInitAction = async (
   },
 ): Promise<void> => {
   const { prompts } = deps;
-  prompts.intro(pc.bold(`Welcome to Repomix ${isGlobal ? 'Global ' : ''}Configuration!`));
+  prompts.intro(pc.bold(`Welcome to Repomix ${isGlobal ? 'Global ' : ''}Configuration!`), getPromptOptions());
 
   try {
     // Step 1: Ask if user wants to create a config file
@@ -39,9 +39,13 @@ export const runInitAction = async (
     if (!isCreatedConfig && !isCreatedIgnoreFile) {
       prompts.outro(
         pc.yellow('No files were created. You can run this command again when you need to create configuration files.'),
+        getPromptOptions(),
       );
     } else {
-      prompts.outro(pc.green('Initialization complete! You can now use Repomix with your specified settings.'));
+      prompts.outro(
+        pc.green('Initialization complete! You can now use Repomix with your specified settings.'),
+        getPromptOptions(),
+      );
     }
   } catch (error) {
     if (error instanceof PromptInputClosedError) {
@@ -66,7 +70,7 @@ export const createConfigFile = async (
     message: `Do you want to create a ${isGlobal ? 'global ' : ''}${pc.green('repomix.config.json')} file?`,
   });
   if (!isCreateConfig) {
-    prompts.log.info(`Skipping ${pc.green('repomix.config.json')} file creation.`);
+    prompts.log.info(`Skipping ${pc.green('repomix.config.json')} file creation.`, getPromptOptions());
     return false;
   }
   if (prompts.isCancel(isCreateConfig)) {
@@ -87,7 +91,7 @@ export const createConfigFile = async (
       message: `A ${isGlobal ? 'global ' : ''}${pc.green('repomix.config.json')} file already exists. Do you want to overwrite it?`,
     });
     if (!isOverwrite) {
-      prompts.log.info(`Skipping ${pc.green('repomix.config.json')} file creation.`);
+      prompts.log.info(`Skipping ${pc.green('repomix.config.json')} file creation.`, getPromptOptions());
       return false;
     }
     if (prompts.isCancel(isOverwrite)) {
@@ -141,6 +145,7 @@ export const createConfigFile = async (
 
   prompts.log.success(
     pc.green(`${isGlobal ? 'Global config' : 'Config'} file created!\n`) + pc.dim(`Path: ${relativeConfigPath}`),
+    getPromptOptions(),
   );
 
   return true;
@@ -155,7 +160,10 @@ export const createIgnoreFile = async (
 ): Promise<boolean> => {
   const { prompts } = deps;
   if (isGlobal) {
-    prompts.log.info(`Skipping ${pc.green('.repomixignore')} file creation for global configuration.`);
+    prompts.log.info(
+      `Skipping ${pc.green('.repomixignore')} file creation for global configuration.`,
+      getPromptOptions(),
+    );
     return false;
   }
 
@@ -164,7 +172,7 @@ export const createIgnoreFile = async (
     message: `Do you want to create a ${pc.green('.repomixignore')} file?`,
   });
   if (!createIgnore) {
-    prompts.log.info(`Skipping ${pc.green('.repomixignore')} file creation.`);
+    prompts.log.info(`Skipping ${pc.green('.repomixignore')} file creation.`, getPromptOptions());
     return false;
   }
   if (prompts.isCancel(createIgnore)) {
@@ -186,7 +194,10 @@ export const createIgnoreFile = async (
     });
 
     if (!overwrite) {
-      prompts.log.info(`${pc.green('.repomixignore')} file creation skipped. Existing file will not be modified.`);
+      prompts.log.info(
+        `${pc.green('.repomixignore')} file creation skipped. Existing file will not be modified.`,
+        getPromptOptions(),
+      );
       return false;
     }
     if (prompts.isCancel(overwrite)) {
@@ -204,6 +215,7 @@ export const createIgnoreFile = async (
   await fs.writeFile(ignorePath, defaultIgnoreContent);
   prompts.log.success(
     pc.green('Created .repomixignore file!\n') + pc.dim(`Path: ${path.relative(rootDir, ignorePath)}`),
+    getPromptOptions(),
   );
 
   return true;

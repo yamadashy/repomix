@@ -1,3 +1,8 @@
+import { logger } from '../../shared/logger.js';
+
+// Questions must stay visible even when the logger suppresses informational messages.
+export const getPromptOptions = () => ({ output: process[logger.getOutputStream()] });
+
 export class PromptInputClosedError extends Error {}
 
 // Clack leaves the question pending when readline reaches EOF. Abort it so
@@ -13,7 +18,7 @@ export const prompt = async <Options extends { message: string; signal?: AbortSi
   stdin.once('close', cancel);
   try {
     if (stdin.readableEnded || stdin.destroyed) cancel();
-    const answer = await ask({ ...options, signal: controller.signal });
+    const answer = await ask({ ...getPromptOptions(), ...options, signal: controller.signal });
     // EOF can arrive in the same turn as a valid answer. Only a cancelled
     // question was left unanswered. Keep Clack off the normal startup path.
     if (!stdin.isTTY && controller.signal.aborted && (await import('@clack/prompts')).isCancel(answer)) {

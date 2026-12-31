@@ -87,7 +87,8 @@ export const createOutputErrorHandler =
     originalOutputError(str, write);
   };
 
-export const run = async () => {
+export const run = async (deps = { program }) => {
+  const { program } = deps;
   try {
     program
       .description('Repomix - Pack your repository into a single AI-friendly file')
@@ -257,10 +258,11 @@ export const run = async () => {
       outputError: createOutputErrorHandler(originalOutputError),
     });
 
-    // Argument parsers can throw before runCli, even before Commander reaches --quiet.
-    // Keep hints and blank lines out of stdout on that path too.
+    // Parsing and --watch validation can fail before runCli configures logging.
+    // Matching another option's value is harmless because it only hides hints on a failed parse.
     const endOfOptions = process.argv.indexOf('--', 2);
-    if (process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions).includes('--quiet')) {
+    const args = process.argv.slice(2, endOfOptions === -1 ? undefined : endOfOptions);
+    if (['--quiet', '--stdout', '-'].some((flag) => args.includes(flag))) {
       logger.setLogLevel(repomixLogLevels.WARN);
     }
     await program.parseAsync(process.argv);
@@ -426,29 +428,10 @@ export const runCli = async (
     logger.setLogLevel(repomixLogLevels.INFO);
   }
 
-  const previousStream = logger.getOutputStream();
-  if (warningsOnly || options.mcp) {
-    logger.setOutputStream('stderr');
-  }
+  // Each run sets the stream and level and leaves them in place for error handling.
+  // Restoring a previous stream could send an overlapping quiet pack's warnings to stdout.
+  logger.setOutputStream(warningsOnly || options.mcp || options.mcpTool ? 'stderr' : 'stdout');
 
-  try {
-    return await runAction(directories, cwd, options, progressCallback, deps);
-  } finally {
-    // Leave the level in place for handleError. Each run sets its own level.
-    // MCP keeps serving JSON-RPC on stdout after startup returns.
-    if (warningsOnly && !options.mcp) {
-      logger.setOutputStream(previousStream);
-    }
-  }
-};
-
-const runAction = async (
-  directories: string[],
-  cwd: string,
-  options: CliOptions,
-  progressCallback: RepomixProgressCallback | undefined,
-  deps: typeof runCliDeps,
-) => {
   // A positional argument can itself be a remote URL, and `options.remote` holds
   // one by definition, so both are redacted before being dumped.
   logger.trace('directories:', directories.map(redactUrl));

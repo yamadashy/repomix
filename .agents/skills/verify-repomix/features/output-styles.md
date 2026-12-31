@@ -13,7 +13,7 @@ the wrapper around the file contents.
 - `line-numbers` `--output-show-line-numbers` prefixes each line.
 - `split-output` `--split-output 1mb -o pack.xml` writes numbered parts starting with `pack.1.xml`.
 - `stdout` `--stdout` or `-o -` writes the pack to stdout and sends warnings and errors to stderr.
-- `quiet` `--quiet` sends only warnings and errors to stderr. With file output, stdout stays empty.
+- `quiet` `--quiet` sends warnings, errors and required questions to stderr. With file output, stdout stays empty.
 - `header` `--header-text`, `--instruction-file-path`, `--no-file-summary`, `--no-directory-structure`, `--no-files`.
 
 ## How to get to it (user POV)
@@ -41,6 +41,8 @@ Preconditions: doctor OK.
   The second writes it to a file and leaves stdout empty. On head, stderr reports exit code 3
   once without the command or input. Both runs also report the worker's compression warning
   and the count of two excluded files once each on stderr.
+- **Questions.** With empty stdin, `quiet-init` and `quiet-skill` show the welcome line or
+  skill options and the unanswered question error on stderr. Both leave stdout empty and exit 1.
 - **Ignore exceptions.** Case `ignore-negation` lists the rules in order in the summary, including
   `!gen-notes.txt` and `!gen-out/` as exceptions to the custom exclusions.
 
