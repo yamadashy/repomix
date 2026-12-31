@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e`は、結果が`false`ならステータス1で終了します。
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ pack-repository:
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-このコマンドは、Unix系のシェルを使うCIジョブならどれでも動きます。Gitの`pre-push`フックの最後の行に書けば、上限を超えたときにプッシュを止められます。
+このコマンドは、Unix系のシェルを使うCIジョブならどれでも動きます。Gitの`pre-push`フックの最後の行に書けば、上限を超えたときにプッシュを止められます。ただし、出力の分割と`--stdout`は併用できないため、設定ファイルで`output.splitOutput`を指定している場合は外してください。
 
 上のGitLabのジョブで調べるなら、同じオプションを加えます。GitLabがアーティファクトを保存するのは、デフォルトではジョブが成功したときだけです。上限を超えた出力も確認したい場合は、`when: always`も指定してください。
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

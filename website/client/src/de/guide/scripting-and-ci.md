@@ -65,7 +65,7 @@ Auch eine Ausgabe ohne Dateien gilt als Erfolg. Wenn das Skript in diesem Fall a
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` beendet sich mit Exit-Code 1, wenn das Ergebnis `false` ist.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Mit `--token-budget` schlägt der Befehl fehl, wenn die Ausgabe mehr Tokens enth
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Das funktioniert in jedem CI-Job, der eine Unix-Shell verwendet. Als letzte Zeile eines `pre-push`-Hooks in Git verhindert der Befehl den Push.
+Das funktioniert in jedem CI-Job, der eine Unix-Shell verwendet. Als letzte Zeile eines `pre-push`-Hooks in Git verhindert der Befehl den Push. Lassen Sie dafür `output.splitOutput` in der Konfigurationsdatei weg, denn `--stdout` lässt sich nicht mit einer aufgeteilten Ausgabe kombinieren.
 
 Um die Größe im GitLab-Job von oben zu prüfen, ergänzen Sie dort die Option. GitLab lädt Artefakte standardmäßig nur von erfolgreichen Jobs hoch. Setzen Sie deshalb zusätzlich `when: always`, wenn Sie sich die zu große Ausgabe ansehen möchten:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e`는 결과가 `false`이면 종료 코드 1로 끝납니다.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ GitLab은 기본적으로 각 브랜치의 최신 파이프라인 아티팩트�
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Unix 셸을 사용하는 CI 작업이라면 어디서나 쓸 수 있습니다. Git의 `pre-push` 훅 마지막 줄에 넣으면 한도를 넘었을 때 푸시를 막습니다.
+Unix 셸을 사용하는 CI 작업이라면 어디서나 쓸 수 있습니다. Git의 `pre-push` 훅 마지막 줄에 넣으면 한도를 넘었을 때 푸시를 막습니다. 출력 분할과 `--stdout`은 함께 쓸 수 없으므로, 이렇게 확인할 때는 설정 파일에 `output.splitOutput`을 지정하지 마세요.
 
 위의 GitLab 작업에서 크기를 확인하려면 그 명령에 옵션을 추가하세요. GitLab은 기본적으로 성공한 작업의 아티팩트만 업로드하므로, 한도를 넘은 출력을 살펴보고 싶다면 `when: always`도 지정하세요.
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

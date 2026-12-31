@@ -65,7 +65,7 @@ An empty pack counts as a success. To stop when nothing was packed, check the JS
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` exits with status 1 when the answer is `false`.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ By default, GitLab keeps the artifacts of the latest pipeline on each branch eve
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-This works in any CI job that runs a Unix shell. As the last line of a `pre-push` Git hook, it stops the push.
+This works in any CI job that runs a Unix shell. As the last line of a `pre-push` Git hook, it stops the push. Leave `output.splitOutput` out of your config file for this check, because `--stdout` cannot be combined with split output.
 
 To check the size in the GitLab job above, add the option there. GitLab uploads artifacts only from successful jobs by default, so also set `when: always` if you want to look at the pack that was too large:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

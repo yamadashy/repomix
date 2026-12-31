@@ -65,7 +65,7 @@ Hasil tanpa file tetap dianggap berhasil. Untuk berhenti saat tidak ada yang dik
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` keluar dengan kode 1 jika hasilnya `false`.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Dengan `--token-budget`, perintah akan gagal jika output berisi lebih banyak tok
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Cara ini bekerja di job CI mana pun yang memakai shell Unix. Sebagai baris terakhir hook `pre-push` Git, perintah ini menghentikan push.
+Cara ini bekerja di job CI mana pun yang memakai shell Unix. Sebagai baris terakhir hook `pre-push` Git, perintah ini menghentikan push. Untuk pemeriksaan ini, jangan atur `output.splitOutput` di file konfigurasi karena Anda tidak bisa membagi output menjadi beberapa file saat menggunakan `--stdout`.
 
 Untuk memeriksa ukuran di job GitLab di atas, tambahkan opsi itu di sana. Secara default GitLab hanya mengunggah artifact dari job yang berhasil, jadi tambahkan juga `when: always` jika Anda ingin melihat output yang terlalu besar:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

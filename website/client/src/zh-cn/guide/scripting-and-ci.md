@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 结果为 `false` 时，`jq -e` 以状态码 1 退出。
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Repomix 会排除[安全检查](/zh-cn/guide/security)发现机密信息的文�
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-这适用于任何使用 Unix shell 的 CI 作业。放在 Git `pre-push` 钩子的最后一行，就能在超出上限时阻止推送。
+这适用于任何使用 Unix shell 的 CI 作业。放在 Git `pre-push` 钩子的最后一行，就能在超出上限时阻止推送。由于 `--stdout` 不能与拆分输出同时使用，进行此检查时请不要在配置文件中设置 `output.splitOutput`。
 
 要在上面的 GitLab 作业中检查大小，请在该作业的命令中加上这个选项。GitLab 默认只上传成功作业的 artifact，因此如果想查看超出上限的输出，还要设置 `when: always`：
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

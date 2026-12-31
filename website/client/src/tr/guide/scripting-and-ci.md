@@ -65,7 +65,7 @@ Paketleme başarısız olursa da token sınırı aşılırsa da komut 1 koduyla 
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 Sonuç `false` olduğunda `jq -e` 1 koduyla çıkar.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ GitLab varsayılan olarak her daldaki en son işlem hattının artifact'lerini, 
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Bu komut, Unix kabuğu kullanan her CI işinde çalışır. Git'in `pre-push` hook'unun son satırına yazarsanız push işlemini durdurur.
+Bu komut, Unix kabuğu kullanan her CI işinde çalışır. Git'in `pre-push` hook'unun son satırına yazarsanız push işlemini durdurur. Bu denetim için yapılandırma dosyanızda `output.splitOutput` ayarını kullanmayın, çünkü `--stdout` bölünmüş çıktıyla birlikte kullanılamaz.
 
 Boyutu yukarıdaki GitLab işinde denetlemek için seçeneği oraya ekleyin. GitLab varsayılan olarak yalnızca başarılı işlerin artifact'lerini yükler. Fazla büyük olan çıktıyı incelemek isterseniz `when: always` ayarını da ekleyin:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

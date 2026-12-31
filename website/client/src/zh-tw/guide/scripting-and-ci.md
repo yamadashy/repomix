@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 結果為 `false` 時，`jq -e` 會以狀態碼 1 結束。
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ GitLab 預設會保留每個分支最新 pipeline 的 artifact，即使已經到
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-這適用於任何使用 Unix shell 的 CI 工作。放在 Git `pre-push` hook 的最後一行，就能在超過上限時阻止推送。
+這適用於任何使用 Unix shell 的 CI 工作。放在 Git `pre-push` hook 的最後一行，就能在超過上限時阻止推送。由於 `--stdout` 不能與分割輸出同時使用，進行這項檢查時請不要在設定檔中設定 `output.splitOutput`。
 
 若要在上面的 GitLab 工作中檢查大小，請在該工作的指令中加上這個選項。GitLab 預設只會在工作成功時上傳 artifact，因此如果想查看超過上限的輸出，也要設定 `when: always`：
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

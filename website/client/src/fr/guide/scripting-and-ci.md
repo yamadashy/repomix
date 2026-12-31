@@ -65,7 +65,7 @@ Une sortie sans aucun fichier compte comme un succès. Pour arrêter le script q
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` se termine avec le code 1 quand le résultat est `false`.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Avec `--token-budget`, la commande échoue quand la sortie contient plus de toke
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Cela fonctionne dans tout job CI qui utilise un shell Unix. En dernière ligne d'un hook Git `pre-push`, cette commande bloque le push.
+Cela fonctionne dans tout job CI qui utilise un shell Unix. En dernière ligne d'un hook Git `pre-push`, cette commande bloque le push. Pour cette vérification, ne définissez pas `output.splitOutput` dans le fichier de configuration, car vous ne pouvez pas diviser la sortie en plusieurs fichiers avec `--stdout`.
 
 Pour vérifier la taille dans le job GitLab ci-dessus, ajoutez-y l'option. Par défaut, GitLab n'envoie que les artefacts des jobs réussis : ajoutez aussi `when: always` si vous voulez examiner la sortie trop volumineuse :
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

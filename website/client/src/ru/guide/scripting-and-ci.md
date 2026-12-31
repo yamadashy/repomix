@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` завершается с кодом 1, если результат равен `false`.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Repomix не включает в вывод файлы, в которых [пр�
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Это работает в любом задании CI, где используется командная оболочка Unix. Если поставить команду последней строкой Git-хука `pre-push`, она остановит push.
+Это работает в любом задании CI, где используется командная оболочка Unix. Если поставить команду последней строкой Git-хука `pre-push`, она остановит push. Для этой проверки не задавайте `output.splitOutput` в файле конфигурации: `--stdout` нельзя сочетать с разделением вывода на части.
 
 Чтобы проверять размер в задании GitLab выше, добавьте опцию туда. По умолчанию GitLab загружает артефакты только успешных заданий, поэтому добавьте и `when: always`, если хотите посмотреть на слишком большой вывод:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

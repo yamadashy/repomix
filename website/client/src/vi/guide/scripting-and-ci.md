@@ -65,7 +65,7 @@ Kết quả không có tệp nào vẫn được tính là thành công. Để d
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 `jq -e` thoát với mã 1 khi kết quả là `false`.
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ Với `--token-budget`, lệnh sẽ thất bại khi đầu ra có nhiều token
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-Cách này dùng được trong mọi job CI chạy Unix shell. Nếu đặt ở dòng cuối của Git hook `pre-push`, lệnh sẽ chặn việc push.
+Cách này dùng được trong mọi job CI chạy Unix shell. Nếu đặt ở dòng cuối của Git hook `pre-push`, lệnh sẽ chặn việc push. Khi kiểm tra theo cách này, đừng đặt `output.splitOutput` trong tệp cấu hình, vì không thể dùng `--stdout` cùng với đầu ra được chia nhỏ.
 
 Để kiểm tra kích thước trong job GitLab ở trên, hãy thêm tùy chọn vào đó. Theo mặc định, GitLab chỉ tải lên artifact của các job thành công, nên hãy đặt thêm `when: always` nếu bạn muốn xem đầu ra quá lớn đó:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 

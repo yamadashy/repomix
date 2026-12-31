@@ -65,7 +65,7 @@ git -c core.quotePath=false ls-files "*.ts" | repomix --stdin --stdout > /tmp/ty
 
 ```bash
 repomix --quiet --style json -o repomix-output.json &&
-  jq -e '.files | length > 0' repomix-output.json > /dev/null
+  jq -e '.files | length > 0' repomix-output.json > /dev/null || exit 1
 ```
 
 नतीजा `false` होने पर `jq -e` कोड 1 के साथ बंद होता है।
@@ -114,7 +114,7 @@ pack-repository:
     - npx --yes repomix@1.20.0 --style xml -o repomix-output.xml
   artifacts:
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
@@ -132,7 +132,7 @@ pack-repository:
 npx --yes repomix@1.20.0 --stdout --token-budget 100000 > /dev/null
 ```
 
-यह Unix शेल वाले किसी भी CI जॉब में काम करता है। Git के `pre-push` hook की आख़िरी लाइन में रखने पर यह push को रोक देता है।
+यह Unix शेल वाले किसी भी CI जॉब में काम करता है। Git के `pre-push` hook की आख़िरी लाइन में रखने पर यह push को रोक देता है। इस जांच के लिए कॉन्फ़िगरेशन फ़ाइल में `output.splitOutput` सेट न करें, क्योंकि `--stdout` के साथ आउटपुट को कई फ़ाइलों में विभाजित नहीं किया जा सकता।
 
 ऊपर वाले GitLab जॉब में आकार जांचने के लिए यह विकल्प वहीं जोड़ें। GitLab डिफ़ॉल्ट रूप से सिर्फ़ सफल जॉब के आर्टिफैक्ट अपलोड करता है, इसलिए अगर आप वह बहुत बड़ा आउटपुट देखना चाहते हैं, तो `when: always` भी जोड़ें:
 
@@ -144,7 +144,7 @@ pack-repository:
   artifacts:
     when: always
     paths:
-      - repomix-output.xml
+      - repomix-output*.xml
     expire_in: 1 week
 ```
 
