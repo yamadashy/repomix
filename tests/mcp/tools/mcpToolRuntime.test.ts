@@ -419,7 +419,7 @@ describe('mcpToolRuntime', () => {
 
     const cliSilencesTheLogger = () => {
       runCliMock.mockImplementation(async () => {
-        // What runCli does for { quiet: true } / stdout mode: repoint the shared
+        // What runCli does for { quiet: true }: repoint the shared
         // singleton and leave it there.
         logger.setLogLevel(repomixLogLevels.SILENT);
         return undefined;

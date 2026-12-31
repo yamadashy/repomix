@@ -42,10 +42,7 @@ export const getErrorMessage = (error: unknown): string => {
   }
 };
 
-// `--quiet` and `--stdout` both set the level to SILENT, which would otherwise let a fatal
-// failure exit non-zero without printing anything. Both flags are documented as keeping
-// errors ("Suppress all console output except errors"), so at that one level the message
-// goes straight to stderr instead of being swallowed with everything else.
+// --quiet sets the level to SILENT. Fatal failures must still explain the non-zero exit.
 const logFatalError = (message: string): void => {
   if (logger.getLogLevel() === repomixLogLevels.SILENT) {
     writeStderrLine(pc.red(message));

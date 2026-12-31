@@ -106,12 +106,7 @@ export const run = async () => {
       .addOption(
         new Option('--quiet', 'Suppress all console output except errors (useful for scripting)').conflicts('verbose'),
       )
-      .addOption(
-        new Option(
-          '--stdout',
-          'Write packed output directly to stdout instead of a file (suppresses all logging)',
-        ).conflicts('output'),
-      )
+      .addOption(new Option('--stdout', 'Write packed output to stdout and warnings to stderr').conflicts('output'))
       .option('--stdin', 'Read file paths from stdin, one per line (specified files are processed directly)')
       .option('--copy', 'Copy the generated output to system clipboard after processing')
       .option(
@@ -290,8 +285,7 @@ export const commanderActionEndpoint = async (
 };
 
 /**
- * Validates flags that cannot be combined with --watch. Runs before log-level
- * changes so error messages are not suppressed by --quiet/--stdout.
+ * Validates flags that cannot be combined with --watch before changing the shared logger.
  */
 const validateWatchOptions = (directories: string[], options: CliOptions): void => {
   if (!options.watch) {
@@ -405,30 +399,42 @@ export const runCli = async (
     options.stdout = true;
   }
 
-  // Validate --watch conflicts early, before log level changes can suppress error messages
   validateWatchOptions(directories, options);
 
-  // Set log level based on verbose and quiet flags
+  // Keep stdout reserved for the pack, even with --verbose. --quiet still takes precedence.
   if (options.quiet) {
     logger.setLogLevel(repomixLogLevels.SILENT);
+  } else if (options.stdout) {
+    logger.setLogLevel(repomixLogLevels.WARN);
   } else if (options.verbose) {
     logger.setLogLevel(repomixLogLevels.DEBUG);
   } else {
     logger.setLogLevel(repomixLogLevels.INFO);
   }
 
-  // In stdout mode, set log level to SILENT
-  if (options.stdout) {
-    logger.setLogLevel(repomixLogLevels.SILENT);
-  }
-
-  // The stdio MCP server puts JSON-RPC frames on stdout, so every diagnostic has to leave that
-  // stream for the whole run: the trace dump below, and anything a tool call re-enters here with.
-  // Unlike stdout mode the information is still wanted, which is why it moves rather than silences.
-  if (options.mcp) {
+  const previousStream = logger.getOutputStream();
+  if (options.stdout || options.mcp) {
     logger.setOutputStream('stderr');
   }
 
+  try {
+    return await runAction(directories, cwd, options, progressCallback, deps);
+  } finally {
+    // Leave the level in place for handleError. Each run sets its own level.
+    // MCP keeps serving JSON-RPC on stdout after startup returns. Quiet tool calls inherit stderr.
+    if (options.stdout && !options.mcp) {
+      logger.setOutputStream(previousStream);
+    }
+  }
+};
+
+const runAction = async (
+  directories: string[],
+  cwd: string,
+  options: CliOptions,
+  progressCallback: RepomixProgressCallback | undefined,
+  deps: typeof runCliDeps,
+) => {
   // A positional argument can itself be a remote URL, and `options.remote` holds
   // one by definition, so both are redacted before being dumped.
   logger.trace('directories:', directories.map(redactUrl));

@@ -12,7 +12,7 @@ the wrapper around the file contents.
 - `parsable` `--parsable-style` escapes content so the output stays valid XML/Markdown.
 - `line-numbers` `--output-show-line-numbers` prefixes each line.
 - `split-output` `--split-output 1mb -o pack.xml` writes numbered parts starting with `pack.1.xml`.
-- `stdout` `--stdout` or `-o -` writes the pack to stdout and suppresses logs.
+- `stdout` `--stdout` or `-o -` writes the pack to stdout and sends warnings to stderr unless `--quiet` is set.
 - `header` `--header-text`, `--instruction-file-path`, `--no-file-summary`, `--no-directory-structure`, `--no-files`.
 
 ## How to get to it (user POV)
@@ -34,6 +34,9 @@ Preconditions: doctor OK.
   unless the change targets output formatting; then the hunks in `base-vs-head.diff` are the proof.
 - **Stdout.** Run `$V run head --stdout --style plain --include 'docs/**'`. Exit 0, stdout
   contains `verify-marker: guide` and ends with an `End of Codebase` line followed by a line of 64 `=`.
+- **Warnings.** Case `stdout-warnings` points `REPOMIX_WASM_DIR` at a missing directory.
+  The JSON on stdout keeps the body of `increment()`. Only stderr gets the worker's
+  compression warning and the count of two excluded files, each once.
 - **Ignore exceptions.** Case `ignore-negation` lists the rules in order in the summary, including
   `!gen-notes.txt` and `!gen-out/` as exceptions to the custom exclusions.
 

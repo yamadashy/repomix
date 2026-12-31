@@ -154,7 +154,8 @@ export const runRemoteAction = async (
     let skillName: string | undefined;
     let skillDir: string | undefined;
     let skillProjectName: string | undefined;
-    if (cliOptions.skillGenerate !== undefined) {
+    // runDefaultAction rejects --skill-generate with --stdout. Don't prompt on stdout first.
+    if (cliOptions.skillGenerate !== undefined && !cliOptions.stdout) {
       skillName =
         typeof cliOptions.skillGenerate === 'string'
           ? cliOptions.skillGenerate

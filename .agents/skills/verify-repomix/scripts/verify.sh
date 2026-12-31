@@ -507,11 +507,13 @@ cmd_doctor() {
 }
 
 # One CLI case: name, expected exit code, stdin file ('-' for none), then repomix args.
-# Writes <name>.out (packed output), <name>.log (stdout+stderr) and <name>.exit.
+# Writes <name>.out (packed output), <name>.log (diagnostics) and <name>.exit.
 run_case() {
   local name="$1" want="$2" stdin="$3"; shift 3
   local out="$EVID/$name.out" code=0
-  if [ "$name" = split-output ]; then
+  if [ "$name" = stdout-warnings ]; then
+    (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@") >"$out" 2>"$EVID/$name.log" </dev/null || code=$?
+  elif [ "$name" = split-output ]; then
     # #1921: write inside a fresh input directory with a part left over from a previous pack.
     local split
     split="$(mktemp -d "$TMPDIR/split.XXXXXX")"
@@ -573,6 +575,12 @@ cmd_cli() {
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case split-output     0 - --split-output 1mb
+  # A missing grammar forces a real worker warning. The two fake keys trigger the CLI count.
+  REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case stdout-warnings 0 - \
+    --stdout --style json --compress --include 'src/app.ts,config/**'
+  expect stdout-warnings has 'this.count += 1'
+  expect stdout-warnings once 'Failed to compress src/app.ts, using uncompressed content' log
+  expect stdout-warnings once '2 suspicious file(s) were excluded from the output.' log
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
@@ -667,11 +675,14 @@ cmd_cli() {
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
   fi
-  if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/json.out" 2>/dev/null; then
-    echo "  check json             parses as JSON"
-  else
-    echo "  CHECK FAILED json      does not parse as JSON"; FAILS=$((FAILS + 1))
-  fi
+  local name
+  for name in json stdout-warnings; do
+    if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$EVID/$name.out" 2>/dev/null; then
+      echo "  check $name parses as JSON"
+    else
+      echo "  CHECK FAILED $name does not parse as JSON"; FAILS=$((FAILS + 1))
+    fi
+  done
   expect xml             has   '<file path="src/app.ts">'
   expect markdown        has   '## File: src/app.ts'
   expect xml             lacks 'ignored by .gitignore'

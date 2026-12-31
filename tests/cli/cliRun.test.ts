@@ -13,6 +13,7 @@ import {
 import type { CliOptions } from '../../src/cli/types.js';
 import { getVersion } from '../../src/core/file/packageJsonParse.js';
 import type { PackResult } from '../../src/core/packager.js';
+import { runCliPreservingLogLevel } from '../../src/mcp/tools/mcpToolRuntime.js';
 import { logger, repomixLogLevels } from '../../src/shared/logger.js';
 import { silenceLogger } from '../testing/loggerDoubles.js';
 import { createMockConfig } from '../testing/testUtils.js';
@@ -27,6 +28,77 @@ const createDeps = () => ({
   runRemoteAction: vi.fn(),
   runWatchAction: vi.fn(),
   runDefaultAction: vi.fn(),
+});
+
+describe('CLI diagnostic streams', () => {
+  const deps = createDeps();
+
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    deps.runDefaultAction.mockImplementation(async () => {
+      logger.warn('pack warning');
+      logger.info('pack info');
+      logger.debug('pack debug');
+    });
+  });
+
+  afterEach(() => {
+    logger.init();
+  });
+
+  const pack = (options: CliOptions) => runCli(['.'], process.cwd(), options, undefined, deps);
+
+  test.each([{ stdout: true }, { output: '-' }, { stdout: true, verbose: true }])(
+    'sends only warnings to stderr for %j',
+    async (options) => {
+      await pack(options);
+
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
+      expect(console.log).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([{ quiet: true }, { quiet: true, stdout: true }, { quiet: true, output: '-' }])(
+    'suppresses warnings for %j',
+    async (options) => {
+      await pack(options);
+
+      expect(console.error).not.toHaveBeenCalled();
+      expect(console.log).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a later file pack prints to stdout again after a successful stdout pack', async () => {
+    await pack({ stdout: true });
+    await pack({});
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack warning'));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
+  });
+
+  test('a later file pack prints to stdout again after a failed stdout pack', async () => {
+    deps.runDefaultAction.mockRejectedValueOnce(new Error('pack failed'));
+    await expect(pack({ stdout: true })).rejects.toThrow('pack failed');
+    await pack({});
+
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack warning'));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  test('a quiet MCP tool call leaves diagnostics on stderr after startup', async () => {
+    await pack({ mcp: true, verbose: true });
+    await runCliPreservingLogLevel(['.'], process.cwd(), { quiet: true }, undefined, {
+      runCli: (directories, cwd, options, progress) => runCli(directories, cwd, options, progress, deps),
+    });
+    logger.trace('after tool call');
+
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('after tool call'));
+    expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining('pack warning'));
+    expect(console.log).not.toHaveBeenCalled();
+  });
 });
 
 describe('cliRun', () => {

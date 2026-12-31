@@ -210,7 +210,7 @@ let activePacks = 0;
  * Run the CLI from an MCP tool without losing the operator's diagnostics.
  *
  * `runCli` drives the *shared* logger singleton to the level implied by its options
- * (`quiet`/`stdout` => SILENT) and never restores it, because a one-shot CLI process
+ * (`quiet` => SILENT) and never restores it, because a one-shot CLI process
  * is about to exit anyway. The MCP server is long-lived, so the change outlives the
  * call: after a single quiet pack, every later `logger.error` from any tool is dropped
  * for the rest of the session, leaving operator-side failures undiagnosable.

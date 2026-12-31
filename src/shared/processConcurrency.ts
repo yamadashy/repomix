@@ -129,6 +129,7 @@ export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): T
     workerData: {
       workerType,
       logLevel: logger.getLogLevel(),
+      outputStream: logger.getOutputStream(),
     },
     // Only add env for child_process workers
     ...(runtime === 'child_process' && {
@@ -137,8 +138,8 @@ export const createWorkerPool = (options: WorkerOptions, deps = { Tinypool }): T
         // Pass worker type as environment variable for child_process workers
         // This is needed because workerData is not directly accessible in child_process runtime
         REPOMIX_WORKER_TYPE: workerType,
-        // Pass log level as environment variable for child_process workers
         REPOMIX_LOG_LEVEL: logger.getLogLevel().toString(),
+        REPOMIX_LOG_STREAM: logger.getOutputStream(),
         // Ensure color support in child_process workers
         FORCE_COLOR: process.env.FORCE_COLOR || (process.stdout.isTTY ? '1' : '0'),
         // Pass terminal capabilities

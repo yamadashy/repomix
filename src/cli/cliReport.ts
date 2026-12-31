@@ -31,6 +31,14 @@ export const reportResults = (
     reportTokenCountTree,
   },
 ): void => {
+  if (config.output.stdout) {
+    const count = packResult.suspiciousFilesResults.length;
+    if (count > 0) {
+      logger.warn(`${count} suspicious file(s) were excluded from the output.`);
+    }
+    return;
+  }
+
   logger.log('');
 
   if (config.output.topFilesLength > 0) {
