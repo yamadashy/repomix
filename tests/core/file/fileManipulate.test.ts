@@ -713,6 +713,12 @@ describe('fileManipulate', () => {
       expected: '{#-- note --#}\nselect 1',
     },
     {
+      name: 'SQL removes block and line comments but keeps executable comments, hints and strings',
+      ext: '.sql',
+      input: "/*! SET @x = 1 */; /* block */\nSELECT /*+ MAX_EXECUTION_TIME(1000) */ '/* literal */'; -- line",
+      expected: "/*! SET @x = 1 */;\nSELECT /*+ MAX_EXECUTION_TIME(1000) */ '/* literal */';",
+    },
+    {
       name: 'Swift comment removal',
       ext: '.swift',
       input: `
