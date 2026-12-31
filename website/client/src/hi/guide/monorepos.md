@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 इसमें `npx` का उपयोग इसलिए है कि [Repomix action](/hi/guide/github-actions) पहले रूट में `npm install` चलाता है। अगर रूट की `package.json` में `workspace:` या `catalog:` वाली निर्भरताएँ हैं, जैसा कई pnpm वर्कस्पेस में होता है, तो वह इंस्टॉल फ़ेल हो जाता है। दूसरी रिपॉजिटरी में आप उसी `include` मान के साथ action का उपयोग कर सकते हैं। action डिफ़ॉल्ट रूप से कोड को कम्प्रेस करता है, इसलिए पूरा कोड चाहिए तो `compress: false` सेट करें।

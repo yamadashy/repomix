@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 Ele usa `npx` porque a [action do Repomix](/pt-br/guide/github-actions) executa primeiro `npm install` na raiz. Essa etapa falha se o `package.json` da raiz tiver dependências `workspace:` ou `catalog:`, como acontece em muitos workspaces pnpm. Em outros repositórios, você pode usar a action com o mesmo valor de `include`. Ela comprime o código por padrão, então defina `compress: false` se quiser o código completo.

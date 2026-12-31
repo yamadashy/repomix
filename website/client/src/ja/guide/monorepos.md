@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 ここで`npx`を使っているのは、[Repomixのアクション](/ja/guide/github-actions)が最初にルートで`npm install`を実行するためです。多くのpnpmワークスペースのように、ルートの`package.json`に`workspace:`や`catalog:`の依存関係があると、この`npm install`が失敗します。それ以外のリポジトリなら、アクションに同じ`include`を指定しても構いません。アクションはデフォルトで圧縮するので、コード全体が必要なら`compress: false`を指定してください。

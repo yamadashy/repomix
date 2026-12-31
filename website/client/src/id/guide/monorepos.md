@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 Workflow ini memakai `npx` karena [action Repomix](/id/guide/github-actions) menjalankan `npm install` di root terlebih dahulu. Langkah itu gagal jika `package.json` di root memiliki dependensi `workspace:` atau `catalog:`, seperti pada banyak pnpm workspace. Di repositori lain, Anda dapat memakai action tersebut dengan nilai `include` yang sama. Action ini mengompresi kode secara default, jadi atur `compress: false` jika Anda menginginkan kode lengkap.

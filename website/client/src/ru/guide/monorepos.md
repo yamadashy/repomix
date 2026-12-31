@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 Здесь используется `npx`, потому что [action Repomix](/ru/guide/github-actions) сначала выполняет `npm install` в корне. Эта команда завершается с ошибкой, если в корневом `package.json` есть зависимости `workspace:` или `catalog:`, как во многих репозиториях с pnpm workspace. В других репозиториях можно использовать action с тем же значением `include`. По умолчанию он сжимает код, поэтому укажите `compress: false`, если нужен полный код.

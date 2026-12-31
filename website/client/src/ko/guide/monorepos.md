@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 여기서 `npx`를 사용하는 이유는 [Repomix 액션](/ko/guide/github-actions)이 먼저 루트에서 `npm install`을 실행하기 때문입니다. 많은 pnpm 워크스페이스처럼 루트의 `package.json`에 `workspace:`나 `catalog:` 의존성이 있으면 이 설치가 실패합니다. 다른 저장소에서는 같은 `include` 값으로 액션을 사용해도 됩니다. 액션은 기본적으로 코드를 압축하므로 전체 코드가 필요하면 `compress: false`를 설정하세요.

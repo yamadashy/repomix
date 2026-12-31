@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 这里使用 `npx`，是因为 [Repomix Action](/zh-cn/guide/github-actions) 会先在根目录运行 `npm install`。如果根目录的 `package.json` 中有 `workspace:` 或 `catalog:` 依赖，这一步就会失败，而许多 pnpm 工作区都是如此。在其他仓库中，可以使用该 Action 并设置相同的 `include` 值。它默认会压缩代码，如果需要完整代码，请设置 `compress: false`。

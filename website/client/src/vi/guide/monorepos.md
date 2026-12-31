@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 Workflow dùng `npx` vì [action của Repomix](/vi/guide/github-actions) chạy `npm install` ở thư mục gốc trước tiên. Bước đó sẽ thất bại nếu `package.json` ở thư mục gốc có các phụ thuộc `workspace:` hoặc `catalog:`, như ở nhiều pnpm workspace. Với các kho lưu trữ khác, bạn có thể dùng action này với cùng giá trị `include`. Action nén mã theo mặc định, nên hãy đặt `compress: false` nếu bạn muốn có toàn bộ mã.

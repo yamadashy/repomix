@@ -150,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: client
-          path: client.xml
+          path: client*.xml
 ```
 
 Burada `npx` kullanılıyor, çünkü [Repomix action'ı](/tr/guide/github-actions) önce kök dizinde `npm install` çalıştırır. Birçok pnpm workspace'inde olduğu gibi kökteki `package.json` dosyasında `workspace:` veya `catalog:` bağımlılıkları varsa bu adım başarısız olur. Diğer depolarda action'ı aynı `include` değeriyle kullanabilirsiniz. Action varsayılan olarak sıkıştırma yapar, bu yüzden kodun tamamını istiyorsanız `compress: false` ayarlayın.
