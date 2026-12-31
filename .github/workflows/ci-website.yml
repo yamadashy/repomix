@@ -127,11 +127,10 @@ jobs:
         with:
           node-version-file: .tool-versions
           cache: npm
-      - name: Build and link local repomix
+      - name: Pack local repomix
         run: |
           npm ci
-          node --run build
-          npm link
+          npm pack --pack-destination "$RUNNER_TEMP"
       - name: Install website server dependencies
         working-directory: website/server
         run: |
@@ -143,7 +142,8 @@ jobs:
           # Matches website/server/Dockerfile.
           npm install -g npm@11.4.0
           npm ci
-          npm link repomix
+          # npm link leaves the WASM dependencies outside the server's node_modules.
+          npm install --no-save "$RUNNER_TEMP"/repomix-*.tgz
       - name: Bundle website server
         working-directory: website/server
         run: node --run bundle
