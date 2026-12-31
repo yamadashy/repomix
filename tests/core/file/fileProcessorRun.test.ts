@@ -413,55 +413,76 @@ describe('fileProcessorRun', () => {
       expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('produced empty output'));
     });
 
-    it('includes the command stderr in the failure message', async () => {
-      const config = createMockConfig({
-        enableFileProcessors: true,
-        input: { processors: [{ pattern: '**/*.json', command: 'toon {file}' }] },
-      });
-      const runProcessorCommandMock = vi
-        .fn()
-        .mockRejectedValue(Object.assign(new Error('Command failed'), { stderr: 'boom detail from tool' }));
-
-      await expect(
-        applyFileProcessors([{ path: 'a.json', content: '{}' }], '/root', config, () => {}, {
-          runProcessorCommand: runProcessorCommandMock,
-        }),
-      ).rejects.toThrow(/boom detail from tool/);
-    });
-
-    it('reports a timeout distinctly in the failure message', async () => {
+    const failProcessor = (error: unknown) => {
       const config = createMockConfig({
         enableFileProcessors: true,
         input: { processors: [{ pattern: '**/*.json', command: 'toon {file}', timeout: 1234 }] },
       });
-      // execFile marks a timed-out process as killed.
-      const runProcessorCommandMock = vi
-        .fn()
-        .mockRejectedValue(Object.assign(new Error('Command failed'), { killed: true }));
+      return applyFileProcessors(rawFiles, '/root', config, () => {}, {
+        runProcessorCommand: vi.fn().mockRejectedValue(error),
+      });
+    };
 
-      await expect(
-        applyFileProcessors([{ path: 'a.json', content: '{}' }], '/root', config, () => {}, {
-          runProcessorCommand: runProcessorCommandMock,
-        }),
-      ).rejects.toThrow(/timed out after 1234ms/);
+    const commandFailure = (stderr: string) =>
+      Object.assign(new Error(`Command failed: /bin/sh -c toon /tmp/0.json\n${stderr}`), { code: 3, stderr });
+
+    it('reports the configured command, exit code and stderr once in fail mode', async () => {
+      await expect(failProcessor(commandFailure('line one\n  line two\n'))).rejects.toMatchObject({
+        name: 'RepomixError',
+        message:
+          'File processor failed for "a.json".\n' +
+          '  Pattern: **/*.json\n' +
+          '  Command: toon {file}\n' +
+          '  Error: exit code 3\n' +
+          '  Stderr: line one\n  line two\n' +
+          '  Set "onError": "skip" on this processor to fall back to the original content instead.',
+      });
     });
 
-    it('reports a stdout-overflow distinctly in the failure message', async () => {
-      const config = createMockConfig({
-        enableFileProcessors: true,
-        input: { processors: [{ pattern: '**/*.json', command: 'toon {file}' }] },
+    it('only marks stderr as truncated when it exceeds the limit', async () => {
+      const limit = 'x'.repeat(500);
+      await expect(failProcessor(commandFailure(limit))).rejects.toMatchObject({
+        message: expect.stringContaining(`  Stderr: ${limit}\n  Set`),
       });
-      const runProcessorCommandMock = vi
-        .fn()
-        .mockRejectedValue(
-          Object.assign(new Error('Command failed'), { killed: true, code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }),
-        );
+      await expect(failProcessor(commandFailure(`${limit}tail`))).rejects.toMatchObject({
+        message: expect.stringContaining(
+          `  Stderr: ${limit}\n  Stderr truncated after 500 characters. Run with --verbose to see the full output.\n  Set`,
+        ),
+      });
+    });
 
-      await expect(
-        applyFileProcessors([{ path: 'a.json', content: '{}' }], '/root', config, () => {}, {
-          runProcessorCommand: runProcessorCommandMock,
-        }),
-      ).rejects.toThrow(/output exceeded the .* limit/);
+    it('shows all stderr with --verbose without repeating it in the stack trace', async () => {
+      vi.spyOn(logger, 'getLogLevel').mockReturnValue(repomixLogLevels.DEBUG);
+      const stderr = `first line\n${'x'.repeat(500)}\nlast line`;
+      await expect(failProcessor(commandFailure(stderr))).rejects.toMatchObject({
+        message: expect.stringContaining(`  Stderr: ${stderr}\n  Set`),
+        stack: expect.not.stringContaining('first line'),
+      });
+    });
+
+    it.each([
+      [{ killed: true, signal: 'SIGKILL' }, 'timed out after 1234ms'],
+      [{ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }, 'output exceeded 64 MiB'],
+      [{ signal: 'SIGTERM' }, 'signal SIGTERM'],
+      [{ code: 127 }, 'command not found'],
+      [{ code: 3 }, 'exit code 3'],
+    ])('reports %j without the raw exec message when stderr is empty', async (fields, reason) => {
+      const error = Object.assign(new Error('Command failed: /bin/sh -c toon /tmp/0.json'), fields);
+      await expect(failProcessor(error)).rejects.toMatchObject({
+        message: expect.stringContaining(`  Error: ${reason}\n  Set`),
+      });
+    });
+
+    it.each([new Error('unexpected failure'), Object.assign(new Error('spawn /bin/sh ENOENT'), { code: 'ENOENT' })])(
+      'keeps the original message when there is no exit status or stderr: %s',
+      async (error) => {
+        await expect(failProcessor(error)).rejects.toThrow(error.message);
+      },
+    );
+
+    it('keeps stderr even if the command timed out', async () => {
+      const error = Object.assign(new Error('Command failed'), { killed: true, stderr: 'stalled' });
+      await expect(failProcessor(error)).rejects.toThrow('timed out after 1234ms\n  Stderr: stalled');
     });
 
     it('removes the temp directory after processing', async () => {

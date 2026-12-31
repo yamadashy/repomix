@@ -1,6 +1,7 @@
 import type { Stats } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { Command, program } from 'commander';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -257,6 +258,29 @@ describe('cliRun', () => {
     exitSpy.mockReset();
     parseSpy.mockReset();
     handleErrorSpy.mockReset();
+  });
+
+  test('waits for a buffered fatal diagnostic before exiting', async () => {
+    const pipe = new PassThrough({ highWaterMark: 1 });
+    const stderr = vi.spyOn(process, 'stderr', 'get').mockReturnValue(pipe as unknown as typeof process.stderr);
+    const exit = vi.spyOn(process, 'exit').mockImplementationOnce(() => undefined as never);
+    vi.spyOn(program, 'description').mockImplementationOnce(() => {
+      throw new Error('processor failed');
+    });
+    loggerSpies.error.mockImplementation(() => {
+      pipe.write('long processor diagnostic');
+    });
+
+    try {
+      const done = run();
+      expect(exit).not.toHaveBeenCalled();
+      pipe.resume();
+      await done;
+      expect(exit).toHaveBeenCalledWith(1);
+    } finally {
+      stderr.mockRestore();
+      pipe.destroy();
+    }
   });
 
   describe('unknown option output', () => {

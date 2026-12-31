@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { minimatch } from 'minimatch';
 import pc from 'picocolors';
 import type { FileProcessor, RepomixConfigMerged } from '../../config/configSchema.js';
-import { RepomixError } from '../../shared/errorHandle.js';
+import { getErrorMessage, RepomixError } from '../../shared/errorHandle.js';
 import { logger, repomixLogLevels } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
@@ -103,29 +103,12 @@ export const runProcessorCommand = async (
   return stdout;
 };
 
-/**
- * Turn a raw exec failure into a human-readable cause, distinguishing a timeout
- * and a stdout-overflow from an ordinary non-zero exit so the error message is
- * actionable.
- */
-const describeProcessorError = (error: unknown, timeout: number): string => {
-  const err = error as (NodeJS.ErrnoException & { killed?: boolean; stderr?: string }) | undefined;
-  if (err?.killed && err.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
-    return `output exceeded the ${FILE_PROCESSOR_MAX_BUFFER}-byte limit`;
-  }
-  // execFile kills the process (default signal, or SIGKILL here) when `timeout` elapses.
-  if (err?.killed) {
-    return `timed out after ${timeout}ms`;
-  }
-  const base = error instanceof Error ? error.message : String(error);
-  // Surface the command's stderr (capped) so a non-zero exit is diagnosable.
-  const stderr = typeof err?.stderr === 'string' ? err.stderr.trim() : '';
-  return stderr ? `${base}\n  Stderr: ${stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT)}` : base;
-};
-
-// execFile includes the command and stderr in error.message. Only use the exit
-// status for the warning, even when the command echoed the entire input.
-const describeProcessorExit = ({ code, killed, signal, stderr }: ExecException, timeout: number): string => {
+// execFile includes the full command and stderr in error.message. Describe the
+// exit separately so each mode can decide how much output to show.
+const describeProcessorExit = (
+  { code, killed, signal, stderr }: ExecException,
+  timeout: number,
+): string | undefined => {
   if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
     return `output exceeded ${FILE_PROCESSOR_MAX_BUFFER / (1024 * 1024)} MiB`;
   }
@@ -143,7 +126,44 @@ const describeProcessorExit = ({ code, killed, signal, stderr }: ExecException, 
   if (code === 127 || code === 'ENOENT' || missingInCmd) {
     return 'command not found';
   }
-  return typeof code === 'number' ? `exit code ${code}` : 'unknown error';
+  return typeof code === 'number' ? `exit code ${code}` : undefined;
+};
+
+const createProcessorError = (
+  filePath: string,
+  processor: FileProcessor,
+  timeout: number,
+  error: unknown,
+): RepomixError => {
+  const err = (error ?? {}) as ExecException;
+  const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
+  const stderr = typeof err.stderr === 'string' ? err.stderr : '';
+  const status = describeProcessorExit(err, timeout);
+  // A spawn or filesystem failure can have a message but no process exit or stderr.
+  const reason = !stderr && (!status || err.code === 'ENOENT') ? getErrorMessage(error) : status;
+  const summary = `File processor failed for "${filePath}".`;
+  const lines = [summary, `  Pattern: ${processor.pattern}`, `  Command: ${processor.command}`];
+  if (reason) {
+    lines.push(`  Error: ${reason}`);
+  }
+  if (stderr) {
+    const truncated = !verbose && stderr.length > FILE_PROCESSOR_STDERR_LIMIT;
+    const output = truncated ? stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT) : stderr;
+    lines.push(`  Stderr: ${output.endsWith('\n') ? output.slice(0, -1) : output}`);
+    if (truncated) {
+      lines.push(
+        `  Stderr truncated after ${FILE_PROCESSOR_STDERR_LIMIT} characters. Run with --verbose to see the full output.`,
+      );
+    }
+  }
+  lines.push('  Set "onError": "skip" on this processor to fall back to the original content instead.');
+
+  const failure = new RepomixError(lines.join('\n'));
+  // The verbose CLI also prints the stack. Keep its frames without replaying stderr.
+  if (verbose && failure.stack) {
+    failure.stack = failure.stack.replace(failure.message, () => summary);
+  }
+  return failure;
 };
 
 /**
@@ -298,16 +318,10 @@ export const applyFileProcessors = async (
       } catch (error) {
         if (onError !== 'skip') {
           aborted = true;
-          throw new RepomixError(
-            `File processor failed for "${rawFile.path}".\n` +
-              `  Pattern: ${processor.pattern}\n` +
-              `  Command: ${processor.command}\n` +
-              `  Error: ${describeProcessorError(error, timeout)}\n` +
-              `  Set "onError": "skip" on this processor to fall back to the original content instead.`,
-          );
+          throw createProcessorError(rawFile.path, processor, timeout, error);
         }
         const err = (error ?? {}) as ExecException;
-        const reason = describeProcessorExit(err, timeout);
+        const reason = describeProcessorExit(err, timeout) ?? 'unknown error';
         const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
         const hint = verbose ? '' : ' Run with --verbose for command output.';
         logger.warn(

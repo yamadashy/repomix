@@ -266,6 +266,13 @@ export const run = async () => {
     await program.parseAsync(process.argv);
   } catch (error) {
     handleError(error);
+    // A verbose processor failure can fill a pipe. process.exit would discard
+    // pending writes, so queue a callback behind the last diagnostic.
+    if (process.stderr.writableLength > 0) {
+      await new Promise<void>((resolve) => {
+        process.stderr.write('', () => resolve());
+      });
+    }
     process.exit(1);
   }
 };
