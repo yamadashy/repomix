@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Den Inhalt solcher Dateien lässt Repomix weg. Bei Diffs (`--include-diffs`) und Commit-Logs (`--include-logs`) zeigt Repomix nur eine Warnung an und behält sie in der Ausgabe. Prüfen Sie die Ausgabedatei daher, bevor Sie sie teilen.
+
 ## Best Practices
 
 1. Überprüfen Sie die Ausgabe immer vor dem Teilen

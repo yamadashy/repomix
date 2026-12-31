@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Repomix tidak menyertakan isi file seperti ini. Untuk diff (`--include-diffs`) dan log commit (`--include-logs`), Repomix hanya menampilkan peringatan dan tetap menyertakannya dalam output, jadi periksa file output sebelum membagikannya.
+
 ## Praktik Terbaik
 
 1. Selalu tinjau output sebelum membagikannya

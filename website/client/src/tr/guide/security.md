@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Repomix bu tür dosyaların içeriğini çıktıya eklemez. Diff'ler (`--include-diffs`) ve commit geçmişi (`--include-logs`) için ise yalnızca bir uyarı gösterir ve bunları çıktıda bırakır; bu nedenle çıktı dosyasını paylaşmadan önce kontrol edin.
+
 ## En İyi Uygulamalar
 
 1. Paylaşmadan önce çıktıyı her zaman gözden geçirin

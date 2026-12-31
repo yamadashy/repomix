@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+検出されたファイルの内容は出力に含まれません。一方、差分（`--include-diffs`）とコミットログ（`--include-logs`）は警告が表示されるだけで出力に残るため、共有する前に出力ファイルを確認してください。
+
 ## ベストプラクティス
 
 1. 共有する前に必ず出力を確認

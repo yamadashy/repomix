@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Содержимое таких файлов Repomix не включает в вывод. Для диффов (`--include-diffs`) и истории коммитов (`--include-logs`) он только показывает предупреждение и оставляет их в выводе, поэтому проверьте выходной файл, прежде чем делиться им.
+
 ## Лучшие практики
 
 1. Всегда проверяйте вывод перед публикацией
