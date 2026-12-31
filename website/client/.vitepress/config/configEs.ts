@@ -20,6 +20,7 @@ export const configEs = defineConfig({
             { text: 'Comenzar', link: '/es/guide/' },
             { text: 'Instalación', link: '/es/guide/installation' },
             { text: 'Uso Básico', link: '/es/guide/usage' },
+            { text: 'Cómo funciona Repomix', link: '/es/guide/how-it-works' },
             { text: 'Ejemplos de Prompts', link: '/es/guide/prompt-examples' },
             { text: 'Casos de Uso', link: '/es/guide/use-cases' },
             { text: 'FAQ y solución de problemas', link: '/es/guide/faq' },

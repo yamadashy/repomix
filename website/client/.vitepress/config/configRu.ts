@@ -20,6 +20,7 @@ export const configRu = defineConfig({
             { text: 'Начало работы', link: '/ru/guide/' },
             { text: 'Установка', link: '/ru/guide/installation' },
             { text: 'Базовое использование', link: '/ru/guide/usage' },
+            { text: 'Как работает Repomix', link: '/ru/guide/how-it-works' },
             { text: 'Примеры промптов', link: '/ru/guide/prompt-examples' },
             { text: 'Сценарии использования', link: '/ru/guide/use-cases' },
             { text: 'FAQ и устранение неполадок', link: '/ru/guide/faq' },

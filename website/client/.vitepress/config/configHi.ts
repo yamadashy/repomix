@@ -20,6 +20,7 @@ export const configHi = defineConfig({
             { text: 'शुरुआत करना', link: '/hi/guide/' },
             { text: 'इंस्टॉलेशन', link: '/hi/guide/installation' },
             { text: 'बुनियादी उपयोग', link: '/hi/guide/usage' },
+            { text: 'Repomix कैसे काम करता है', link: '/hi/guide/how-it-works' },
             { text: 'प्रॉम्प्ट उदाहरण', link: '/hi/guide/prompt-examples' },
             { text: 'उपयोग के मामले', link: '/hi/guide/use-cases' },
             { text: 'FAQ और समस्या निवारण', link: '/hi/guide/faq' },

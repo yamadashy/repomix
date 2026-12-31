@@ -20,6 +20,7 @@ export const configPtBr = defineConfig({
             { text: 'Começando', link: '/pt-br/guide/' },
             { text: 'Instalação', link: '/pt-br/guide/installation' },
             { text: 'Uso Básico', link: '/pt-br/guide/usage' },
+            { text: 'Como o Repomix funciona', link: '/pt-br/guide/how-it-works' },
             { text: 'Exemplos de Prompt', link: '/pt-br/guide/prompt-examples' },
             { text: 'Casos de Uso', link: '/pt-br/guide/use-cases' },
             { text: 'FAQ e solução de problemas', link: '/pt-br/guide/faq' },

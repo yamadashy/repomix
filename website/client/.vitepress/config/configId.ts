@@ -20,6 +20,7 @@ export const configId = defineConfig({
             { text: 'Memulai', link: '/id/guide/' },
             { text: 'Instalasi', link: '/id/guide/installation' },
             { text: 'Penggunaan Dasar', link: '/id/guide/usage' },
+            { text: 'Cara Kerja Repomix', link: '/id/guide/how-it-works' },
             { text: 'Contoh Prompt', link: '/id/guide/prompt-examples' },
             { text: 'Kasus Penggunaan', link: '/id/guide/use-cases' },
             { text: 'FAQ dan Pemecahan Masalah', link: '/id/guide/faq' },

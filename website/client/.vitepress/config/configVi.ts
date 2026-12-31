@@ -20,6 +20,7 @@ export const configVi = defineConfig({
             { text: 'Bắt đầu', link: '/vi/guide/' },
             { text: 'Cài đặt', link: '/vi/guide/installation' },
             { text: 'Sử dụng cơ bản', link: '/vi/guide/usage' },
+            { text: 'Repomix hoạt động như thế nào', link: '/vi/guide/how-it-works' },
             { text: 'Ví dụ Prompt', link: '/vi/guide/prompt-examples' },
             { text: 'Trường Hợp Sử Dụng', link: '/vi/guide/use-cases' },
             { text: 'FAQ và khắc phục sự cố', link: '/vi/guide/faq' },
