@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { type ExecException, execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,9 +8,10 @@ import { minimatch } from 'minimatch';
 import pc from 'picocolors';
 import type { FileProcessor, RepomixConfigMerged } from '../../config/configSchema.js';
 import { RepomixError } from '../../shared/errorHandle.js';
-import { logger } from '../../shared/logger.js';
+import { logger, repomixLogLevels } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
 import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
+import { redactUrl } from '../../shared/urlRedact.js';
 import type { RawFile } from './fileTypes.js';
 
 const execFileAsync = promisify(execFile);
@@ -24,6 +25,7 @@ export const DEFAULT_FILE_PROCESSOR_TIMEOUT_MS = 60_000;
 // hard-fails on larger transformed output; raise it and surface overflow as a
 // clear processor error instead.
 const FILE_PROCESSOR_MAX_BUFFER = 64 * 1024 * 1024;
+const FILE_PROCESSOR_STDERR_LIMIT = 500;
 
 // Limit concurrent external processes so a large repo does not spawn a process
 // storm. These are external processes (not CPU-bound workers), so the exact
@@ -118,7 +120,30 @@ const describeProcessorError = (error: unknown, timeout: number): string => {
   const base = error instanceof Error ? error.message : String(error);
   // Surface the command's stderr (capped) so a non-zero exit is diagnosable.
   const stderr = typeof err?.stderr === 'string' ? err.stderr.trim() : '';
-  return stderr ? `${base}\n  Stderr: ${stderr.slice(0, 500)}` : base;
+  return stderr ? `${base}\n  Stderr: ${stderr.slice(0, FILE_PROCESSOR_STDERR_LIMIT)}` : base;
+};
+
+// execFile includes the command and stderr in error.message. Only use the exit
+// status for the warning, even when the command echoed the entire input.
+const describeProcessorExit = ({ code, killed, signal, stderr }: ExecException, timeout: number): string => {
+  if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+    return `output exceeded ${FILE_PROCESSOR_MAX_BUFFER / (1024 * 1024)} MiB`;
+  }
+  if (killed) {
+    return `timed out after ${timeout}ms`;
+  }
+  if (signal) {
+    return `signal ${signal}`;
+  }
+  // sh uses 127. cmd.exe uses 1 for many errors, so require its diagnostic too.
+  const missingInCmd =
+    code === 1 &&
+    typeof stderr === 'string' &&
+    /^'.+' is not recognized as an internal or external command\b/i.test(stderr);
+  if (code === 127 || code === 'ENOENT' || missingInCmd) {
+    return 'command not found';
+  }
+  return typeof code === 'number' ? `exit code ${code}` : 'unknown error';
 };
 
 /**
@@ -271,20 +296,28 @@ export const applyFileProcessors = async (
         }
         result = { ...rawFile, content };
       } catch (error) {
-        const message = describeProcessorError(error, timeout);
         if (onError !== 'skip') {
           aborted = true;
           throw new RepomixError(
             `File processor failed for "${rawFile.path}".\n` +
               `  Pattern: ${processor.pattern}\n` +
               `  Command: ${processor.command}\n` +
-              `  Error: ${message}\n` +
+              `  Error: ${describeProcessorError(error, timeout)}\n` +
               `  Set "onError": "skip" on this processor to fall back to the original content instead.`,
           );
         }
+        const err = (error ?? {}) as ExecException;
+        const reason = describeProcessorExit(err, timeout);
+        const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
+        const hint = verbose ? '' : ' Run with --verbose for command output.';
         logger.warn(
-          `File processor for "${rawFile.path}" failed, using original content (onError: "skip"): ${message}`,
+          `File processor for ${JSON.stringify(rawFile.path)} failed (${reason}), using original content.${hint}`,
         );
+        if (verbose) {
+          const stderr =
+            typeof err.stderr === 'string' ? redactUrl(err.stderr.trim()).slice(0, FILE_PROCESSOR_STDERR_LIMIT) : '';
+          logger.debug(`  Command: ${redactUrl(processor.command)}${stderr ? `\n  Stderr: ${stderr}` : ''}`);
+        }
         result = rawFile;
         skipped = true;
       } finally {

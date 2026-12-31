@@ -580,14 +580,23 @@ cmd_cli() {
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
   run_case split-output     0 - --split-output 1mb
+  # Echo the input to stderr before failing. Only the pack should contain the source.
+  cat >"$VERIFY_RUN/processor.config.json" <<'EOF'
+{"input":{"processors":[{"pattern":"src/app.ts","onError":"skip","command":"node -e \"process.stderr.write(require('fs').readFileSync(process.argv[1])); process.exitCode = 3\" {file}"}]}}
+EOF
   # A missing grammar forces a real worker warning. The two fake keys trigger the CLI count.
   REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case stdout-warnings 0 - \
-    --stdout --style json --compress --include 'src/app.ts,config/**'
+    --stdout --style json --compress --include 'src/app.ts,config/**' -c "$VERIFY_RUN/processor.config.json"
   REPOMIX_WASM_DIR="$VERIFY_RUN/missing-wasm" run_case quiet-warnings 0 - \
-    --quiet --style json --compress --include 'src/app.ts,config/**'
+    --quiet --style json --compress --include 'src/app.ts,config/**' -c "$VERIFY_RUN/processor.config.json"
   local name
   for name in stdout-warnings quiet-warnings; do
     expect "$name" has 'this.count += 1'
+    if [ "$label" = head ]; then
+      expect "$name" once 'File processor for "src/app.ts" failed (exit code 3), using original content' log
+      expect "$name" lacks 'process.exitCode' log
+      expect "$name" lacks 'this.count += 1' log
+    fi
     expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
     expect "$name" once '2 suspicious file(s) were excluded from the output.' log
   done

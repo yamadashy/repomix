@@ -108,8 +108,8 @@ a fresh directory. An unexpected exit code or failed content check fails the run
 | markdown / json / plain | `--style <s>` | Markdown includes `src/app.ts`, JSON parses, plain is nonempty |
 | parsable-lines | `--style xml --parsable-style --output-show-line-numbers` | first text in `indented.txt` on line 3 with four spaces of indentation |
 | split-output | `--split-output 1mb -o pack.xml` | `pack.1.xml` includes `keep.txt` and omits the old `pack.2.xml` contents |
-| stdout-warnings | `--stdout --style json --compress --include 'src/app.ts,config/**'` with a missing grammar | stdout parses as JSON with the uncompressed method body. stderr reports the compression fallback and two excluded files once each |
-| quiet-warnings | `--quiet --style json --compress --include 'src/app.ts,config/**'` with a missing grammar | stdout is empty. The file contains valid JSON with the uncompressed method body. stderr reports the compression fallback and two excluded files once each |
+| stdout-warnings | `--stdout --style json --compress --include 'src/app.ts,config/**'` with a failing processor and a missing grammar | stdout parses as JSON with the uncompressed method body. stderr reports the processor exit code, compression fallback and two excluded files once each, without the processor command or input |
+| quiet-warnings | `--quiet --style json --compress --include 'src/app.ts,config/**'` with a failing processor and a missing grammar | stdout is empty. The file contains valid JSON with the uncompressed method body. stderr reports the processor exit code, compression fallback and two excluded files once each, without the processor command or input |
 | compress | `--compress` | `⋮----`, imports, signatures and CSS selectors kept, bodies dropped. Extra annotation, JS/TS and C/C++ checks on head |
 | flow-stripped | `--include src/flow.js --remove-comments --compress` | keeps the `RecordId` type and the `lookup` signature, drops the `lookup` body |
 | remove-comments | `--remove-comments --remove-empty-lines` | TS, Python, Go, shell and CSS comments gone, Go `//go:build linux`, shell `${name##*/}` / `$#` and CSS `url(http://…)` intact |
