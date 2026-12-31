@@ -34,6 +34,7 @@ export const configIt = defineConfig({
             { text: 'Configurazione', link: '/it/guide/configuration' },
             { text: 'Istruzioni Personalizzate', link: '/it/guide/custom-instructions' },
             { text: 'Elaborazione Repository Remoti', link: '/it/guide/remote-repository-processing' },
+            { text: 'Monorepo e repository grandi', link: '/it/guide/monorepos' },
             { text: 'Rimozione Commenti', link: '/it/guide/comment-removal' },
             { text: 'Compressione Codice', link: '/it/guide/code-compress' },
             { text: 'Sicurezza', link: '/it/guide/security' },

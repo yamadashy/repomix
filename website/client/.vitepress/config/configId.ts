@@ -34,6 +34,7 @@ export const configId = defineConfig({
             { text: 'Konfigurasi', link: '/id/guide/configuration' },
             { text: 'Instruksi Khusus', link: '/id/guide/custom-instructions' },
             { text: 'Pemrosesan Repositori GitHub', link: '/id/guide/remote-repository-processing' },
+            { text: 'Monorepo dan Repositori Besar', link: '/id/guide/monorepos' },
             { text: 'Penghapusan Komentar', link: '/id/guide/comment-removal' },
             { text: 'Kompresi Kode', link: '/id/guide/code-compress' },
             { text: 'Keamanan', link: '/id/guide/security' },

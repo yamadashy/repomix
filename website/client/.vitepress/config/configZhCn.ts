@@ -34,6 +34,7 @@ export const configZhCn = defineConfig({
             { text: '配置', link: '/zh-cn/guide/configuration' },
             { text: '自定义指令', link: '/zh-cn/guide/custom-instructions' },
             { text: 'GitHub 仓库处理', link: '/zh-cn/guide/remote-repository-processing' },
+            { text: 'Monorepo 与大型仓库', link: '/zh-cn/guide/monorepos' },
             { text: '注释移除', link: '/zh-cn/guide/comment-removal' },
             { text: '代码压缩', link: '/zh-cn/guide/code-compress' },
             { text: '安全性', link: '/zh-cn/guide/security' },
