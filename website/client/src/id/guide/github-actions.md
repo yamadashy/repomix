@@ -7,6 +7,8 @@ description: Otomatiskan Repomix di GitHub Actions untuk mengemas repositori bag
 
 Anda dapat mengotomatiskan proses pengemasan basis kode untuk analisis AI dengan mengintegrasikan Repomix ke dalam alur kerja GitHub Actions. Ini berguna untuk continuous integration (CI), code review, atau menyiapkan repositori untuk alat berbasis LLM.
 
+Untuk GitLab CI, sistem CI lain, dan skrip shell, lihat [Skrip dan CI](/id/guide/scripting-and-ci).
+
 ## Penggunaan Dasar
 
 Tambahkan langkah berikut ke YAML alur kerja Anda untuk mengemas repositori:

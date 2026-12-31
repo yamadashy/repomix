@@ -7,6 +7,8 @@ description: AI analysis, CI workflows, artifacts, code review और compressed
 
 Repomix को GitHub Actions के साथ एकीकृत किया जा सकता है ताकि रिपॉजिटरी को स्वचालित रूप से प्रोसेस किया जा सके और AI-फ्रेंडली आउटपुट जनरेट किया जा सके। यह आपको CI/CD पाइपलाइन के हिस्से के रूप में Repomix का उपयोग करने की अनुमति देता है।
 
+GitLab CI, दूसरे CI सिस्टम और शेल स्क्रिप्ट के लिए [स्क्रिप्ट और CI](/hi/guide/scripting-and-ci) देखें।
+
 ## बुनियादी उपयोग
 
 यहां GitHub Actions में Repomix का उपयोग करने के लिए एक बुनियादी वर्कफ़्लो कॉन्फिगरेशन है:

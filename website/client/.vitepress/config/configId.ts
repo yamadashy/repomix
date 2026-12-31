@@ -48,6 +48,7 @@ export const configId = defineConfig({
             { text: 'Pembuatan Agent Skills', link: '/id/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/id/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/id/guide/github-actions' },
+            { text: 'Skrip dan CI', link: '/id/guide/scripting-and-ci' },
             {
               text: 'Menggunakan Repomix sebagai Library',
               link: '/id/guide/development/using-repomix-as-a-library',

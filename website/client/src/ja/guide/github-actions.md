@@ -7,6 +7,8 @@ description: GitHub ActionsでRepomixを自動化し、AI分析、CIワークフ
 
 GitHub ActionsワークフローにRepomixを組み込むことで、AI解析用のコードベースパッキングを自動化できます。CIやコードレビュー、LLMツール向けの準備に便利です。
 
+GitLab CIなどほかのCIやシェルスクリプトで使う場合は、[スクリプトとCIでの利用](/ja/guide/scripting-and-ci)を参照してください。
+
 ## 基本的な使い方
 
 リポジトリをパックするには、ワークフローYAMLに以下のステップを追加します。

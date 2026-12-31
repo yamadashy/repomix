@@ -7,6 +7,8 @@ description: "Automatisieren Sie Repomix in GitHub Actions, um Repositories für
 
 Sie können den Verpackungsprozess Ihres Codebases für die KI-Analyse automatisieren, indem Sie Repomix in Ihre GitHub Actions Workflows integrieren. Dies ist nützlich für Continuous Integration (CI), Code-Reviews oder die Vorbereitung für LLM-Tools.
 
+Für GitLab CI, andere CI-Systeme und Shell-Skripte siehe [Skripte und CI](/de/guide/scripting-and-ci).
+
 ## Grundlegende Nutzung
 
 Fügen Sie den folgenden Schritt zu Ihrer Workflow-YAML-Datei hinzu, um Ihr Repository zu verpacken:

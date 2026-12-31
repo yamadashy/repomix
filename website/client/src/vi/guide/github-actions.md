@@ -7,6 +7,8 @@ description: Tự động hóa Repomix trong GitHub Actions để đóng gói re
 
 Bạn có thể tự động hóa việc đóng gói codebase để phân tích bằng AI bằng cách tích hợp Repomix vào quy trình GitHub Actions. Cách này hữu ích cho tích hợp liên tục (CI), code review hoặc chuẩn bị kho lưu trữ cho các công cụ dựa trên LLM.
 
+Với GitLab CI, các hệ thống CI khác và shell script, xem [Script và CI](/vi/guide/scripting-and-ci).
+
 ## Sử dụng cơ bản
 
 Thêm bước sau vào tệp YAML của quy trình để đóng gói kho lưu trữ:

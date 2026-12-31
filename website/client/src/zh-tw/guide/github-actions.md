@@ -7,6 +7,8 @@ description: 在 GitHub Actions 中自動執行 Repomix，為 AI 分析、CI 流
 
 通過將 Repomix 集成到 GitHub Actions 工作流中，可以自動打包程式碼庫以供 AI 分析。這對於持續集成（CI）、程式碼審查或為 LLM 工具做準備非常有用。
 
+若要在 GitLab CI、其他 CI 系統或 shell 腳本中使用，請參閱[腳本與 CI](/zh-tw/guide/scripting-and-ci)。
+
 ## 基本用法
 
 在工作流 YAML 文件中添加以下步驟以打包您的倉庫：

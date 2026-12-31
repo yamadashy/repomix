@@ -48,6 +48,7 @@ export const configVi = defineConfig({
             { text: 'Tạo Agent Skills', link: '/vi/guide/agent-skills-generation' },
             { text: 'Repomix Explorer Skill', link: '/vi/guide/repomix-explorer-skill' },
             { text: 'GitHub Actions', link: '/vi/guide/github-actions' },
+            { text: 'Script và CI', link: '/vi/guide/scripting-and-ci' },
             {
               text: 'Sử dụng Repomix như một thư viện',
               link: '/vi/guide/development/using-repomix-as-a-library',

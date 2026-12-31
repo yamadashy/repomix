@@ -7,6 +7,8 @@ description: "GitHub Actions에서 Repomix를 자동화해 AI 분석, CI 워크�
 
 GitHub Actions 워크플로우에 Repomix를 통합하면 AI 분석을 위한 코드베이스 패킹을 자동화할 수 있습니다. 이는 CI, 코드 리뷰, LLM 도구 준비 등에 유용합니다.
 
+GitLab CI나 다른 CI 시스템, 셸 스크립트에서 사용하려면 [스크립트와 CI](/ko/guide/scripting-and-ci)를 참고하세요.
+
 ## 기본 사용법
 
 다음 스텝을 워크플로우 YAML에 추가하여 저장소를 패킹할 수 있습니다.
