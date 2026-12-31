@@ -10,11 +10,12 @@ a branch from a fork.** Even `terraform plan` can execute code with your credent
 - [Cloudflare](cloudflare/) manages the `api.repomix.com` CNAME, Google verification
   TXT record, Full (strict) SSL, a TLS 1.2 minimum, HTTPS redirects and rewrites,
   IPv6, and [Bot Management settings](cloudflare/bots.tf) for AI crawlers and
-  agents on `repomix.com`.
+  agents on `repomix.com`. A proxied AAAA record and [301 redirect](cloudflare/redirects.tf)
+  send `www.repomix.com` to `repomix.com`, preserving the path and query string.
 
-Both DNS records have `prevent_destroy`. Removing a resource block also removes
-that protection. The Cloudflare provider has no separate deletion policy, so
-applying the resulting plan deletes the record.
+Only the `api` CNAME and Google verification TXT record have `prevent_destroy`.
+Removing a resource block also removes that protection. The Cloudflare provider
+has no separate deletion policy, so applying the resulting plan deletes the record.
 
 ## Review and apply a change
 
@@ -25,8 +26,8 @@ use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
 
 For Cloudflare, also set `CLOUDFLARE_API_TOKEN` in the environment from a
 password manager. Limit it to `repomix.com` and grant the [zone permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/#zone-permissions)
-`Zone Read`, `DNS Read`, `Zone Settings Read`, and `Bot Management Read`.
-For changes, grant Edit only for the features being changed.
+`Zone Read`, `DNS Read`, `Single Redirect Read`, `Zone Settings Read`, and
+`Bot Management Read`. For changes, grant Edit only for the features being changed.
 
 ```sh
 cd website/terraform/gcp  # or website/terraform/cloudflare
