@@ -1,0 +1,19 @@
+enum Choice {
+case first
+init(index: Int) {
+⋮----
+init?(
+        raw: String
+    ) {
+⋮----
+extension [String] {
+func joinedText() -> String {
+⋮----
+extension [String: Int] {}
+extension String? {}
+⋮----
+final class Protected {
+⋮----
+private let lock = Lock()
+⋮----
+init(_ value: Int) {}
