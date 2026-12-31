@@ -588,8 +588,10 @@ cmd_cli() {
   local name
   for name in stdout-warnings quiet-warnings; do
     expect "$name" has 'this.count += 1'
-    expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
-    expect "$name" once '2 suspicious file(s) were excluded from the output.' log
+    if [ "$label" = head ]; then
+      expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
+      expect "$name" once '2 suspicious file(s) were excluded from the output.' log
+    fi
   done
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress

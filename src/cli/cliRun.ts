@@ -419,29 +419,10 @@ export const runCli = async (
     logger.setLogLevel(repomixLogLevels.INFO);
   }
 
-  const previousStream = logger.getOutputStream();
-  if (warningsOnly || options.mcp) {
-    logger.setOutputStream('stderr');
-  }
+  // Each run sets the stream and level and leaves them in place for error handling.
+  // Restoring a previous stream could send an overlapping quiet pack's warnings to stdout.
+  logger.setOutputStream(warningsOnly || options.mcp || options.mcpTool ? 'stderr' : 'stdout');
 
-  try {
-    return await runAction(directories, cwd, options, progressCallback, deps);
-  } finally {
-    // Leave the level in place for handleError. Each run sets its own level.
-    // MCP keeps serving JSON-RPC on stdout after startup returns.
-    if (warningsOnly && !options.mcp) {
-      logger.setOutputStream(previousStream);
-    }
-  }
-};
-
-const runAction = async (
-  directories: string[],
-  cwd: string,
-  options: CliOptions,
-  progressCallback: RepomixProgressCallback | undefined,
-  deps: typeof runCliDeps,
-) => {
   // A positional argument can itself be a remote URL, and `options.remote` holds
   // one by definition, so both are redacted before being dumped.
   logger.trace('directories:', directories.map(redactUrl));

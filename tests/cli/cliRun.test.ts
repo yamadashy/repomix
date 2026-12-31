@@ -78,8 +78,35 @@ describe('CLI diagnostic streams', () => {
     expect(console.log).not.toHaveBeenCalled();
   });
 
-  test.each([{ stdout: true }, { quiet: true }])('restores stdout after a successful pack with %j', async (options) => {
+  const overlapQuietPacks = async () => {
+    const first = pack({ quiet: true });
+    await runCli(['.'], process.cwd(), { quiet: true }, undefined, {
+      ...deps,
+      runDefaultAction: vi.fn().mockImplementation(async () => {
+        await first;
+        logger.warn('second pack warning');
+      }),
+    });
+  };
+
+  test('keeps a quiet pack on stderr after an overlapping quiet pack finishes', async () => {
+    await overlapQuietPacks();
+
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('second pack warning'));
+    expect(console.log).not.toHaveBeenCalled();
+  });
+
+  test('a normal pack uses stdout after two overlapping quiet packs', async () => {
+    await overlapQuietPacks();
+    await pack({});
+
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
+    expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining('pack info'));
+  });
+
+  test.each([{ stdout: true }, { quiet: true }])('a normal pack selects stdout after %j', async (options) => {
     await pack(options);
+    expect(logger.getOutputStream()).toBe('stderr');
     await pack({});
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('pack warning'));
@@ -87,15 +114,19 @@ describe('CLI diagnostic streams', () => {
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
   });
 
-  test.each([{ stdout: true }, { quiet: true }])('restores stdout after a failed pack with %j', async (options) => {
-    deps.runDefaultAction.mockRejectedValueOnce(new Error('pack failed'));
-    await expect(pack(options)).rejects.toThrow('pack failed');
-    await pack({});
+  test.each([{ stdout: true }, { quiet: true }])(
+    'keeps stderr for diagnostics after a failed pack with %j',
+    async (options) => {
+      deps.runDefaultAction.mockRejectedValueOnce(new Error('pack failed'));
+      await expect(pack(options)).rejects.toThrow('pack failed');
+      logger.warn('after failure');
+      await pack({});
 
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack warning'));
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
-    expect(console.error).not.toHaveBeenCalled();
-  });
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack warning'));
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('pack info'));
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('after failure'));
+    },
+  );
 
   test.each([{ quiet: true }, {}])('MCP tool logs stay silent independently of CLI options %j', async (options) => {
     await pack({ mcp: true, verbose: true });
@@ -800,14 +831,14 @@ describe('cliRun', () => {
       expect(setOutputStream.mock.invocationCallOrder[0]).toBeLessThan(trace.mock.invocationCallOrder[dumpCall]);
     });
 
-    test('leaves the stream alone for a normal pack', async () => {
+    test('sets the stream to stdout for a normal pack', async () => {
       const options: CliOptions = {
         verbose: true,
       };
 
       await runCli(['.'], process.cwd(), options, undefined, deps);
 
-      expect(loggerSpies.setOutputStream).not.toHaveBeenCalled();
+      expect(loggerSpies.setOutputStream).toHaveBeenCalledExactlyOnceWith('stdout');
     });
   });
 
