@@ -138,6 +138,8 @@ RepomixはSecretlintベースの安全チェックを使います。ただし補
 
 Repomixは`.gitignore`、既定のignoreルール、カスタムignoreパターンを尊重します。`repomix.config.json`、`--ignore`、gitのignore設定を確認してください。一般的なロックファイルは既定で除外されます。バイナリファイル、50MB（既定の上限。`input.maxFileSize` で変更可）を超えるファイル、セキュリティチェックで機密情報が見つかったファイルの内容も出力されません。
 
+Gitの既定の設定では、`git ls-files | repomix --stdin` を使うと、`設定.ts` のように名前に日本語などの非ASCII文字を含むファイルが、警告なしで抜け落ちます。代わりに `git -c core.quotePath=false ls-files | repomix --stdin` を使ってください。
+
 ### 不要なファイルまで出力に含まれます。
 
 除外パターンを追加します。
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 毎回同じパターンを使うなら、`repomix.config.json` に保存してください。
+
+### `toSorted is not a function` や `No such built-in module` と表示されて失敗します。
+
+Node.jsのバージョンが古いためです。`node --version` で確認し、[システム要件](/ja/guide/installation#システム要件)を満たすバージョンを入れてください。ターミナルの警告にNode.js 20と書かれていても、システム要件のほうに合わせてください。
+
+### `npx repomix` で古いバージョンが動く、または `Cannot find module` で失敗します。
+
+- **古いバージョンが動く**：プロジェクト内かグローバルにRepomixがインストールされていると、`npx repomix` はそちらを使います。`npx repomix@latest` で実行するか、インストール済みのRepomixを更新してください。
+- **`Cannot find module` のパスに `_npx` が含まれている**：npxが保存したファイルの一部が欠けている可能性があります。`npm config get cache` で表示されるフォルダの中の `_npx` を削除して、もう一度実行してください。`npm cache clean --force` では `_npx` は消えません。
+
+### `--remote` が `Failed to clone repository` で失敗します。
+
+エラーに続く行を見てください。
+
+- **`not found` や `could not read Username` とある**：URLが間違っているか、手元のGitからリポジトリにアクセスできていません。ユーザー名やパスワードを聞かれずに `git ls-remote <リポジトリのURL>` が成功するか確認してください。詳しくは[プライベートリポジトリ](/ja/guide/remote-repository-processing#プライベートリポジトリ)を参照してください。
+- **`Cloning into '...'` の後に何も出ていない**：30秒の制限時間を超えたため、RepomixがGitを打ち切った可能性があります。リポジトリが大きい、回線が遅い、サーバーが応答しない、SSHが初めて接続するホストの確認などで入力を待っている、といった場合に起こります。自分でクローンしてから、その中で実行してください。
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  特定のブランチやタグをパックするときは、`git clone` に `--branch <名前>` を付けます。
+
+  Repomixは実行したフォルダの[設定ファイルを読み込む](/ja/guide/remote-repository-processing#セキュリティ)ため、信頼できるリポジトリでだけ行ってください。
+
+### `Output size exceeds JavaScript string limit` と表示されます。
+
+出力が大きすぎて、1つのファイルにまとめられません。エラーには大きいファイルの一覧も出るので、不要なものを `--ignore` で除外してください。すべて必要なら、`--split-output 50mb` で複数のファイルに分けてみてください。それでも同じエラーが出るときは、フォルダごとに実行してください。AIチャットに渡すなら、[出力をもっと小さくする](#生成ファイルが大きすぎます。どうすればよいですか)必要があります。
+
+### とても遅い、止まったように見える、または `Killed` で終わります。
+
+まず `npx repomix@latest` で試してください。以前のバージョンには、特定のファイルで止まるものがありました。それでも変わらなければ、次を確認してください。
+
+- **ファイルが多すぎる、または大きすぎる**：多くはデータや自動生成されたファイルが原因です。`--ignore` で除外するか、`repomix src` のようにフォルダを指定して実行してください。
+- **`--compress` を付けると遅い**：大きいファイルは圧縮に時間がかかります。そのファイルを除外するか、`--compress` を外してください。
+- **`Killed` と表示される、または終了コードが137になる**：プロセスが外から強制終了されています。多くはメモリの使いすぎが原因で、DockerやCIでよく起こります。ファイルを減らすか、メモリの上限を上げてください。
+
+進捗表示に出ているファイルが原因とは限りません。原因のファイルを特定できたら、除外したうえで[報告](https://github.com/yamadashy/repomix/issues)してください。
 
 ### チームで同じ出力を再現するには？
 

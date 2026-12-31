@@ -138,6 +138,8 @@ Invia solo il codice che la tua organizzazione ti permette di condividere con qu
 
 Repomix rispetta `.gitignore`, regole ignore predefinite e pattern personalizzati. Controlla `repomix.config.json`, `--ignore` e le regole git. I file di lock più comuni sono ignorati per impostazione predefinita. Repomix omette anche il contenuto dei file binari, dei file oltre 50 MB (il limite predefinito, impostabile con `input.maxFileSize`) e dei file in cui il controllo di sicurezza trova un segreto.
 
+Con le impostazioni predefinite di Git, `git ls-files | repomix --stdin` salta senza avvisare i file con caratteri non ASCII nel nome, come `città.ts`. Usa invece `git -c core.quotePath=false ls-files | repomix --stdin`.
+
 ### Perché Repomix ha incluso file che non volevo?
 
 Aggiungi un pattern ignore:
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Per applicarlo a ogni esecuzione, salva i pattern ignore in `repomix.config.json`.
+
+### Repomix si interrompe con `toSorted is not a function` o `No such built-in module`
+
+La tua versione di Node.js è troppo vecchia. Controllala con `node --version`, poi installa una versione che soddisfi i [requisiti di sistema](/it/guide/installation#requisiti-di-sistema). Fai riferimento a quella pagina anche se un avviso nel terminale parla di Node.js 20.
+
+### Perché `npx repomix` esegue una versione vecchia o si interrompe con `Cannot find module`?
+
+- **Versione vecchia**: `npx repomix` usa la copia installata nel progetto o a livello globale, se c'è. Esegui `npx repomix@latest` oppure aggiorna quella copia.
+- **`Cannot find module` con `_npx` nel percorso**: probabilmente la copia salvata da npx è incompleta. Esegui `npm config get cache`, elimina la cartella `_npx` all'interno della cartella indicata e riprova. `npm cache clean --force` non rimuove `_npx`.
+
+### `--remote` si interrompe con `Failed to clone repository`
+
+Guarda le righe sotto l'errore:
+
+- **`not found` o `could not read Username`**: l'URL è sbagliato, oppure Git sul tuo computer non riesce ad accedere al repository. Verifica che `git ls-remote <URL del repository>` funzioni senza chiedere nome utente o password. Vedi [Repository privati](/it/guide/remote-repository-processing#repository-privati).
+- **Niente dopo `Cloning into '...'`**: probabilmente Repomix ha fermato Git allo scadere del limite di 30 secondi. Succede quando il repository è grande, la connessione è lenta, il server non risponde o SSH è in attesa di una risposta, per esempio se fidarsi di un nuovo host. Clona tu stesso il repository, poi esegui Repomix al suo interno:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Per impacchettare un branch o un tag specifico, aggiungi `--branch <nome>` a `git clone`.
+
+  Fallo solo con repository di cui ti fidi, perché Repomix [carica il file di configurazione](/it/guide/remote-repository-processing#sicurezza) della cartella in cui viene eseguito.
+
+### `Output size exceeds JavaScript string limit`
+
+L'output è troppo grande per essere generato in un unico file. L'errore elenca i file più grandi. Escludi con `--ignore` quelli che non ti servono. Se ti serve tutto, prova `--split-output 50mb`, che scrive più file. Se l'errore rimane, impacchetta una cartella alla volta. Per una chat IA dovrai [ridurre molto di più l'output](#il-file-generato-e-troppo-grande-cosa-fare).
+
+### Repomix è molto lento, sembra bloccato o termina con `Killed`
+
+Per prima cosa esegui `npx repomix@latest`, perché alcune versioni precedenti potevano bloccarsi su certi file. Se non basta:
+
+- **File troppo numerosi o troppo grandi**: di solito la causa sono i dati e i file generati. Escludili con `--ignore` oppure impacchetta una sola cartella, per esempio con `repomix src`.
+- **Lento con `--compress`**: i file grandi richiedono molto più tempo per essere compressi. Escludili oppure esegui Repomix senza `--compress`.
+- **`Killed` o codice di uscita 137**: il processo è stato terminato dall'esterno, di solito perché usava troppa memoria. È frequente in Docker e nella CI. Impacchetta meno file o aumenta il limite di memoria.
+
+Il file mostrato nella riga di avanzamento non è sempre quello che causa il problema. Se trovi il file responsabile, escludilo e [segnala il problema](https://github.com/yamadashy/repomix/issues).
 
 ### Come rendere l'output riproducibile in team?
 

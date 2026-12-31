@@ -34,6 +34,7 @@ export const configZhTw = defineConfig({
             { text: '配置', link: '/zh-tw/guide/configuration' },
             { text: '自定義指令', link: '/zh-tw/guide/custom-instructions' },
             { text: 'GitHub倉庫處理', link: '/zh-tw/guide/remote-repository-processing' },
+            { text: 'Monorepo 與大型儲存庫', link: '/zh-tw/guide/monorepos' },
             { text: '註釋移除', link: '/zh-tw/guide/comment-removal' },
             { text: '程式碼壓縮', link: '/zh-tw/guide/code-compress' },
             { text: '安全性', link: '/zh-tw/guide/security' },

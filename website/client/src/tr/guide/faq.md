@@ -138,6 +138,8 @@ Yalnızca kuruluşunuzun o AI sağlayıcısıyla paylaşmanıza izin verdiği ko
 
 Repomix `.gitignore`, varsayılan ignore kuralları ve özel pattern'ları dikkate alır. `repomix.config.json`, `--ignore` ve git ignore kurallarınızı kontrol edin. Yaygın kilit (lock) dosyaları varsayılan olarak yok sayılır. Repomix ayrıca ikili dosyaların, 50 MB'tan (varsayılan sınır, `input.maxFileSize` ile ayarlanır) büyük dosyaların ve güvenlik kontrolünün gizli bilgi bulduğu dosyaların içeriğini çıktıya eklemez.
 
+Git'in varsayılan ayarlarında `git ls-files | repomix --stdin`, adında ASCII dışı karakter bulunan dosyaları (örneğin `günlük.ts`) uyarı vermeden atlar. Bunun yerine `git -c core.quotePath=false ls-files | repomix --stdin` kullanın.
+
 ### Repomix neden istemediğim dosyaları dahil etti?
 
 Bir ignore pattern'ı ekleyin:
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Her çalıştırmada uygulanması için ignore pattern'larını `repomix.config.json` içinde saklayın.
+
+### Repomix `toSorted is not a function` veya `No such built-in module` hatası veriyor
+
+Node.js sürümünüz çok eski. `node --version` ile kontrol edin ve [sistem gereksinimlerini](/tr/guide/installation#sistem-gereksinimleri) karşılayan bir sürüm kurun. Terminaldeki uyarı Node.js 20'den söz etse bile o sayfayı esas alın.
+
+### `npx repomix` neden eski bir sürümü çalıştırıyor veya `Cannot find module` hatası veriyor?
+
+- **Eski sürüm**: Projenizde veya global olarak kurulu bir Repomix varsa `npx repomix` onu kullanır. `npx repomix@latest` çalıştırın veya kurulu sürümü güncelleyin.
+- **`Cannot find module` hatasındaki dosya yolunda `_npx` var**: npx'in kaydettiği kopya büyük olasılıkla eksiktir. `npm config get cache` çalıştırın, gösterilen klasörün içindeki `_npx` klasörünü silin ve yeniden deneyin. `npm cache clean --force`, `_npx` klasörünü silmez.
+
+### `--remote`, `Failed to clone repository` hatası veriyor
+
+Hatanın altındaki satırlara bakın:
+
+- **`not found` veya `could not read Username`**: URL yanlıştır ya da bilgisayarınızdaki Git depoya erişemiyordur. `git ls-remote <depo URL'si>` komutunun kullanıcı adı veya parola sormadan çalıştığını kontrol edin. Bkz. [Özel depolar](/tr/guide/remote-repository-processing#ozel-depolar).
+- **`Cloning into '...'` sonrasında hiçbir şey yok**: Repomix büyük olasılıkla 30 saniyelik sınır dolduğu için Git'i durdurmuştur. Bu durum depo büyükse, bağlantı yavaşsa, sunucu yanıt vermiyorsa ya da SSH, yeni bir ana bilgisayara güvenilip güvenilmeyeceği gibi bir soruya yanıt bekliyorsa ortaya çıkar. Depoyu kendiniz klonlayın, ardından Repomix'i içinde çalıştırın:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Belirli bir dalı veya etiketi paketlemek için `git clone` komutuna `--branch <ad>` ekleyin.
+
+  Bunu yalnızca güvendiğiniz depolarda yapın, çünkü Repomix çalıştırıldığı klasörün [yapılandırma dosyasını yükler](/tr/guide/remote-repository-processing#guvenlik).
+
+### `Output size exceeds JavaScript string limit`
+
+Çıktı, tek bir dosya olarak oluşturulamayacak kadar büyük. Hata mesajı en büyük dosyaları listeler. Gerekmeyenleri `--ignore` ile hariç tutun. Hepsi gerekiyorsa birden fazla dosya yazan `--split-output 50mb` seçeneğini deneyin. Hata devam ederse klasörleri tek tek paketleyin. AI sohbeti için [çıktıyı çok daha fazla küçültmeniz](#uretilen-dosya-cok-buyuk-ne-yapmalıyım) gerekir.
+
+### Repomix çok yavaş, takılmış gibi görünüyor veya `Killed` ile sonlanıyor
+
+Bazı eski sürümler belirli dosyalarda takılabildiği için önce `npx repomix@latest` çalıştırın. Sorun sürerse:
+
+- **Çok fazla veya çok büyük dosya**: Neden genellikle veriler ve otomatik üretilen dosyalardır. Bunları `--ignore` ile hariç tutun veya tek bir klasörü paketleyin, örneğin `repomix src` ile.
+- **`--compress` ile yavaş**: Büyük dosyaların sıkıştırılması çok daha uzun sürer. Bu dosyaları hariç tutun veya `--compress` olmadan çalıştırın.
+- **`Killed` veya çıkış kodu 137**: İşlem dışarıdan sonlandırılmıştır. Bunun nedeni genellikle aşırı bellek kullanımıdır. Bu durum Docker ve CI'da sık görülür. Daha az dosya paketleyin veya bellek sınırını yükseltin.
+
+İlerleme satırında görünen dosya her zaman soruna yol açan dosya değildir. Soruna yol açan dosyayı bulursanız hariç tutun ve [sorunu bildirin](https://github.com/yamadashy/repomix/issues).
 
 ### Ekip için tekrarlanabilir çıktı nasıl sağlanır?
 

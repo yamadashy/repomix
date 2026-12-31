@@ -34,6 +34,7 @@ export const configTr = defineConfig({
             { text: 'Yapılandırma', link: '/tr/guide/configuration' },
             { text: 'Özel Talimatlar', link: '/tr/guide/custom-instructions' },
             { text: 'GitHub Deposu İşleme', link: '/tr/guide/remote-repository-processing' },
+            { text: "Monorepo'lar ve Büyük Depolar", link: '/tr/guide/monorepos' },
             { text: 'Yorum Kaldırma', link: '/tr/guide/comment-removal' },
             { text: 'Kod Sıkıştırma', link: '/tr/guide/code-compress' },
             { text: 'Güvenlik', link: '/tr/guide/security' },

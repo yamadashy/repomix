@@ -96,35 +96,33 @@ function getFileSizeMB(filePath) {
 function collectWasmFiles() {
   console.log('Collecting WASM files...');
 
-  // Create wasm directory
-  if (!existsSync(wasmDir)) {
-    mkdirSync(wasmDir, { recursive: true });
+  const reinstall = 'Run `npm ci` with npm 11.4.0 in website/server';
+  const webTreeSitterWasm = join(rootDir, 'node_modules/web-tree-sitter/web-tree-sitter.wasm');
+  if (!statSync(webTreeSitterWasm, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`${reinstall} to restore the missing file ${webTreeSitterWasm}.`);
+  }
+
+  const treeSitterWasmsDir = join(rootDir, 'node_modules/@repomix/tree-sitter-wasms/out');
+  if (!statSync(treeSitterWasmsDir, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`${reinstall} to restore the missing directory ${treeSitterWasmsDir}.`);
+  }
+  const wasmFiles = readdirSync(treeSitterWasmsDir, { withFileTypes: true }).filter(
+    (file) => file.isFile() && file.name.endsWith('.wasm'),
+  );
+  if (wasmFiles.length === 0) {
+    throw new Error(`${reinstall} to restore the missing .wasm files in ${treeSitterWasmsDir}.`);
   }
 
   // Copy web-tree-sitter.wasm to dist-bundled root
   // (web-tree-sitter looks for WASM file in the same directory as the JS file)
-  const webTreeSitterWasm = join(rootDir, 'node_modules/web-tree-sitter/web-tree-sitter.wasm');
-  if (existsSync(webTreeSitterWasm)) {
-    cpSync(webTreeSitterWasm, join(distBundledDir, 'web-tree-sitter.wasm'));
-    console.log('Copied web-tree-sitter.wasm to dist-bundled/');
-  } else {
-    console.warn('Warning: web-tree-sitter.wasm not found');
+  cpSync(webTreeSitterWasm, join(distBundledDir, 'web-tree-sitter.wasm'));
+  console.log('Copied web-tree-sitter.wasm to dist-bundled/');
+
+  mkdirSync(wasmDir, { recursive: true });
+  for (const { name } of wasmFiles) {
+    cpSync(join(treeSitterWasmsDir, name), join(wasmDir, name));
   }
-
-  // Find and copy tree-sitter language WASM files
-  const treeSitterWasmsDir = join(rootDir, 'node_modules/@repomix/tree-sitter-wasms/out');
-
-  if (existsSync(treeSitterWasmsDir)) {
-    const wasmFiles = readdirSync(treeSitterWasmsDir).filter((f) => f.endsWith('.wasm'));
-
-    for (const file of wasmFiles) {
-      cpSync(join(treeSitterWasmsDir, file), join(wasmDir, file));
-    }
-
-    console.log(`Copied ${wasmFiles.length} language WASM files to dist-bundled/wasm/`);
-  } else {
-    console.warn('Warning: tree-sitter-wasms not found');
-  }
+  console.log(`Copied ${wasmFiles.length} language WASM files to dist-bundled/wasm/`);
 }
 
 /**
@@ -134,9 +132,9 @@ async function main() {
   console.log('Starting bundle process...\n');
 
   cleanDistBundled();
+  collectWasmFiles();
   buildTypeScript();
   await bundleAll();
-  collectWasmFiles();
 
   console.log('\nBundle complete!');
 }

@@ -34,6 +34,7 @@ export const configPtBr = defineConfig({
             { text: 'Configuração', link: '/pt-br/guide/configuration' },
             { text: 'Instruções Personalizadas', link: '/pt-br/guide/custom-instructions' },
             { text: 'Processamento de Repositório GitHub', link: '/pt-br/guide/remote-repository-processing' },
+            { text: 'Monorepos e repositórios grandes', link: '/pt-br/guide/monorepos' },
             { text: 'Remoção de Comentários', link: '/pt-br/guide/comment-removal' },
             { text: 'Compressão de Código', link: '/pt-br/guide/code-compress' },
             { text: 'Segurança', link: '/pt-br/guide/security' },

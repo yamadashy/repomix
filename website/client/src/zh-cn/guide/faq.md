@@ -138,6 +138,8 @@ Repomix 使用基于 Secretlint 的安全检查。请把它视为额外防护，
 
 Repomix 会遵守 `.gitignore`、默认 ignore 规则和自定义 ignore 模式。请检查 `repomix.config.json`、`--ignore` 和 git ignore 设置。常见的锁文件默认会被忽略。Repomix 也不会输出二进制文件、超过 50 MB（默认上限，可通过 `input.maxFileSize` 设置）的文件以及安全检查发现敏感信息的文件的内容。
 
+在 Git 的默认设置下，`git ls-files | repomix --stdin` 会跳过文件名包含中文等非 ASCII 字符的文件（例如 `配置.ts`），而且不会给出警告。请改用 `git -c core.quotePath=false ls-files | repomix --stdin`。
+
 ### 为什么 Repomix 包含了我不想要的文件？
 
 添加 ignore 模式：
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 如果希望每次都生效，请把 ignore 模式保存到 `repomix.config.json`。
+
+### Repomix 报错 `toSorted is not a function` 或 `No such built-in module`
+
+Node.js 版本太旧。请用 `node --version` 查看版本，然后安装符合[系统要求](/zh-cn/guide/installation#系统要求)的版本。即使终端里的警告提到的是 Node.js 20，也请以该页面为准。
+
+### 为什么 `npx repomix` 运行的是旧版本，或者报错 `Cannot find module`？
+
+- **运行的是旧版本**：如果项目中或全局安装了 Repomix，`npx repomix` 会使用已安装的版本。请运行 `npx repomix@latest`，或更新已安装的版本。
+- **`Cannot find module` 的路径中包含 `_npx`**：npx 保存的副本很可能不完整。运行 `npm config get cache`，删除所显示文件夹中的 `_npx` 文件夹，然后重试。`npm cache clean --force` 不会删除 `_npx`。
+
+### `--remote` 报错 `Failed to clone repository`
+
+请查看错误信息下面的几行：
+
+- **`not found` 或 `could not read Username`**：URL 有误，或者你电脑上的 Git 无法访问该仓库。请确认 `git ls-remote <仓库 URL>` 能够成功执行，并且不会要求输入用户名或密码。参见[私有仓库](/zh-cn/guide/remote-repository-processing#私有仓库)。
+- **`Cloning into '...'` 之后没有任何内容**：很可能是超过了 30 秒的时限，Repomix 终止了 Git。仓库较大、网络较慢、服务器没有响应，或者 SSH 正在等待输入（例如是否信任新主机）时，都会出现这种情况。请自行克隆仓库，然后在其中运行 Repomix：
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  如需打包特定的分支或标签，请在 `git clone` 中加上 `--branch <名称>`。
+
+  请只对你信任的仓库这样做，因为 Repomix 会[加载运行目录中的配置文件](/zh-cn/guide/remote-repository-processing#安全性)。
+
+### `Output size exceeds JavaScript string limit`
+
+输出内容太多，无法生成单个文件。错误信息会列出最大的几个文件。请用 `--ignore` 排除不需要的文件。如果全部都需要，可以试试 `--split-output 50mb`，它会把输出写入多个文件。如果仍然报错，请逐个文件夹打包。如果要交给 AI 聊天工具，还需要[大幅缩小输出](#生成文件太大怎么办)。
+
+### Repomix 非常慢、像是卡住了，或者以 `Killed` 结束
+
+请先运行 `npx repomix@latest`，因为某些旧版本可能会在特定文件上卡住。如果没有改善：
+
+- **文件太多或太大**：原因通常是数据文件和自动生成的文件。请用 `--ignore` 排除它们，或者只打包一个文件夹，例如 `repomix src`。
+- **使用 `--compress` 时很慢**：压缩大文件需要的时间长得多。请排除这些文件，或者不使用 `--compress`。
+- **`Killed` 或退出码 137**：进程被外部终止，通常是因为占用了太多内存。这在 Docker 和 CI 中很常见。请减少要打包的文件，或提高内存上限。
+
+进度行中显示的文件不一定就是导致问题的文件。如果找到了真正有问题的文件，请将其排除并[反馈问题](https://github.com/yamadashy/repomix/issues)。
 
 ### 如何让团队得到可复现的输出？
 

@@ -34,6 +34,7 @@ export const configDe = defineConfig({
             { text: 'Konfiguration', link: '/de/guide/configuration' },
             { text: 'Benutzerdefinierte Anweisungen', link: '/de/guide/custom-instructions' },
             { text: 'GitHub-Repository-Verarbeitung', link: '/de/guide/remote-repository-processing' },
+            { text: 'Monorepos und große Repositories', link: '/de/guide/monorepos' },
             { text: 'Kommentare entfernen', link: '/de/guide/comment-removal' },
             { text: 'Code-Komprimierung', link: '/de/guide/code-compress' },
             { text: 'Sicherheit', link: '/de/guide/security' },

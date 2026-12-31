@@ -138,6 +138,8 @@ Envía solo el código que tu organización te permita compartir con ese proveed
 
 Repomix respeta `.gitignore`, reglas ignore predeterminadas y patrones personalizados. Revisa `repomix.config.json`, `--ignore` y las reglas de git. Los archivos de bloqueo (lock) habituales se ignoran de forma predeterminada. Repomix también omite el contenido de los archivos binarios, de los archivos de más de 50 MB (el límite predeterminado, configurable con `input.maxFileSize`) y de aquellos en los que la comprobación de seguridad encuentra un secreto.
 
+Con la configuración predeterminada de Git, `git ls-files | repomix --stdin` omite sin avisar los archivos cuyo nombre contiene caracteres no ASCII, como `año.ts`. Usa `git -c core.quotePath=false ls-files | repomix --stdin` en su lugar.
+
 ### ¿Por qué Repomix incluyó archivos que no quería?
 
 Añade un patrón ignore:
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Para que se aplique siempre, guarda los patrones ignore en `repomix.config.json`.
+
+### Repomix falla con `toSorted is not a function` o `No such built-in module`
+
+Tu versión de Node.js es demasiado antigua. Compruébala con `node --version` e instala una que cumpla los [requisitos del sistema](/es/guide/installation#requisitos-del-sistema). Guíate por esa página aunque una advertencia en la terminal mencione Node.js 20.
+
+### ¿Por qué `npx repomix` ejecuta una versión antigua o falla con `Cannot find module`?
+
+- **Versión antigua**: `npx repomix` usa la copia instalada en tu proyecto o de forma global, si existe. Ejecuta `npx repomix@latest` o actualiza esa copia.
+- **`Cannot find module` con `_npx` en la ruta**: probablemente la copia que guardó npx está incompleta. Ejecuta `npm config get cache`, borra la carpeta `_npx` que hay dentro de la carpeta indicada e inténtalo de nuevo. `npm cache clean --force` no elimina `_npx`.
+
+### `--remote` falla con `Failed to clone repository`
+
+Mira las líneas que aparecen debajo del error:
+
+- **`not found` o `could not read Username`**: la URL es incorrecta o Git no puede acceder al repositorio desde tu equipo. Comprueba que `git ls-remote <URL del repositorio>` funciona sin pedir usuario ni contraseña. Consulta [Repositorios privados](/es/guide/remote-repository-processing#repositorios-privados).
+- **Nada después de `Cloning into '...'`**: probablemente Repomix detuvo Git al superar el límite de 30 segundos. Ocurre cuando el repositorio es grande, la conexión es lenta, el servidor no responde o SSH está esperando una respuesta, por ejemplo si debe confiar en un host nuevo. Clónalo tú mismo y ejecuta Repomix dentro:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Para empaquetar una rama o etiqueta concreta, añade `--branch <nombre>` a `git clone`.
+
+  Hazlo solo con repositorios en los que confíes, porque Repomix [carga el archivo de configuración](/es/guide/remote-repository-processing#seguridad) de la carpeta en la que se ejecuta.
+
+### `Output size exceeds JavaScript string limit`
+
+La salida es demasiado grande para generarla en un solo archivo. El error muestra los archivos más grandes. Excluye con `--ignore` los que no necesites. Si lo necesitas todo, prueba `--split-output 50mb`, que escribe varios archivos. Si el error continúa, empaqueta las carpetas de una en una. Para un chat de IA, tendrás que [reducir mucho más la salida](#el-archivo-generado-es-demasiado-grande-¿que-hago).
+
+### Repomix va muy lento, parece bloqueado o termina con `Killed`
+
+Primero ejecuta `npx repomix@latest`, porque algunas versiones anteriores podían bloquearse con ciertos archivos. Si no se soluciona:
+
+- **Demasiados archivos o archivos demasiado grandes**: la causa habitual son los datos y los archivos generados. Exclúyelos con `--ignore` o empaqueta una sola carpeta, por ejemplo con `repomix src`.
+- **Lento con `--compress`**: los archivos grandes tardan mucho más en comprimirse. Exclúyelos o ejecuta Repomix sin `--compress`.
+- **`Killed` o código de salida 137**: el proceso se detuvo desde fuera, normalmente por usar demasiada memoria. Es habitual en Docker y CI. Empaqueta menos archivos o aumenta el límite de memoria.
+
+El archivo que aparece en la línea de progreso no siempre es el que causa el problema. Si encuentras el responsable, exclúyelo e [informa del problema](https://github.com/yamadashy/repomix/issues).
 
 ### ¿Cómo hago que la salida sea reproducible en equipo?
 

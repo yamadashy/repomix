@@ -34,6 +34,7 @@ export const configKo = defineConfig({
             { text: '설정', link: '/ko/guide/configuration' },
             { text: '사용자 정의 지침', link: '/ko/guide/custom-instructions' },
             { text: 'GitHub 저장소 처리', link: '/ko/guide/remote-repository-processing' },
+            { text: '모노레포와 대규모 저장소', link: '/ko/guide/monorepos' },
             { text: '주석 제거', link: '/ko/guide/comment-removal' },
             { text: '코드 압축', link: '/ko/guide/code-compress' },
             { text: '보안', link: '/ko/guide/security' },

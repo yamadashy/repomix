@@ -138,6 +138,8 @@ Chỉ gửi mã mà tổ chức của bạn cho phép chia sẻ với nhà cung 
 
 Repomix tuân theo `.gitignore`, quy tắc ignore mặc định và pattern tùy chỉnh. Kiểm tra `repomix.config.json`, `--ignore` và quy tắc git ignore. Các tệp lock phổ biến bị bỏ qua theo mặc định. Repomix cũng không đưa vào nội dung của tệp nhị phân, tệp lớn hơn 50 MB (giới hạn mặc định, đặt bằng `input.maxFileSize`) và tệp mà bước kiểm tra bảo mật phát hiện có bí mật.
 
+Với cài đặt mặc định của Git, `git ls-files | repomix --stdin` bỏ qua các tệp có ký tự ngoài ASCII trong tên, chẳng hạn `cấu-hình.ts`, mà không cảnh báo. Hãy dùng `git -c core.quotePath=false ls-files | repomix --stdin` để thay thế.
+
 ### Vì sao Repomix đưa vào những tệp tôi không muốn?
 
 Thêm một mẫu ignore:
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Để áp dụng cho mọi lần chạy, hãy lưu các mẫu ignore trong `repomix.config.json`.
+
+### Repomix báo lỗi `toSorted is not a function` hoặc `No such built-in module`
+
+Phiên bản Node.js của bạn quá cũ. Kiểm tra bằng `node --version`, rồi cài phiên bản đáp ứng yêu cầu ở trang [Cài đặt](/vi/guide/installation). Hãy làm theo trang đó, kể cả khi cảnh báo trong terminal nhắc đến Node.js 20.
+
+### Vì sao `npx repomix` chạy phiên bản cũ hoặc báo lỗi `Cannot find module`?
+
+- **Phiên bản cũ**: `npx repomix` dùng bản đã cài trong dự án hoặc cài toàn cục, nếu có. Hãy chạy `npx repomix@latest` hoặc cập nhật bản đó.
+- **`Cannot find module` và đường dẫn có `_npx`**: bản mà npx đã lưu có lẽ bị thiếu tệp. Chạy `npm config get cache`, xóa thư mục `_npx` bên trong thư mục được hiển thị, rồi thử lại. `npm cache clean --force` không xóa `_npx`.
+
+### `--remote` báo lỗi `Failed to clone repository`
+
+Xem các dòng bên dưới thông báo lỗi:
+
+- **`not found` hoặc `could not read Username`**: URL sai, hoặc Git trên máy bạn không truy cập được kho lưu trữ. Hãy kiểm tra xem `git ls-remote <URL kho lưu trữ>` có chạy được mà không hỏi tên người dùng hay mật khẩu không. Xem [Kho lưu trữ riêng tư](/vi/guide/remote-repository-processing#kho-luu-tru-rieng-tu).
+- **Không có gì sau `Cloning into '...'`**: có lẽ Repomix đã dừng Git vì quá giới hạn 30 giây. Điều này xảy ra khi kho lưu trữ lớn, kết nối chậm, máy chủ không phản hồi, hoặc SSH đang chờ phản hồi, chẳng hạn khi yêu cầu bạn xác nhận có tin cậy máy chủ mới hay không. Hãy tự clone kho lưu trữ, rồi chạy Repomix bên trong:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Để đóng gói một nhánh hoặc tag cụ thể, hãy thêm `--branch <tên>` vào `git clone`.
+
+  Chỉ làm vậy với kho lưu trữ mà bạn tin cậy, vì Repomix [tải tệp cấu hình](/vi/guide/remote-repository-processing#bao-mat) của thư mục nơi nó chạy.
+
+### `Output size exceeds JavaScript string limit`
+
+Đầu ra quá lớn để tạo thành một tệp duy nhất. Thông báo lỗi liệt kê các tệp lớn nhất. Dùng `--ignore` để loại những tệp bạn không cần. Nếu cần tất cả, hãy thử `--split-output 50mb` để ghi ra nhiều tệp. Nếu vẫn còn lỗi, hãy đóng gói từng thư mục một. Để dùng với chat AI, bạn cần [giảm đáng kể kích thước đầu ra](#file-tao-ra-qua-lon-nen-lam-gi).
+
+### Repomix chạy rất chậm, có vẻ bị treo hoặc kết thúc với `Killed`
+
+Trước tiên hãy chạy `npx repomix@latest`, vì một số phiên bản cũ có thể bị treo với một số tệp nhất định. Nếu vẫn không được:
+
+- **Quá nhiều tệp hoặc tệp quá lớn**: nguyên nhân thường là dữ liệu và tệp được tạo tự động. Loại chúng bằng `--ignore`, hoặc chỉ đóng gói một thư mục, ví dụ với `repomix src`.
+- **Chậm khi dùng `--compress`**: tệp lớn mất nhiều thời gian nén hơn hẳn. Hãy loại các tệp đó, hoặc chạy mà không có `--compress`.
+- **`Killed` hoặc mã thoát 137**: tiến trình bị dừng từ bên ngoài, thường do dùng quá nhiều bộ nhớ. Điều này hay gặp trong Docker và CI. Hãy đóng gói ít tệp hơn, hoặc tăng giới hạn bộ nhớ.
+
+Tệp hiển thị ở dòng tiến độ không phải lúc nào cũng là tệp gây ra vấn đề. Nếu tìm ra tệp đó, hãy loại nó ra và [báo cáo vấn đề](https://github.com/yamadashy/repomix/issues).
 
 ### Làm sao để output reproducible cho team?
 

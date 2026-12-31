@@ -34,6 +34,7 @@ export const configRu = defineConfig({
             { text: 'Конфигурация', link: '/ru/guide/configuration' },
             { text: 'Пользовательские инструкции', link: '/ru/guide/custom-instructions' },
             { text: 'Обработка GitHub-репозиториев', link: '/ru/guide/remote-repository-processing' },
+            { text: 'Монорепозитории и большие репозитории', link: '/ru/guide/monorepos' },
             { text: 'Удаление комментариев', link: '/ru/guide/comment-removal' },
             { text: 'Сжатие кода', link: '/ru/guide/code-compress' },
             { text: 'Безопасность', link: '/ru/guide/security' },
