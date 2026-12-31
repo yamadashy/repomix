@@ -92,12 +92,14 @@ when no timing is running.
   the cache separately, with a large one.
 - **After an edit:** for every change that depends on the token cache, also run `--cache edited`.
   It warms the cache, then changes one file in a temporary second directory before each pair of runs.
+  Make sure `--include` after `--` matches `repomix-ab.txt` or the script exits 1 after all runs.
+  Do not compare `edited` with `warm` or `cold` because `edited` packs two directories.
 - **Machine:** low power mode and other load can turn a gain into a loss. The script warns about
   both, including load that starts midway. When it does, wait or say so in the report, and do not
   decide from those numbers.
 - **Cores:** for a change to workers, also measure with 2 and 4 cores. On Linux, put
-  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above. The memory figure includes
-  worker threads but not child processes.
+  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above. Peak memory and `instr`
+  include worker threads and exclude child processes.
 - **Run count:** start small. Add runs only while the two spreads overlap and the answer matters.
 - **Peak memory:** use at least 6 runs per build. If the change looks large, repeat the whole
   comparison to check that it holds.
