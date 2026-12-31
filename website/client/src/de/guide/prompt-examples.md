@@ -78,6 +78,8 @@ Packen Sie den vollständigen Code, also ohne `--compress`, denn das Modell muss
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` und `src/api` sind nur Beispiele. Ersetzen Sie sie durch Pfade aus Ihrem eigenen Repository.
+
 ```text
 Die angehängte Datei enthält Code aus meinem Repository, in eine Datei gepackt. Führe ein Sicherheits-Review durch.
 
@@ -186,6 +188,8 @@ Aus der gepackten Datei geht nicht hervor, welche Versionen aktuell sind oder we
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Dieser Befehl passt zu einem Node.js-Projekt, dessen Code in `src` liegt. Passen Sie die Muster bei anderen Projekten an Ihre Manifestdateien und Quellverzeichnisse an.
 
 ```text
 Die angehängte Datei enthält meine Paketmanifeste und meinen Quellcode. Vergleiche die deklarierten Abhängigkeiten damit, wie der Code sie verwendet.

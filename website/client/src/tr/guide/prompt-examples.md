@@ -78,6 +78,8 @@ Model, verileri fonksiyon gövdelerinin içinde de izlemek zorunda olduğundan k
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` ve `src/api` yalnızca örnektir. Bunların yerine kendi deponuzdaki yolları yazın.
+
 ```text
 Ekteki dosya, depomdaki kodu tek bir dosyada paketlenmiş olarak içeriyor. Bu kodun güvenlik incelemesini yap.
 
@@ -186,6 +188,8 @@ Paketlenmiş dosya, hangi sürümlerin güncel olduğunu veya hangi güvenlik bi
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Bu komut, kodu `src` içinde olan bir Node.js projesine uygundur. Diğer projelerde kalıpları kendi manifest dosyalarınıza ve kaynak klasörlerinize göre değiştirin.
 
 ```text
 Ekteki dosya, paket manifest dosyalarımı ve kaynak kodumu içeriyor. Tanımlı bağımlılıkları, kodun bunları nasıl kullandığıyla karşılaştır.

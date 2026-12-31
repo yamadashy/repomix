@@ -78,6 +78,8 @@ Empaqueta el código completo, sin `--compress`, porque el modelo tiene que segu
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` y `src/api` son solo ejemplos. Sustitúyelos por rutas de tu propio repositorio.
+
 ```text
 El archivo adjunto contiene código de mi repositorio, empaquetado en un solo archivo. Haz una revisión de seguridad.
 
@@ -186,6 +188,8 @@ El archivo empaquetado no muestra qué versiones son las actuales ni qué avisos
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Este comando sirve para un proyecto de Node.js con el código en `src`. En otros proyectos, adapta los patrones a tus archivos de manifiesto y carpetas de código fuente.
 
 ```text
 El archivo adjunto contiene mis manifiestos de paquetes y el código fuente. Compara las dependencias declaradas con el uso que hace de ellas el código.

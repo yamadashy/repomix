@@ -78,6 +78,8 @@ npx repomix@latest --include-diffs
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` 和 `src/api` 只是示例，请替换为你自己仓库中的路径。
+
 ```text
 附件是我的仓库中的代码，已打包成一个文件。请对它进行安全审查。
 
@@ -186,6 +188,8 @@ npx repomix@latest --compress --include-logs
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+此命令适用于代码位于 `src` 中的 Node.js 项目。对于其他项目，请根据你的清单文件和源代码目录修改匹配模式。
 
 ```text
 附件包含我的包清单文件和源代码。请将声明的依赖项与代码中的实际使用情况进行对比。

@@ -78,6 +78,8 @@ npx repomix@latest --include-diffs
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` 和 `src/api` 只是範例，請換成你自己儲存庫中的路徑。
+
 ```text
 附件是我的儲存庫中的程式碼，已打包成一個檔案。請進行安全性審查。
 
@@ -186,6 +188,8 @@ npx repomix@latest --compress --include-logs
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+此指令適用於程式碼位於 `src` 中的 Node.js 專案。若是其他專案，請依照你的資訊清單檔案和原始碼資料夾修改比對模式。
 
 ```text
 附件包含我的套件資訊清單（manifest）和原始碼。請比對宣告的相依套件與程式碼中的實際使用情況。

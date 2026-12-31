@@ -78,6 +78,8 @@ Kemas kode secara utuh, tanpa `--compress`, karena model harus menelusuri aliran
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` dan `src/api` hanya contoh. Ganti dengan path dari repositori Anda sendiri.
+
 ```text
 File terlampir berisi kode dari repositori saya, dikemas menjadi satu file. Lakukan review keamanan terhadapnya.
 
@@ -186,6 +188,8 @@ File hasil kemasan tidak menunjukkan versi mana yang terbaru atau advisory keama
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Perintah ini cocok untuk proyek Node.js yang kodenya ada di `src`. Untuk proyek lain, sesuaikan polanya dengan file manifest dan folder kode sumber Anda.
 
 ```text
 File terlampir berisi manifest paket dan source code saya. Bandingkan dependensi yang dideklarasikan dengan cara kode memakainya.

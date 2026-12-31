@@ -78,6 +78,8 @@ npx repomix@latest --include-diffs
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth`와 `src/api`는 예시입니다. 자신의 저장소에 있는 경로로 바꿔서 사용하세요.
+
 ```text
 제 저장소의 코드를 파일 하나로 패키징해 첨부했습니다. 보안 리뷰를 해 주세요.
 
@@ -186,6 +188,8 @@ npx repomix@latest --compress --include-logs
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+이 명령은 코드가 `src`에 있는 Node.js 프로젝트에 맞춘 것입니다. 다른 프로젝트에서는 매니페스트 파일과 소스 폴더에 맞게 패턴을 바꾸세요.
 
 ```text
 첨부한 파일에는 제 패키지 매니페스트와 소스 코드가 들어 있습니다. 선언된 의존성과 코드에서 실제로 사용하는 방식을 비교해 주세요.

@@ -78,6 +78,8 @@ Empaquetez le code complet, sans `--compress`, car le modèle doit suivre les do
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` et `src/api` ne sont que des exemples. Remplacez-les par des chemins de votre propre dépôt.
+
 ```text
 Le fichier joint contient du code de mon dépôt, réuni en un seul fichier. Fais-en une revue de sécurité.
 
@@ -186,6 +188,8 @@ Le fichier empaqueté n'indique ni quelles versions sont à jour, ni quels avis 
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Cette commande convient à un projet Node.js dont le code se trouve dans `src`. Pour les autres projets, adaptez les motifs à vos fichiers manifestes et à vos dossiers de code source.
 
 ```text
 Le fichier joint contient mes manifestes de packages et mon code source. Compare les dépendances déclarées avec l'usage qu'en fait le code.

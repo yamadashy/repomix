@@ -78,6 +78,8 @@ npx repomix@latest --include-diffs
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` और `src/api` सिर्फ़ उदाहरण हैं। इनकी जगह अपनी रिपॉजिटरी के पाथ लिखें।
+
 ```text
 अटैच की गई फ़ाइल में मेरी रिपॉजिटरी का कोड है, जो एक फ़ाइल में पैक किया गया है। इसका सिक्योरिटी रिव्यू करें।
 
@@ -186,6 +188,8 @@ npx repomix@latest --compress --include-logs
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+यह कमांड ऐसे Node.js प्रोजेक्ट के लिए है जिसका कोड `src` में है। दूसरे प्रोजेक्ट के लिए पैटर्न को अपनी मैनिफ़ेस्ट फ़ाइलों और सोर्स फ़ोल्डर के हिसाब से बदलें।
 
 ```text
 अटैच की गई फ़ाइल में मेरे पैकेज मैनिफ़ेस्ट और सोर्स कोड हैं। घोषित डिपेंडेंसी की तुलना इस बात से करें कि कोड उनका उपयोग कैसे करता है।

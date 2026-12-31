@@ -78,6 +78,8 @@ npx repomix@latest --include-diffs
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth`と`src/api`は一例です。自分のリポジトリのパスに置き換えてください。
+
 ```text
 添付ファイルは、私のリポジトリのコードを1つにまとめたものです。セキュリティレビューをしてください。
 
@@ -186,6 +188,8 @@ npx repomix@latest --compress --include-logs
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+このコマンドは、コードが`src`にあるNode.jsプロジェクト向けです。ほかのプロジェクトでは、パッケージの定義ファイルとソースコードのフォルダに合わせてパターンを変えてください。
 
 ```text
 添付ファイルは、パッケージの定義ファイルとソースコードをまとめたものです。宣言されている依存パッケージと、コードでの使われ方を比べてください。

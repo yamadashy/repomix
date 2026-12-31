@@ -78,6 +78,8 @@ Hãy đóng gói mã đầy đủ, không dùng `--compress`, vì mô hình ph�
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` và `src/api` chỉ là ví dụ. Hãy thay bằng các đường dẫn trong kho lưu trữ của bạn.
+
 ```text
 Tệp đính kèm chứa mã từ kho lưu trữ của tôi, được đóng gói thành một tệp. Hãy review bảo mật cho mã này.
 
@@ -186,6 +188,8 @@ Tệp đã đóng gói không cho biết phiên bản nào là mới nhất hay 
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+Lệnh này phù hợp với dự án Node.js có mã nằm trong `src`. Với các dự án khác, hãy đổi các mẫu cho khớp với tệp manifest và thư mục mã nguồn của bạn.
 
 ```text
 Tệp đính kèm chứa các manifest của package và mã nguồn của tôi. Hãy so sánh các dependency được khai báo với cách mã sử dụng chúng.

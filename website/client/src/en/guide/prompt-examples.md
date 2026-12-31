@@ -78,6 +78,8 @@ Pack the full code, without `--compress`, because the model has to follow data t
 npx repomix@latest --include "src/auth/**,src/api/**" --include-full-directory-structure
 ```
 
+`src/auth` and `src/api` are only examples. Replace them with paths from your own repository.
+
 ```text
 The attached file contains code from my repository, packed into one file. Do a security review of it.
 
@@ -186,6 +188,8 @@ The packed file does not show which versions are current or which security advis
 ```bash
 npx repomix@latest --include "**/package.json,**/src/**"
 ```
+
+This command suits a Node.js project with its code in `src`. For other projects, change the patterns to match your manifest files and source folders.
 
 ```text
 The attached file contains my package manifests and source code. Compare the declared dependencies with how the code uses them.
