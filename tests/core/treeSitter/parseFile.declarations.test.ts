@@ -63,6 +63,10 @@ test('omits multiline executable expressions in extends clauses but keeps object
   expect(await compress(expression)).toBe('class C extends (() => (\n⋮----\nrun()');
   const literal = 'class D extends ({\n  a: hidden(),\n}).Base {\n  run() {}\n}';
   expect(await compress(literal)).toBe('class D extends ({\n⋮----\nrun()');
+  const array = 'class F extends [\n  hidden(),\n][0] {\n  run() {}\n}';
+  expect(await compress(array)).toBe('class F extends [\n⋮----\nrun()');
+  expect(await compress('class G extends (flag ?\n  hidden() :\n  Base) {}')).toBe('class G extends (flag ?');
+  expect(await compress('class H extends (\n  hidden(),\n  Base) {}')).toBe('class H extends (');
   expect(await compress('class E extends Base<{\n  a: string;\n}> {}')).toBe('class E extends Base<{\na: string;\n}>');
 });
 

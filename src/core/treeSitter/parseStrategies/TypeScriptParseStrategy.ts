@@ -462,8 +462,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       // Flow recovery can put whole methods in the heritage clause. A multiline
       // mixin argument can also contain code that should stay out of the header.
       const heritage = classNode.namedChildren.find((child) => child?.type === 'class_heritage');
-      const expressionTypes = ['arguments', 'class_body', 'statement_block', 'arrow_function', 'object'];
-      const expressions = heritage?.descendantsOfType(expressionTypes);
+      const containers = ['arguments', 'class_body', 'statement_block', 'arrow_function', 'object', 'array'];
+      const expressions = heritage?.descendantsOfType([...containers, 'ternary_expression', 'sequence_expression']);
       if (
         !heritage?.hasError &&
         !expressions?.some((part) => part && part.startPosition.row !== part.endPosition.row)
