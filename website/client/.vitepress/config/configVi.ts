@@ -34,6 +34,7 @@ export const configVi = defineConfig({
             { text: 'Cấu hình', link: '/vi/guide/configuration' },
             { text: 'Hướng dẫn tùy chỉnh', link: '/vi/guide/custom-instructions' },
             { text: 'Xử lý kho lưu trữ GitHub', link: '/vi/guide/remote-repository-processing' },
+            { text: 'Monorepo và kho lưu trữ lớn', link: '/vi/guide/monorepos' },
             { text: 'Xóa bình luận', link: '/vi/guide/comment-removal' },
             { text: 'Nén mã', link: '/vi/guide/code-compress' },
             { text: 'Bảo mật', link: '/vi/guide/security' },
