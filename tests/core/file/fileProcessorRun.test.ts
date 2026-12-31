@@ -519,7 +519,7 @@ describe('fileProcessorRun', () => {
       const tempDir = await createTempDir('repomix-proc-test-');
       const tempFilePath = path.join(tempDir, '0-a.json');
       const execFileAsyncMock = vi.fn().mockResolvedValue({ stdout: 'transformed output', stderr: '' });
-      const deps = { execFileAsync: execFileAsyncMock } as unknown as Parameters<typeof runProcessorCommand>[1];
+      const deps = { execFileAsync: execFileAsyncMock, platform: process.platform };
 
       const result = await runProcessorCommand(
         {
@@ -548,7 +548,7 @@ describe('fileProcessorRun', () => {
       const tempDir = await createTempDir('repomix-proc-test-');
       const tempFilePath = path.join(tempDir, '0-a.json');
       const execFileAsyncMock = vi.fn().mockResolvedValue({ stdout: 'out', stderr: '' });
-      const deps = { execFileAsync: execFileAsyncMock } as unknown as Parameters<typeof runProcessorCommand>[1];
+      const deps = { execFileAsync: execFileAsyncMock, platform: process.platform };
 
       await runProcessorCommand(
         { command: 'diff {file} {file}', content: 'x', tempFilePath, timeout: 5000, cwd: tempDir },
@@ -559,6 +559,43 @@ describe('fileProcessorRun', () => {
       expect(commandArg).not.toContain('{file}');
       // Both placeholders replaced with the temp path.
       expect(commandArg.match(/0-a\.json/g)).toHaveLength(2);
+    });
+
+    it.each(['"C:\\Program Files\\tool.exe" {file}', '""C:\\Program Files\\tool.exe" {file}"'])(
+      'passes one outer pair of quotes to cmd.exe for %s',
+      async (command) => {
+        const cwd = await createTempDir('repomix-proc-test-');
+        const tempFilePath = path.join(cwd, 'input file.txt');
+        const execFileAsync = vi.fn().mockResolvedValue({ stdout: 'out' });
+
+        await runProcessorCommand(
+          { command, content: 'x', tempFilePath, timeout: 5000, cwd },
+          { execFileAsync, platform: 'win32' },
+        );
+
+        const [shell, args, options] = execFileAsync.mock.calls[0];
+        expect(shell).toBe(process.env.ComSpec || 'cmd.exe');
+        expect(args).toEqual(['/d', '/s', '/c', `""C:\\Program Files\\tool.exe" "${tempFilePath}""`]);
+        expect(options.windowsVerbatimArguments).toBe(true);
+      },
+    );
+
+    it('runs a quoted executable with a quoted argument and {file} last', async () => {
+      const cwd = await createTempDir('repomix-proc-test-');
+      const nodeDir = path.join(cwd, 'Node tools');
+      // A directory junction needs no special privileges on Windows.
+      await fs.symlink(path.dirname(process.execPath), nodeDir, 'junction');
+      const nodePath = path.join(nodeDir, path.basename(process.execPath));
+      const script = "process.stdout.write(process.argv[1] + require('node:fs').readFileSync(process.argv[2], 'utf8'))";
+
+      const result = await runProcessorCommand({
+        command: `"${nodePath}" -e "${script}" "two words: " {file}`,
+        content: 'hello',
+        tempFilePath: path.join(cwd, 'input file.txt'),
+        timeout: 10000,
+        cwd,
+      });
+      expect(result).toBe('two words: hello');
     });
 
     // Real-shell tests exercise the execFile wiring the mocked tests can't (exit codes,
