@@ -58,6 +58,8 @@ Características:
 
 Instálala desde el [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner).
 
+Encontrarás una aplicación de escritorio y otras herramientas creadas por la comunidad en [Proyectos de la Comunidad](/es/guide/community-projects).
+
 ## Extensión del navegador
 
 ¡Obtén acceso instantáneo a Repomix directamente desde cualquier repositorio de GitHub! Nuestra extensión de Chrome añade un botón "Repomix" conveniente a las páginas de repositorio de GitHub.
@@ -75,7 +77,7 @@ Instálala desde el [VSCode Marketplace](https://marketplace.visualstudio.com/it
 ## Requisitos del sistema
 
 - Node.js: ≥ 22.18.0
-- Git: Requerido para el procesamiento de repositorios remotos
+- Git: Solo es necesario para [algunos repositorios remotos](/es/guide/remote-repository-processing#requisitos) y, en un repositorio local, para incluir diffs o logs y ordenar los archivos por frecuencia de cambios
 
 ## Verificación
 

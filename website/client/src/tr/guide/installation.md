@@ -58,6 +58,8 @@ Topluluk tarafından geliştirilen [Repomix Runner](https://marketplace.visualst
 
 [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)'ten kurun.
 
+Bir masaüstü uygulaması ve topluluğun geliştirdiği diğer araçlar için [Topluluk Projeleri](/tr/guide/community-projects) sayfasına bakın.
+
 ## Tarayıcı Eklentisi
 
 Herhangi bir GitHub deposundan Repomix'e anında erişin! Chrome eklentimiz, GitHub depo sayfalarına kullanışlı bir "Repomix" düğmesi ekler.
@@ -75,7 +77,7 @@ Herhangi bir GitHub deposundan Repomix'e anında erişin! Chrome eklentimiz, Git
 ## Sistem Gereksinimleri
 
 - Node.js: ≥ 22.18.0
-- Git: Uzak depo işleme için gerekli
+- Git: Yalnızca [bazı uzak depolar](/tr/guide/remote-repository-processing#gereksinimler) için ve yerel depolarda diff veya log eklemek ya da dosyaları değişiklik sıklığına göre sıralamak için gerekli
 
 ## Doğrulama
 

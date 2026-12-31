@@ -43,7 +43,7 @@ Nếu thư mục Skills đã tồn tại, bạn sẽ được yêu cầu xác nh
 
 > [!TIP]
 > Khi tạo Project Skills, hãy cân nhắc thêm chúng vào `.gitignore` để tránh commit các file lớn:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 Tùy chọn `--skill-generate` không thể sử dụng với:
 - `--stdout` - Đầu ra Skills yêu cầu ghi vào hệ thống file
 - `--copy` - Đầu ra Skills là thư mục, không thể sao chép vào clipboard
+- `--split-output` - Skills được ghi vào một thư mục
+- `--watch` - Chế độ theo dõi không hỗ trợ tạo Skills
 
 ## Sử Dụng Skills Đã Tạo
 

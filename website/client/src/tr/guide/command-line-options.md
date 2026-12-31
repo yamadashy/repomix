@@ -41,8 +41,8 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 | `--split-output <size>` | Çıktıyı numaralı birden fazla dosyaya böl (örn. `repomix-output.1.xml`); `500kb`, `2mb` veya `1.5mb` gibi boyut değerleri |
 | `--include-empty-directories` | Dizin yapısına dosyasız klasörleri dahil et |
 | `--include-full-directory-structure` | `--include` kalıpları kullanılırken bile Dizin Yapısı bölümünde tüm depo ağacını göster |
-| `--no-git-sort-by-changes` | Dosyaları git değişiklik sıklığına göre sıralama (varsayılan: en çok değiştirilen dosyalar önce) |
-| `--include-diffs` | Çalışma ağacı ve aşamalı değişiklikleri gösteren git fark bölümü ekle |
+| `--no-git-sort-by-changes` | Git'teki değişiklik sıklığına göre sıralamayı kapatır. Varsayılan olarak en sık değişen dosyalar en sonda yer alır. |
+| `--include-diffs` | İlk belirtilen dizinin ait olduğu depoda, hazırlama alanına eklenen ve eklenmeyen değişiklikleri ayrı ayrı gösterir. Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardaki değişiklikleri de içerebilir. |
 | `--include-logs` | Mesajlar ve değiştirilen dosyalarla git commit geçmişi ekle |
 | `--include-logs-count <count>` | `--include-logs` ile dahil edilecek son commit sayısı (varsayılan: `50`) |
 
@@ -60,7 +60,7 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 
 | Seçenek | Açıklama |
 |---------|----------|
-| `--remote <url>` | Uzak bir depoyu klonla ve paketle (GitHub URL'si veya `kullanıcı/depo` formatı) |
+| `--remote <url>` | Uzak deponun anlık görüntüsünü indirip paketler (GitHub URL'si veya `kullanıcı/depo` formatı) |
 | `--remote-branch <name>` | Kullanılacak belirli dal, etiket veya commit (varsayılan: deponun varsayılan dalı) |
 | `--remote-trust-config` | Uzak depolardan yapılandırma dosyalarına güven ve yükle. Güvenilen bir yapılandırma komut çalıştırabilir ve yerel dosyaları okuyabilir, bu yüzden bu seçeneği yalnızca tamamen güvendiğiniz depolar için kullanın (güvenlik için varsayılan olarak devre dışı). Etkileşimli bir terminalde yapılandırma gösterilir ve onay istenir |
 
@@ -77,7 +77,7 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 
 ## Token Sayımı Seçenekleri
 - `--token-count-encoding <encoding>`: Sayım için tokenleştirici model: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4) vb. (varsayılan: o200k_base)
-- `--token-budget <number>`: Paketlenmiş çıktı N tokeni aştığında sıfır olmayan bir çıkış koduyla başarısız ol. Çıktıyı hedef modelin bağlam penceresi içinde tutmak için CI işlem hatlarında ve ajan iş akışlarında bir koruma olarak kullanışlıdır. Çıktı yine de oluşturulur; taşmayı yalnızca çıkış kodu bildirir.
+- `--token-budget <number>`: Token sınırı aşılırsa Repomix çıktıyı yazar ve sıfırdan farklı bir kodla çıkar. `--watch` kullanıldığında Repomix hatayı bildirir ve izlemeye devam eder. Çıktıyı hedef modelin bağlam penceresi içinde tutmak için CI işlem hatlarında ve ajan iş akışlarında bir koruma olarak kullanışlıdır.
 
 ## MCP Seçenekleri
 - `--mcp`: AI araç entegrasyonu için Model Context Protocol sunucusu olarak çalıştır
@@ -87,7 +87,7 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 
 | Seçenek | Açıklama |
 |---------|----------|
-| `--skill-generate [name]` | Claude Agent Skills formatında çıktıyı `.claude/skills/<name>/` dizinine oluştur (ad belirtilmezse otomatik oluşturulur) |
+| `--skill-generate [name]` | İsteğe bağlı bir adla Claude Agent Skill oluşturur. Kişisel dizini veya proje dizinini seçin ya da `--skill-output` kullanın. |
 | `--skill-project-name <name>` | Oluşturulan Skills açıklamalarında kullanılan proje adını geçersiz kıl |
 | `--skill-output <path>` | Beceri çıktı dizin yolunu doğrudan belirt (konum istemini atlar) |
 | `-f, --force` | Tüm onay istemlerini atla (beceri dizini üzerine yazma, uzak yapılandırma güveni) |
@@ -96,7 +96,7 @@ description: "Girdi, çıktı, dosya seçimi, uzak depolar, yapılandırma, güv
 
 - `-w, --watch`: Dosya değişikliklerini izler ve otomatik olarak yeniden paketler. Yeni, değiştirilmiş ve silinmiş dosyalar algılanır, hızlı değişiklikler debounce edilir (300 ms) ve her yeniden oluşturmadan sonra bir zaman damgası yazdırılır. Durdurmak için `Ctrl+C` tuşlarına basın.
 
-İzleme modu yalnızca yerel dizinlerle çalışır, bu nedenle `--remote`, konumsal argüman olarak verilen uzak depo URL'si, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` veya `--copy` ile birlikte kullanılamaz. Bu kısıtlamalar, seçenek ister komut satırında ister yapılandırma dosyanızda ayarlanmış olsun geçerlidir.
+İzleme modu yalnızca yerel dizinlerle çalışır, bu nedenle `--remote`, konumsal argüman olarak verilen uzak depo URL'si, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` veya `--copy` ile birlikte kullanılamaz. Bu kısıtlamalar, seçenek ister komut satırında ister yapılandırma dosyanızda ayarlanmış olsun geçerlidir. Nasıl çalıştığını ve hangi dosyaları yok saydığını öğrenmek için [İzleme Modu](/tr/guide/watch-mode) sayfasına bakın.
 
 ## İlgili Kaynaklar
 

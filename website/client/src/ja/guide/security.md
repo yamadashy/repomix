@@ -10,13 +10,13 @@ description: RepomixがSecretlintと安全チェックを使い、パッケー�
 Repomixは[Secretlint](https://github.com/secretlint/secretlint)を使用して、ファイル内の機密情報を検出します：
 - APIキー
 - アクセストークン
-- 認証情報
+- AWSの認証情報
 - 秘密鍵
-- 環境変数
+- 認証情報を含むデータベース接続文字列
 
 ## 設定
 
-セキュリティチェックはデフォルトで有効になっています。
+セキュリティチェックはデフォルトで有効になっています。[GitHub Actions用のアクション](/ja/guide/github-actions)でも同じです。
 
 CLIで無効化する場合
 ```bash
@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## セキュリティ対策
 
-1. **バイナリファイルの処理**: バイナリファイルの内容は出力から除外されますが、完全なリポジトリ概要のためにそのパスはディレクトリ構造にリストされます
+1. **バイナリファイルの処理**: バイナリファイルの内容は出力から除外されます。ローカルのフォルダをパックする場合は、リポジトリの全体像がわかるように、そのパスはディレクトリ構造にリストされます
 2. **Git対応**: `.gitignore`パターンを尊重します
 3. **自動検出**: 以下を含む一般的なセキュリティ問題を検出
     - AWSの認証情報
@@ -125,14 +125,19 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 出力例
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+検出されたファイルの内容は出力に含まれません。一方、差分（`--include-diffs`）とコミットログ（`--include-logs`）は警告が表示されるだけで出力に残るため、共有する前に出力ファイルを確認してください。
 
 ## ベストプラクティス
 

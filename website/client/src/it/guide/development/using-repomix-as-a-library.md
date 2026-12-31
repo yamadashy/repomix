@@ -17,24 +17,26 @@ npm install repomix
 
 ## Utilizzo Base
 
-Il modo più semplice per usare Repomix è tramite la funzione `runCli`, che fornisce le stesse funzionalità dell'interfaccia a linea di comando:
+Passa a `runCli` un array con le directory da impacchettare, la directory di lavoro e le opzioni desiderate.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Elabora la directory corrente con opzioni personalizzate
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
+  };
 
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+L'esempio usa `?.` perché `runCli` non restituisce alcun valore con opzioni come `version: true`.
 
 Il `result.packResult` contiene informazioni sui file elaborati, inclusi:
 - `totalFiles`: Numero di file elaborati
@@ -43,20 +45,22 @@ Il `result.packResult` contiene informazioni sui file elaborati, inclusi:
 - `fileCharCounts`: Conteggio caratteri per file
 - `fileTokenCounts`: Conteggio token per file
 
+Per le directory locali, `runCli` carica anche un file di configurazione, come la CLI: per impostazione predefinita quello nella directory di lavoro o, se manca, quello globale. Consulta [Configurazione](/it/guide/configuration) per sapere come il file si combina con le opzioni che passi.
+
 ## Elaborazione di Repository Remoti
 
-Puoi clonare ed elaborare un repository remoto:
+Per scaricare e impacchettare un repository remoto, specifica il suo URL nell'opzione `remote`.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Clona ed elabora un repository GitHub
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Scarica ed elabora un repository GitHub
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
+  };
 
   return await runCli(['.'], process.cwd(), options);
 }
@@ -69,17 +73,19 @@ async function processRemoteRepo(repoUrl) {
 
 Per un controllo più preciso, puoi usare direttamente le API di basso livello di Repomix:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Cerca e raccogli i file
-  const { filePaths } = await searchFiles(directory, { /* configurazione */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* configurazione */ });
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
 
   // Conta i token
   const tokenCounter = new TokenCounter('o200k_base');
+  await tokenCounter.init();
 
   // Restituisci i risultati dell'analisi
   return processedFiles.map(file => ({

@@ -1,8 +1,9 @@
+import type { ExecException } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import pc from 'picocolors';
-import { execGitShallowClone } from '../../core/git/gitCommand.js';
+import { execGitShallowClone, GIT_REMOTE_TIMEOUT } from '../../core/git/gitCommand.js';
 import { downloadGitHubArchive, isArchiveDownloadSupported } from '../../core/git/gitHubArchive.js';
 import { getRemoteRefs } from '../../core/git/gitRemoteHandle.js';
 import { type ParsedRemoteValue, parseGitHubRepoInfo, parseRemoteValue } from '../../core/git/gitRemoteParse.js';
@@ -106,7 +107,7 @@ export const runRemoteAction = async (
         // must not fail a download that already succeeded.
         try {
           const archiveRefs = repoInfoWithBranch.ref ? [repoInfoWithBranch.ref] : [];
-          warnIgnoredRemoteSubpath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs);
+          warnIgnoredRemotePath(parseRemoteValue(repoUrl, archiveRefs), archiveRefs, cliOptions);
         } catch (error) {
           logger.trace('Failed to check the remote URL for a path:', getErrorMessage(error));
         }
@@ -246,21 +247,33 @@ const isUnsafeForSuggestion = (path: string): boolean =>
   UNSAFE_SUGGESTION_CHARS.test(path) || [...path].some((char) => char.charCodeAt(0) < 0x20 || char === '\x7f');
 
 /**
- * A /tree/<ref>/<path> or /blob/<ref>/<path> URL still downloads and packs the
- * whole repository, so say so instead of silently dropping the path (#433).
+ * A /tree/<ref>/<path> or /blob/<ref>/<path> URL does not filter the packed files (#433).
  */
-const warnIgnoredRemoteSubpath = ({ subpath, remoteBranch }: ParsedRemoteValue, knownRefs: string[]): void => {
+const warnIgnoredRemotePath = (
+  { subpath, remoteBranch, ignoredPage }: ParsedRemoteValue,
+  knownRefs: string[],
+  { remoteBranch: override, include, onRemoteWarning }: CliOptions,
+): void => {
+  const warn = onRemoteWarning ?? ((message: string) => logger.warn(message));
+  if (ignoredPage) {
+    const target = override ? `the ref from --remote-branch ${JSON.stringify(override)}` : 'the default branch';
+    warn(`The page in the remote URL is ignored, and ${target} will be packed.`);
+    return;
+  }
   if (!subpath) {
     return;
   }
+  const option = onRemoteWarning ? 'includePatterns' : '--include';
+  const warnPath = (hint: string, path?: string) => {
+    const ignored = `The path${path ? ` "${path}"` : ''} in the remote URL is ignored`;
+    if (include) warn(`${ignored}. Files are selected using ${option}.`);
+    else warn(`${ignored}, and the whole repository will be packed.\n${hint}`);
+  };
   // Without a known ref, git-url-parse guesses the first segment is the ref, so a
   // branch like `feature/x` would leave `x/...` in the path. Do not name a path
   // (or suggest an --include) that may be wrong, or one that cannot be echoed safely.
   if (!remoteBranch || !knownRefs.includes(remoteBranch) || isUnsafeForSuggestion(subpath.path)) {
-    logger.warn(
-      'The path in the remote URL is ignored, and the whole repository will be packed.\n' +
-        'To pack only part of it, use --include.',
-    );
+    warnPath(`To pack only part of it, use ${option}.`);
     return;
   }
   const includePattern = {
@@ -268,10 +281,9 @@ const warnIgnoredRemoteSubpath = ({ subpath, remoteBranch }: ParsedRemoteValue, 
     directory: `${subpath.path}/**`,
     unknown: `${subpath.path},${subpath.path}/**`,
   }[subpath.kind];
-  logger.warn(
-    `The path "${subpath.path}" in the remote URL is ignored, and the whole repository will be packed.\n` +
-      `To pack only that path, add: --include "${includePattern}"`,
-  );
+  if (include === includePattern) return;
+  const hint = onRemoteWarning ? `set includePatterns to "${includePattern}".` : `add: --include "${includePattern}"`;
+  warnPath(`To pack only that path, ${hint}`, subpath.path);
 };
 
 /**
@@ -304,7 +316,7 @@ const performGitClone = async (
 
   // Parse the remote URL with the refs information
   const parsedFields = parseRemoteValue(repoUrl, refs);
-  warnIgnoredRemoteSubpath(parsedFields, refs);
+  warnIgnoredRemotePath(parsedFields, refs, cliOptions);
 
   const spinner = new deps.Spinner('Cloning repository...', cliOptions);
 
@@ -353,6 +365,14 @@ export const cloneRepository = async (
     await deps.execGitShallowClone(url, directory, remoteBranch, undefined, signal);
   } catch (error) {
     signal?.throwIfAborted();
+    // Node 22 lacks timedOut. Only execFile's own SIGTERM sets killed without an error code.
+    const { timedOut, killed, code, signal: exitSignal } = (error ?? {}) as ExecException & { timedOut?: boolean };
+    if (timedOut ?? (killed && !code && exitSignal === 'SIGTERM')) {
+      const action = remoteBranch ? 'fetching the requested ref' : 'cloning the repository';
+      throw new RepomixError(
+        `Git timed out after ${GIT_REMOTE_TIMEOUT / 1000} seconds while ${action}. Clone the repository manually and run repomix in that directory.`,
+      );
+    }
     throw new RepomixError(`Failed to clone repository: ${redactErrorMessage(error)}`);
   }
 };

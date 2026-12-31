@@ -32,17 +32,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Nomination agli Open Source Awards
-
-Siamo onorati! Repomix è stato nominato nella categoria **Powered by AI** ai [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Questo non sarebbe stato possibile senza tutti voi che usate e supportate Repomix. Grazie!
-
 ## Cos'è Repomix?
 
 Repomix è uno strumento potente che impacchetta l'intera tua codebase in un singolo file compatibile con l'IA. Che tu stia lavorando a revisioni del codice, refactoring o abbia bisogno di assistenza IA per il tuo progetto, Repomix rende facile condividere tutto il contesto del tuo repository con gli strumenti IA.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Nomination agli Open Source Awards
+
+Siamo onorati! Repomix è stato nominato nella categoria **Powered by AI** ai [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Questo non sarebbe stato possibile senza tutti voi che usate e supportate Repomix. Grazie!
 
 ## Avvio Rapido
 
@@ -135,7 +135,8 @@ Per impacchettare un repository remoto:
 # Usando il formato abbreviato
 npx repomix --remote yamadashy/repomix
 
-# Usando l'URL completo (supporta branch e percorsi specifici)
+# URL completo del repository o del branch
+# La CLI mostra un avviso, ignora la sottocartella nell’URL e impacchetta l’intero repository. Per selezionare una cartella, usa --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -228,7 +229,7 @@ Repomix offre funzionalità potenti per casi d'uso avanzati. Ecco alcune guide e
 
 - **[Server MCP](./guide/mcp-server)** - Integrazione del Model Context Protocol per assistenti IA
 - **[GitHub Actions](./guide/github-actions)** - Automatizza l'impacchettamento delle codebase nei workflow CI/CD
-- **[Compressione Codice](./guide/code-compress)** - Compressione intelligente basata su Tree-sitter (~70% di riduzione token)
+- **[Compressione Codice](./guide/code-compress)** - Mantiene la struttura del codice e omette gran parte dell'implementazione (fino al 70% di token in meno)
 - **[Usare come Libreria](./guide/development/using-repomix-as-a-library)** - Integra Repomix nelle tue applicazioni Node.js
 - **[Istruzioni Personalizzate](./guide/custom-instructions)** - Aggiungi prompt e istruzioni personalizzate agli output
 - **[Funzionalità di Sicurezza](./guide/security)** - Integrazione Secretlint incorporata e controlli di sicurezza

@@ -1,7 +1,7 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getWorkerThreadCount, initTaskRunner } from '../../shared/processConcurrency.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
@@ -161,15 +161,21 @@ export const canUseFastOutputTokenPath = (config: RepomixConfigMerged): boolean 
 export const calculateMetrics = async (
   processedFiles: ProcessedFile[],
   outputPromise: Promise<string | string[]>,
-  progressCallback: RepomixProgressCallback,
+  progressCallback: WrappedProgressCallback,
   config: RepomixConfigMerged,
   gitDiffResult: GitDiffResult | undefined,
   gitLogResult: GitLogResult | undefined,
   overrideDeps: Partial<typeof defaultDeps> = {},
   // Only applies to the pool created here; an injected taskRunner carries its own.
-  signal?: AbortSignal,
+  poolSignal?: AbortSignal,
 ): Promise<CalculateMetricsResult> => {
   const deps = { ...defaultDeps, ...overrideDeps };
+  const signal = deps.taskRunner ? undefined : poolSignal;
+  if (signal?.aborted) {
+    // Output generation may already be in flight even though we won't await it.
+    outputPromise.catch(() => {});
+    throw signal.reason;
+  }
 
   progressCallback('Calculating metrics...');
 
@@ -183,6 +189,7 @@ export const calculateMetrics = async (
       maxYoungGenerationSizeMb: METRICS_MAX_YOUNG_GENERATION_MB,
       signal,
     });
+  const workerDeps = { taskRunner, signal };
 
   try {
     const metricsTargetPaths = processedFiles.map((file) => file.path);
@@ -194,10 +201,10 @@ export const calculateMetrics = async (
       metricsTargetPaths,
       config.tokenCount.encoding,
       progressCallback,
-      { taskRunner },
+      workerDeps,
     );
-    const gitDiffMetricsPromise = deps.calculateGitDiffMetrics(config, gitDiffResult, { taskRunner });
-    const gitLogMetricsPromise = deps.calculateGitLogMetrics(config, gitLogResult, { taskRunner });
+    const gitDiffMetricsPromise = deps.calculateGitDiffMetrics(config, gitDiffResult, workerDeps);
+    const gitLogMetricsPromise = deps.calculateGitLogMetrics(config, gitLogResult, workerDeps);
 
     // Prevent unhandled rejections if `await outputPromise` throws before Promise.all
     fileMetricsPromise.catch(() => {});
@@ -206,6 +213,7 @@ export const calculateMetrics = async (
 
     // Await the output (waits for output generation to complete)
     const resolvedOutput = await outputPromise;
+    signal?.throwIfAborted();
     const outputParts = Array.isArray(resolvedOutput) ? resolvedOutput : [resolvedOutput];
 
     // Fast path: reuse per-file token counts plus a single cheap tokenization of
@@ -252,7 +260,7 @@ export const calculateMetrics = async (
                 outputParts.length > 1
                   ? buildSplitOutputFilePath(config.output.filePath, index + 1)
                   : config.output.filePath;
-              return deps.calculateOutputMetrics(part, config.tokenCount.encoding, partPath, { taskRunner });
+              return deps.calculateOutputMetrics(part, config.tokenCount.encoding, partPath, workerDeps);
             }),
           );
 
@@ -293,6 +301,8 @@ export const calculateMetrics = async (
     // Cleanup the task runner after all calculations are complete (only if we created it)
     if (!deps.taskRunner) {
       await taskRunner.cleanup();
+      // Prefer the abort reason over a worker result or a pool termination error, even during cleanup.
+      signal?.throwIfAborted();
     }
   }
 };

@@ -3,7 +3,7 @@ export const querySwift = `
 (import_declaration) @definition.import
 
 (class_declaration
-  name: [(type_identifier) (user_type)] @name) @definition.class
+  name: (_) @name) @definition.class
 
 (protocol_declaration
   name: (type_identifier) @name) @definition.interface
@@ -13,7 +13,6 @@ export const querySwift = `
     (function_declaration
       name: (simple_identifier) @name
     ) @definition.method
-    (init_declaration "init" @name) @definition.method
     (deinit_declaration "deinit" @name) @definition.method
   ]
 )
@@ -23,9 +22,11 @@ export const querySwift = `
     (protocol_function_declaration
       name: (simple_identifier) @name
     ) @definition.method
-    (init_declaration "init" @name) @definition.method
   ]
 )
+
+; Initializers can also appear in enums or outside a body after a diagnostic.
+(init_declaration "init" @name) @definition.method
 
 (class_body
   [

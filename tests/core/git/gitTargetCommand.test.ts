@@ -78,6 +78,7 @@ describe('Git calls in the target directory', () => {
 
   test('covers every command other than installation checks and remote acquisition', () => {
     const otherExports = [
+      'GIT_REMOTE_TIMEOUT',
       'execGitVersion',
       'execGitShallowClone',
       'execLsRemote',
@@ -129,7 +130,7 @@ describe('Git calls in the target directory', () => {
     expect(await git.execGitLog(directory, 10, '%x00', { execFileAsync })).toBe('history');
     const [first, , head, probe, retry] = execFileAsync.mock.calls;
     expect(head).toEqual(['git', [...prefix, 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], first[2]]);
-    expect(probe).toEqual(['git', first[1], { env: { ...first[2].env, LC_ALL: 'C' } }]);
+    expect(probe).toEqual(['git', first[1], { ...first[2], env: { ...first[2].env, LC_ALL: 'C' } }]);
     expect(retry[1]).toContain('--no-renames');
     expect(first[2].env.LC_ALL).toBe('fr_FR.UTF-8');
     expect(retry[2]).toEqual(first[2]);
@@ -213,6 +214,7 @@ describe('Git calls in the target directory', () => {
         GIT_TERMINAL_PROMPT: '0',
         ...(name === 'execGitDiff' ? pathspecEnv : {}),
       },
+      maxBuffer: 64 * 1024 * 1024,
     };
     const commands = name === 'execGitDiff' ? [listFiltered, args] : [args];
     expect(execFileAsync.mock.calls).toEqual(commands.map((command) => ['git', [...prefix, ...command], options]));

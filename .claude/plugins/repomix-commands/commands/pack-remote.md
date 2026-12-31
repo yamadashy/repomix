@@ -41,7 +41,7 @@ The user might ask in various ways:
 - `--style <format>`: Output format (xml, markdown, json, plain)
 - `--include <patterns>`: Include only matching patterns (e.g., "src/**/*.ts,**/*.md")
 - `--ignore <patterns>`: Additional ignore patterns
-- `--compress`: Enable Tree-sitter compression (~70% token reduction)
+- `--compress`: Enable Tree-sitter compression (up to 70% fewer tokens)
 - `--output <path>`: Custom output path
 - `--copy`: Copy output to clipboard
 

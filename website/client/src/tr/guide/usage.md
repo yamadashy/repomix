@@ -12,6 +12,8 @@ Tüm depoyu paketleyin:
 repomix
 ```
 
+Düzenleme yaparken çıktıyı güncel tutmak için Repomix'i [izleme modunda](/tr/guide/watch-mode) çalıştırın.
+
 ## Yaygın Kullanım Senaryoları
 
 ### Belirli Dizinleri Paketleme
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Yalnızca Dizin Ağacını Paketleme
+
+Dosya içeriklerini göndermeden yapay zekaya projenin nasıl düzenlendiğini göstermek için `--no-files` kullanın:
+
+```bash
+repomix --no-files
+
+# Baştaki özeti de çıkar
+repomix --no-files --no-file-summary
+
+# Klonlamadığınız bir GitHub deposu
+repomix --remote user/repo --no-files
+```
+
+Yapılandırma dosyanızda `output.git.includeDiffs` değeri `true` ise yerel çalıştırmada commit edilmemiş değişiklikleriniz yine de diff olarak eklenir. Bunları çıkarmak için değeri `false` yapın.
+
+### Seçili Dosyaları Tam Dizin Ağacıyla Paketleme
+
+`--include` kullanıldığında dizin ağacı normalde yalnızca seçili dosyaları listeler. Projenin geri kalanını da ağaçta göstermek için `--include-full-directory-structure` ekleyin:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Yok sayılan dosyalar ağaçta görünmez.
+
+### Yalnızca Değişikliklerinizi Paketleme
+
+Bu komutları deponun kök dizininde çalıştırın:
+
+```bash
+# Commit edilmemiş değişiklikler diff olarak, dizin ağacıyla birlikte
+repomix --no-files --include-diffs
+
+# main dalından farklı olan dosyaların tam içeriği
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Yeni dosyaların içeriği, bu dosyalar için `git add` çalıştırana kadar iki komutun çıktısında da yer almaz.
+
+İkinci komut, yapılandırma dosyanızdaki `include` ile eşleşen dosyaları da paketler. Yalnızca değişen dosyaları paketlemek için `include` içermeyen bir yapılandırma kullanın.
+
 ### Çıktıyı Birden Fazla Dosyaya Bölme
 
 Büyük kod tabanlarıyla çalışırken, paketlenmiş çıktı bazı yapay zeka araçlarının dosya boyutu limitlerini aşabilir (örneğin Google AI Studio'nun 1MB limiti). Çıktıyı otomatik olarak birden fazla dosyaya bölmek için `--split-output` seçeneğini kullanın:
@@ -46,7 +90,7 @@ Bu seçenek aşağıdaki gibi numaralı dosyalar oluşturur:
 Boyut şu birimlerle belirtilebilir: `500kb`, `1mb`, `2mb`, `1.5mb` vb. Ondalık değerler desteklenir.
 
 > [!NOTE]
-> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya veya dizin, birden fazla çıktı dosyasına bölünmez.
+> Dosyalar bağlamı korumak için üst düzey dizine göre gruplandırılır. Tek bir dosya hiçbir zaman birden fazla çıktı dosyasına bölünmez, ancak tek bir çıktı dosyasına sığmayacak kadar büyük bir dizin daha alt bir düzeyde bölünür. Tek bir dosyanın çıktısı bile bölme boyutundan büyükse Repomix hatayla durur ve hiçbir parça yazmaz.
 
 ### Uzak Depolar
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 Bu seçenek şu değerli bağlamları ekler:
-- **Son değişiklikler**: Git diff'leri kaydedilmemiş değişiklikleri gösterir
+- **Son değişiklikler**: Git farkları, `--include` veya `--ignore` ile hariç tutulan dosyalardakiler de dahil olmak üzere henüz commit edilmemiş değişiklikleri gösterir.
 - **Geliştirme desenleri**: Git logları hangi dosyaların genellikle birlikte değiştirildiğini ortaya koyar
 - **Commit geçmişi**: Son commit mesajları geliştirme odağına ilişkin bilgi sağlar
 - **Dosya ilişkileri**: Hangi dosyaların aynı commit'lerde değiştirildiğini anlamayı kolaylaştırır

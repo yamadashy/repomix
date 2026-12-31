@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Đề cử Giải thưởng Mã nguồn Mở
-
-Chúng tôi rất vinh dự! Repomix đã được đề cử cho hạng mục **Powered by AI** tại [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Điều này không thể thực hiện được nếu không có tất cả các bạn sử dụng và hỗ trợ Repomix. Xin cảm ơn!
-
 ## Repomix là gì?
 
 Repomix là một công cụ mạnh mẽ giúp đóng gói toàn bộ codebase của bạn thành một file thân thiện với AI. Dù bạn đang làm việc với code review, refactoring hay cần hỗ trợ AI cho dự án của mình, Repomix giúp bạn dễ dàng chia sẻ toàn bộ ngữ cảnh repository với các công cụ AI.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Đề cử Giải thưởng Mã nguồn Mở
+
+Chúng tôi rất vinh dự! Repomix đã được đề cử cho hạng mục **Powered by AI** tại [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Điều này không thể thực hiện được nếu không có tất cả các bạn sử dụng và hỗ trợ Repomix. Xin cảm ơn!
 
 ## Bắt đầu nhanh
 
@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # Sử dụng định dạng rút gọn
 npx repomix --remote yamadashy/repomix
 
-# Sử dụng URL đầy đủ (hỗ trợ nhánh và đường dẫn cụ thể)
+# URL đầy đủ của kho lưu trữ hoặc nhánh
+# CLI đưa ra cảnh báo, bỏ qua đường dẫn thư mục con trong URL và đóng gói toàn bộ kho lưu trữ. Để chọn thư mục, dùng --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix cung cấp các tính năng mạnh mẽ cho các trường hợp sử d�
 
 - **[Máy chủ MCP](./guide/mcp-server)** - Tích hợp Model Context Protocol cho trợ lý AI
 - **[GitHub Actions](./guide/github-actions)** - Tự động hóa đóng gói codebase trong quy trình CI/CD
-- **[Nén Mã](./guide/code-compress)** - Nén thông minh dựa trên Tree-sitter (~70% giảm token)
+- **[Nén Mã](./guide/code-compress)** - Giữ lại cấu trúc mã và lược bỏ phần lớn mã triển khai (giảm tới 70% token)
 - **[Sử dụng như Thư viện](./guide/development/using-repomix-as-a-library)** - Tích hợp Repomix vào ứng dụng Node.js của bạn
 - **[Hướng dẫn Tùy chỉnh](./guide/custom-instructions)** - Thêm prompt và hướng dẫn tùy chỉnh vào đầu ra
 - **[Tính năng Bảo mật](./guide/security)** - Tích hợp Secretlint tích hợp sẵn và kiểm tra an toàn

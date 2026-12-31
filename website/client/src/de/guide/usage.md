@@ -12,6 +12,8 @@ Packen Sie Ihr gesamtes Repository:
 repomix
 ```
 
+Damit die Ausgabe beim Bearbeiten aktuell bleibt, führen Sie Repomix im [Watch-Modus](/de/guide/watch-mode) aus.
+
 ## Häufige Anwendungsfälle
 
 ### Bestimmte Verzeichnisse packen
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Nur den Verzeichnisbaum packen
+
+Mit `--no-files` zeigen Sie der KI, wie ein Projekt aufgebaut ist, ohne Dateiinhalte zu senden:
+
+```bash
+repomix --no-files
+
+# Auch die Zusammenfassung am Anfang weglassen
+repomix --no-files --no-file-summary
+
+# Ein GitHub-Repository, das Sie nicht geklont haben
+repomix --remote user/repo --no-files
+```
+
+Wenn `output.git.includeDiffs` in Ihrer Konfigurationsdatei auf `true` steht, fügt eine lokale Ausführung trotzdem Ihre nicht committeten Änderungen als Diffs hinzu. Setzen Sie den Wert auf `false`, um sie wegzulassen.
+
+### Ausgewählte Dateien mit dem vollständigen Verzeichnisbaum packen
+
+Mit `--include` listet der Verzeichnisbaum normalerweise nur die ausgewählten Dateien auf. Mit `--include-full-directory-structure` erscheint auch der Rest des Projekts im Baum:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Ignorierte Dateien erscheinen nicht im Baum.
+
+### Nur Ihre Änderungen packen
+
+Führen Sie diese Befehle im Stammverzeichnis des Repositorys aus:
+
+```bash
+# Nicht committete Änderungen als Diff, mit dem Verzeichnisbaum
+repomix --no-files --include-diffs
+
+# Vollständiger Inhalt der Dateien, die sich vom Branch main unterscheiden
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Beide Befehle enthalten den Inhalt neuer Dateien erst, nachdem Sie diese mit `git add` hinzugefügt haben.
+
+Der zweite Befehl packt auch Dateien, die zu `include` in Ihrer Konfigurationsdatei passen. Um nur die geänderten Dateien zu packen, verwenden Sie eine Konfiguration ohne `include`.
+
 ### Ausgabe in mehrere Dateien aufteilen
 
 Bei der Arbeit mit großen Codebasen kann die gepackte Ausgabe Dateigrößenlimits einiger KI-Tools überschreiten (z.B. Google AI Studios 1MB-Limit). Verwenden Sie `--split-output`, um die Ausgabe automatisch in mehrere Dateien aufzuteilen:
@@ -46,7 +90,7 @@ Dies erzeugt nummerierte Dateien wie:
 Die Größe kann mit Einheiten angegeben werden: `500kb`, `1mb`, `2mb`, `1.5mb` usw. Dezimalwerte werden unterstützt.
 
 > [!NOTE]
-> Dateien werden nach Top-Level-Verzeichnis gruppiert, um den Kontext zu erhalten. Eine einzelne Datei oder ein Verzeichnis wird nie auf mehrere Ausgabedateien aufgeteilt.
+> Dateien werden nach Top-Level-Verzeichnis gruppiert, um den Kontext zu erhalten. Eine einzelne Datei wird nie auf mehrere Ausgabedateien aufgeteilt, ein Verzeichnis, das für eine Ausgabedatei zu groß ist, dagegen auf einer tieferen Ebene. Ist schon die Ausgabe für eine einzelne Datei größer als die Teilgröße, bricht Repomix mit einem Fehler ab und schreibt keine Teile.
 
 ### Remote-Repositories
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 Dies fügt wertvollen Kontext hinzu über:
-- **Letzte Änderungen**: Git-Diffs zeigen ungespeicherte Modifikationen
+- **Letzte Änderungen**: Git-Diffs zeigen Änderungen, die noch nicht in einem Commit enthalten sind. Das gilt auch für Dateien, die durch `--include` oder `--ignore` ausgeschlossen sind.
 - **Entwicklungsmuster**: Git-Logs zeigen, welche Dateien typischerweise zusammen geändert werden
 - **Commit-Historie**: Aktuelle Commit-Nachrichten geben Einblick in den Entwicklungsfokus
 - **Dateibeziehungen**: Verstehen, welche Dateien in denselben Commits modifiziert werden

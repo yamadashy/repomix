@@ -41,8 +41,8 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 | `--split-output <size>` | Divide l'output in più file numerati (es: `repomix-output.1.xml`); dimensione come `500kb`, `2mb` o `1.5mb` |
 | `--include-empty-directories` | Include le cartelle senza file nella struttura delle directory |
 | `--include-full-directory-structure` | Mostra l'albero completo del repository nella sezione Struttura Directory, anche quando si usano pattern `--include` |
-| `--no-git-sort-by-changes` | Non ordinare i file per frequenza di modifiche git (predefinito: file più modificati per primi) |
-| `--include-diffs` | Aggiunge una sezione diff git che mostra le modifiche dell'albero di lavoro e le modifiche staged |
+| `--no-git-sort-by-changes` | Disattiva l’ordinamento per frequenza delle modifiche in Git. Per impostazione predefinita, i file modificati più spesso compaiono in fondo. |
+| `--include-diffs` | Mostra separatamente le modifiche in staging e quelle non in staging nel repository della prima directory indicata. I diff di Git possono includere file esclusi da `--include` o `--ignore`. |
 | `--include-logs` | Aggiunge la cronologia dei commit git con messaggi e file modificati |
 | `--include-logs-count <count>` | Numero di commit recenti da includere con `--include-logs` (predefinito: `50`) |
 
@@ -60,7 +60,7 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 
 | Opzione | Descrizione |
 |---------|-------------|
-| `--remote <url>` | Clona e impacchetta un repository remoto (URL GitHub o formato `user/repo`) |
+| `--remote <url>` | Scarica e impacchetta un’istantanea del repository remoto (URL GitHub o formato `user/repo`) |
 | `--remote-branch <name>` | Branch, tag o commit specifico da usare (predefinito: branch predefinito del repository) |
 | `--remote-trust-config` | Considera affidabili e carica i file di configurazione dai repository remoti. Una configurazione attendibile può eseguire comandi e leggere file locali, quindi usala solo per repository di cui ti fidi pienamente (disabilitato per impostazione predefinita per sicurezza). In un terminale interattivo, la configurazione viene mostrata e viene richiesta una conferma |
 
@@ -77,7 +77,7 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 
 ## Opzioni di Conteggio Token
 - `--token-count-encoding <encoding>`: Modello di tokenizer per il conteggio: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), ecc. (predefinito: o200k_base)
-- `--token-budget <number>`: Termina con un codice di uscita diverso da zero quando l'output impacchettato supera N token. Utile come protezione nelle pipeline CI e nei workflow degli agenti per mantenere l'output entro la finestra di contesto di un modello di destinazione. L'output viene comunque generato; solo il codice di uscita segnala il superamento.
+- `--token-budget <number>`: Se si supera il limite di token, Repomix scrive l’output e termina con un codice di uscita diverso da zero. Con `--watch`, Repomix segnala l’errore e continua a monitorare le modifiche. Utile come protezione nelle pipeline CI e nei workflow degli agenti per mantenere l'output entro la finestra di contesto di un modello di destinazione.
 
 ## Opzioni MCP
 - `--mcp`: Funziona come server Model Context Protocol per l'integrazione di strumenti IA
@@ -87,7 +87,7 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 
 | Opzione | Descrizione |
 |---------|-------------|
-| `--skill-generate [name]` | Genera output in formato Claude Agent Skills nella directory `.claude/skills/<name>/` (nome auto-generato se omesso) |
+| `--skill-generate [name]` | Genera una Claude Agent Skill con nome facoltativo. Scegli la directory personale o quella del progetto oppure usa `--skill-output`. |
 | `--skill-project-name <name>` | Sovrascrivi il nome del progetto usato nelle descrizioni delle Skills generate |
 | `--skill-output <path>` | Specifica direttamente il percorso della directory di output delle skill (salta il prompt di posizione) |
 | `-f, --force` | Salta tutti i prompt di conferma (sovrascrittura della directory delle skill, fiducia nella configurazione remota) |
@@ -96,7 +96,7 @@ description: "Consulta tutte le opzioni della CLI Repomix per input, output, sel
 
 - `-w, --watch`: Monitora le modifiche ai file e ricompatta automaticamente. Vengono rilevati i file nuovi, modificati ed eliminati, le modifiche rapide vengono raggruppate con debounce (300 ms) e viene stampato un timestamp dopo ogni ricostruzione. Premi `Ctrl+C` per interrompere.
 
-La modalità watch funziona solo con directory locali, quindi non può essere combinata con `--remote`, un URL di repository remoto passato come argomento posizionale, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` o `--copy`. Queste restrizioni si applicano sia che l'opzione venga impostata da riga di comando sia nel file di configurazione.
+La modalità watch funziona solo con directory locali, quindi non può essere combinata con `--remote`, un URL di repository remoto passato come argomento posizionale, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` o `--copy`. Queste restrizioni si applicano sia che l'opzione venga impostata da riga di comando sia nel file di configurazione. Consulta [Modalità Watch](/it/guide/watch-mode) per sapere come funziona e quali file ignora.
 
 ## Risorse correlate
 

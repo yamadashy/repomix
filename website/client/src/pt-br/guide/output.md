@@ -20,7 +20,7 @@ repomix --style xml
 O formato XML é otimizado para processamento por IA:
 
 ```xml
-Este arquivo é uma representação consolidada de toda a base de código...
+This file is a merged representation of the entire codebase...
 
 <file_summary>
 (Metadados e instruções para IA)
@@ -28,9 +28,9 @@ Este arquivo é uma representação consolidada de toda a base de código...
 
 <directory_structure>
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 </directory_structure>
 
 <files>
@@ -41,6 +41,13 @@ src/
 
 <git_logs>
 <git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
 <files>
@@ -49,14 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -80,38 +79,43 @@ repomix --style markdown
 O Markdown oferece formatação legível:
 
 ````markdown
-Este arquivo é uma representação consolidada de toda a base de código...
+This file is a merged representation of the entire codebase...
 
-# Resumo do Arquivo
+# File Summary
 (Metadados e instruções para IA)
 
-# Estrutura de Diretórios
+# Directory Structure
 ```
 src/
-index.ts
-utils/
-helper.ts
+  utils/
+    helper.ts
+  index.ts
 ```
 
-# Arquivos
+# Files
 
-## Arquivo: src/index.ts
+## File: src/index.ts
 ```typescript
 // Conteúdo do arquivo aqui
 ```
 
-# Logs do Git
-```
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
+# Git Logs
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
-```
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
+- README.md
+- src/cli/cliRun.ts
+- src/core/git/gitCommand.ts
+- src/core/git/gitLogHandle.ts
+- src/core/output/outputGenerate.ts
 ````
 
 ## Formato JSON
@@ -125,19 +129,14 @@ O formato JSON fornece saída estruturada e programaticamente acessível com nom
 ```json
 {
   "fileSummary": {
-    "generationHeader": "Este arquivo é uma representação consolidada de toda a base de código, combinada em um único documento pelo Repomix.",
-    "purpose": "Este arquivo contém uma representação empacotada do conteúdo completo do repositório...",
-    "fileFormat": "O conteúdo está organizado da seguinte forma...",
-    "usageGuidelines": "- Este arquivo deve ser tratado como somente leitura...",
-    "notes": "- Alguns arquivos podem ter sido excluídos com base nas regras do .gitignore..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "Texto de cabeçalho personalizado se especificado",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
     "src/index.js": "// Conteúdo do arquivo aqui",
     "src/utils.js": "// Conteúdo do arquivo aqui"
@@ -209,7 +208,7 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # Extrair caminhos de arquivos que coincidem com múltiplas extensões
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## Formato de Texto Simples
@@ -220,42 +219,50 @@ repomix --style plain
 
 Estrutura de saída:
 ```text
-Este arquivo é uma representação consolidada de toda a base de código...
+This file is a merged representation of the entire codebase...
 
-================
-Resumo do Arquivo
-================
+================================================================
+File Summary
+================================================================
 (Metadados e instruções para IA)
 
-================
-Estrutura de Diretórios
-================
+================================================================
+Directory Structure
+================================================================
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
+
+================================================================
+Files
+================================================================
 
 ================
-Arquivos
-================
-
-================
-Arquivo: src/index.ts
+File: src/index.ts
 ================
 // Conteúdo do arquivo aqui
 
+================================================================
+Git Logs
+================================================================
 ================
-Logs do Git
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
 ================
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
+================
+Date: 2025-08-20 00:47:19 +0900
+Message: feat(cli): Add --include-logs option for git commit history
+Files:
+  - README.md
+  - src/cli/cliRun.ts
+  - src/core/git/gitCommand.ts
+  - src/core/git/gitLogHandle.ts
+  - src/core/output/outputGenerate.ts
+================
 ```
 
 ## Uso com Modelos de IA
@@ -272,11 +279,12 @@ Defina o formato padrão no `repomix.config.json`:
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
+
+No [GitHub Actions](/pt-br/guide/github-actions), defina o formato com o parâmetro `style` da action do Repomix.
 
 ## Recursos relacionados
 

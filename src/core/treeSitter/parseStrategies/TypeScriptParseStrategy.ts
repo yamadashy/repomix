@@ -19,6 +19,14 @@ enum CaptureType {
 }
 
 const lineLimit = 120;
+const isFunctionBinding = (node: Node | null | undefined): boolean => {
+  if (node?.type === 'identifier') node = node.parent;
+  if (node?.type === 'lexical_declaration' || node?.type === 'variable_declaration')
+    return node.namedChildren.some(isFunctionBinding);
+  if (node?.type !== 'variable_declarator') return false;
+  const type = node.childForFieldName('value')?.type;
+  return type === 'function_expression' || type === 'generator_function';
+};
 const declarationStart = (node: Node) =>
   node.children.find((child) => child && !child.isExtra && child.type !== 'decorator');
 // Include decorators on the printed row. The collector handles the ones above it.
@@ -83,7 +91,6 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
           if (rows.has(row)) continue;
           if (node.parent?.type === 'arguments') capture.statements = [context.fileContent.slice(node.startIndex, end)];
         }
-        if (!node.childForFieldName('name') && node.parent?.type === 'export_statement') continue;
       }
       if (name === CaptureType.Constant) {
         let declaration = node.childForFieldName('declaration');
@@ -103,8 +110,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
         const row = node.startPosition.row;
         if (context.lines[row].length > lineLimit && (bindings.length > 1 || (rows.has(row) && !commentEnds.has(row))))
           continue;
-        // Mixed declarations already emit the arrow and its name as part of the constant.
-        if (bindings.length > 1 && declaration) {
+        // The constant already includes any function bindings, even on later rows.
+        if (declaration && (bindings.length > 1 || isFunctionBinding(bindings[0]))) {
           handled.add(declaration.id);
           for (const binding of bindings) {
             handled.add(binding.id);
@@ -134,6 +141,8 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       const row = start.startPosition.row;
       const group = rows.get(row);
+      // A nested binding on the assignment's row would include the start of its body.
+      if (group?.[0].name === CaptureType.Assignment && isFunctionBinding(node)) continue;
       if (group) group.push(capture);
       else rows.set(row, [capture]);
     }
@@ -158,6 +167,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       const classes = group.filter(({ name }) => name === CaptureType.Class);
       const sharedClasses =
         classes.length > 1 ||
+        (classes.length > 0 && group.some(({ name }) => name.startsWith(CaptureType.Function))) ||
         (classes[0]?.node.type === 'class' &&
           group.some(({ name }) => name !== CaptureType.Comment && !name.endsWith(CaptureType.Class)));
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
@@ -254,9 +264,16 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     const captureTypes = this.getCaptureTypes(name, CaptureType);
 
     if (captureTypes.has(CaptureType.Function) || captureTypes.has(CaptureType.Method)) {
+      // In a bundle, a later declarator can pull in thousands of characters of preceding
+      // code and displace an existing signature. Keep the previous behavior for arrows.
+      if (lines[startRow].length > lineLimit && isFunctionBinding(node)) {
+        const prefix = lines[startRow].slice(0, node.startPosition.column).trim();
+        if (prefix && !/^(?:export\s+)?(?:const|let|var)$/.test(prefix)) return null;
+      }
       // Prefer the full capture, which knows where the body begins. Its line-based
       // fallback can miss a name on a later row (e.g. a second arrow declarator).
-      if (name.startsWith('name.') && processedChunks.has(`signature-row:${startRow}`)) {
+      const boundGenerator = node.type === 'generator_function' && node.parent?.type === 'variable_declarator';
+      if ((name.startsWith('name.') || boundGenerator) && processedChunks.has(`signature-row:${startRow}`)) {
         return null;
       }
       // On a variable declaration row, a later capture can include the entire
@@ -267,7 +284,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
       if (content !== null) {
-        processedChunks.add(startKey);
+        // A newly captured generator must not suppress a following variable on the same row.
+        if (name !== 'definition.function.generator' || !lines[endRow].slice(node.endPosition.column).trim())
+          processedChunks.add(startKey);
         const end = startRow + content.split('\n').length;
         for (let row = startRow; row < end; row++) {
           processedChunks.add(`signature-row:${row}`);
@@ -380,9 +399,13 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     // `const f = () => {}` is captured as the whole declaration in the TS query
     if (target.type === 'lexical_declaration' || target.type === 'variable_declaration') {
       const declarators = target.namedChildren.filter((child) => child?.type === 'variable_declarator');
-      // With several declarators (`const a = () => 1, b = () => 2;`) the capture
-      // does not tell which one matched, so keep the whole line via the fallback
-      target = declarators.length === 1 ? declarators[0] : null;
+      // Split at the first function body. Later bindings have their own name
+      // captures. Keep the line-based fallback for existing multi-arrow declarations.
+      if (declarators.length > 1 && declarators.some((d) => d?.childForFieldName('value')?.type === 'arrow_function'))
+        return null;
+      target = declarators.length === 1 ? declarators[0] : (declarators.find(isFunctionBinding) ?? null);
+    } else if (node.type === 'identifier' && isFunctionBinding(node.parent)) {
+      target = node.parent;
     }
     if (!target) {
       return null;
@@ -431,11 +454,26 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
     endRow: number,
     processedChunks: Set<string>,
   ): ParseResult {
-    const selectedLines = [lines[startRow]];
     const classNode = this.findClassNode(node);
     const bodyStart = classNode?.childForFieldName('body')?.startPosition;
+    let lastRow = startRow;
+    // Only expand the declaration, not the separate capture of its name.
+    if (classNode === node && bodyStart && bodyStart.row > startRow) {
+      // Flow recovery can put whole methods in the heritage clause. A multiline
+      // mixin argument can also contain code that should stay out of the header.
+      const heritage = classNode.namedChildren.find((child) => child?.type === 'class_heritage');
+      const containers = ['arguments', 'class_body', 'statement_block', 'arrow_function', 'object', 'array'];
+      const expressions = heritage?.descendantsOfType([...containers, 'ternary_expression', 'sequence_expression']);
+      if (
+        !heritage?.hasError &&
+        !expressions?.some((part) => part && part.startPosition.row !== part.endPosition.row)
+      ) {
+        lastRow = bodyStart.row;
+      }
+    }
+    const selectedLines = lines.slice(startRow, lastRow + 1);
     // Keep the declaration fallback for members without a query capture, e.g. quoted methods.
-    if (startRow + 1 <= endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
+    if (lastRow === startRow && startRow < endRow && (node.type !== 'class' || bodyStart?.row !== startRow)) {
       const nextLine = lines[startRow + 1].trim();
       if (nextLine.includes('extends') || nextLine.includes('implements')) {
         selectedLines.push(nextLine);

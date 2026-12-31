@@ -56,7 +56,7 @@ Repomix 為 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overvie
 - 打包本地和遠端儲存庫
 - 搜尋打包輸出
 - 讀取產生的輸出檔案
-- 自動 Tree-sitter 壓縮（減少約 70% 的 token）
+- 可選的 Tree-sitter 壓縮（最多可減少 70% 的 token）
 
 ### 2. repomix-commands（斜線指令外掛）
 
@@ -84,6 +84,8 @@ AI 驅動的儲存庫分析代理，使用 Repomix CLI 智慧探索程式碼庫�
 1. 執行 `npx repomix@latest` 打包儲存庫
 2. 使用 Grep 和 Read 工具高效搜尋輸出
 3. 提供全面分析而不消耗過多上下文
+
+如果想在支援 Agent Skills 格式的其他 AI 助手中以這種方式探索儲存庫，請安裝 [Repomix Explorer 技能](/zh-tw/guide/repomix-explorer-skill)。
 
 ## 使用範例
 
@@ -145,10 +147,10 @@ AI 驅動的儲存庫分析代理，使用 Repomix CLI 智慧探索程式碼庫�
 
 ## 相關資源
 
-- [MCP 伺服器文件](/guide/mcp-server) - 瞭解底層 MCP 伺服器
-- [設定](/guide/configuration) - 自訂 Repomix 行為
-- [安全性](/guide/security) - 瞭解安全功能
-- [命令列選項](/guide/command-line-options) - 可用的 CLI 選項
+- [MCP 伺服器文件](/zh-tw/guide/mcp-server) - 瞭解底層 MCP 伺服器
+- [設定](/zh-tw/guide/configuration) - 自訂 Repomix 行為
+- [安全性](/zh-tw/guide/security) - 瞭解安全功能
+- [命令列選項](/zh-tw/guide/command-line-options) - 可用的 CLI 選項
 
 ## 外掛原始碼
 

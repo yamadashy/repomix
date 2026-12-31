@@ -98,8 +98,8 @@ Les fichiers de configuration JavaScript fonctionnent de la même manière que T
 | `output.parsableStyle`           | Indique s'il faut échapper la sortie selon le schéma de style choisi. Permet une meilleure analyse mais peut augmenter le nombre de tokens | `false`                |
 | `output.compress`                | Indique s'il faut effectuer une extraction intelligente du code à l'aide de Tree-sitter pour réduire le nombre de tokens tout en préservant la structure | `false`                |
 | `output.patterns`                | Niveaux d'inclusion par fichier. Un tableau ordonné d'entrées `{ pattern, compress?, directoryStructureOnly? }` ; le premier motif glob correspondant l'emporte et remplace le réglage global `output.compress` pour ce fichier. Voir [Niveaux d'inclusion par fichier](#niveaux-d-inclusion-par-fichier) | Non défini |
-| `output.headerText`              | Texte personnalisé à inclure dans l'en-tête du fichier. Utile pour fournir du contexte ou des instructions aux outils d'IA   | `null`                 |
-| `output.instructionFilePath`     | Chemin vers un fichier contenant des instructions personnalisées détaillées pour le traitement par l'IA                      | `null`                 |
+| `output.headerText`              | Texte personnalisé à inclure dans l'en-tête du fichier. Utile pour fournir du contexte ou des instructions aux outils d'IA   | Non défini |
+| `output.instructionFilePath`     | Chemin vers un fichier contenant des instructions personnalisées détaillées pour le traitement par l'IA                      | Non défini |
 | `output.fileSummary`             | Indique s'il faut inclure une section de résumé au début montrant le nombre de fichiers, les tailles et d'autres métriques  | `true`                 |
 | `output.directoryStructure`      | Indique s'il faut inclure la structure des répertoires dans la sortie. Aide l'IA à comprendre l'organisation du projet      | `true`                 |
 | `output.files`                   | Indique s'il faut inclure le contenu des fichiers dans la sortie. Mettre à false pour n'inclure que la structure et les métadonnées | `true`                 |
@@ -109,13 +109,14 @@ Les fichiers de configuration JavaScript fonctionnent de la même manière que T
 | `output.truncateBase64`          | Indique s'il faut tronquer les chaînes de données base64 longues (par exemple, les images) pour réduire le nombre de tokens | `false`                |
 | `output.copyToClipboard`         | Indique s'il faut copier la sortie dans le presse-papiers système en plus de sauvegarder le fichier                         | `false`                |
 | `output.splitOutput`             | Diviser la sortie en plusieurs fichiers numérotés par taille maximale par partie (ex., `1000000` pour ~1Mo). CLI accepte des tailles lisibles comme `500kb` ou `2mb`. Maintient chaque fichier sous la limite et évite de diviser les fichiers sources entre les parties | Non défini |
-| `output.tokenBudget`             | Échouer avec un code de sortie non nul lorsque la sortie empaquetée dépasse ce nombre de jetons. Agit comme un garde-fou pour les limites de contexte CI/agent ; la sortie est tout de même générée | Non défini |
+| `output.tokenCountTree`          | Utilisez `true` pour afficher une arborescence avec le nombre de tokens, ou indiquez un seuil minimal sous forme de nombre ou de chaîne de chiffres. | `false`                |
+| `output.tokenBudget`             | En cas de dépassement du budget de tokens, Repomix écrit la sortie et se termine avec un code non nul. Avec `--watch`, Repomix signale l’erreur et poursuit la surveillance. | Non défini |
 | `output.topFilesLength`          | Nombre de fichiers principaux à afficher dans le résumé. Si défini à 0, aucun résumé ne sera affiché                        | `5`                    |
 | `output.includeEmptyDirectories` | Indique s'il faut inclure les répertoires vides dans la structure du dépôt                                                   | `false`                |
 | `output.includeFullDirectoryStructure` | Lors de l'utilisation de motifs `include`, indique s'il faut afficher l'arbre de répertoires complet (en respectant les motifs ignore) tout en ne traitant que les fichiers inclus. Fournit un contexte complet du dépôt pour l'analyse IA | `false`                |
 | `output.git.sortByChanges`       | Indique s'il faut trier les fichiers par nombre de modifications git. Les fichiers avec plus de modifications apparaissent en bas | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Nombre maximum de commits à analyser pour les modifications git. Limite la profondeur de l'historique pour les performances | `100`                  |
-| `output.git.includeDiffs`        | Indique s'il faut inclure les différences git dans la sortie. Montre séparément les modifications de l'arborescence de travail et les modifications indexées | `false`                |
+| `output.git.includeDiffs`        | Afficher séparément les modifications indexées et non indexées dans le dépôt correspondant au premier répertoire. Les différences Git peuvent inclure des fichiers exclus par `--include` ou `--ignore`. | `false`                |
 | `output.git.includeLogs`         | Indique s'il faut inclure les journaux git dans la sortie. Montre l'historique des commits avec les dates, les messages et les chemins de fichiers | `false`                |
 | `output.git.includeLogsCount`    | Nombre de commits de journaux git récents à inclure dans la sortie                                                                          | `50`                   |
 | `include`                        | Motifs des fichiers à inclure en utilisant les [motifs glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax) | `[]`                   |
@@ -226,7 +227,7 @@ Repomix recherche les fichiers de configuration dans l'ordre suivant :
      - JavaScript : `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON : `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Les options en ligne de commande ont la priorité sur les paramètres du fichier de configuration.
+Pour un même paramètre, la valeur de la CLI prévaut sur celle du fichier de configuration. Les motifs de `--include` et `--ignore` s’ajoutent à ceux du fichier de configuration. Les options que vous passez en [appelant `runCli` depuis Node.js](/fr/guide/development/using-repomix-as-a-library) suivent les mêmes règles, mais certaines options booléennes peuvent seulement désactiver un paramètre ou seulement l’activer. Par exemple, `files: true` n’annule pas `output.files: false` dans le fichier.
 
 ## Motifs d'inclusion
 
@@ -244,7 +245,7 @@ Vous pouvez spécifier des motifs d'inclusion dans votre fichier de configuratio
 }
 ```
 
-Ou utilisez l'option en ligne de commande `--include` pour un filtrage ponctuel.
+Utilisez `--include` pour ajouter des motifs le temps d’une exécution.
 
 ## Motifs d'ignorance
 
@@ -254,7 +255,7 @@ Repomix offre plusieurs méthodes pour définir des motifs d'ignorance afin d'ex
 - **.ignore** : Vous pouvez utiliser un fichier `.ignore` à la racine de votre projet, suivant le même format que `.gitignore`. Ce fichier est respecté par des outils comme ripgrep et the silver searcher, réduisant le besoin de maintenir plusieurs fichiers d'ignorance. Ce comportement peut être contrôlé avec le paramètre `ignore.useDotIgnore` ou l'option CLI `--no-dot-ignore`.
 - **Motifs par défaut** : Repomix inclut une liste par défaut de fichiers et répertoires couramment exclus (par exemple, node_modules, .git, fichiers binaires). Cette fonctionnalité peut être contrôlée avec le paramètre `ignore.useDefaultPatterns` ou l'option CLI `--no-default-patterns`. Veuillez consulter [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts) pour plus de détails.
 - **.repomixignore** : Vous pouvez créer un fichier `.repomixignore` à la racine de votre projet pour définir des motifs d'ignorance spécifiques à Repomix. Ce fichier suit le même format que `.gitignore`.
-- **Motifs personnalisés** : Des motifs d'ignorance supplémentaires peuvent être spécifiés en utilisant l'option `ignore.customPatterns` dans le fichier de configuration. Vous pouvez remplacer ce paramètre avec l'option en ligne de commande `-i, --ignore`.
+- **Motifs personnalisés** : Repomix ajoute les motifs de `-i` ou `--ignore` à la fin de `ignore.customPatterns`.
 
 **Ordre de priorité** (du plus élevé au plus bas) :
 
@@ -273,7 +274,7 @@ Les motifs personnalisés suivent les [règles de `.gitignore`](https://git-scm.
 
 Cette approche permet une configuration flexible de l'exclusion de fichiers en fonction des besoins de votre projet. Elle aide à optimiser la taille du fichier empaqueté généré en garantissant l'exclusion des fichiers sensibles à la sécurité et des gros fichiers binaires, tout en empêchant la fuite d'informations confidentielles.
 
-**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais leurs chemins sont listés dans la section "Structure du dépôt" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
+**Remarque :** Les fichiers binaires ne sont pas inclus dans la sortie empaquetée par défaut, mais, lorsque vous empaquetez un dossier local, leurs chemins sont listés dans la section "Structure des répertoires" du fichier de sortie. Cela fournit un aperçu complet de la structure du dépôt tout en maintenant le fichier empaqueté efficace et basé sur du texte. Voir [Gestion des fichiers binaires](#gestion-des-fichiers-binaires) pour plus de détails.
 
 Exemple de `.repomixignore` :
 ```text
@@ -306,25 +307,25 @@ Pour la liste complète, voir [defaultIgnore.ts](https://github.com/yamadashy/re
 Les fichiers binaires (tels que les images, les PDF, les binaires compilés, les archives, etc.) sont traités de manière spéciale pour maintenir une sortie efficace basée sur du texte :
 
 - **Contenus de fichiers** : Les fichiers binaires **ne sont pas inclus** dans la sortie empaquetée pour garder le fichier basé sur du texte et efficace pour le traitement IA
-- **Structure des répertoires** : Les chemins de fichiers binaires **sont listés** dans la section de structure des répertoires, fournissant un aperçu complet de votre dépôt
+- **Structure des répertoires** : Lorsque vous empaquetez un dossier local, les chemins de fichiers binaires **sont listés** dans la section de structure des répertoires, fournissant un aperçu complet de votre dépôt
 
-Cette approche garantit que vous obtenez une vue complète de la structure de votre dépôt tout en maintenant une sortie efficace basée sur du texte optimisée pour la consommation par l'IA.
+Cette approche garantit que vous obtenez une vue complète de la structure d'un dossier local tout en maintenant une sortie efficace basée sur du texte optimisée pour la consommation par l'IA. Lorsque vous empaquetez un dépôt GitHub avec `--remote`, les fichiers dont l'extension est binaire, comme `.png`, sont normalement absents de la structure des répertoires.
 
 **Exemple :**
 
-Si votre dépôt contient `logo.png` et `app.jar` :
+Si votre dossier local contient `logo.png` et `app.jar` :
 - Ils apparaîtront dans la section Structure des répertoires
 - Leurs contenus ne seront pas inclus dans la section Fichiers
 
 **Sortie de structure des répertoires :**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 De cette façon, les outils d'IA peuvent comprendre que ces fichiers binaires existent dans la structure de votre projet sans traiter leurs contenus binaires.
@@ -439,7 +440,7 @@ La configuration `output.git` fournit des fonctionnalités puissantes liées à 
 
 - `sortByChanges` : Lorsque vrai, les fichiers sont triés par nombre de modifications Git (commits qui ont modifié le fichier). Les fichiers avec plus de modifications apparaissent en bas de la sortie. Cela aide à prioriser les fichiers plus activement développés. Par défaut : `true`
 - `sortByChangesMaxCommits` : Le nombre maximum de commits à analyser lors du comptage des modifications de fichiers. Par défaut : `100`
-- `includeDiffs` : Lorsque vrai, inclut les différences Git dans la sortie (inclut séparément les modifications de l'arborescence de travail et les modifications indexées). Cela permet au lecteur de voir les modifications en attente dans le dépôt. Par défaut : `false`
+- `includeDiffs`: Afficher séparément les modifications indexées et non indexées dans le dépôt correspondant au premier répertoire. Les différences Git peuvent inclure des fichiers exclus par `--include` ou `--ignore`. Par défaut : `false`
 - `includeLogs` : Lorsque vrai, inclut l'historique des commits Git dans la sortie. Montre les dates des commits, les messages et les chemins de fichiers pour chaque commit. Cela aide l'IA à comprendre les modèles de développement et les relations entre fichiers. Par défaut : `false`
 - `includeLogsCount` : Le nombre de commits récents à inclure dans les journaux git. Par défaut : `50`
 
@@ -480,7 +481,7 @@ Pour les langages pris en charge et des exemples détaillés, consultez le [Guid
 
 ## Ressources associées
 
-- [Options de ligne de commande](/fr/guide/command-line-options) - Référence complète de la CLI (les options CLI ont la priorité sur la configuration)
+- [Options de ligne de commande](/fr/guide/command-line-options) - Référence complète de la CLI
 - [Formats de sortie](/fr/guide/output) - Détails sur chaque format de sortie
 - [Sécurité](/fr/guide/security) - Comment Repomix détecte les informations sensibles
 - [Compression de code](/fr/guide/code-compress) - Réduire le nombre de tokens avec Tree-sitter

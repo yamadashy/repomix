@@ -1,7 +1,7 @@
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
-import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js';
+import { type MetricsWorkerDeps, runTokenCount } from './metricsWorkerRunner.js';
 
 /**
  * Calculate token count for git diffs if included
@@ -9,7 +9,7 @@ import { type MetricsTaskRunner, runTokenCount } from './metricsWorkerRunner.js'
 export const calculateGitDiffMetrics = async (
   config: RepomixConfigMerged,
   gitDiffResult: GitDiffResult | undefined,
-  deps: { taskRunner: MetricsTaskRunner },
+  deps: MetricsWorkerDeps,
 ): Promise<number> => {
   if (!config.output.git?.includeDiffs || !gitDiffResult) {
     return 0;
@@ -52,6 +52,7 @@ export const calculateGitDiffMetrics = async (
 
     return totalTokens;
   } catch (error) {
+    deps.signal?.throwIfAborted();
     logger.error('Error during git diff token calculation:', error);
     throw error;
   }

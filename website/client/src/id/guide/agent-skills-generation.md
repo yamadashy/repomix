@@ -43,7 +43,7 @@ Jika direktori Skills sudah ada, Anda akan diminta untuk mengkonfirmasi penimpaa
 
 > [!TIP]
 > Saat menghasilkan Project Skills, pertimbangkan untuk menambahkannya ke `.gitignore` untuk menghindari commit file besar:
-> ```gitignore
+> ```txt
 > .claude/skills/repomix-reference-*/
 > ```
 
@@ -179,6 +179,8 @@ repomix --remote https://github.com/reactjs/react.dev --include src/content --sk
 Opsi `--skill-generate` tidak dapat digunakan dengan:
 - `--stdout` - Output Skills memerlukan penulisan ke filesystem
 - `--copy` - Output Skills adalah direktori, tidak dapat disalin ke clipboard
+- `--split-output` - Skills disimpan dalam direktori
+- `--watch` - Mode pemantauan tidak mendukung pembuatan Skills
 
 ## Menggunakan Skills yang Dihasilkan
 

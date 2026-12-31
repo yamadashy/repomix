@@ -50,6 +50,8 @@ repomix --watch -o output.md --style markdown
 
 これらのいずれかを `--watch` と併用すると、Repomix は競合を説明するエラーを表示して終了します。
 
+初回のパック時や再ビルド時に `--token-budget` の上限を超えても、Repomix は出力を書き込み、エラーを表示して監視を続けます。
+
 ## 関連リソース
 
 - [コマンドラインオプション](/ja/guide/command-line-options) - `--watch` を含む CLI の完全なリファレンス

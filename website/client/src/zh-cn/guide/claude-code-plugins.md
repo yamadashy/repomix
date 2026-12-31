@@ -56,7 +56,7 @@ Repomix 为 [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overvie
 - 打包本地和远程仓库
 - 搜索打包输出
 - 读取生成的输出文件
-- 自动 Tree-sitter 压缩（减少约 70% 的 token）
+- 可选的 Tree-sitter 压缩（最多可减少 70% 的 token）
 
 ### 2. repomix-commands（斜杠命令插件）
 
@@ -84,6 +84,8 @@ AI 驱动的仓库分析代理，使用 Repomix CLI 智能探索代码库。
 1. 运行 `npx repomix@latest` 打包仓库
 2. 使用 Grep 和 Read 工具高效搜索输出
 3. 提供全面分析而不消耗过多上下文
+
+如果想在支持 Agent Skills 格式的其他 AI 助手中以这种方式探索仓库，请安装 [Repomix Explorer 技能](/zh-cn/guide/repomix-explorer-skill)。
 
 ## 使用示例
 

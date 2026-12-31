@@ -98,8 +98,8 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 | `output.parsableStyle`           | Có nên escape đầu ra dựa trên schema kiểu đã chọn hay không. Cho phép phân tích tốt hơn nhưng có thể tăng số lượng token | `false`                |
 | `output.compress`                | Có nên thực hiện trích xuất mã thông minh bằng Tree-sitter để giảm số lượng token trong khi bảo toàn cấu trúc hay không    | `false`                |
 | `output.patterns`                | Mức độ bao gồm theo từng file. Một mảng có thứ tự gồm các mục `{ pattern, compress?, directoryStructureOnly? }`; glob khớp đầu tiên sẽ thắng và ghi đè `output.compress` toàn cục cho file đó. Xem [Mức độ Bao gồm theo Từng File](#muc-đo-bao-gom-theo-tung-file) | Không đặt              |
-| `output.headerText`              | Văn bản tùy chỉnh để đưa vào header file. Hữu ích để cung cấp ngữ cảnh hoặc hướng dẫn cho các công cụ AI                  | `null`                 |
-| `output.instructionFilePath`     | Đường dẫn đến file chứa hướng dẫn tùy chỉnh chi tiết cho xử lý AI                                                          | `null`                 |
+| `output.headerText`              | Văn bản tùy chỉnh để đưa vào header file. Hữu ích để cung cấp ngữ cảnh hoặc hướng dẫn cho các công cụ AI                  | Không đặt |
+| `output.instructionFilePath`     | Đường dẫn đến file chứa hướng dẫn tùy chỉnh chi tiết cho xử lý AI                                                          | Không đặt |
 | `output.fileSummary`             | Có nên bao gồm phần tóm tắt ở đầu hiển thị số lượng file, kích thước và các chỉ số khác hay không                          | `true`                 |
 | `output.directoryStructure`      | Có nên bao gồm cấu trúc thư mục trong đầu ra hay không. Giúp AI hiểu tổ chức dự án                                        | `true`                 |
 | `output.files`                   | Có nên bao gồm nội dung file trong đầu ra hay không. Đặt thành false để chỉ bao gồm cấu trúc và metadata                  | `true`                 |
@@ -109,13 +109,14 @@ File cấu hình JavaScript hoạt động tương tự như TypeScript, hỗ tr
 | `output.truncateBase64`          | Có nên cắt bớt các chuỗi dữ liệu base64 dài (ví dụ: hình ảnh) để giảm số lượng token hay không                            | `false`                |
 | `output.copyToClipboard`         | Có nên sao chép đầu ra vào clipboard hệ thống ngoài việc lưu file hay không                                                | `false`                |
 | `output.splitOutput`             | Chia đầu ra thành nhiều tệp được đánh số theo kích thước tối đa mỗi phần (ví dụ: `1000000` cho ~1MB). CLI chấp nhận kích thước dễ đọc như `500kb` hoặc `2mb`. Giữ mỗi tệp dưới giới hạn và tránh chia các tệp nguồn giữa các phần | Không đặt |
-| `output.tokenBudget`             | Thất bại với mã thoát khác không khi đầu ra đã đóng gói vượt quá số token này. Hoạt động như một biện pháp bảo vệ cho giới hạn ngữ cảnh CI/agent; đầu ra vẫn được tạo ra | Không đặt |
+| `output.tokenCountTree`          | Đặt `true` để hiển thị cây thư mục kèm số token hoặc chỉ định số token tối thiểu dưới dạng số hay chuỗi chữ số. | `false`                |
+| `output.tokenBudget`             | Nếu vượt quá giới hạn token, Repomix ghi đầu ra rồi thoát với mã khác 0. Khi dùng `--watch`, Repomix báo lỗi và tiếp tục theo dõi. | Không đặt |
 | `output.topFilesLength`          | Số file hàng đầu để hiển thị trong tóm tắt. Nếu đặt thành 0, sẽ không hiển thị tóm tắt                                     | `5`                    |
 | `output.includeEmptyDirectories` | Có nên bao gồm các thư mục trống trong cấu trúc repository hay không                                                       | `false`                |
 | `output.includeFullDirectoryStructure` | Khi sử dụng mẫu `include`, có nên hiển thị cây thư mục hoàn chỉnh (tuân theo mẫu ignore) trong khi vẫn chỉ xử lý các file được bao gồm hay không. Cung cấp ngữ cảnh repository đầy đủ cho phân tích AI | `false`                |
 | `output.git.sortByChanges`       | Có nên sắp xếp file theo số lượng thay đổi git hay không. Các file có nhiều thay đổi hơn xuất hiện ở cuối                 | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Số lượng commit tối đa để phân tích khi đếm các thay đổi git. Giới hạn độ sâu lịch sử để cải thiện hiệu suất         | `100`                  |
-| `output.git.includeDiffs`        | Có nên bao gồm các sự khác biệt git trong đầu ra hay không. Hiển thị riêng biệt các thay đổi work tree và staged         | `false`                |
+| `output.git.includeDiffs`        | Hiển thị riêng các thay đổi đã và chưa được đưa vào vùng staging của kho lưu trữ chứa thư mục đầu tiên được chỉ định. Bản diff của Git có thể chứa thay đổi trong các tệp bị loại bởi `--include` hoặc `--ignore`. | `false`                |
 | `output.git.includeLogs`         | Có nên bao gồm nhật ký git trong đầu ra hay không. Hiển thị lịch sử commit với ngày tháng, thông điệp và đường dẫn tệp    | `false`                |
 | `output.git.includeLogsCount`    | Số lượng commit git logs để bao gồm trong đầu ra                                                                          | `50`                   |
 | `include`                        | Các mẫu file để bao gồm sử dụng [mẫu glob](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)         | `[]`                   |
@@ -226,7 +227,7 @@ Repomix tìm kiếm file cấu hình theo thứ tự sau:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Các tùy chọn dòng lệnh có ưu tiên cao hơn cài đặt file cấu hình.
+Với cùng một thiết lập, giá trị từ CLI được ưu tiên hơn giá trị trong tệp cấu hình. Các mẫu từ `--include` và `--ignore` được thêm vào danh sách mẫu trong tệp cấu hình. Các tùy chọn bạn truyền vào khi [gọi `runCli` từ Node.js](/vi/guide/development/using-repomix-as-a-library) cũng tuân theo quy tắc này, nhưng một số tùy chọn Boolean chỉ có thể tắt hoặc chỉ có thể bật một thiết lập. Ví dụ, `files: true` không bật lại nội dung tệp khi tệp cấu hình có `output.files: false`.
 
 ## Mẫu Ignore
 
@@ -236,7 +237,7 @@ Repomix cung cấp nhiều cách để chỉ định file nào nên được ign
 - **.ignore**: Bạn có thể sử dụng file `.ignore` trong thư mục gốc dự án, theo cùng định dạng với `.gitignore`. File này được các công cụ như ripgrep và the silver searcher sử dụng, giảm nhu cầu duy trì nhiều file ignore. Hành vi này có thể được kiểm soát bằng cài đặt `ignore.useDotIgnore` hoặc tùy chọn CLI `--no-dot-ignore`.
 - **Mẫu mặc định**: Repomix bao gồm danh sách mặc định các file và thư mục thường được loại trừ (ví dụ: node_modules, .git, file nhị phân). Tính năng này có thể được kiểm soát bằng cài đặt `ignore.useDefaultPatterns` hoặc tùy chọn CLI `--no-default-patterns`. Vui lòng xem [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts) để biết thêm chi tiết.
 - **.repomixignore**: Bạn có thể tạo file `.repomixignore` trong thư mục gốc dự án để định nghĩa các mẫu ignore cụ thể cho Repomix. File này tuân theo cùng định dạng với `.gitignore`.
-- **Mẫu tùy chỉnh**: Các mẫu ignore bổ sung có thể được chỉ định bằng tùy chọn `ignore.customPatterns` trong file cấu hình. Bạn có thể ghi đè cài đặt này bằng tùy chọn dòng lệnh `-i, --ignore`.
+- **Mẫu tùy chỉnh**: Repomix thêm các mẫu từ `-i` hoặc `--ignore` vào cuối danh sách `ignore.customPatterns`.
 
 **Thứ tự ưu tiên** (từ cao đến thấp):
 
@@ -387,7 +388,7 @@ Cấu hình `output.git` cung cấp các tính năng Git-aware mạnh mẽ:
 
 - `sortByChanges`: Khi là true, các file được sắp xếp theo số lượng thay đổi Git (các commit đã sửa đổi file). Các file có nhiều thay đổi hơn xuất hiện ở cuối đầu ra. Điều này giúp ưu tiên các file được phát triển tích cực hơn. Mặc định: `true`
 - `sortByChangesMaxCommits`: Số lượng commit tối đa để phân tích khi đếm các thay đổi file. Mặc định: `100`
-- `includeDiffs`: Khi là true, bao gồm các sự khác biệt Git trong đầu ra (bao gồm riêng biệt các thay đổi work tree và staged). Điều này cho phép người đọc xem các thay đổi đang chờ trong repository. Mặc định: `false`
+- `includeDiffs`: Hiển thị riêng các thay đổi đã và chưa được đưa vào vùng staging của kho lưu trữ chứa thư mục đầu tiên được chỉ định. Bản diff của Git có thể chứa thay đổi trong các tệp bị loại bởi `--include` hoặc `--ignore`. Mặc định: `false`
 - `includeLogs`: Khi là true, bao gồm nhật ký Git trong đầu ra. Hiển thị lịch sử commit với ngày tháng, thông điệp và đường dẫn tệp. Điều này giúp AI hiểu các mẫu phát triển và mối quan hệ tệp. Mặc định: `false`
 - `includeLogsCount`: Số lượng commit gần đây để bao gồm trong nhật ký git. Mặc định: `50`
 
@@ -428,7 +429,7 @@ Khi `output.removeComments` được đặt thành `true`, các bình luận s�
 
 ## Tài nguyên liên quan
 
-- [Tùy chọn dòng lệnh](/vi/guide/command-line-options) - Tham chiếu CLI đầy đủ (tùy chọn CLI ghi đè cài đặt tệp cấu hình)
+- [Tùy chọn dòng lệnh](/vi/guide/command-line-options) - Tham chiếu CLI đầy đủ
 - [Định dạng đầu ra](/vi/guide/output) - Chi tiết về từng định dạng đầu ra
 - [Bảo mật](/vi/guide/security) - Cách Repomix phát hiện thông tin nhạy cảm
 - [Nén mã](/vi/guide/code-compress) - Giảm số lượng token với Tree-sitter

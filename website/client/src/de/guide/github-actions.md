@@ -20,7 +20,7 @@ Fügen Sie den folgenden Schritt zu Ihrer Workflow-YAML-Datei hinzu, um Ihr Repo
 
 ## Verwendung verschiedener Ausgabeformate
 
-Sie können verschiedene Ausgabeformate mit dem Parameter `style` festlegen (Standard ist `xml`):
+Sie können verschiedene Ausgabeformate mit dem Parameter `style` festlegen (Standard ist `xml`). Welches Format sich wofür eignet, steht unter [Ausgabeformate](/de/guide/output).
 
 ```yaml
 - name: Pack repository with Repomix
@@ -53,6 +53,8 @@ Sie können mehrere Verzeichnisse, Include-/Exclude-Patterns und intelligente Ko
     compress: true
 ```
 
+Die Action komprimiert standardmäßig und [lässt dabei die meisten Funktionsrümpfe weg](/de/guide/code-compress). Um die Komprimierung auszuschalten, setzen Sie `compress: false` und stellen Sie sicher, dass `output.compress` und `output.patterns` in Ihrer Konfigurationsdatei sie nicht wieder einschalten.
+
 ## Ausgabedatei als Artefakt hochladen
 
 Um die verpackte Datei für nachfolgende Schritte oder zum Download bereitzustellen, laden Sie sie als Artefakt hoch:
@@ -71,6 +73,8 @@ Um die verpackte Datei für nachfolgende Schritte oder zum Download bereitzustel
     name: repomix-output
     path: repomix-output.xml
 ```
+
+Dateien, in denen die [Sicherheitsprüfung](/de/guide/security) ein Geheimnis findet, nimmt Repomix nicht in die Ausgabe auf. Prüfen Sie die Ausgabe trotzdem, bevor Sie das Artefakt weitergeben.
 
 ## Action-Eingabeparameter
 

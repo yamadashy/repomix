@@ -139,7 +139,7 @@ Bu araç, yerel bir kod dizinini AI analizine uygun birleşik bir XML dosyasına
 | Parametre | Zorunlu | Varsayılan | Açıklama |
 |-----------|---------|------------|----------|
 | `directory` | Evet | — | Paketlenecek dizinin mutlak yolu |
-| `compress` | Hayır | `false` | Uygulama ayrıntılarını kaldırırken temel kod imzalarını ve yapısını çıkarmak için Tree-sitter sıkıştırmasını etkinleştirin. Token kullanımını yaklaşık %70 azaltırken anlam bütünlüğünü korur. `grep_repomix_output` artımlı içerik getirmeye izin verdiğinden genellikle gerekli değildir. |
+| `compress` | Hayır | `false` | Uygulama ayrıntılarını kaldırırken temel kod imzalarını ve yapısını çıkarmak için Tree-sitter sıkıştırmasını etkinleştirin. Dile ve kod stiline bağlı olarak token kullanımını %70'e varan oranda azaltabilir. `grep_repomix_output` artımlı içerik getirmeye izin verdiğinden genellikle gerekli değildir. |
 | `includePatterns` | Hayır | — | fast-glob desenleri kullanarak eklenecek dosyalar. Virgülle ayrılmış (örn. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Hayır | — | `.gitignore` desenleri kullanarak hariç tutulacak ek dosyalar. Virgülle ayrılmış (örn. `"test/**,*.spec.js"`). `.gitignore` ve yerleşik dışlamaları tamamlar. `!` ile başlayan desenlerin etkisi yoktur. |
 | `outputPatterns` | Hayır | — | Yapılandırma dosyasındaki [`output.patterns`](./configuration.md) seçeneğini yansıtan, dosya başına dahil etme düzeyleri. `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }` girdilerinden oluşan bir dizi. Eşleşen ilk desen kazanır; `directoryStructureOnly`, `compress`'e göre önceliklidir ve her iki bayrağın da bulunmadığı bir eşleşme tam içeriği zorunlu kılar (dosyaları genel bir `compress`'ten muaf tutmak için kullanışlıdır). Hedef deponun `repomix.config.json` dosyasındaki tüm `output.patterns` ayarlarının yerine geçer. |
@@ -172,7 +172,7 @@ Bu araç, bir GitHub deposunu getirir, klonlar ve AI analizine uygun birleşik b
 | Parametre | Zorunlu | Varsayılan | Açıklama |
 |-----------|---------|------------|----------|
 | `remote` | Evet | — | GitHub deposu URL'si veya `kullanıcı/depo` biçimi (örn. `"yamadashy/repomix"`, `"https://github.com/user/repo"` veya `"https://github.com/user/repo/tree/branch"`) |
-| `compress` | Hayır | `false` | Uygulama ayrıntılarını kaldırırken temel kod imzalarını ve yapısını çıkarmak için Tree-sitter sıkıştırmasını etkinleştirin. Token kullanımını yaklaşık %70 azaltırken anlam bütünlüğünü korur. `grep_repomix_output` artımlı içerik getirmeye izin verdiğinden genellikle gerekli değildir. |
+| `compress` | Hayır | `false` | Uygulama ayrıntılarını kaldırırken temel kod imzalarını ve yapısını çıkarmak için Tree-sitter sıkıştırmasını etkinleştirin. Dile ve kod stiline bağlı olarak token kullanımını %70'e varan oranda azaltabilir. `grep_repomix_output` artımlı içerik getirmeye izin verdiğinden genellikle gerekli değildir. |
 | `includePatterns` | Hayır | — | fast-glob desenleri kullanarak eklenecek dosyalar. Virgülle ayrılmış (örn. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Hayır | — | `.gitignore` desenleri kullanarak hariç tutulacak ek dosyalar. Virgülle ayrılmış (örn. `"test/**,*.spec.js"`). `.gitignore` ve yerleşik dışlamaları tamamlar. `!` ile başlayan desenlerin etkisi yoktur. |
 | `outputPatterns` | Hayır | — | Yapılandırma dosyasındaki [`output.patterns`](./configuration.md) seçeneğini yansıtan, dosya başına dahil etme düzeyleri. `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }` girdilerinden oluşan bir dizi. Eşleşen ilk desen kazanır; `directoryStructureOnly`, `compress`'e göre önceliklidir ve her iki bayrağın da bulunmadığı bir eşleşme tam içeriği zorunlu kılar (dosyaları genel bir `compress`'ten muaf tutmak için kullanışlıdır). |
@@ -190,6 +190,31 @@ Bu araç, bir GitHub deposunu getirir, klonlar ve AI analizine uygun birleşik b
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+Bu araç, Repomix'in daha önce oluşturduğu bir çıktı dosyasını açar; böylece asistan yeniden paketlemeden dosyayı okuyabilir ve içinde arama yapabilir. Metrikleri, dizin yapısını ve `read_repomix_output` ile `grep_repomix_output` için bir `outputId` döndürür. Dizin yapısı çıktıdaki dosyalardan yeniden oluşturulur, bu nedenle çıktı `--no-files` ile oluşturulduysa boştur. [Sandbox modunda](#sandbox-modu) kullanılamaz.
+
+**Parametreler:**
+
+| Parametre | Zorunlu | Varsayılan | Açıklama |
+|-----------|---------|------------|----------|
+| `path` | Evet | — | Paketlenmiş bir dosyanın (`.xml`, `.md`, `.txt` veya `.json`) ya da `repomix-output.xml` gibi varsayılan adla böyle bir dosya içeren dizinin yolu |
+| `topFilesLength` | Hayır | `10` | Metrik özetinde gösterilecek boyuta göre en büyük dosya sayısı |
+
+**Özellikler:**
+- Dört çıktı biçiminin tümünü kabul eder
+- Token sayısını karakter sayısından tahmin eder, bu nedenle `pack_codebase` değerlerinden farklıdır
+- Dosya bilinen bir gizli bilgi biçimi içeriyorsa içeriği döndürmez
+- Dosya değiştikten sonra yeniden çağırdığınızda metrikleri günceller ve yeni bir `outputId` döndürür
+
+**Örnek:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -249,6 +274,45 @@ Bu araç, JavaScript RegExp sözdizimini kullanan grep benzeri işlevsellikle bi
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Bu araç, yerel bir kod dizininden [Claude Agent Skill](/tr/guide/agent-skills-generation) oluşturur; böylece Claude sonraki oturumlarda kodu referans olarak kullanabilir. Skill'i o dizinin içindeki `.claude/skills/<skill-name>/` konumuna yazar. [Sandbox modunda](#sandbox-modu) kullanılamaz.
+
+**Parametreler:**
+
+| Parametre | Zorunlu | Varsayılan | Açıklama |
+|-----------|---------|------------|----------|
+| `directory` | Evet | — | Paketlenecek dizinin mutlak yolu |
+| `skillName` | Hayır | `repomix-reference-<klasör-adı>` | Skill'in adı, en fazla 64 karakter. kebab-case biçimine dönüştürülür (örn. `MyProject Reference`, `my-project-reference` olur). |
+| `compress` | Hayır | `false` | Uygulama ayrıntılarını kaldırırken temel kod imzalarını ve yapısını çıkarmak için Tree-sitter sıkıştırmasını etkinleştirin |
+| `includePatterns` | Hayır | — | fast-glob desenleri kullanarak eklenecek dosyalar. Virgülle ayrılmış (örn. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Hayır | — | `.gitignore` desenleri kullanarak hariç tutulacak ek dosyalar. Virgülle ayrılmış (örn. `"test/**,*.spec.js"`). `.gitignore` ve yerleşik dışlamaları tamamlar. `!` ile başlayan desenlerin etkisi yoktur. |
+
+**Çıktı:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # algılanırsa
+```
+
+Aynı adda bir skill zaten varsa araç hata döndürür ve mevcut skill'i değiştirmez. `pack_codebase` gibi, dizindeki `repomix.config.*` dosyasını yükler ve ona güvenir.
+
+**Örnek:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

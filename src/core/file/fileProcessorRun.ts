@@ -10,7 +10,7 @@ import type { FileProcessor, RepomixConfigMerged } from '../../config/configSche
 import { RepomixError } from '../../shared/errorHandle.js';
 import { logger } from '../../shared/logger.js';
 import { toPosixPath } from '../../shared/pathUtils.js';
-import type { RepomixProgressCallback } from '../../shared/types.js';
+import type { WrappedProgressCallback } from '../../shared/progressCallback.js';
 import type { RawFile } from './fileTypes.js';
 
 const execFileAsync = promisify(execFile);
@@ -195,7 +195,7 @@ export const applyFileProcessors = async (
   rawFiles: RawFile[],
   rootDir: string,
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback = () => {},
+  progressCallback: WrappedProgressCallback = () => {},
   deps = { runProcessorCommand },
 ): Promise<RawFile[]> => {
   const processors = config.input?.processors;

@@ -394,24 +394,24 @@ understand the context and structure of the packed repository.
 The XML format structures the content in a hierarchical manner:
 
 ```xml
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 <file_summary>
-  (Metadata and usage AI instructions)
+(Metadata and usage AI instructions)
 </file_summary>
 
 <directory_structure>
 src/
-cli/
-cliOutput.ts
-index.ts
+  cli/
+    cliOutput.ts
+    index.ts
 
 (...remaining directories)
 </directory_structure>
 
 <files>
 <file path="src/index.js">
-  // File contents here
+// File contents here
 </file>
 
 (...remaining files)
@@ -442,13 +442,13 @@ repomix --style markdown
 The Markdown format structures the content in a hierarchical manner:
 
 ````markdown
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 # File Summary
 
 (Metadata and usage AI instructions)
 
-# Repository Structure
+# Directory Structure
 
 ```
 src/
@@ -459,11 +459,11 @@ src/
 
 (...remaining directories)
 
-# Repository Files
+# Files
 
 ## File: src/index.js
 
-```
+```javascript
 // File contents here
 ```
 
@@ -493,7 +493,7 @@ The JSON format structures the content as a hierarchical JSON object with camelC
     "purpose": "This file contains a packed representation of the entire repository's contents...",
     "fileFormat": "The content is organized as follows...",
     "usageGuidelines": "- This file should be treated as read-only...",
-    "notes": "- Some files may have been excluded based on .gitignore, .ignore, and .repomixignore rules..."
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "Custom header text if specified",
   "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
@@ -555,7 +555,7 @@ repomix --style plain
 ```
 
 ```text
-This file is a merged representation of the entire codebase, combining all repository files into a single document.
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 
 ================================================================
 File Summary
@@ -634,8 +634,8 @@ Instruction
 | `--split-output <size>` | Split output into multiple numbered files (e.g., `repomix-output.1.xml`); size like `500kb`, `2mb`, or `1.5mb` |
 | `--include-empty-directories` | Include folders with no files in directory structure |
 | `--include-full-directory-structure` | Show complete directory tree in output, including files not matched by `--include` patterns |
-| `--no-git-sort-by-changes` | Don't sort files by git change frequency (default: most changed files first) |
-| `--include-diffs` | Add git diff section showing working tree and staged changes |
+| `--no-git-sort-by-changes` | Disable sorting by Git change frequency. By default, the most frequently changed files come last. |
+| `--include-diffs` | Show staged and unstaged changes separately for the first target's repository. Git diffs can show changes to files excluded by `--include` or `--ignore`. |
 | `--include-logs` | Add git commit history with messages and changed files |
 | `--include-logs-count <count>` | Number of recent commits to include with `--include-logs` (default: `50`) |
 
@@ -653,7 +653,7 @@ Instruction
 
 | Option | Description |
 |--------|-------------|
-| `--remote <url>` | Clone and pack a remote repository (GitHub URL or `user/repo` format) |
+| `--remote <url>` | Download and pack a remote snapshot (GitHub URL or `user/repo` format) |
 | `--remote-branch <name>` | Specific branch, tag, or commit to use (default: repository's default branch) |
 | `--remote-trust-config` | Trust and load config files from remote repositories (disabled by default for security). On an interactive terminal, the config is shown and you are asked to confirm |
 
@@ -670,7 +670,7 @@ Instruction
 
 #### Token Count Options
 - `--token-count-encoding <encoding>`: Tokenizer model for counting: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), etc. (default: o200k_base)
-- `--token-budget <number>`: Fail with a non-zero exit code when the packed output exceeds N tokens. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window. The output is still generated; only the exit code signals the overflow.
+- `--token-budget <number>`: If the output exceeds the token limit, Repomix writes it and exits with a nonzero status. With `--watch`, Repomix reports the error and keeps watching. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window.
 
 #### MCP
 - `--mcp`: Run as Model Context Protocol server for AI tool integration
@@ -680,7 +680,7 @@ Instruction
 
 | Option | Description |
 |--------|-------------|
-| `--skill-generate [name]` | Generate Claude Agent Skills format output to `.claude/skills/<name>/` directory (name auto-generated if omitted) |
+| `--skill-generate [name]` | Create a Claude Agent Skill (name generated if omitted). Choose a personal or project directory, or set `--skill-output`. |
 | `--skill-project-name <name>` | Override the project name used in generated Skills descriptions |
 | `--skill-output <path>` | Specify skill output directory path directly (skips location prompt) |
 | `-f, --force` | Skip all confirmation prompts (skill directory overwrite, remote config trust) |
@@ -782,6 +782,8 @@ repomix --remote https://github.com/yamadashy/repomix --remote-branch 935b695
 repomix --remote https://github.com/yamadashy/repomix/commit/836abcd7335137228ad77feb28655d85712680f1
 ```
 
+Repomix uses a GitHub archive when available. Otherwise it clones the repository (usually at depth 1) and removes `.git`. Remote runs skip Git diffs, logs and sorting by change frequency even with `--remote-trust-config`. In a local checkout, files changed most often in the last 100 commits come last by default.
+
 > [!NOTE]
 > For security, config files (`repomix.config.*`) in remote repositories are not loaded by default. This prevents untrusted repositories from executing code via config files. Your global config and CLI options are still applied. To trust a remote repository's config, use `--remote-trust-config` or set `REPOMIX_REMOTE_TRUST_CONFIG=true` — on an interactive terminal Repomix then shows that config and asks you to confirm before loading it. See [Remote Repository Config Trust](#remote-repository-config-trust).
 >
@@ -789,7 +791,7 @@ repomix --remote https://github.com/yamadashy/repomix/commit/836abcd7335137228ad
 
 ### Code Compression
 
-The `--compress` option utilizes [Tree-sitter](https://github.com/tree-sitter/tree-sitter) to perform intelligent code extraction, focusing on essential function and class signatures while removing implementation details. This can help reduce token count while retaining important structural information.
+The `--compress` option uses [Tree-sitter](https://github.com/tree-sitter/tree-sitter) to keep the structure of your code, such as imports, signatures, types, constants and comments, and leaves out most of the code inside functions. It can reduce token usage by up to 70%, depending on the language and code style. See the [Code Compression guide](https://repomix.com/guide/code-compress) for details.
 
 ```bash
 repomix --compress
@@ -831,7 +833,7 @@ import { ShoppingItem } from './shopping-item';
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -1041,7 +1043,7 @@ When running as an MCP server, Repomix provides the following tools:
 1. **pack_codebase**: Package a local code directory into a consolidated XML file for AI analysis
   - Parameters:
     - `directory`: Absolute path to the directory to pack
-    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
+    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
     - `includePatterns`: (Optional) Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed.
     - `ignorePatterns`: (Optional) Specify additional files to exclude using `.gitignore` patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore, .ignore, and built-in exclusions. Patterns that start with `!` have no effect.
     - `outputPatterns`: (Optional) Per-file inclusion levels, mirroring the config-file `output.patterns` option. An array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching pattern wins, `directoryStructureOnly` takes precedence over `compress`, and a match with neither flag forces full content (useful for exempting files from a global `compress`). Overrides any `output.patterns` from the target repository's `repomix.config.json`.
@@ -1060,7 +1062,7 @@ When running as an MCP server, Repomix provides the following tools:
 3. **pack_remote_repository**: Fetch, clone, and package a GitHub repository into a consolidated XML file for AI analysis
   - Parameters:
     - `remote`: GitHub repository URL or user/repo format (e.g., "yamadashy/repomix", "https://github.com/user/repo", or "https://github.com/user/repo/tree/branch")
-    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
+    - `compress`: (Optional, default: false) Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories.
     - `includePatterns`: (Optional) Specify files to include using fast-glob patterns. Multiple patterns can be comma-separated (e.g., "**/*.{js,ts}", "src/**,docs/**"). Only matching files will be processed.
     - `ignorePatterns`: (Optional) Specify additional files to exclude using `.gitignore` patterns. Multiple patterns can be comma-separated (e.g., "test/**,*.spec.js", "node_modules/**,dist/**"). These patterns supplement .gitignore, .ignore, and built-in exclusions. Patterns that start with `!` have no effect.
     - `outputPatterns`: (Optional) Per-file inclusion levels, mirroring the config-file `output.patterns` option. An array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching pattern wins, `directoryStructureOnly` takes precedence over `compress`, and a match with neither flag forces full content (useful for exempting files from a global `compress`).
@@ -1149,7 +1151,7 @@ Foundation plugin that provides AI-powered codebase analysis through MCP server 
 **Features:**
 - Pack local and remote repositories
 - Read and search packed outputs
-- Automatic Tree-sitter compression (~70% token reduction)
+- Optional Tree-sitter compression (up to 70% fewer tokens)
 
 **2. repomix-commands** (Slash Commands Plugin)
 
@@ -1437,8 +1439,8 @@ Here's an explanation of the configuration options:
 | `output.parsableStyle`           | Whether to escape the output based on the chosen style schema. Note that this can increase token count.                      | `false`                |
 | `output.compress`                | Whether to perform intelligent code extraction to reduce token count                                                         | `false`                |
 | `output.patterns`                | Per-file inclusion levels. An ordered array of `{ pattern, compress?, directoryStructureOnly? }` entries; the first matching glob wins and overrides the global `output.compress` for that file. See [Per-file Inclusion Levels](#per-file-inclusion-levels-outputpatterns) | Not set |
-| `output.headerText`              | Custom text to include in the file header                                                                                    | `null`                 |
-| `output.instructionFilePath`     | Path to a file containing detailed custom instructions                                                                       | `null`                 |
+| `output.headerText`              | Custom text to include in the file header                                                                                    | Not set                |
+| `output.instructionFilePath`     | Path to a file containing detailed custom instructions                                                                       | Not set                |
 | `output.fileSummary`             | Whether to include a summary section at the beginning of the output                                                          | `true`                 |
 | `output.directoryStructure`      | Whether to include the directory structure in the output                                                                     | `true`                 |
 | `output.files`                   | Whether to include file contents in the output                                                                               | `true`                 |
@@ -1449,13 +1451,13 @@ Here's an explanation of the configuration options:
 | `output.copyToClipboard`         | Whether to copy the output to system clipboard in addition to saving the file                                                | `false`                |
 | `output.splitOutput`             | Split output into multiple numbered files by maximum size per part (e.g., `1000000` for ~1MB). Keeps each file under the limit and avoids splitting files across parts | Not set                |
 | `output.topFilesLength`          | Number of top files to display in the summary. If set to 0, no summary will be displayed                                     | `5`                    |
-| `output.tokenCountTree`          | Whether to display file tree with token count summaries. Can be boolean or number (minimum token count threshold)           | `false`                |
-| `output.tokenBudget`             | Fail with a non-zero exit code when the packed output exceeds this many tokens. Acts as a guard for CI/agent context limits; the output is still generated | Not set                |
+| `output.tokenCountTree`          | Set to `true` to show a tree with token counts, or specify a minimum token count as a number or a string of digits. | `false`                |
+| `output.tokenBudget`             | If the output exceeds the token limit, Repomix writes it and exits with a nonzero status. With `--watch`, Repomix reports the error and keeps watching. | Not set                |
 | `output.includeEmptyDirectories` | Whether to include empty directories in the repository structure                                                             | `false`                |
 | `output.includeFullDirectoryStructure` | When using `include` patterns, whether to display the complete directory tree (respecting ignore patterns) while still processing only the included files. Provides full repository context for AI analysis | `false`                |
 | `output.git.sortByChanges`       | Whether to sort files by git change count (files with more changes appear at the bottom)                                     | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Maximum number of commits to analyze for git changes                                                                     | `100`                  |
-| `output.git.includeDiffs`       | Whether to include git diffs in the output (includes both work tree and staged changes separately)                          | `false`                |
+| `output.git.includeDiffs`       | Show staged and unstaged changes separately for the first target's repository. Git diffs can show changes to files excluded by `--include` or `--ignore`. | `false`                |
 | `output.git.includeLogs`        | Whether to include git logs in the output (includes commit history with dates, messages, and file paths)                   | `false`                |
 | `output.git.includeLogsCount`   | Number of git log commits to include                                                                                         | `50`                   |
 | `include`                        | Patterns of files to include (using [glob patterns](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax))  | `[]`                   |
@@ -1521,7 +1523,7 @@ Example configuration:
     "removeEmptyLines": false,
     "topFilesLength": 5,
     "tokenCountTree": false, // or true, or a number like 10 for minimum token threshold
-    // "tokenBudget": 180000, // optional: fail when the packed output exceeds this many tokens
+    // "tokenBudget": 180000, // optional token limit (reports an error and continues in watch mode)
     "showLineNumbers": false,
     "truncateBase64": false,
     "copyToClipboard": false,
@@ -1594,8 +1596,7 @@ process:
   see [defaultIgnore.ts](src/config/defaultIgnore.ts) for more details.
 - **.repomixignore**: You can create a `.repomixignore` file in your project root to define Repomix-specific ignore
   patterns. This file follows the same format as `.gitignore`.
-- **Custom patterns**: Additional ignore patterns can be specified using the `ignore.customPatterns` option in the
-  configuration file. You can overwrite this setting with the `-i, --ignore` command line option.
+- **Custom patterns**: Repomix appends patterns from `-i` or `--ignore` to `ignore.customPatterns`.
 
 Priority Order (from highest to lowest):
 
@@ -1616,9 +1617,9 @@ This approach allows for flexible file exclusion configuration based on your pro
 of the generated pack file by ensuring the exclusion of security-sensitive files and large binary files, while
 preventing the leakage of confidential information.
 
-Note: Binary files are not included in the packed output by default, but their paths are listed in the "Repository
-Structure" section of the output file. This provides a complete overview of the repository structure while keeping the
-packed file efficient and text-based.
+Note: Binary files are not included in the packed output by default, but when you pack a local folder, their paths are
+listed in the "Directory Structure" section of the output file. This provides a complete overview of the repository
+structure while keeping the packed file efficient and text-based.
 
 ### Custom Instruction
 
@@ -1728,13 +1729,16 @@ files are detected, you'll see a list of these files along with a warning messag
 Example output:
 
 ```
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected:
+2 suspicious file(s) detected and excluded from the output:
 1. src/utils/test.txt
+   - 1 security issue detected
 2. tests/utils/secretLintUtils.test.ts
+   - 1 security issue detected
 
-Please review these files for potentially sensitive information.
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
 By default, Repomix's security check feature is enabled. You can disable it by setting `security.enableSecurityCheck` to
@@ -1916,36 +1920,38 @@ npm install repomix
 
 ### Basic Usage
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // Process current directory with custom options
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
 
+The example uses `?.` because `runCli` returns no value for options such as `version: true`.
+
 ### Process Remote Repository
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// Clone and process a GitHub repo
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// Download and process a GitHub repo
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -1954,18 +1960,20 @@ async function processRemoteRepo(repoUrl) {
 
 If you need more control, you can use the low-level APIs:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // Find and collect files
-  const { filePaths } = await searchFiles(directory, { /* config */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* config */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // Count tokens
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // Return analysis results
   return processedFiles.map(file => ({
     path: file.path,

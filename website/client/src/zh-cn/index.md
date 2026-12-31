@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 开源奖项提名
-
-我们深感荣幸！Repomix 已获得 [JSNation Open Source Awards 2025](https://osawards.com/javascript/) **Powered by AI** 类别的提名。
-
-这一切都离不开所有使用和支持 Repomix 的用户。谢谢大家！
-
 ## 什么是 Repomix？
 
 Repomix 是一个强大的工具，能将整个代码库打包成一个 AI 友好的文件。无论你是在做代码审查、重构，还是需要 AI 辅助开发，Repomix 都能让你轻松地将完整的代码库上下文分享给 AI 工具。
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 开源奖项提名
+
+我们深感荣幸！Repomix 已获得 [JSNation Open Source Awards 2025](https://osawards.com/javascript/) **Powered by AI** 类别的提名。
+
+这一切都离不开所有使用和支持 Repomix 的用户。谢谢大家！
 
 ## 快速开始
 
@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # 使用简写格式
 npx repomix --remote yamadashy/repomix
 
-# 使用完整 URL（支持分支和特定路径）
+# 仓库或分支的完整 URL
+# CLI 会发出警告，忽略 URL 中的子目录路径并打包整个仓库。如需指定目录，请使用 --include "path/**"。
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix 提供了许多面向进阶用户的强大功能，以下是一些实用
 
 - **[MCP 服务器](./guide/mcp-server)** - AI 助手的 Model Context Protocol 集成
 - **[GitHub Actions](./guide/github-actions)** - 在 CI/CD 工作流中自动化代码库打包
-- **[代码压缩](./guide/code-compress)** - 基于 Tree-sitter 的智能压缩（可减少约 70% Token）
+- **[代码压缩](./guide/code-compress)** - 保留代码结构，省略大部分实现（最多可减少 70% 的 Token）
 - **[作为库使用](./guide/development/using-repomix-as-a-library)** - 将 Repomix 集成到你的 Node.js 应用程序中
 - **[自定义指令](./guide/custom-instructions)** - 为输出添加自定义提示和指令
 - **[安全功能](./guide/security)** - 内置 Secretlint 集成和安全检查

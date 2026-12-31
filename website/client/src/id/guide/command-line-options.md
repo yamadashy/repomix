@@ -41,8 +41,8 @@ description: Referensi lengkap opsi CLI Repomix untuk input, output, pemilihan f
 | `--split-output <size>` | Membagi output menjadi beberapa file bernomor (mis. `repomix-output.1.xml`); ukuran seperti `500kb`, `2mb`, atau `1.5mb` |
 | `--include-empty-directories` | Menyertakan folder tanpa file dalam struktur direktori |
 | `--include-full-directory-structure` | Menampilkan pohon repositori lengkap di bagian Struktur Direktori, bahkan saat menggunakan pola `--include` |
-| `--no-git-sort-by-changes` | Jangan mengurutkan file berdasarkan frekuensi perubahan git (default: file paling sering diubah dahulu) |
-| `--include-diffs` | Menambahkan bagian git diff yang menampilkan perubahan pohon kerja dan staged |
+| `--no-git-sort-by-changes` | Nonaktifkan pengurutan berdasarkan frekuensi perubahan di Git. Secara default, file yang paling sering berubah muncul di akhir. |
+| `--include-diffs` | Tampilkan perubahan yang sudah dan belum di-stage secara terpisah untuk repositori dari direktori pertama yang ditentukan. Diff Git dapat memuat perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`. |
 | `--include-logs` | Menambahkan riwayat commit git dengan pesan dan file yang diubah |
 | `--include-logs-count <count>` | Jumlah commit terbaru untuk disertakan dengan `--include-logs` (default: `50`) |
 
@@ -60,7 +60,7 @@ description: Referensi lengkap opsi CLI Repomix untuk input, output, pemilihan f
 
 | Opsi | Deskripsi |
 |------|-----------|
-| `--remote <url>` | Mengkloning dan mengemas repositori remote (URL GitHub atau format `user/repo`) |
+| `--remote <url>` | Unduh dan kemas snapshot repositori remote (URL GitHub atau format `user/repo`) |
 | `--remote-branch <name>` | Branch, tag, atau commit spesifik yang akan digunakan (default: branch default repositori) |
 | `--remote-trust-config` | Memercayai dan memuat file konfigurasi dari repositori remote. Konfigurasi yang dipercaya dapat menjalankan perintah dan membaca file lokal, jadi gunakan opsi ini hanya untuk repositori yang sepenuhnya Anda percayai (dinonaktifkan secara default untuk keamanan). Pada terminal interaktif, konfigurasi ditampilkan dan konfirmasi diminta |
 
@@ -77,7 +77,7 @@ description: Referensi lengkap opsi CLI Repomix untuk input, output, pemilihan f
 
 ## Opsi Jumlah Token
 - `--token-count-encoding <encoding>`: Model tokenizer untuk penghitungan: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), dll. (default: o200k_base)
-- `--token-budget <number>`: Gagal dengan kode keluar bukan nol saat output yang dikemas melebihi N token. Berguna sebagai pengaman dalam pipeline CI dan alur kerja agen untuk menjaga output tetap dalam jendela konteks model target. Output tetap dihasilkan; hanya kode keluar yang menandakan overflow
+- `--token-budget <number>`: Jika batas token terlampaui, Repomix menulis output lalu berhenti dengan kode keluar selain nol. Dengan `--watch`, Repomix melaporkan kesalahan dan terus memantau perubahan. Berguna sebagai pengaman dalam pipeline CI dan alur kerja agen untuk menjaga output tetap dalam jendela konteks model target.
 
 ## Opsi MCP
 - `--mcp`: Jalankan sebagai server Model Context Protocol untuk integrasi alat AI
@@ -87,7 +87,7 @@ description: Referensi lengkap opsi CLI Repomix untuk input, output, pemilihan f
 
 | Opsi | Deskripsi |
 |------|-----------|
-| `--skill-generate [name]` | Menghasilkan output format Claude Agent Skills ke direktori `.claude/skills/<name>/` (nama otomatis dihasilkan jika dihilangkan) |
+| `--skill-generate [name]` | Buat Claude Agent Skill dengan nama opsional. Pilih direktori pribadi atau direktori proyek, atau gunakan `--skill-output`. |
 | `--skill-project-name <name>` | Mengganti nama proyek yang digunakan dalam deskripsi Skills yang dihasilkan |
 | `--skill-output <path>` | Menentukan jalur direktori output skill secara langsung (melewati prompt lokasi) |
 | `-f, --force` | Melewati semua prompt konfirmasi (penimpaan direktori skill, kepercayaan konfigurasi remote) |
@@ -96,7 +96,7 @@ description: Referensi lengkap opsi CLI Repomix untuk input, output, pemilihan f
 
 - `-w, --watch`: Memantau perubahan file dan secara otomatis mengemas ulang. File baru, yang diubah, dan yang dihapus akan terdeteksi, perubahan cepat di-debounce (300 ms), dan stempel waktu dicetak setelah setiap pembangunan ulang. Tekan `Ctrl+C` untuk berhenti.
 
-Mode watch hanya bekerja dengan direktori lokal, sehingga tidak dapat dikombinasikan dengan `--remote`, URL repositori remote yang diberikan sebagai argumen posisional, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, atau `--copy`. Pembatasan ini berlaku baik opsi diatur di baris perintah maupun di file konfigurasi Anda.
+Mode watch hanya bekerja dengan direktori lokal, sehingga tidak dapat dikombinasikan dengan `--remote`, URL repositori remote yang diberikan sebagai argumen posisional, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, atau `--copy`. Pembatasan ini berlaku baik opsi diatur di baris perintah maupun di file konfigurasi Anda. Lihat [Mode Watch](/id/guide/watch-mode) untuk mengetahui cara kerjanya dan file apa saja yang diabaikan.
 
 ## Sumber Daya Terkait
 

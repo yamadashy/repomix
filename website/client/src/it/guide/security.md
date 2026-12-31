@@ -10,13 +10,13 @@ description: "Scopri come Repomix usa Secretlint e controlli di sicurezza per ri
 Repomix utilizza [Secretlint](https://github.com/secretlint/secretlint) per rilevare informazioni sensibili nei tuoi file:
 - Chiavi API
 - Token di accesso
-- Credenziali
+- Credenziali AWS
 - Chiavi private
-- Variabili d'ambiente
+- Stringhe di connessione a database con credenziali
 
 ## Configurazione
 
-I controlli di sicurezza sono abilitati per impostazione predefinita.
+I controlli di sicurezza sono abilitati per impostazione predefinita. Questo vale anche per l'[action di Repomix per GitHub Actions](/it/guide/github-actions).
 
 Disabilitazione tramite CLI:
 ```bash
@@ -34,7 +34,7 @@ O in `repomix.config.json`:
 
 ## Misure di Sicurezza
 
-1. **Gestione file binari**: I contenuti dei file binari sono esclusi dall'output, ma i loro percorsi sono elencati nella struttura delle directory per una panoramica completa del repository
+1. **Gestione file binari**: I contenuti dei file binari sono esclusi dall'output. Quando impacchetti una cartella locale, i loro percorsi restano elencati nella struttura delle directory per una panoramica completa del repository
 2. **Compatibile con Git**: Rispetta i pattern `.gitignore`
 3. **Rilevamento automatizzato**: Analizza i problemi di sicurezza comuni:
     - Credenziali AWS
@@ -125,14 +125,19 @@ Con `--stdout`, o quando lo stdout viene reindirizzato, il prompt non può esser
 
 Esempio di output:
 ```bash
-🔍 Controllo sicurezza:
-────────────────────────────
-2 file sospetti rilevati ed esclusi:
+🔎 Security Check:
+──────────────────
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Chiave di accesso AWS trovata
-2. .env.local
-  - Password del database trovata
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+Repomix omette il contenuto di questi file. Per i diff (`--include-diffs`) e la cronologia dei commit (`--include-logs`) mostra solo un avviso e li mantiene nell'output, quindi controlla il file di output prima di condividerlo.
 
 ## Best Practice
 

@@ -177,7 +177,7 @@ export const run = async () => {
       )
       .option(
         '--no-git-sort-by-changes',
-        "Don't sort files by git change frequency (default: most changed files first)",
+        'Do not sort files by Git change frequency (default: most changed files last)',
       )
       .option('--include-diffs', 'Add git diff section showing working tree and staged changes')
       .option('--include-logs', 'Add git commit history with messages and changed files')
@@ -203,7 +203,7 @@ export const run = async () => {
       .option('--no-default-patterns', "Don't apply built-in ignore patterns (node_modules, .git, build dirs, etc.)")
       // Remote Repository Options
       .optionsGroup('Remote Repository Options')
-      .option('--remote <url>', 'Clone and pack a remote repository (GitHub URL or user/repo format)')
+      .option('--remote <url>', 'Pack a remote snapshot from a Git URL or GitHub owner/repo shorthand')
       .option('--remote-branch <name>', "Specific branch, tag, or commit to use (default: repository's default branch)")
       .option(
         '--remote-trust-config',
@@ -244,7 +244,7 @@ export const run = async () => {
       .optionsGroup('Skill Generation (Experimental)')
       .option(
         '--skill-generate [name]',
-        'Generate Claude Agent Skills format output to .claude/skills/<name>/ directory (name auto-generated if omitted)',
+        'Create a Claude Agent Skill (name generated if omitted). Choose a personal or project directory, or set --skill-output',
       )
       .option('--skill-project-name <name>', 'Override the project name used in generated Skills descriptions')
       .option('--skill-output <path>', 'Specify skill output directory path directly (skips location prompt)')

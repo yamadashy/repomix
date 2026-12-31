@@ -18,7 +18,7 @@ import { queryDart } from './queries/queryDart.js';
 import { queryElixir } from './queries/queryElixir.js';
 import { queryGo } from './queries/queryGo.js';
 import { queryJava } from './queries/queryJava.js';
-import { queryJavascript } from './queries/queryJavascript.js';
+import { queryFlowExtras, queryJavascript } from './queries/queryJavascript.js';
 import { queryKotlin } from './queries/queryKotlin.js';
 import { queryLua } from './queries/queryLua.js';
 import { queryPhp } from './queries/queryPhp.js';
@@ -27,7 +27,7 @@ import { queryRuby } from './queries/queryRuby.js';
 import { queryRust } from './queries/queryRust.js';
 import { querySolidity } from './queries/querySolidity.js';
 import { querySwift } from './queries/querySwift.js';
-import { queryTypescript } from './queries/queryTypescript.js';
+import { queryTypescript, queryTypescriptBase } from './queries/queryTypescript.js';
 import { queryVue } from './queries/queryVue.js';
 
 /**
@@ -40,6 +40,7 @@ export type SupportedLang =
   | 'css'
   | 'dart'
   | 'elixir'
+  | 'flow'
   | 'go'
   | 'java'
   | 'javascript'
@@ -81,6 +82,14 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     query: queryJavascript,
     annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(), // JavaScript uses TypeScript strategy
+  },
+  {
+    // Flow is selected by pragma. Use TSX for types and JSX, keeping JavaScript-specific captures.
+    name: 'flow',
+    extensions: [],
+    query: queryTypescriptBase + queryFlowExtras,
+    annotations: TypeScriptParseStrategy.decorators,
+    createStrategy: () => new TypeScriptParseStrategy(),
   },
   {
     name: 'typescript',

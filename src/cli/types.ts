@@ -44,6 +44,7 @@ export interface CliOptions extends OptionValues {
   // Remote Repository Options
   remote?: string;
   remoteBranch?: string;
+  onRemoteWarning?: (message: string) => void; // Internal: deliver the URL warning to a quiet MCP call
   remoteTrustConfig?: boolean;
   skipLocalConfig?: boolean; // Internal flag: skip loading config files from the working directory (e.g., untrusted remote repos)
   skipGlobalConfig?: boolean; // Internal flag: also skip the operator's GLOBAL repomix config. Untrusted-agent contexts (--sandbox) set this because a config-driven output.instructionFilePath could read an out-of-workspace file into agent-visible output.

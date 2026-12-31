@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Номинация на Open Source Awards
-
-Мы польщены! Repomix был номинирован в категории **Powered by AI** на [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Это было бы невозможно без всех вас, кто использует и поддерживает Repomix. Спасибо!
-
 ## Что такое Repomix?
 
 Repomix — это мощный инструмент, который упаковывает всю вашу кодовую базу в один файл, удобный для ИИ. Работаете ли вы над код-ревью, рефакторингом или получаете помощь ИИ в вашем проекте — Repomix упрощает передачу контекста всего репозитория инструментам ИИ.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Номинация на Open Source Awards
+
+Мы польщены! Repomix был номинирован в категории **Powered by AI** на [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Это было бы невозможно без всех вас, кто использует и поддерживает Repomix. Спасибо!
 
 ## Быстрый старт
 
@@ -140,7 +140,8 @@ repomix --ignore "**/*.log,tmp/"
 # Используя сокращённый формат
 npx repomix --remote yamadashy/repomix
 
-# Используя полный URL (поддерживает ветки и конкретные пути)
+# Полный URL репозитория или ветки
+# CLI выводит предупреждение, игнорирует путь к подкаталогу в URL и упаковывает весь репозиторий. Для выбора каталога используйте --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix предлагает мощные функции для продвину
 
 - **[MCP-сервер](/ru/guide/mcp-server)** — Интеграция Model Context Protocol для ИИ-ассистентов
 - **[GitHub Actions](/ru/guide/github-actions)** — Автоматизация упаковки кодовой базы в CI/CD-процессах
-- **[Сжатие кода](/ru/guide/code-compress)** — Интеллектуальное сжатие на основе Tree-sitter (~70% сокращение токенов)
+- **[Сжатие кода](/ru/guide/code-compress)** — Сохраняет структуру кода и убирает большую часть реализации (экономия до 70% токенов)
 - **[Использование как библиотеки](/ru/guide/development/using-repomix-as-a-library)** — Интеграция Repomix в ваши Node.js-приложения
 - **[Пользовательские инструкции](/ru/guide/custom-instructions)** — Добавление собственных промптов и инструкций в вывод
 - **[Функции безопасности](/ru/guide/security)** — Встроенная интеграция Secretlint и проверки безопасности

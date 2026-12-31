@@ -12,6 +12,8 @@ Empaqueta todo tu repositorio:
 repomix
 ```
 
+Para mantener la salida actualizada mientras editas, ejecuta Repomix en [modo de observación](/es/guide/watch-mode).
+
 ## Casos de uso comunes
 
 ### Empaquetar directorios específicos
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Empaquetar solo el árbol de directorios
+
+Usa `--no-files` para mostrar a la IA cómo está organizado un proyecto sin enviar el contenido de los archivos:
+
+```bash
+repomix --no-files
+
+# Omitir también el resumen del principio
+repomix --no-files --no-file-summary
+
+# Un repositorio de GitHub que no has clonado
+repomix --remote user/repo --no-files
+```
+
+Si `output.git.includeDiffs` es `true` en tu archivo de configuración, una ejecución local sigue añadiendo tus cambios sin commit como diffs. Ponlo en `false` para omitirlos.
+
+### Empaquetar archivos seleccionados con el árbol de directorios completo
+
+Con `--include`, el árbol de directorios normalmente solo muestra los archivos seleccionados. Añade `--include-full-directory-structure` para mostrar también el resto del proyecto en el árbol:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Los archivos ignorados no aparecen en el árbol.
+
+### Empaquetar solo tus cambios
+
+Ejecuta estos comandos desde la raíz del repositorio:
+
+```bash
+# Cambios sin commit como diff, con el árbol de directorios
+repomix --no-files --include-diffs
+
+# Contenido completo de los archivos que difieren de la rama main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Ninguno de los dos comandos incluye el contenido de los archivos nuevos hasta que ejecutas `git add` sobre ellos.
+
+El segundo comando también empaqueta los archivos que coinciden con `include` en tu archivo de configuración. Para empaquetar solo los archivos modificados, usa una configuración sin `include`.
+
 ### Dividir Salida en Múltiples Archivos
 
 Al trabajar con grandes bases de código, la salida empaquetada puede exceder los límites de tamaño de archivo impuestos por algunas herramientas de IA (por ejemplo, el límite de 1MB de Google AI Studio). Use `--split-output` para dividir automáticamente la salida en múltiples archivos:
@@ -46,7 +90,7 @@ Esto genera archivos numerados como:
 El tamaño se puede especificar con unidades: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Se admiten valores decimales.
 
 > [!NOTE]
-> Los archivos se agrupan por directorio de nivel superior para mantener el contexto. Un solo archivo o directorio nunca se dividirá entre múltiples archivos de salida.
+> Los archivos se agrupan por directorio de nivel superior para mantener el contexto. Un archivo nunca se divide entre varios archivos de salida, pero un directorio demasiado grande para un solo archivo de salida se divide en un nivel inferior. Si la salida de un solo archivo ya supera el tamaño de división, Repomix se detiene con un error y no escribe ninguna parte.
 
 ### Repositorios remotos
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 Esto añade contexto valioso sobre:
-- **Cambios recientes**: Los diffs de Git muestran modificaciones sin commit
+- **Cambios recientes**: Las diferencias de Git muestran los cambios sin confirmar, incluidos los de los archivos excluidos por `--include` o `--ignore`.
 - **Patrones de desarrollo**: Los logs de Git revelan qué archivos típicamente se cambian juntos
 - **Historial de commits**: Los mensajes de commit recientes proporcionan información sobre el enfoque de desarrollo
 - **Relaciones entre archivos**: Entender qué archivos se modifican en los mismos commits

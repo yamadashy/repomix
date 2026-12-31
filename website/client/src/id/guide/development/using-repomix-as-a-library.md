@@ -1,16 +1,15 @@
 ---
 title: Menggunakan Repomix sebagai Library
-description: Gunakan Repomix sebagai library Node.js untuk mengemas direktori lokal atau repositori remote, mengakses API inti, dan mengintegrasikan output codebase siap AI ke aplikasi.
+description: Gunakan Repomix dalam aplikasi Node.js untuk mengemas direktori lokal atau repositori remote menjadi satu file untuk AI. Gunakan API inti untuk menghitung token tiap file.
 ---
 
 # Menggunakan Repomix sebagai Library
 
-
-Selain sebagai alat command-line, Repomix juga dapat digunakan sebagai library dalam proyek JavaScript atau TypeScript Anda. Ini memungkinkan Anda untuk mengintegrasikan fungsionalitas Repomix langsung ke dalam aplikasi Anda.
+Selain menjalankan Repomix dari baris perintah, Anda bisa mengintegrasikannya langsung ke dalam aplikasi Node.js yang ditulis dengan JavaScript atau TypeScript. Contoh di bawah ini menggunakan TypeScript.
 
 ## Instalasi
 
-Untuk menggunakan Repomix sebagai library, instal sebagai dependensi:
+Instal Repomix sebagai dependensi proyek Anda.
 
 ```bash
 npm install repomix
@@ -18,272 +17,100 @@ npm install repomix
 
 ## Penggunaan Dasar
 
-Berikut adalah contoh dasar cara menggunakan Repomix sebagai library:
+Cara termudah untuk memulai adalah dengan memanggil fungsi `runCli`. Berikan daftar direktori yang akan diproses, direktori kerja, dan opsi yang sesuai dengan [opsi baris perintah](../command-line-options.md). Dalam contoh ini, `packProject()` mengompresi kode di direktori saat ini dan menulis hasilnya ke `output.xml`.
 
 ```typescript
-import { Repomix } from 'repomix';
+import { runCli, type CliOptions } from 'repomix';
 
-async function main() {
-  // Inisialisasi instance Repomix
-  const repomix = new Repomix();
+// Proses direktori saat ini dengan opsi khusus
+async function packProject() {
+  const options: CliOptions = {
+    output: 'output.xml',
+    style: 'xml',
+    compress: true,
+    quiet: true
+  };
 
-  // Mengemas direktori saat ini
-  const result = await repomix.pack({
-    path: process.cwd(),
-    output: {
-      style: 'xml',
-      filePath: 'output.xml',
-    },
-  });
-
-  console.log(`Berhasil mengemas ${result.stats.files} file`);
-  console.log(`Total token: ${result.stats.tokens}`);
+  const result = await runCli(['.'], process.cwd(), options);
+  return result?.packResult;
 }
-
-main().catch(console.error);
 ```
 
-## Opsi Konfigurasi
+Contoh di atas menggunakan operator `?.` karena `runCli` tidak mengembalikan nilai untuk opsi tertentu seperti `version: true`. Setelah pengemasan selesai, `result.packResult` berisi informasi berikut.
 
-Anda dapat meneruskan berbagai opsi ke metode `pack()`:
+- `totalFiles` - Jumlah file yang diproses
+- `totalCharacters` - Jumlah karakter dalam seluruh output
+- `totalTokens` - Jumlah token dalam seluruh output, berguna untuk memeriksa apakah output melebihi batas konteks model bahasa besar (LLM)
+- `fileCharCounts` - Jumlah karakter per file berdasarkan jalur file
+- `fileTokenCounts` - Jumlah token per file berdasarkan jalur file
 
-```typescript
-import { Repomix } from 'repomix';
+Untuk direktori lokal, `runCli` juga memuat file konfigurasi seperti CLI: secara default file di direktori kerja, atau file global jika tidak ada. Lihat [Konfigurasi](/id/guide/configuration) untuk mengetahui cara file tersebut digabungkan dengan opsi yang Anda berikan.
 
-async function main() {
-  const repomix = new Repomix();
+Dalam `CliOptions`, gunakan `removeComments` untuk menghapus komentar, `outputShowLineNumbers` untuk menambahkan nomor baris, `topFilesLen` untuk menentukan jumlah file terbesar dalam ringkasan, dan `copy` untuk menyalin output ke clipboard. Secara default, Repomix mengikuti aturan `.gitignore` dan menjalankan pemeriksaan keamanan. Anda bisa mengecualikan file lain dengan mencantumkan pola yang dipisahkan koma dalam opsi `ignore`.
 
-  const result = await repomix.pack({
-    // Jalur ke direktori atau file untuk dikemas
-    path: './src',
-
-    // Opsi output
-    output: {
-      style: 'markdown',
-      filePath: 'output.md',
-      removeComments: true,
-      showLineNumbers: true,
-      topFilesLength: 10,
-      copyToClipboard: false,
-      compress: false,
-    },
-
-    // Opsi pengabaian
-    ignore: {
-      customPatterns: ['**/*.test.ts', 'node_modules/**'],
-      respectGitignore: true,
-    },
-
-    // Opsi keamanan
-    security: {
-      enabled: true,
-    },
-  });
-
-  console.log(result);
-}
-
-main().catch(console.error);
-```
-
-## Mengakses Hasil
-
-Objek hasil berisi informasi tentang proses pengemasan:
-
-```typescript
-import { Repomix } from 'repomix';
-
-async function main() {
-  const repomix = new Repomix();
-  const result = await repomix.pack({ path: './src' });
-
-  // Mengakses statistik
-  console.log(`Total file: ${result.stats.files}`);
-  console.log(`Total baris: ${result.stats.lines}`);
-  console.log(`Total token: ${result.stats.tokens}`);
-
-  // Mengakses konten output
-  console.log(result.content);
-
-  // Mengakses informasi file
-  result.fileInfos.forEach((fileInfo) => {
-    console.log(`File: ${fileInfo.path}`);
-    console.log(`Bahasa: ${fileInfo.language}`);
-    console.log(`Token: ${fileInfo.tokens}`);
-  });
-}
-
-main().catch(console.error);
-```
+Untuk mengemas beberapa direktori sekaligus, berikan semua jalurnya dalam argumen pertama `runCli`. Jika setiap proyek memerlukan file terpisah, panggil `runCli` untuk tiap proyek secara berurutan dan tentukan nama file yang berbeda pada opsi `output`. Untuk mengolah hasilnya dengan alat analisis AI, baca file tersebut setelah pengemasan selesai.
 
 ## Pemrosesan Repositori Remote
 
-Anda dapat mengkloning dan memproses repositori remote:
+Masukkan URL repositori ke opsi `remote` agar Repomix mengunduh dan mengemas kode sumbernya.
 
 ```typescript
-import { Repomix } from 'repomix';
+import { runCli, type CliOptions } from 'repomix';
 
+// Unduh dan proses repositori GitHub
 async function processRemoteRepo(repoUrl: string) {
-  const repomix = new Repomix();
-  const result = await repomix.pack({
+  const options: CliOptions = {
     remote: repoUrl,
-    output: {
-      style: 'xml',
-      filePath: 'output.xml',
-    },
-  });
+    output: 'output.xml',
+    compress: true
+  };
 
-  return result;
+  return await runCli(['.'], process.cwd(), options);
 }
 ```
 
 > [!NOTE]
-> Demi keamanan, file konfigurasi di dalam repositori remote tidak dimuat secara default. Untuk memercayai konfigurasi repositori remote, tambahkan `remoteTrustConfig: true` ke opsi, atau atur variabel lingkungan `REPOMIX_REMOTE_TRUST_CONFIG=true`.
+> Demi keamanan, Repomix tidak memuat file konfigurasi dari repositori remote secara default. Jika Anda memercayai konfigurasi repositori tersebut, tambahkan `remoteTrustConfig: true` ke opsi atau atur variabel lingkungan `REPOMIX_REMOTE_TRUST_CONFIG=true`.
 
-## Kasus Penggunaan
+## Menggunakan Komponen Inti
 
-Menggunakan Repomix sebagai library sangat berguna untuk:
-
-### Integrasi dengan Alat Pengembangan
-
-Integrasikan Repomix ke dalam alat pengembangan kustom Anda:
+Untuk mengontrol setiap tahap pemrosesan, Anda bisa langsung menggunakan API tingkat rendah Repomix. Dalam contoh ini, `mergeConfigs` membuat konfigurasi dari nilai default. Panggil `await tokenCounter.init()` sebelum menghitung token.
 
 ```typescript
-import { Repomix } from 'repomix';
-import { analyzeCode } from './ai-analyzer';
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeProject(projectPath) {
-  const repomix = new Repomix();
-  const result = await repomix.pack({ path: projectPath });
-  
-  // Kirim output Repomix ke layanan analisis AI
-  const analysis = await analyzeCode(result.content);
-  
-  return analysis;
+async function analyzeFiles(directory: string) {
+  // Cari file dan baca isinya
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
+  // Hitung token
+  const tokenCounter = new TokenCounter('o200k_base');
+  await tokenCounter.init();
+
+  // Kembalikan hasil analisis
+  return processedFiles.map(file => ({
+    path: file.path,
+    tokens: tokenCounter.countTokens(file.content)
+  }));
 }
 ```
 
-### Pemrosesan Batch
-
-Proses beberapa repositori atau direktori secara berurutan:
-
-```typescript
-import { Repomix } from 'repomix';
-import fs from 'fs/promises';
-import path from 'path';
-
-async function processProjects(projectsDir) {
-  const repomix = new Repomix();
-  const projects = await fs.readdir(projectsDir);
-  
-  for (const project of projects) {
-    const projectPath = path.join(projectsDir, project);
-    const stats = await fs.stat(projectPath);
-    
-    if (stats.isDirectory()) {
-      console.log(`Processing ${project}...`);
-      const result = await repomix.pack({ 
-        path: projectPath,
-        output: {
-          filePath: `${project}-output.xml`
-        }
-      });
-      console.log(`Completed ${project}: ${result.stats.files} files, ${result.stats.tokens} tokens`);
-    }
-  }
-}
-```
-
-### Integrasi Web
-
-Integrasikan Repomix ke dalam aplikasi web:
-
-```typescript
-import express from 'express';
-import { Repomix } from 'repomix';
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs/promises';
-
-const app = express();
-const upload = multer({ dest: 'uploads/' });
-
-app.post('/process', upload.single('repo'), async (req, res) => {
-  try {
-    const repomix = new Repomix();
-    const result = await repomix.pack({ 
-      path: req.file.path,
-      output: {
-        style: req.body.style || 'xml'
-      }
-    });
-    
-    // Bersihkan file yang diunggah
-    await fs.unlink(req.file.path);
-    
-    res.json({
-      stats: result.stats,
-      content: result.content
-    });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-app.listen(3000, () => {
-  console.log('Server running on port 3000');
-});
-```
-
-## API Reference
-
-### Kelas Repomix
-
-```typescript
-class Repomix {
-  constructor(options?: RepomixOptions);
-  
-  async pack(options: PackOptions): Promise<PackResult>;
-}
-```
-
-### Tipe PackOptions
-
-```typescript
-interface PackOptions {
-  path?: string;
-  output?: OutputOptions;
-  ignore?: IgnoreOptions;
-  security?: SecurityOptions;
-  remote?: RemoteOptions;
-}
-```
-
-### Tipe PackResult
-
-```typescript
-interface PackResult {
-  content: string;
-  stats: {
-    files: number;
-    lines: number;
-    tokens: number;
-  };
-  fileInfos: FileInfo[];
-}
-```
-
-Untuk informasi lebih lanjut tentang API, lihat [kode sumber Repomix](https://github.com/yamadashy/repomix).
+Anda bisa melihat daftar fungsi dan tipe yang diekspor di [kode sumber Repomix](https://github.com/yamadashy/repomix/blob/main/src/index.ts).
 
 ## Bundling
 
-Saat membundle repomix dengan tools seperti Rolldown atau esbuild, beberapa dependency harus tetap external dan file WASM perlu disalin:
+Saat menggunakan Rolldown atau esbuild untuk membuat bundle aplikasi yang memakai Repomix, tandai `tinypool` sebagai dependensi eksternal (`external`). Library ini menggunakan jalur file untuk menjalankan worker thread.
 
-**Dependency external (tidak dapat dibundle):**
-- `tinypool` - Memulai worker thread menggunakan path file
+Salin juga file WASM berikut.
 
-**File WASM yang perlu disalin:**
-- `web-tree-sitter.wasm` → Direktori yang sama dengan JS yang dibundle (diperlukan untuk fitur kompresi kode)
-- File bahasa Tree-sitter → Direktori yang ditentukan oleh variabel lingkungan `REPOMIX_WASM_DIR`
+- Letakkan `web-tree-sitter.wasm` di direktori yang sama dengan file JavaScript hasil bundling agar fitur kompresi kode dapat digunakan.
+- Letakkan file WASM Tree-sitter untuk tiap bahasa di direktori yang ditentukan oleh variabel lingkungan `REPOMIX_WASM_DIR`.
 
-Untuk contoh yang berfungsi, lihat [website/server/scripts/bundle.mjs](https://github.com/yamadashy/repomix/blob/main/website/server/scripts/bundle.mjs).
+Lihat contohnya di [website/server/scripts/bundle.mjs](https://github.com/yamadashy/repomix/blob/main/website/server/scripts/bundle.mjs).
+
+## Contoh Penggunaan di Situs Repomix
+
+Situs [repomix.com](https://repomix.com/id/) menggunakan library Repomix di server untuk memproses repositori remote. Anda bisa melihat implementasinya di [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts).

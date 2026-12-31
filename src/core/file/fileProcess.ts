@@ -2,6 +2,7 @@ import pc from 'picocolors';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
 import { logger } from '../../shared/logger.js';
 import { getProcessConcurrency, initTaskRunner } from '../../shared/processConcurrency.js';
+import { wrapProgressCallback } from '../../shared/progressCallback.js';
 import type { RepomixProgressCallback } from '../../shared/types.js';
 import { avoidWasmWrapperCrash } from '../../shared/wasmWrapperCrash.js';
 import { resolveFileLevel } from './fileLevelResolve.js';
@@ -82,12 +83,13 @@ export const getFileProcessMaxWorkerThreads = (
 export const processFiles = async (
   rawFiles: RawFile[],
   config: RepomixConfigMerged,
-  progressCallback: RepomixProgressCallback,
+  onProgress: RepomixProgressCallback,
   deps: { initTaskRunner: typeof initTaskRunner; avoidWasmWrapperCrash?: typeof avoidWasmWrapperCrash } = {
     initTaskRunner,
   },
   signal?: AbortSignal,
 ): Promise<ProcessedFile[]> => {
+  const progressCallback = wrapProgressCallback(onProgress);
   const startTime = process.hrtime.bigint();
   let files: ProcessedFile[];
 
@@ -145,6 +147,7 @@ export const processFiles = async (
       const batchResults = await Promise.all(
         batches.map(async (batch) => {
           const results = await taskRunner.run(batch);
+          signal?.throwIfAborted();
           completedFiles += batch.files.length;
           const lastPath = batch.files[batch.files.length - 1].rawFile.path;
           const message = `Processing file... (${completedFiles}/${leveledFiles.length})`;
@@ -155,6 +158,8 @@ export const processFiles = async (
       );
       files = batchResults.flat();
     } catch (error) {
+      // Destroying the pool can reject running tasks with Tinypool's own error.
+      signal?.throwIfAborted();
       logger.error('Error during file processing:', error);
       throw error;
     } finally {
@@ -174,6 +179,7 @@ export const processFiles = async (
     }
   }
 
+  signal?.throwIfAborted();
   const endTime = process.hrtime.bigint();
   const duration = Number(endTime - startTime) / 1e6;
   logger.trace(`File processing completed in ${duration.toFixed(2)}ms`);

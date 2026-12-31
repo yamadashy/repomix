@@ -58,6 +58,8 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 
 從 [VSCode 應用商店](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)安裝。
 
+桌面應用程式以及社群製作的其他工具，請參閱[社群專案](/zh-tw/guide/community-projects)。
+
 ## 瀏覽器擴充功能
 
 直接從任何 GitHub 倉庫存取 Repomix！我們的 Chrome 擴充功能在 GitHub 倉庫頁面新增了便捷的「Repomix」按鈕。
@@ -75,7 +77,7 @@ docker run -v ./output:/app -it --rm ghcr.io/yamadashy/repomix --remote yamadash
 ## 系統要求
 
 - Node.js: ≥ 22.18.0
-- Git: 處理遠端倉庫時需要
+- Git: 僅在處理[部分遠端儲存庫](/zh-tw/guide/remote-repository-processing#系統要求)，或在本機儲存庫中包含差異或日誌、依變更頻率排序時需要
 
 ## 驗證安裝
 

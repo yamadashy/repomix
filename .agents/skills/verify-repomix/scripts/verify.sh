@@ -4,6 +4,10 @@
 # VERIFY_RUN=<dir printed by init>. Nothing here writes outside $VERIFY_RUN.
 set -euo pipefail
 
+# A Git hook can pass its own repository and index to every Git command in this script.
+git_local_vars="$(git rev-parse --local-env-vars)"
+while IFS= read -r name; do unset "$name"; done <<<"$git_local_vars"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 
@@ -46,6 +50,25 @@ cmd_sample() {
   local s="$VERIFY_RUN/sample"
   rm -rf "$s"
   mkdir -p "$s/src" "$s/docs" "$s/dist" "$s/config"
+  mkdir -p "$VERIFY_RUN/dotenv/pkg"
+  local file
+  for file in .env .env.local .env.test.local .env.keys; do
+    printf 'verify-marker: env-skip\n' >"$VERIFY_RUN/dotenv/pkg/$file"
+  done
+  printf 'verify-marker: env-mode\n' >"$VERIFY_RUN/dotenv/pkg/.env.test"
+  mkdir -p "$VERIFY_RUN/outside"
+  printf 'verify-marker: outside-include\n' >"$VERIFY_RUN/outside/a.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/b.ts"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/y.log"
+  printf 'verify-marker: outside-drop\n' >"$VERIFY_RUN/outside/skip.md"
+  # Serve the sample only when Git passes the complete SSH destination. Never run the supplied command.
+  cat >"$VERIFY_RUN/verify-ssh" <<'EOF'
+case "$*" in
+  *"-p 2222 deploy@git.example.invalid git-upload-pack '/group/subgroup/repo.git'") ;;
+  *) echo "Unexpected SSH arguments: $*" >&2; exit 1 ;;
+esac
+exec git upload-pack "$VERIFY_RUN/sample"
+EOF
   cat >"$s/src/app.ts" <<'EOF'
 // Line comment that --remove-comments strips
 import { greet } from './greet';
@@ -71,8 +94,18 @@ export const defaults = Object.freeze({
 });
 export const main = () => greet('repomix'); // trailing comment
 EOF
+  cat >"$s/src/payload.ts" <<'EOF'
+export const label = "sample"; // payload comment
+
+// Embedded text
+export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBmb3IgUmVwb21peC4=";
+EOF
   cat >"$s/src/headers.ts" <<'EOF'
 export declare const version: string;
+export interface Store<T> {
+  /** Reads one value */
+  get(id: string): T;
+}
 const View = class extends Base {
   run = () => 1;
 };
@@ -81,6 +114,24 @@ function makeView() { return class extends Base {
   item = 1;
 } }
 { class Local { left; } } { class Local { right; } }
+export function* ids(): Generator<number> { yield 42; }
+export class Page
+  extends Base
+  implements OnInit,
+    OnDestroy {
+  run() {}
+}
+const double = function (n: number) { return n * 2; };
+export default (n: number) => double(n);
+EOF
+  cat >"$s/src/flow.js" <<'EOF'
+/* @flow strict-local */
+export type RecordId = string;
+export function lookup(id: RecordId): ?string {
+  return cache.get(id);
+}
+for (const key: string in cache) {}
+export class RecordStore {}
 EOF
   cat >"$s/src/headers.js" <<'EOF'
 import "setup"; const View = class {
@@ -105,6 +156,7 @@ export const
 }, c = 2;
 import "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; export const
 K=class Kept { retainedField; };
+export default class extends Base {}
 EOF
   cat >"$s/src/greet.ts" <<'EOF'
 export function greet(name: string): string {
@@ -163,6 +215,10 @@ EOF
   printf '# Guide\n\nverify-marker: guide\n' >"$s/docs/guide.md"
   # #2237: a directory-only pattern must keep a file with the same name.
   printf 'verify-marker: docs-file\n' >"$s/src/docs"
+  printf 'verify-marker: root-cache\n' >"$s/state.cache"
+  printf 'verify-marker: nested-cache\n' >"$s/src/state.cache"
+  printf 'verify-marker: root-plain\n' >"$s/.hgignore"
+  printf 'verify-marker: nested-plain\n' >"$s/src/.hgignore"
   printf 'dist/\n' >"$s/.gitignore"
   printf 'console.log("ignored by .gitignore");\n' >"$s/dist/bundle.js"
   # Boundary inputs, each taken from the repro of a past bug (PR number in the comment).
@@ -170,6 +226,13 @@ EOF
   printf 'verify-marker: npm-debug\n' >"$s/npm-debug.log.1"
   printf 'verify-marker: old-output\n' >"$s/repomix-output.1.xml"
   printf 'verify-marker: env-example\n' >"$s/.env.example"
+  # #2219: a wildcard ending in a slash must exclude the directory's contents.
+  mkdir -p "$s/cmake-build-debug"
+  printf 'verify-marker: cmake-build\n' >"$s/cmake-build-debug/d.txt"
+  # #2157: leading blank lines count, and the first line of text keeps its indentation.
+  printf '\n\n    indented first\nsecond\n' >"$s/indented.txt"
+  # #814: a Go build constraint looks like a line comment.
+  printf '//go:build linux\n\npackage main // Go comment\n' >"$s/src/main.go"
   # #1622: a nested .gitignore keeps applying even when `--ignore '**/.gitignore'` hides the file itself.
   mkdir -p "$s/pkg"
   printf '*.draft\n' >"$s/pkg/.gitignore"
@@ -181,6 +244,14 @@ EOF
   printf 'verify-marker: exclude-file\n' >"$s/gen-notes.txt"
   local f
   for f in a.ts b.ts qa.ts '{a,b}.ts' 'q?.ts' 'x[1]'; do printf '// verify-marker: literal %s\n' "$f" >"$s/literal/$f"; done
+  # A JavaScript class keeps its constructor in --compress output, as a TypeScript class does.
+  cat >"$s/src/Gauge.js" <<'EOF'
+export class Gauge {
+  constructor(label) {
+    this.label = label;
+  }
+}
+EOF
   # Keep the enclosing declarations as well as their methods.
   cat > "$s/src/counter.h" <<'EOF'
 namespace metrics {
@@ -227,6 +298,15 @@ EOF
 int metrics::Counter::value() const {
   return counter_value;
 }
+EOF
+  cat > "$s/src/pair.h" <<'EOF'
+#include <utility>
+#define EXP
+EXP
+template<class Element>
+struct Pair : std::pair<Element, Element> {
+  void reset() = delete;
+};
 EOF
   local fixtures="$REPO_ROOT/tests/core/treeSitter/fixtures"
   cp "$fixtures/rust/declarations.rs" "$fixtures/php/declarations.php" "$s/src/"
@@ -318,6 +398,9 @@ EOF
     printf '%s\n' "KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQJAIJLixBy2qpFoS4DSmoEm"
     printf '%s\n' "-----END RSA ""PRIVATE KEY-----"
   } >"$s/config/credentials.pem"
+  # #2195: the GCP service account rule needs a .json path. Assemble the fake key as above.
+  printf '{"type":"service_account","private_key_id":"fake-id","private_key":"%s %s fake"}\n' \
+    '-----BEGIN' 'PRIVATE KEY-----' >"$s/config/account.json"
   # Deterministic git history so --include-logs/--include-diffs output is stable across runs.
   (
     cd "$s"
@@ -328,12 +411,24 @@ EOF
     # .git/info/exclude: an anchored wildcard folder drops its contents, not a file with a matching name.
     printf '/gen-*/\n' >>.git/info/exclude
     git add -A && git -c commit.gpgsign=false commit -qm 'feat: Initial sample'
+    git update-ref refs/tags/release/v1 HEAD
     printf '\nverify-marker: second commit\n' >>README.md
     export GIT_AUTHOR_DATE='2026-01-02T00:00:00Z' GIT_COMMITTER_DATE='2026-01-02T00:00:00Z'
     git add -A && git -c commit.gpgsign=false commit -qm 'docs: Update README'
     # Uncommitted change for --include-diffs.
     printf 'export const uncommitted = true;\n' >>src/greet.ts
     code_md '```' new >docs/code.md
+  )
+  # A diff above execFile's default 1 MiB maxBuffer must not be dropped. Its own repo keeps the other diffs small.
+  local l="$VERIFY_RUN/large-diff"
+  rm -rf "$l" && mkdir -p "$l"
+  (
+    cd "$l"
+    git init -q -b main .
+    printf 'small\n' >small.txt
+    printf 'first\n' >large.txt
+    git add -A && git -c user.name=verify -c user.email=verify@example.invalid -c commit.gpgsign=false commit -qm 'feat: Large file'
+    awk 'BEGIN { for (i = 1; i <= 40000; i++) print "verify-marker: large diff line " i }' >>large.txt
   )
   echo "$s"
 }
@@ -349,6 +444,36 @@ cmd_baseline() {
   (cd "$b" && npm ci --no-audit --no-fund --ignore-scripts --loglevel=error && npm run build --silent) >"$VERIFY_RUN/baseline-build.log" 2>&1 \
     || die "baseline build failed, see $VERIFY_RUN/baseline-build.log"
   echo "baseline $(cat "$b/.verify-ref") built at $b"
+}
+
+check_case_table() {
+  # Read the script so the optional remote case counts even when VERIFY_REMOTE is unset.
+  awk '
+    function fail(message) { print "cases:    " message; failed = 1 }
+    NR == FNR {
+      # Each case is on its own line, optionally after environment assignments.
+      if (match($0, /^ *([A-Z_]+=[^ ]* +)*run_case +[a-z0-9-]+/)) {
+        n = split(substr($0, RSTART, RLENGTH), words, / +/)
+        cases[words[n]] = 1
+      }
+      next
+    }
+    /^ *\| *Case *\|/ { table = 1; next }
+    table && !/^ *\|/ { exit }
+    table && $2 !~ /^ *:?-+:? *$/ {
+      n = split($2, names, /[[:space:]\/]+/)
+      for (i = 1; i <= n; i++) if (names[i] != "") listed[names[i]] = 1
+    }
+    END {
+      if (!length(cases)) fail("no run_case calls found in verify.sh")
+      if (!length(listed)) fail("no case rows found in SKILL.md")
+      if (failed) exit 1
+      for (name in cases) if (!(name in listed)) fail("add " name " to the SKILL.md table")
+      for (name in listed) if (!(name in cases)) fail("remove " name " from the SKILL.md table")
+      if (!failed) print "cases:    " length(cases) " listed in SKILL.md"
+      exit failed
+    }
+  ' "$SCRIPT_DIR/verify.sh" FS='|' "$SCRIPT_DIR/../SKILL.md" | LC_ALL=C sort
 }
 
 cmd_doctor() {
@@ -377,6 +502,7 @@ cmd_doctor() {
   else
     echo "sample:   MISSING. Run: VERIFY_RUN=$VERIFY_RUN $0 sample"; ok=0
   fi
+  check_case_table || ok=0
   if [ "$ok" = 1 ]; then echo "doctor:   OK"; else echo "doctor:   FAIL"; return 1; fi
 }
 
@@ -395,16 +521,23 @@ run_case() {
     shift
     launcher+=(-e 'import { pathToFileURL } from "node:url"; await import(pathToFileURL(process.argv[1]).href)' -- "$ROOT/bin/repomix.cjs")
   fi
-  if [ "$stdin" = - ]; then
-    (cd "$VERIFY_RUN/sample" && node "${launcher[@]}" "$@" -o "$out") >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+  if [ "$name" = split-output ]; then
+    # #1921: write inside a fresh input directory with a part left over from a previous pack.
+    local split
+    split="$(mktemp -d "$TMPDIR/split.XXXXXX")"
+    printf 'verify-marker: old-part\n' >"$split/pack.2.xml"
+    printf 'verify-marker: keep\n' >"$split/keep.txt"
+    (cd "$split" && node "${launcher[@]}" "$@" -o pack.xml) >"$EVID/$name.log" 2>&1 </dev/null || code=$?
+    if [ -f "$split/pack.1.xml" ]; then mv "$split/pack.1.xml" "$out"; fi
   else
+    if [ "$stdin" = - ]; then stdin=/dev/null; fi
     (cd "$VERIFY_RUN/sample" && node "${launcher[@]}" "$@" -o "$out") >"$EVID/$name.log" 2>&1 <"$stdin" || code=$?
   fi
   echo "$code" >"$EVID/$name.exit"
   # Absolute run paths differ between runs; normalize them so base/head logs diff cleanly.
   sed -i.bak "s|$VERIFY_RUN|\$RUN|g" "$EVID/$name.log" && rm -f "$EVID/$name.log.bak"
   local mark=ok; [ "$code" = "$want" ] || { mark="UNEXPECTED (want $want)"; FAILS=$((FAILS + 1)); }
-  # Some successful cases (plain, parsable-lines) have no content checks.
+  # The plain case has no content check.
   if [ "$want" = 0 ] && [ "$code" = 0 ] && [ ! -s "$out" ]; then
     mark="MISSING OR EMPTY"
     FAILS=$((FAILS + 1))
@@ -458,11 +591,23 @@ cmd_cli() {
   run_case json             0 - --style json
   run_case plain            0 - --style plain
   run_case parsable-lines   0 - --style xml --parsable-style --output-show-line-numbers
+  run_case split-output     0 - --split-output 1mb
   run_case compress         0 - --compress
+  run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines
+  # Comment removal sends the other transforms through the file processing worker.
+  run_case transform-lines  0 - --include src/payload.ts --remove-comments --remove-empty-lines \
+    --truncate-base64 --output-show-line-numbers
   run_case include-ignore   0 - --include 'src/**,docs/**' --ignore '**/*.py'
+  run_case default-env      0 - "$VERIFY_RUN/dotenv"
+  run_case include-through-file 0 - --include 'src/docs/**,docs/guide.md'
+  run_case include-outside  0 - --include "**,$VERIFY_RUN/outside/**"
+  run_case include-parent-relative 0 - --include '**,../outside/**,!**/skip.md' --ignore '**/b.ts'
+  run_case include-absolute 0 - --include "$VERIFY_RUN/sample/**"
+  run_case exclude-absolute 0 - --include "!$VERIFY_RUN/sample/src/**"
   run_case stdin            0 "$VERIFY_RUN/stdin-paths.txt" --stdin
   run_case git-logs-diffs   0 - --include-logs --include-logs-count 5 --include-diffs
+  run_case git-large-diff   0 - ../large-diff --include small.txt --include-diffs
   run_case no-security      0 - --no-security-check
   run_case config           0 - -c "$VERIFY_RUN/verify.config.json"
   run_case token-budget     1 - --token-budget 10
@@ -470,7 +615,41 @@ cmd_cli() {
   run_case remote-redact    1 - --verbose --remote 'https://example.invalid/o/r?%74oken=verify-value&ref=main' -c relative.json
   expect remote-redact has   '%74oken=***&ref=main' log
   expect remote-redact lacks 'verify-value' log
+  # Keep both ls-remote and fetch offline. Only the first commit lacks the README marker.
+  local remoteConfig="$VERIFY_RUN/remote.gitconfig"
+  git config --file "$remoteConfig" "url.file://$VERIFY_RUN/sample.insteadOf" https://example.invalid/o/r.git
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-tag 0 - \
+    --remote 'https://example.invalid/o/r/-/tags/release%2Fv1' --include README.md
+  expect remote-tag has 'A disposable repo'
+  expect remote-tag lacks 'verify-marker: second commit'
+  expect remote-tag lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-release 0 - \
+    --remote 'https://example.invalid/o/r/releases/tag/release/v1' --include README.md
+  expect remote-release has 'A disposable repo'
+  expect remote-release lacks 'verify-marker: second commit'
+  expect remote-release lacks 'is ignored' log
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-raw 0 - \
+    --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include README.md
+  expect remote-raw has 'A disposable repo'
+  expect remote-raw lacks 'verify-marker: second commit'
+  if [ "$label" = head ]; then
+    expect remote-raw lacks 'is ignored' log
+  fi
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-include 0 - \
+    --remote 'https://example.invalid/o/r/raw/tag/release/v1/README.md' --include src/app.ts
+  expect remote-include has '<file path="src/app.ts">'
+  expect remote-include lacks '<file path="README.md">'
+  if [ "$label" = head ]; then
+    expect remote-include once 'The path "README.md" in the remote URL is ignored. Files are selected using --include.' log
+    expect remote-include lacks 'whole repository' log
+    expect remote-include lacks 'To pack only' log
+  fi
+  GIT_CONFIG_GLOBAL="$remoteConfig" GIT_ALLOW_PROTOCOL=file run_case remote-page 0 - \
+    --remote 'https://example.invalid/o/r/-/issues/1' --include README.md
+  expect remote-page has 'verify-marker: second commit'
+  expect remote-page once 'the default branch' log
   run_case ignore-wildcard  0 - --ignore '**/.*'
+  run_case ignore-wildcard-dir 0 - --ignore '**/cmake-build-*/'
   run_case ignore-directory 0 - --ignore 'docs/'
   run_case ignore-contents 0 - --ignore '**/docs/**'
   run_case ignore-negation  0 - --ignore 'gen-*,app.ts,!gen-notes.txt,!gen-out/'
@@ -487,9 +666,22 @@ cmd_cli() {
   printf 'src/greet.ts filter=verify-repomix\n' >"$repos/filtered/.gitattributes"
   run_case git-partial      0 - "$repos/partial" --include-logs --include-diffs
   run_case git-filtered     0 - "$repos/filtered" --include-diffs
+  # Stage one blob under enough paths to exceed 64 MiB. Leave the worktree diff unchanged.
+  cp -R "$VERIFY_RUN/large-diff" "$repos/over-limit"
+  (
+    cd "$repos/over-limit"
+    blob="$(git hash-object -w large.txt)"
+    awk -v blob="$blob" 'BEGIN { for (i = 1; i <= 50; i++) printf "100644 %s\tcopy-%d.txt\n", blob, i }' |
+      git update-index --index-info
+    git ls-files 'copy-*' | git update-index --skip-worktree --stdin
+  )
+  run_case git-over-limit   0 - "$repos/over-limit" --include small.txt --include-diffs
   # Keep Git offline even if host validation changes.
   GIT_ALLOW_PROTOCOL=file run_case remote-metadata 1 - --remote 'http://[64:ff9b::169.254.169.254]/owner/repo'
   expect remote-metadata has 'cloud instance metadata endpoint' log
+  GIT_ALLOW_PROTOCOL=ssh GIT_SSH_VARIANT=ssh GIT_SSH_COMMAND='sh "$VERIFY_RUN/verify-ssh"' \
+    run_case remote-ssh-port 0 - --remote 'ssh://deploy@git.example.invalid:2222/group/subgroup/repo.git' --include README.md
+  expect remote-ssh-port has 'verify-marker: second commit'
   if [ "${VERIFY_REMOTE:-0}" = 1 ]; then
     run_case remote 0 - --remote https://github.com/octocat/Hello-World --style markdown
     expect remote has '## File: README'
@@ -505,7 +697,12 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: exclude-folder'
   expect xml             has   'verify-marker: exclude-file'
   expect xml             lacks 'MIIBOgIBAAJBAKj34'
+  expect xml             lacks '<file path="config/account.json">'
   expect no-security     has   'MIIBOgIBAAJBAKj34'
+  expect no-security     has   '<file path="config/account.json">'
+  expect parsable-lines  has   '3:     indented first'
+  expect split-output    has   'verify-marker: keep'
+  expect split-output    lacks 'verify-marker: old-part'
   expect compress        has   '⋮----'
   if [ "$label" = head ]; then
     expect compress        has   '@Entity'
@@ -529,12 +726,19 @@ cmd_cli() {
     expect compress        has   'private count = 0'
     expect compress        has   'reset = () =>'
     expect compress        lacks 'this.count = 0'
+    expect compress        has   'constructor(label)'
     expect compress        has   'export const LIMIT = 10'
     expect compress        has   'export declare const version: string;'
+    expect compress        once  '/** Reads one value */'
+    expect compress        once  'get(id: string): T;'
     expect compress        has   'const View = class extends Base'
     expect compress        has   'firstId = 1'
     expect compress        has   'function makeView()'
     expect compress        twice 'class Local'
+    expect compress        once  'export function* ids(): Generator<number>'
+    expect compress        lacks 'yield 42;'
+    expect compress        once  'implements OnInit,'
+    expect compress        once  'OnDestroy'
     expect compress        has   'exports["x-y"] = function(x)'
     expect compress        has   '[Symbol.iterator]()'
     expect compress        has   "'test implements'()"
@@ -547,6 +751,19 @@ cmd_cli() {
     expect compress        once  'export const c = 2'
     expect compress        has   'K=class Kept'
     expect compress        has   'retainedField'
+    expect compress        has   'export type RecordId = string;'
+    expect compress        has   'export function lookup(id: RecordId): ?string'
+    expect compress        has   'export class RecordStore'
+    expect compress        lacks 'return cache.get(id)'
+    expect flow-stripped   has   'export type RecordId = string;'
+    expect flow-stripped   has   'export function lookup(id: RecordId): ?string'
+    expect flow-stripped   has   'export class RecordStore'
+    expect flow-stripped   lacks 'return cache.get(id)'
+    expect compress        once  'const double = function (n: number)'
+    expect compress        once  'export default (n: number) =>'
+    expect compress        once  'export default class extends Base'
+    expect compress        lacks 'return n * 2;'
+    expect compress        lacks '=> double(n)'
   fi
   expect compress        has   "export * from './a.js';"
   expect compress        has   "require('./setup');"
@@ -556,8 +773,31 @@ cmd_cli() {
   expect remove-comments has   'export class Counter'
   expect remove-comments lacks 'Line comment'
   expect remove-comments lacks 'Docstring'
+  expect remove-comments has   '//go:build linux'
+  expect remove-comments lacks 'Go comment'
+  expect xml             has   'b3IgUmVwb21peC4='
+  expect transform-lines has   '1: export const label = "sample";'
+  expect transform-lines has   '2: export const payload = "data:text/plain;base64,QSBzbWFsbCBzYW1wbGUgcGF5bG9hZCBm...";'
+  expect transform-lines lacks 'payload comment'
+  expect transform-lines lacks 'b3IgUmVwb21peC4='
   expect include-ignore  has   'verify-marker: guide'
   expect include-ignore  lacks 'def add'
+  expect default-env     has   'verify-marker: env-mode'
+  expect default-env     lacks 'verify-marker: env-skip'
+  expect include-through-file has   'verify-marker: guide'
+  expect include-through-file lacks 'verify-marker: docs-file'
+  expect include-outside has   '<file path="src/app.ts">'
+  expect include-outside has   '<file path="../outside/a.ts">'
+  expect include-outside has   'verify-marker: outside-include'
+  expect include-parent-relative has   'verify-marker: outside-include'
+  expect include-parent-relative lacks 'verify-marker: outside-drop'
+  expect include-absolute lacks 'verify-marker: root-plain'
+  expect include-absolute lacks 'verify-marker: root-cache'
+  expect include-absolute has   '<file path="src/state.cache">'
+  expect include-absolute has   'verify-marker: nested-plain'
+  expect include-absolute has   'verify-marker: nested-cache'
+  expect exclude-absolute has   '<file path="README.md">'
+  expect exclude-absolute lacks 'verify-marker: nested-cache'
   expect stdin           has   '<file path="README.md">'
   expect stdin           lacks '<file path="src/greet.ts">'
   expect git-logs-diffs  has   'docs: Update README'
@@ -571,6 +811,10 @@ cmd_cli() {
     expect git-partial   lacks 'Git logs ('
     expect git-partial   lacks 'Files are sorted by Git change count'
     expect git-filtered  lacks '+export const uncommitted = true;'
+    expect git-large-diff  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  once  'The Git diff of the staged changes is larger than 64 MiB and was left out of the output.' log
+    expect git-over-limit  has   '+verify-marker: large diff line 40000'
+    expect git-over-limit  lacks 'copy-1.txt'
   fi
   expect config          has   'verify-marker: config'
   expect config          has   '## File: src/app.ts'
@@ -580,6 +824,9 @@ cmd_cli() {
   expect xml             lacks 'verify-marker: nested-draft'
   expect ignore-wildcard has   '<file path="src/app.ts">'
   expect ignore-wildcard lacks 'verify-marker: env-example'
+  expect xml             has   'verify-marker: cmake-build'
+  expect ignore-wildcard-dir has   '<file path="src/app.ts">'
+  expect ignore-wildcard-dir lacks 'verify-marker: cmake-build'
   expect ignore-directory has   'verify-marker: docs-file'
   expect ignore-directory lacks 'verify-marker: guide'
   expect ignore-contents  has   'verify-marker: docs-file'
@@ -626,7 +873,7 @@ cmd_cli() {
   expect compress        has   'uint256 x;'
   expect compress        has   'uint256 public constant LIMIT ='
   expect compress        lacks '1000 ether;'
-  expect compress        has   'constructor('
+  expect compress        has   'uint256 initial) {'
   expect compress        has   'template <Number T>'
   if [ "$label" = head ]; then
     expect compress        has   'PACKET_READ = 1 << 0,'
@@ -652,9 +899,12 @@ cmd_cli() {
     expect compress        has   'extern int legacy [[deprecated]];'
     expect compress        has   'int disabled;'
     expect compress        has   'int metrics::Counter::value() const'
+    expect compress        has   'template<class Element>'
+    expect compress        has   'struct Pair : std::pair<Element, Element> {'
     expect compress        lacks 'return counter_value;'
   fi
   expect compress        lacks 'balance = initial'
+  expect compress        lacks 'this.label = label'
   expect compress        twice 'def display(self)'
   expect compress        lacks 'return self.name'
   expect compress        has   'const props = defineProps<{ title: string }>()'
@@ -764,6 +1014,10 @@ cmd_mcp() {
   root="$(root_for "$label")"
   [ "${2:-}" = --sandbox ] && sandbox=(--sandbox)
   mkdir -p "$VERIFY_RUN/evidence"
+  # Route the prompt's remote to the sample and forbid network access even if the rewrite stops matching.
+  export VERIFY_MCP_REMOTE=https://codeberg.org/verify/sample.git
+  export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_COUNT=1
+  export GIT_CONFIG_KEY_0="url.file://$VERIFY_RUN/sample.insteadOf" GIT_CONFIG_VALUE_0="$VERIFY_MCP_REMOTE"
   (cd "$VERIFY_RUN/sample" && node "$SCRIPT_DIR/mcp-call.mjs" "$root/bin/repomix.cjs" ${sandbox[@]+"${sandbox[@]}"}) \
     | tee "$VERIFY_RUN/evidence/mcp-$label${sandbox[*]:+-sandbox}.json"
 }
@@ -778,7 +1032,7 @@ cmd_run() {
 
 cmd_cleanup() {
   need_run
-  # Keep evidence/; remove the baseline checkout, sample repo and repomix temp state.
+  # Keep evidence/; remove the baseline checkout, sample repos and repomix temp state.
   find "$VERIFY_RUN" -mindepth 1 -maxdepth 1 ! -name evidence -exec rm -rf {} +
   echo "kept evidence: $VERIFY_RUN/evidence ($(find "$VERIFY_RUN/evidence" -type f | wc -l | tr -d ' ') files)"
 }

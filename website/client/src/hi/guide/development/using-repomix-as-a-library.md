@@ -1,233 +1,118 @@
 ---
 title: Repomix को लाइब्रेरी के रूप में उपयोग करना
-description: Local directories या remote repositories pack करने, core APIs access करने और applications में AI-ready codebase output integrate करने के लिए Repomix को Node.js library की तरह उपयोग करें।
+description: अपने Node.js एप्लिकेशन में Repomix से लोकल डायरेक्टरी या रिमोट रिपॉजिटरी को AI के लिए एक फ़ाइल में पैक करें। कोर API से हर फ़ाइल के टोकन गिनें।
 ---
 
 # Repomix को लाइब्रेरी के रूप में उपयोग करना
 
-Repomix को एक स्टैंडअलोन CLI टूल के रूप में उपयोग करने के अलावा, आप इसे अपने JavaScript या TypeScript प्रोजेक्ट में एक लाइब्रेरी के रूप में भी उपयोग कर सकते हैं।
+आप Repomix को कमांड लाइन से चलाने के अलावा अपने Node.js एप्लिकेशन में भी सीधे इस्तेमाल कर सकते हैं। यह JavaScript और TypeScript दोनों के साथ काम करता है। नीचे दिए गए उदाहरण TypeScript में हैं।
 
 ## इंस्टॉलेशन
 
-अपने प्रोजेक्ट में Repomix को लाइब्रेरी के रूप में इंस्टॉल करें:
+अपने प्रोजेक्ट में Repomix को डिपेंडेंसी के रूप में इंस्टॉल करें।
 
 ```bash
-# npm के साथ
 npm install repomix
-
-# yarn के साथ
-yarn add repomix
-
-# pnpm के साथ
-pnpm add repomix
 ```
+
+अगर आप Yarn या pnpm इस्तेमाल करते हैं, तो `yarn add repomix` या `pnpm add repomix` चलाएँ।
 
 ## बुनियादी उपयोग
 
-Repomix को अपने कोड में इम्पोर्ट करें और उपयोग करें:
+शुरुआत करने का सबसे आसान तरीका `runCli` फ़ंक्शन है। इसे पैक की जाने वाली डायरेक्टरी की सूची, वर्किंग डायरेक्टरी और [कमांड लाइन विकल्पों](../command-line-options.md) के अनुरूप `CliOptions` दें। इस उदाहरण में `packProject()` मौजूदा डायरेक्टरी का कोड कंप्रेस करके `output.xml` में लिखता है।
 
 ```typescript
-import { processRepository } from 'repomix';
+import { runCli, type CliOptions } from 'repomix';
 
-async function main() {
-  const result = await processRepository({
-    path: './path/to/repository',
-    outputStyle: 'xml',
-    outputFile: 'output.xml',
-  });
-
-  console.log(`Processed ${result.fileCount} files with ${result.tokenCount} tokens`);
-}
-
-main().catch(console.error);
-```
-
-## विकल्प
-
-Repomix API निम्नलिखित विकल्पों का समर्थन करता है:
-
-```typescript
-interface RepomixOptions {
-  // रिपॉजिटरी पथ या URL
-  path?: string;
-  remote?: string;
-  remoteBranch?: string;
-
-  // आउटपुट विकल्प
-  outputStyle?: 'xml' | 'markdown' | 'plain';
-  outputFile?: string;
-
-  // फिल्टरिंग विकल्प
-  include?: string | string[];
-  ignore?: string | string[];
-
-  // प्रोसेसिंग विकल्प
-  removeComments?: boolean;
-  compress?: boolean;
-
-  // सुरक्षा विकल्प
-  securityCheck?: boolean;
-
-  // टोकन काउंटिंग विकल्प
-  tokenCounter?: 'gpt-4' | 'gpt-3.5-turbo' | 'claude' | 'llama' | 'gemini';
-}
-```
-
-## उदाहरण
-
-### लोकल रिपॉजिटरी प्रोसेसिंग
-
-```typescript
-import { processRepository } from 'repomix';
-
-async function processLocalRepo() {
-  const result = await processRepository({
-    path: './my-project',
-    outputStyle: 'markdown',
-    outputFile: 'output.md',
-    include: ['src/**/*.ts', 'docs/**/*.md'],
-    ignore: ['**/*.test.ts', '**/node_modules/**'],
-    removeComments: true,
+// मौजूदा डायरेक्टरी को चुने हुए विकल्पों के साथ प्रोसेस करें
+async function packProject() {
+  const options: CliOptions = {
+    output: 'output.xml',
+    style: 'xml',
     compress: true,
-  });
+    quiet: true
+  };
 
-  return result;
+  const result = await runCli(['.'], process.cwd(), options);
+  return result?.packResult;
 }
 ```
 
-### रिमोट रिपॉजिटरी प्रोसेसिंग
+`version: true` जैसे कुछ विकल्पों के साथ `runCli` कोई परिणाम नहीं लौटाता। इसलिए उदाहरण में `?.` का इस्तेमाल किया गया है। पैकिंग पूरी होने पर `result.packResult` में ये आँकड़े मिलते हैं।
+
+- `totalFiles` - प्रोसेस की गई फ़ाइलों की संख्या
+- `totalCharacters` - पूरे आउटपुट में अक्षरों की कुल संख्या
+- `totalTokens` - पूरे आउटपुट में टोकन की कुल संख्या, जिससे आप जाँच सकते हैं कि आउटपुट LLM की कॉन्टेक्स्ट सीमा में आता है या नहीं
+- `fileCharCounts` - हर फ़ाइल में अक्षरों की संख्या, फ़ाइल के पथ के अनुसार
+- `fileTokenCounts` - हर फ़ाइल में टोकन की संख्या, फ़ाइल के पथ के अनुसार
+
+स्थानीय डायरेक्टरी पैक करते समय `runCli` भी CLI की तरह कॉन्फ़िगरेशन फ़ाइल लोड करता है: डिफ़ॉल्ट रूप से वर्किंग डायरेक्टरी की फ़ाइल, और वह न हो तो ग्लोबल फ़ाइल। यह फ़ाइल आपके दिए गए विकल्पों के साथ कैसे मिलती है, यह जानने के लिए [कॉन्फ़िगरेशन](/hi/guide/configuration) देखें।
+
+फ़ाइलें चुनने या छोड़ने के लिए `include` और `ignore` में पैटर्न को कॉमा से अलग करके एक स्ट्रिंग में दें। `removeComments` से कोड की टिप्पणियाँ हटा सकते हैं, `securityCheck` से सुरक्षा जाँच नियंत्रित कर सकते हैं और `tokenCountEncoding` से टोकन गिनने की एन्कोडिंग चुन सकते हैं।
+
+प्रगति की जानकारी पाने के लिए `runCli` के चौथे आर्ग्युमेंट के रूप में कॉलबैक दें। इसे हर बार एक स्ट्रिंग मिलती है। त्रुटियाँ सँभालने के लिए `await packProject()` को `try...catch` में रखें। अगर आपको पूरा आउटपुट एक स्ट्रिंग के रूप में चाहिए, तो पैकिंग के बाद `output.xml` पढ़ें।
+
+## रिमोट रिपॉजिटरी प्रोसेस करना
+
+रिमोट रिपॉजिटरी डाउनलोड करके पैक करने के लिए `remote` में उसका URL दें। कोई खास ब्रांच या टैग चुनने के लिए `remoteBranch` का इस्तेमाल करें।
 
 ```typescript
-import { processRepository } from 'repomix';
+import { runCli, type CliOptions } from 'repomix';
 
-async function processRemoteRepo() {
-  const result = await processRepository({
-    remote: 'https://github.com/user/repo',
-    remoteBranch: 'main',
-    outputStyle: 'xml',
-    outputFile: 'output.xml',
-  });
+// GitHub रिपॉजिटरी डाउनलोड करके प्रोसेस करें
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
+    remote: repoUrl,
+    output: 'output.xml',
+    compress: true
+  };
 
-  return result;
+  return await runCli(['.'], process.cwd(), options);
 }
 ```
 
 > [!NOTE]
-> सुरक्षा के लिए, रिमोट रिपॉजिटरी में मौजूद कॉन्फिग फाइलें डिफॉल्ट रूप से लोड नहीं की जाती हैं। रिमोट रिपॉजिटरी की कॉन्फिग पर भरोसा करने के लिए, विकल्पों में `remoteTrustConfig: true` जोड़ें, या `REPOMIX_REMOTE_TRUST_CONFIG=true` एनवायरनमेंट वेरिएबल सेट करें।
+> सुरक्षा के लिए Repomix डिफ़ॉल्ट रूप से रिमोट रिपॉजिटरी की कॉन्फ़िगरेशन फ़ाइलें लोड नहीं करता। अगर आपको रिपॉजिटरी की कॉन्फ़िगरेशन पर भरोसा है, तो विकल्पों में `remoteTrustConfig: true` जोड़ें या एनवायरनमेंट वेरिएबल `REPOMIX_REMOTE_TRUST_CONFIG=true` सेट करें।
 
-### आउटपुट स्ट्रिंग के रूप में प्राप्त करना
+## कोर कंपोनेंट का उपयोग करना
 
-```typescript
-import { processRepository } from 'repomix';
-
-async function getOutputAsString() {
-  const result = await processRepository({
-    path: './my-project',
-    outputStyle: 'markdown',
-    // outputFile को छोड़ दें
-  });
-
-  // आउटपुट स्ट्रिंग के रूप में वापस आता है
-  console.log(result.output);
-  
-  return result.output;
-}
-```
-
-## एडवांस्ड उपयोग
-
-### कस्टम टोकन काउंटर
+अगर आप हर चरण को खुद नियंत्रित करना चाहते हैं, तो Repomix के लो-लेवल API का सीधे इस्तेमाल करें। इस उदाहरण में `mergeConfigs` डिफ़ॉल्ट सेटिंग्स से कॉन्फ़िगरेशन तैयार करता है। टोकन गिनने से पहले `await tokenCounter.init()` ज़रूर चलाएँ।
 
 ```typescript
-import { processRepository, createTokenCounter } from 'repomix';
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function useCustomTokenCounter() {
-  // कस्टम टोकन काउंटर फंक्शन
-  const myTokenCounter = createTokenCounter('gpt-4');
-  
-  const result = await processRepository({
-    path: './my-project',
-    tokenCounter: myTokenCounter,
-  });
-  
-  console.log(`Total tokens: ${result.tokenCount}`);
-}
-```
+async function analyzeFiles(directory: string) {
+  // फ़ाइलें खोजें और उनकी सामग्री पढ़ें
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
 
-### प्रोग्रेस कॉलबैक
+  // टोकन गिनें
+  const tokenCounter = new TokenCounter('o200k_base');
+  await tokenCounter.init();
 
-```typescript
-import { processRepository } from 'repomix';
-
-async function withProgressCallback() {
-  const result = await processRepository({
-    path: './my-project',
-    onProgress: (info) => {
-      console.log(`Processing: ${info.currentFile} (${info.processedFiles}/${info.totalFiles})`);
-    },
-  });
-  
-  return result;
-}
-```
-
-### एरर हैंडलिंग
-
-```typescript
-import { processRepository } from 'repomix';
-
-async function withErrorHandling() {
-  try {
-    const result = await processRepository({
-      path: './non-existent-path',
-    });
-    
-    return result;
-  } catch (error) {
-    console.error('Repomix प्रोसेसिंग एरर:', error.message);
-    // एरर हैंडलिंग लॉजिक
-  }
-}
-```
-
-## वेब एप्लिकेशन में उपयोग
-
-Repomix को वेब एप्लिकेशन में भी उपयोग किया जा सकता है, लेकिन कुछ सीमाएं हैं:
-
-```typescript
-import { processContent } from 'repomix';
-
-async function processInBrowser() {
-  // फाइल कंटेंट का एक ऑब्जेक्ट
-  const files = {
-    'src/index.ts': 'console.log("Hello, world!");',
-    'README.md': '# My Project\n\nThis is a sample project.',
-  };
-  
-  const result = await processContent({
-    files,
-    outputStyle: 'markdown',
-  });
-  
-  return result.output;
+  // विश्लेषण के नतीजे लौटाएँ
+  return processedFiles.map(file => ({
+    path: file.path,
+    tokens: tokenCounter.countTokens(file.content)
+  }));
 }
 ```
 
 ## बंडलिंग
 
-Rolldown या esbuild जैसे टूल्स के साथ repomix को बंडल करते समय, कुछ डिपेंडेंसी को external रखना होगा और WASM फाइलों को कॉपी करना होगा:
+Rolldown या esbuild जैसे टूल से Repomix को बंडल करते समय `tinypool` को बाहरी डिपेंडेंसी (`external`) के रूप में रखें। यह वर्कर थ्रेड शुरू करने के लिए फ़ाइल पथ का इस्तेमाल करता है।
 
-**External डिपेंडेंसी (बंडल नहीं की जा सकती):**
-- `tinypool` - फाइल पाथ का उपयोग करके वर्कर थ्रेड्स स्पॉन करता है
+इन WASM फ़ाइलों को भी कॉपी करें।
 
-**कॉपी करने के लिए WASM फाइलें:**
-- `web-tree-sitter.wasm` → बंडल किए गए JS के समान डायरेक्टरी (कोड कंप्रेशन फीचर के लिए आवश्यक)
-- Tree-sitter लैंग्वेज फाइलें → `REPOMIX_WASM_DIR` एनवायरनमेंट वेरिएबल द्वारा निर्दिष्ट डायरेक्टरी
+- कोड कंप्रेशन के लिए `web-tree-sitter.wasm` को बंडल की गई JavaScript फ़ाइल वाली डायरेक्टरी में रखें।
+- अलग-अलग भाषाओं की Tree-sitter WASM फ़ाइलें उस डायरेक्टरी में रखें जिसका पथ `REPOMIX_WASM_DIR` एनवायरनमेंट वेरिएबल में दिया गया है।
 
-एक कार्यशील उदाहरण के लिए, [website/server/scripts/bundle.mjs](https://github.com/yamadashy/repomix/blob/main/website/server/scripts/bundle.mjs) देखें।
+इसका एक उदाहरण [website/server/scripts/bundle.mjs](https://github.com/yamadashy/repomix/blob/main/website/server/scripts/bundle.mjs) में देखें।
 
-## अगला क्या है?
+## वास्तविक उदाहरण
 
-- [विकास गाइड](index.md) पढ़ें
-- [AI-सहायक विकास टिप्स](../tips/best-practices.md) का अन्वेषण करें
-- [कमांड लाइन विकल्पों](../command-line-options.md) के बारे में अधिक जानें
+[repomix.com](https://repomix.com/hi/) रिमोट रिपॉजिटरी को प्रोसेस करने के लिए सर्वर पर Repomix लाइब्रेरी का इस्तेमाल करता है। इसका कोड [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts) में देखें।
+
+[Repomix में योगदान देने की गाइड](./index.md) और [AI-सहायक विकास के टिप्स](../tips/best-practices.md) भी देखें।

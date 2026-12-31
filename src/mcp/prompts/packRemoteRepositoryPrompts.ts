@@ -9,9 +9,9 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
   mcpServer.registerPrompt(
     'pack_remote_repository',
     {
-      description: 'Pack a remote GitHub repository for analysis',
+      description: 'Pack a remote Git repository for analysis',
       argsSchema: z.object({
-        repository: z.string().describe('GitHub repository URL or owner/repo format (e.g., "yamadashy/repomix")'),
+        repository: z.string().describe('Git repository URL, or owner/repo for GitHub (e.g., "yamadashy/repomix")'),
         includePatterns: z
           .string()
           .optional()
@@ -33,10 +33,10 @@ export const registerPackRemoteRepositoryPrompt = (mcpServer: McpServer) => {
             role: 'user',
             content: {
               type: 'text',
-              text: `Please analyze the GitHub repository at ${repository}.
+              text: `Please analyze the Git repository at ${repository}.
 
 First, use the pack_remote_repository tool with these parameters:
-- repository: "${repository}"
+- remote: "${repository}"
 ${includePatterns ? `- includePatterns: "${includePatterns}"` : ''}
 ${ignorePatterns ? `- ignorePatterns: "${ignorePatterns}"` : ''}
 

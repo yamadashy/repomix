@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { braceExpand } from 'minimatch';
 import { z } from 'zod';
+import { runMigrationAction } from '../../cli/actions/migrationAction.js';
 import type { CliOptions } from '../../cli/types.js';
 import { defaultFilePathMap } from '../../config/configSchema.js';
 import { splitPatterns } from '../../shared/patternUtils.js';
@@ -46,7 +47,7 @@ const packCodebaseInputSchema = z.object({
     .boolean()
     .default(false)
     .describe(
-      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
+      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
     ),
   includePatterns: z
     .string()
@@ -89,6 +90,7 @@ export const registerPackCodebaseTool = (
     formatPackToolResponse,
     removeToolWorkspace,
     runCliPreservingLogLevel,
+    runMigrationAction,
   },
 ) => {
   const inputSchema = packCodebaseInputSchema.extend({
@@ -150,6 +152,9 @@ export const registerPackCodebaseTool = (
           } catch {
             return buildMcpToolErrorResponse({ errorMessage: `Error: directory not found: ${directory}` });
           }
+        } else {
+          // Reject before creating a workspace. Stdin carries JSON-RPC.
+          await deps.runMigrationAction(targetDirectory, 'reject');
         }
 
         tempDir = await deps.createToolWorkspace();
@@ -166,6 +171,7 @@ export const registerPackCodebaseTool = (
           securityCheck: true,
           topFilesLen: topFilesLength,
           quiet: true,
+          skipMigration: true,
           signal,
           // Untrusted-workspace lockdown — one set, all gated on --sandbox:
           //  - skip EVERY config file: the workspace's repomix.config.* AND the

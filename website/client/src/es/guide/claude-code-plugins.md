@@ -56,7 +56,7 @@ Plugin fundamental que proporciona analisis de codigo impulsado por IA a traves 
 - Empaquetar repositorios locales y remotos
 - Buscar salidas empaquetadas
 - Leer archivos de salida generados
-- Compresion automatica Tree-sitter (reduccion de aproximadamente 70% de tokens)
+- Compresión Tree-sitter opcional (hasta un 70% menos de tokens)
 
 ### 2. repomix-commands (Plugin de Comandos Slash)
 
@@ -84,6 +84,8 @@ Agente de analisis de repositorios impulsado por IA que explora bases de codigo 
 1. Ejecuta `npx repomix@latest` para empaquetar el repositorio
 2. Usa herramientas Grep y Read para buscar eficientemente la salida
 3. Proporciona analisis integral sin consumir contexto excesivo
+
+Para explorar repositorios de esta forma en otros asistentes de IA compatibles con el formato Agent Skills, instale la [skill Repomix Explorer](/es/guide/repomix-explorer-skill).
 
 ## Ejemplos de Uso
 
@@ -145,10 +147,10 @@ Otros ejemplos:
 
 ## Recursos Relacionados
 
-- [Documentacion del Servidor MCP](/guide/mcp-server) - Aprenda sobre el servidor MCP subyacente
-- [Configuracion](/guide/configuration) - Personalice el comportamiento de Repomix
-- [Seguridad](/guide/security) - Comprenda las caracteristicas de seguridad
-- [Opciones de Linea de Comandos](/guide/command-line-options) - Opciones CLI disponibles
+- [Documentacion del Servidor MCP](/es/guide/mcp-server) - Aprenda sobre el servidor MCP subyacente
+- [Configuracion](/es/guide/configuration) - Personalice el comportamiento de Repomix
+- [Seguridad](/es/guide/security) - Comprenda las caracteristicas de seguridad
+- [Opciones de Linea de Comandos](/es/guide/command-line-options) - Opciones CLI disponibles
 
 ## Codigo Fuente de los Plugins
 

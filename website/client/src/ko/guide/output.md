@@ -20,7 +20,7 @@ repomix --style xml
 XML 형식은 AI 처리에 최적화되어 있습니다:
 
 ```xml
-이 파일은 전체 코드베이스를 하나의 문서로 통합한 것입니다...
+This file is a merged representation of the entire codebase...
 
 <file_summary>
 (메타데이터 및 AI 지시사항)
@@ -28,9 +28,9 @@ XML 형식은 AI 처리에 최적화되어 있습니다:
 
 <directory_structure>
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 </directory_structure>
 
 <files>
@@ -41,6 +41,13 @@ src/
 
 <git_logs>
 <git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
 <files>
@@ -49,14 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -80,43 +79,43 @@ repomix --style markdown
 Markdown은 읽기 쉬운 형식을 제공합니다:
 
 ````markdown
-이 파일은 전체 코드베이스를 하나의 문서로 통합한 것입니다...
+This file is a merged representation of the entire codebase...
 
-# 파일 요약
+# File Summary
 (메타데이터 및 AI 지시사항)
 
-# 디렉토리 구조
+# Directory Structure
 ```
 src/
-index.ts
-utils/
-helper.ts
+  utils/
+    helper.ts
+  index.ts
 ```
 
-# 파일
+# Files
 
 ## File: src/index.ts
 ```typescript
 // 파일 내용
 ```
 
-# Git 로그
+# Git Logs
 
-## 커밋: 2025-08-20 00:47:19 +0900
-**메시지:** feat(cli): Add --include-logs option for git commit history
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
 
-**파일:**
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
 - README.md
 - src/cli/cliRun.ts
 - src/core/git/gitCommand.ts
 - src/core/git/gitLogHandle.ts
 - src/core/output/outputGenerate.ts
-
-## 커밋: 2025-08-21 00:09:43 +0900
-**메시지:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-
-**파일:**
-- .github/workflows/ratchet-update.yml
 ````
 
 ## JSON 형식
@@ -130,19 +129,14 @@ JSON 형식은 camelCase 속성명을 사용하는 구조화되고 프로그래�
 ```json
 {
   "fileSummary": {
-    "generationHeader": "이 파일은 Repomix에 의해 전체 코드베이스를 하나의 문서로 통합한 것입니다.",
-    "purpose": "이 파일에는 저장소 전체 콘텐츠의 압축된 표현이 포함되어 있습니다...",
-    "fileFormat": "콘텐츠는 다음과 같이 구성되어 있습니다...",
-    "usageGuidelines": "- 이 파일은 읽기 전용으로 취급해야 합니다...",
-    "notes": "- 일부 파일은 .gitignore 규칙에 따라 제외될 수 있습니다..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "지정된 경우의 사용자 정의 헤더 텍스트",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
     "src/index.js": "// 파일 내용",
     "src/utils.js": "// 파일 내용"
@@ -214,7 +208,7 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # 여러 확장자와 일치하는 파일 경로 추출
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## 일반 텍스트 형식
@@ -225,33 +219,40 @@ repomix --style plain
 
 출력 구조:
 ```text
-이 파일은 전체 코드베이스를 하나의 문서로 통합한 것입니다...
+This file is a merged representation of the entire codebase...
 
-================
-파일 요약
-================
+================================================================
+File Summary
+================================================================
 (메타데이터 및 AI 지시사항)
 
-================
-디렉토리 구조
-================
+================================================================
+Directory Structure
+================================================================
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 
-================
-파일
-================
+================================================================
+Files
+================================================================
 
 ================
 File: src/index.ts
 ================
 // 파일 내용
 
+================================================================
+Git Logs
+================================================================
 ================
-Git 로그
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
 ================
+
 ================
 Date: 2025-08-20 00:47:19 +0900
 Message: feat(cli): Add --include-logs option for git commit history
@@ -261,13 +262,6 @@ Files:
   - src/core/git/gitCommand.ts
   - src/core/git/gitLogHandle.ts
   - src/core/output/outputGenerate.ts
-================
-
-================
-Date: 2025-08-21 00:09:43 +0900
-Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-Files:
-  - .github/workflows/ratchet-update.yml
 ================
 ```
 
@@ -285,11 +279,12 @@ Files:
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
+
+[GitHub Actions](/ko/guide/github-actions)에서는 Repomix 액션의 `style` 파라미터로 형식을 지정합니다.
 
 ## 관련 리소스
 

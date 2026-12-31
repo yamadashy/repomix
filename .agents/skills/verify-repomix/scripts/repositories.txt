@@ -1,0 +1,24 @@
+c curl/curl c2b9400db02290aeb4bcf0e3bcb1261ca50ec5ba lib/**/*.c lib/**/*.h
+cpp fmtlib/fmt a2d597b3260d4073e9714aca7bc02bedce138701 **/*.cc **/*.h
+cpp google/googletest 163739d459d87f4ff3b7ca3095309dea461e1d70 **/*.cc **/*.h
+cpp google/leveldb 29465588d3dfdc80fba5e198037582b8fdb5dd60 **/*.cc **/*.h
+c_sharp JamesNK/Newtonsoft.Json aa5337a19beb99e513d36c7a8c0b17fff4f4ad26 Src/Newtonsoft.Json/**/*.cs
+css animate-css/animate.css 3f8ab233dbbd9d2fe577528d2296382954be3d1a source/**/*.css
+dart felangel/bloc 57a02264a155b6146deffbce7c0f19a4d8b2bbb5 **/*.dart
+elixir elixir-lang/elixir d223984d5b1e12d0ee5609725c619d5af569bf51 lib/**/*.ex lib/**/*.exs
+go gin-gonic/gin 83c3daf63456e7c05774e27678c345cad2f11a8d **/*.go
+java google/guava 8828ed0cfa6f7c2b396982d87648854f5e8fc7a1 guava/src/**/*.java
+javascript expressjs/express 2b40687138943154feb41dbf378b3c795db54c72 **/*.js
+javascript facebook/react 599f5cd016e136d27f191af4312be13d20284397 packages/**/*.js packages/**/*.jsx
+kotlin Kotlin/kotlinx.coroutines c4b492a719ab8e944c183cb7f00d8ba494fc2715 **/*.kt
+lua nvim-lua/plenary.nvim 74b06c6c75e4eeb3108ec01852001636d85a932b **/*.lua
+php laravel/framework c3757b88030258f9e126183904065afc1f61c503 src/**/*.php
+python pydantic/pydantic 9b7d695f1a77d838387f71b3051546bc5a7b918e **/*.py
+ruby ruby/rake 09a299d8f43047b7685a65e1862163a23581346a **/*.rb
+rust tokio-rs/tokio 96a844a2f519b94690bba31e7f7d526339e3933f tokio/**/*.rs
+solidity OpenZeppelin/openzeppelin-contracts b7be722c5d5f006966283276e445f049a172973e contracts/**/*.sol
+swift swiftlang/swift-syntax 54fe234b7946bc74195d6143fa903ed28b0eba2c Sources/**/*.swift
+tsx apollographql/apollo-client 6da69fa5053832fdc507536c07cc535510efb6bf **/*.tsx
+typescript emberjs/ember.js d2443bde28909c2d1faf74bf88d910561e37c3f1 packages/**/*.ts
+typescript nestjs/nest 258a85c2d4f9900f5b7aa714bf5f5754180709be **/*.ts
+vue element-plus/element-plus d2d7112f80b2dc1c2c6b5fb142ae45a726cac07a packages/**/*.vue

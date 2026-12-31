@@ -20,7 +20,7 @@ repomix --style xml
 XMLフォーマットはAI処理に最適化されています。
 
 ```xml
-このファイルは、コードベース全体を1つのドキュメントにまとめた表現です...
+This file is a merged representation of the entire codebase...
 
 <file_summary>
 （メタデータとAI向けの使用説明）
@@ -28,18 +28,25 @@ XMLフォーマットはAI処理に最適化されています。
 
 <directory_structure>
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 </directory_structure>
 
 <files>
-<file path="src/index.js">
+<file path="src/index.ts">
 // ファイルの内容がここに表示されます
 </file>
 </files>
 
 <git_logs>
+<git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
 <git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
@@ -49,14 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -84,43 +83,43 @@ repomix --style markdown
 Markdownは読みやすいフォーマットを提供します。
 
 ````markdown
-このファイルは、コードベース全体を1つのドキュメントにまとめた表現です...
+This file is a merged representation of the entire codebase...
 
-# ファイルサマリー
+# File Summary
 （メタデータとAI向けの使用説明）
 
-# ディレクトリ構造
+# Directory Structure
 ```
 src/
-index.ts
-utils/
-helper.ts
+  utils/
+    helper.ts
+  index.ts
 ```
 
-# ファイル
+# Files
 
 ## File: src/index.ts
 ```typescript
 // ファイルの内容がここに表示されます
 ```
 
-# Gitログ
+# Git Logs
 
-## コミット: 2025-08-20 00:47:19 +0900
-**メッセージ:** feat(cli): Add --include-logs option for git commit history
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
 
-**ファイル:**
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
 - README.md
 - src/cli/cliRun.ts
 - src/core/git/gitCommand.ts
 - src/core/git/gitLogHandle.ts
 - src/core/output/outputGenerate.ts
-
-## コミット: 2025-08-21 00:09:43 +0900
-**メッセージ:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-
-**ファイル:**
-- .github/workflows/ratchet-update.yml
 ````
 
 ## JSONフォーマット
@@ -134,19 +133,14 @@ JSONフォーマットは、camelCase形式のプロパティ名を使用した�
 ```json
 {
   "fileSummary": {
-    "generationHeader": "このファイルは、Repomixによってコードベース全体を1つのドキュメントにまとめた表現です。",
-    "purpose": "このファイルには、リポジトリ全体のコンテンツをパックした表現が含まれています...",
-    "fileFormat": "コンテンツは以下のように構成されています...",
-    "usageGuidelines": "- このファイルは読み取り専用として扱ってください...",
-    "notes": "- 一部のファイルは.gitignoreルールに基づいて除外されている可能性があります..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "指定された場合のカスタムヘッダーテキスト",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
     "src/index.js": "// ファイルの内容がここに表示されます",
     "src/utils.js": "// ファイルの内容がここに表示されます"
@@ -218,7 +212,7 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # 複数の拡張子にマッチするファイルパスを抽出
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## プレーンテキストフォーマット
@@ -229,38 +223,40 @@ repomix --style plain
 
 出力の構造
 ```text
-このファイルは、コードベース全体を1つのドキュメントにまとめた表現です...
+This file is a merged representation of the entire codebase...
 
-================
-ファイルサマリー
-================
+================================================================
+File Summary
+================================================================
 （メタデータとAI向けの使用説明）
 
-================
-ディレクトリ構造
-================
+================================================================
+Directory Structure
+================================================================
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
+
+================================================================
+Files
+================================================================
 
 ================
-ファイル
-================
-
-================
-File: src/index.js
+File: src/index.ts
 ================
 // ファイルの内容がここに表示されます
 
+================================================================
+Git Logs
+================================================================
 ================
-File: src/utils.js
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
 ================
-// ファイルの内容がここに表示されます
 
-================
-Gitログ
-================
 ================
 Date: 2025-08-20 00:47:19 +0900
 Message: feat(cli): Add --include-logs option for git commit history
@@ -270,13 +266,6 @@ Files:
   - src/core/git/gitCommand.ts
   - src/core/git/gitLogHandle.ts
   - src/core/output/outputGenerate.ts
-================
-
-================
-Date: 2025-08-21 00:09:43 +0900
-Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-Files:
-  - .github/workflows/ratchet-update.yml
 ================
 ```
 
@@ -294,11 +283,12 @@ Files:
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
+
+[GitHub Actions](/ja/guide/github-actions)では、Repomixのアクションの`style`パラメータで形式を指定します。
 
 ## 関連リソース
 

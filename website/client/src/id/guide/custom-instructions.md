@@ -10,10 +10,10 @@ Repomix memungkinkan Anda menambahkan instruksi khusus ke output yang dihasilkan
 
 ## Penggunaan Dasar
 
-Untuk menambahkan instruksi khusus, gunakan flag `--instructions`:
+Untuk menambahkan instruksi di awal output, gunakan flag `--header-text`:
 
 ```bash
-repomix --instructions "Ini adalah proyek React yang menggunakan TypeScript. Perhatikan pola komponen yang digunakan."
+repomix --header-text "Ini adalah proyek React yang menggunakan TypeScript. Perhatikan pola komponen yang digunakan."
 ```
 
 ## Menggunakan File Instruksi
@@ -21,7 +21,7 @@ repomix --instructions "Ini adalah proyek React yang menggunakan TypeScript. Per
 Untuk instruksi yang lebih panjang atau kompleks, Anda dapat menyimpannya dalam file dan mereferensikannya:
 
 ```bash
-repomix --instructions-file path/to/instructions.txt
+repomix --instruction-file-path path/to/instructions.txt
 ```
 
 ## Konfigurasi
@@ -31,7 +31,7 @@ Anda juga dapat menentukan instruksi dalam file konfigurasi Anda:
 ```json
 {
   "output": {
-    "instructions": "Ini adalah proyek React yang menggunakan TypeScript. Perhatikan pola komponen yang digunakan."
+    "headerText": "Ini adalah proyek React yang menggunakan TypeScript. Perhatikan pola komponen yang digunakan."
   }
 }
 ```
@@ -41,7 +41,7 @@ Atau menggunakan file instruksi:
 ```json
 {
   "output": {
-    "instructionsFile": "path/to/instructions.txt"
+    "instructionFilePath": "path/to/instructions.txt"
   }
 }
 ```

@@ -41,8 +41,8 @@ description: "입력, 출력, 파일 선택, 원격 저장소, 설정, 보안, �
 | `--split-output <size>` | 출력을 여러 번호가 매겨진 파일로 분할 (예: `repomix-output.1.xml`); `500kb`, `2mb`, `1.5mb` 등의 크기 지정 |
 | `--include-empty-directories` | 디렉토리 구조에 파일이 없는 폴더 포함 |
 | `--include-full-directory-structure` | `--include` 패턴 사용 시에도 디렉토리 구조 섹션에 전체 저장소 트리 표시 |
-| `--no-git-sort-by-changes` | git 변경 빈도별 파일 정렬 비활성화 (기본값: 가장 자주 변경된 파일 우선) |
-| `--include-diffs` | 작업 트리와 스테이징된 변경사항을 보여주는 git diff 섹션 추가 |
+| `--no-git-sort-by-changes` | Git 변경 빈도에 따른 정렬을 비활성화합니다. 기본적으로 자주 변경된 파일일수록 뒤에 표시됩니다. |
+| `--include-diffs` | 처음 지정한 디렉터리가 속한 저장소의 변경 사항을 스테이징 여부에 따라 나누어 표시합니다. Git diff에는 `--include`나 `--ignore`로 제외한 파일의 변경 사항도 포함될 수 있습니다. |
 | `--include-logs` | 메시지와 변경 파일이 포함된 git 커밋 히스토리 추가 |
 | `--include-logs-count <count>` | `--include-logs`와 함께 포함할 최근 커밋 수 (기본값: `50`) |
 
@@ -60,7 +60,7 @@ description: "입력, 출력, 파일 선택, 원격 저장소, 설정, 보안, �
 
 | 옵션 | 설명 |
 |------|------|
-| `--remote <url>` | 원격 저장소 클론 및 패키징 (GitHub URL 또는 `user/repo` 형식) |
+| `--remote <url>` | 원격 저장소의 스냅샷을 다운로드하여 패키징 (GitHub URL 또는 `user/repo` 형식) |
 | `--remote-branch <name>` | 사용할 특정 브랜치, 태그 또는 커밋 (기본값: 저장소의 기본 브랜치) |
 | `--remote-trust-config` | 원격 저장소의 설정 파일을 신뢰하고 로드합니다. 신뢰된 설정은 명령을 실행하거나 로컬 파일을 읽을 수 있으므로, 완전히 신뢰하는 저장소에서만 사용하세요 (보안상 기본적으로 비활성화). 대화형 터미널에서는 설정을 표시하고 확인을 요청합니다 |
 
@@ -77,7 +77,7 @@ description: "입력, 출력, 파일 선택, 원격 저장소, 설정, 보안, �
 
 ## 토큰 수 옵션
 - `--token-count-encoding <encoding>`: 카운팅용 토크나이저 모델: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4) 등 (기본값: o200k_base)
-- `--token-budget <number>`: 패키징된 출력이 N개의 토큰을 초과하면 0이 아닌 종료 코드로 실패합니다. CI 파이프라인과 에이전트 워크플로에서 출력을 대상 모델의 컨텍스트 윈도우 내로 유지하기 위한 가드로 유용합니다. 출력은 여전히 생성되며, 종료 코드만 오버플로를 알립니다
+- `--token-budget <number>`: 토큰 한도를 초과하면 Repomix가 출력을 기록한 뒤 0이 아닌 종료 코드로 종료됩니다. `--watch`를 사용하면 오류를 표시하고 감시를 계속합니다. CI 파이프라인과 에이전트 워크플로에서 출력을 대상 모델의 컨텍스트 윈도우 내로 유지하기 위한 가드로 유용합니다.
 
 ## MCP 옵션
 - `--mcp`: AI 도구 통합을 위한 Model Context Protocol 서버로 실행
@@ -87,7 +87,7 @@ description: "입력, 출력, 파일 선택, 원격 저장소, 설정, 보안, �
 
 | 옵션 | 설명 |
 |------|------|
-| `--skill-generate [name]` | Claude Agent Skills 형식 출력을 `.claude/skills/<name>/` 디렉토리에 생성 (이름 생략 시 자동 생성) |
+| `--skill-generate [name]` | Claude Agent Skill을 생성합니다(이름 생략 가능). 개인용 또는 프로젝트용 디렉터리를 선택하거나 `--skill-output`으로 경로를 지정하세요. |
 | `--skill-project-name <name>` | 생성된 Skills 설명에 사용되는 프로젝트 이름을 재정의 |
 | `--skill-output <path>` | 스킬 출력 디렉토리 경로를 직접 지정 (위치 선택 프롬프트 건너뜀) |
 | `-f, --force` | 모든 확인 프롬프트 건너뜀 (스킬 디렉토리 덮어쓰기, 원격 설정 신뢰) |
@@ -96,7 +96,7 @@ description: "입력, 출력, 파일 선택, 원격 저장소, 설정, 보안, �
 
 - `-w, --watch`: 파일 변경을 감시하고 자동으로 다시 패킹합니다. 새 파일, 변경된 파일, 삭제된 파일이 감지되며, 빠르게 연속되는 변경은 디바운스(300 ms)되고, 다시 빌드할 때마다 타임스탬프가 출력됩니다. 중지하려면 `Ctrl+C`를 누르세요.
 
-감시 모드는 로컬 디렉터리에서만 작동하므로 `--remote`, 위치 인수로 전달된 원격 저장소 URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, `--copy`와 함께 사용할 수 없습니다. 이러한 제한은 옵션을 명령줄에서 설정하든 구성 파일에서 설정하든 동일하게 적용됩니다.
+감시 모드는 로컬 디렉터리에서만 작동하므로 `--remote`, 위치 인수로 전달된 원격 저장소 URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, `--copy`와 함께 사용할 수 없습니다. 이러한 제한은 옵션을 명령줄에서 설정하든 구성 파일에서 설정하든 동일하게 적용됩니다. 작동 방식과 무시되는 파일은 [감시 모드](/ko/guide/watch-mode)를 참고하세요.
 
 ## 관련 리소스
 

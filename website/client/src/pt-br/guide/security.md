@@ -10,13 +10,13 @@ description: "Saiba como o Repomix usa Secretlint e verificações de segurança
 O Repomix usa o [Secretlint](https://github.com/secretlint/secretlint) para detectar informações confidenciais em seus arquivos:
 - Chaves de API
 - Tokens de acesso
-- Credenciais
+- Credenciais da AWS
 - Chaves privadas
-- Variáveis de ambiente
+- Strings de conexão com bancos de dados que contêm credenciais
 
 ## Configuração
 
-As verificações de segurança são habilitadas por padrão.
+As verificações de segurança são habilitadas por padrão. Isso também vale para a [action do Repomix para GitHub Actions](/pt-br/guide/github-actions).
 
 Desativar via CLI:
 ```bash
@@ -34,7 +34,7 @@ Ou em `repomix.config.json`:
 
 ## Medidas de Segurança
 
-1. **Tratamento de Arquivos Binários**: Os conteúdos de arquivos binários são excluídos da saída, mas seus caminhos são listados na estrutura de diretórios para uma visão completa do repositório
+1. **Tratamento de Arquivos Binários**: Os conteúdos de arquivos binários são excluídos da saída. Ao empacotar uma pasta local, seus caminhos continuam listados na estrutura de diretórios para uma visão completa do repositório
 2. **Compatível com Git**: Respeita os padrões do `.gitignore`
 3. **Detecção Automatizada**: Verifica problemas de segurança comuns:
     - Credenciais da AWS
@@ -125,14 +125,19 @@ Com `--stdout`, ou quando a saída padrão é redirecionada, o prompt não pode 
 
 Exemplo de saída:
 ```bash
-🔍 Verificação de Segurança:
+🔎 Security Check:
 ──────────────────
-2 arquivo(s) suspeito(s) detectados e excluídos:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Chave de acesso da AWS encontrada
-2. .env.local
-  - Senha do banco de dados encontrada
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+O Repomix omite o conteúdo desses arquivos. No caso dos diffs (`--include-diffs`) e do histórico de commits (`--include-logs`), ele apenas exibe um aviso e os mantém na saída, portanto confira o arquivo de saída antes de compartilhá-lo.
 
 ## Melhores Práticas
 

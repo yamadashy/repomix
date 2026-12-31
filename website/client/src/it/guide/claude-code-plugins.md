@@ -56,7 +56,7 @@ Plugin di base che fornisce analisi del codice alimentata dall'IA tramite l'inte
 - Impacchettare repository locali e remoti
 - Cercare negli output impacchettati
 - Leggere i file di output generati
-- Compressione Tree-sitter automatica (riduzione di circa il 70% dei token)
+- Compressione Tree-sitter opzionale (fino al 70% di token in meno)
 
 ### 2. repomix-commands (Plugin Comandi Slash)
 
@@ -84,6 +84,8 @@ Agente di analisi repository alimentato dall'IA che esplora intelligentemente le
 1. Esegue `npx repomix@latest` per impacchettare il repository
 2. Usa gli strumenti Grep e Read per cercare efficientemente l'output
 3. Fornisce un'analisi completa senza consumare contesto eccessivo
+
+Per esplorare i repository in questo modo con altri assistenti IA compatibili con il formato Agent Skills, installa la [skill Repomix Explorer](/it/guide/repomix-explorer-skill).
 
 ## Esempi d'Uso
 

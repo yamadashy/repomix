@@ -11,76 +11,55 @@ Repomix hỗ trợ bốn định dạng đầu ra:
 - JSON
 - Văn bản thuần túy
 
-Bạn có thể chỉ định định dạng đầu ra bằng cách sử dụng tùy chọn `--style`:
-
-```bash
-# XML (mặc định)
-repomix --style xml
-
-# Markdown
-repomix --style markdown
-
-# Văn bản thuần túy
-repomix --style plain
-```
-
 ## Định dạng XML
 
-Định dạng XML là định dạng mặc định và được khuyến nghị cho hầu hết các trường hợp sử dụng. Nó cung cấp cấu trúc rõ ràng và dễ dàng cho AI phân tích.
-
-Ví dụ về đầu ra XML:
-
-```xml
-<repository name="repomix" path="/path/to/repomix">
-  <stats>
-    <file_count>42</file_count>
-    <total_lines>1234</total_lines>
-    <total_tokens>5678</total_tokens>
-  </stats>
-  <top_files>
-    <file path="src/index.ts" lines="100" tokens="450" />
-    <file path="src/utils.ts" lines="80" tokens="320" />
-    <!-- ... -->
-  </top_files>
-  <files>
-    <file path="src/index.ts" language="typescript">
-      import { processRepository } from './core';
-      // Nội dung tệp...
-    </file>
-    <file path="src/utils.ts" language="typescript">
-      export function formatOutput(data) {
-        // Nội dung tệp...
-      }
-    </file>
-    <!-- ... -->
-  </files>
-  <git_logs>
-    <git_log_commit>
-      <date>2025-08-20 00:47:19 +0900</date>
-      <message>feat(cli): Add --include-logs option for git commit history</message>
-      <files>
-        README.md
-        src/cli/cliRun.ts
-        src/core/git/gitCommand.ts
-        src/core/git/gitLogHandle.ts
-        src/core/output/outputGenerate.ts
-      </files>
-    </git_log_commit>
-    <git_log_commit>
-      <date>2025-08-21 00:09:43 +0900</date>
-      <message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-      <files>
-        .github/workflows/ratchet-update.yml
-      </files>
-    </git_log_commit>
-  </git_logs>
-</repository>
+```bash
+repomix --style xml
 ```
 
-Định dạng XML đặc biệt hữu ích cho:
-- Cung cấp cấu trúc rõ ràng cho AI
-- Bao gồm siêu dữ liệu về mỗi tệp (ngôn ngữ, số dòng, số token)
-- Phân tích tự động bởi các công cụ
+Định dạng XML được tối ưu hóa cho việc xử lý bằng AI:
+
+```xml
+This file is a merged representation of the entire codebase...
+
+<file_summary>
+(Siêu dữ liệu và hướng dẫn cho AI)
+</file_summary>
+
+<directory_structure>
+src/
+  utils/
+    helper.ts
+  index.ts
+</directory_structure>
+
+<files>
+<file path="src/index.ts">
+// Nội dung tệp ở đây
+</file>
+</files>
+
+<git_logs>
+<git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
+<date>2025-08-20 00:47:19 +0900</date>
+<message>feat(cli): Add --include-logs option for git commit history</message>
+<files>
+README.md
+src/cli/cliRun.ts
+src/core/git/gitCommand.ts
+src/core/git/gitLogHandle.ts
+src/core/output/outputGenerate.ts
+</files>
+</git_log_commit>
+</git_logs>
+```
 
 ### Tại sao XML là định dạng mặc định?
 
@@ -93,57 +72,51 @@ Lựa chọn XML của chúng tôi chủ yếu được ảnh hưởng bởi cá
 
 ## Định dạng Markdown
 
-Định dạng Markdown cung cấp đầu ra dễ đọc hơn cho con người, đồng thời vẫn duy trì cấu trúc đủ tốt cho AI.
-
-Ví dụ về đầu ra Markdown:
-
-````markdown
-# Repository: repomix
-
-## Stats
-- File count: 42
-- Total lines: 1234
-- Total tokens: 5678
-
-## Top Files
-1. src/index.ts (100 lines, 450 tokens)
-2. src/utils.ts (80 lines, 320 tokens)
-...
-
-## Files
-
-### src/index.ts (typescript)
-```typescript
-import { processRepository } from './core';
-// Nội dung tệp...
+```bash
+repomix --style markdown
 ```
 
-### src/utils.ts (typescript)
+Markdown cung cấp định dạng dễ đọc:
+
+````markdown
+This file is a merged representation of the entire codebase...
+
+# File Summary
+(Siêu dữ liệu và hướng dẫn cho AI)
+
+# Directory Structure
+```
+src/
+  utils/
+    helper.ts
+  index.ts
+```
+
+# Files
+
+## File: src/index.ts
 ```typescript
-export function formatOutput(data) {
-  // Nội dung tệp...
-}
+// Nội dung tệp ở đây
 ```
 
 # Git Logs
-```
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
-```
-...
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
+- README.md
+- src/cli/cliRun.ts
+- src/core/git/gitCommand.ts
+- src/core/git/gitLogHandle.ts
+- src/core/output/outputGenerate.ts
 ````
-
-Định dạng Markdown đặc biệt hữu ích cho:
-- Đọc và xem xét bởi con người
-- Chia sẻ codebase trong các tài liệu hoặc wiki
-- Sử dụng với các công cụ hỗ trợ Markdown
 
 ## Định dạng JSON
 
@@ -156,22 +129,17 @@ repomix --style json
 ```json
 {
   "fileSummary": {
-    "generationHeader": "File này là đại diện được hợp nhất của toàn bộ codebase, được kết hợp thành một tài liệu duy nhất bởi Repomix.",
-    "purpose": "File này chứa đại diện được đóng gói của toàn bộ nội dung repository...",
-    "fileFormat": "Nội dung được tổ chức như sau...",
-    "usageGuidelines": "- File này nên được xử lý như chỉ đọc...",
-    "notes": "- Một số file có thể đã được loại trừ dựa trên quy tắc .gitignore..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "Văn bản header tùy chỉnh nếu được chỉ định",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
-    "src/index.js": "// Nội dung file ở đây",
-    "src/utils.js": "// Nội dung file ở đây"
+    "src/index.js": "// Nội dung tệp ở đây",
+    "src/utils.js": "// Nội dung tệp ở đây"
   },
   "instruction": "Hướng dẫn tùy chỉnh từ instructionFilePath"
 }
@@ -240,105 +208,83 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # Trích xuất đường dẫn file khớp với nhiều phần mở rộng
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## Định dạng văn bản thuần túy
 
-Định dạng văn bản thuần túy cung cấp đầu ra đơn giản nhất, không có định dạng đặc biệt.
-
-Ví dụ về đầu ra văn bản thuần túy:
-
+```bash
+repomix --style plain
 ```
-Repository: repomix
 
-Stats:
-File count: 42
-Total lines: 1234
-Total tokens: 5678
+Cấu trúc đầu ra:
+```text
+This file is a merged representation of the entire codebase...
 
-Top Files:
-1. src/index.ts (100 lines, 450 tokens)
-2. src/utils.ts (80 lines, 320 tokens)
-...
+================================================================
+File Summary
+================================================================
+(Siêu dữ liệu và hướng dẫn cho AI)
 
-Files:
+================================================================
+Directory Structure
+================================================================
+src/
+  utils/
+    helper.ts
+  index.ts
 
-File: src/index.ts (typescript)
-import { processRepository } from './core';
-// Nội dung tệp...
-
-File: src/utils.ts (typescript)
-export function formatOutput(data) {
-  // Nội dung tệp...
-}
+================================================================
+Files
+================================================================
 
 ================
+File: src/index.ts
+================
+// Nội dung tệp ở đây
+
+================================================================
 Git Logs
+================================================================
 ================
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
+================
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
-...
+================
+Date: 2025-08-20 00:47:19 +0900
+Message: feat(cli): Add --include-logs option for git commit history
+Files:
+  - README.md
+  - src/cli/cliRun.ts
+  - src/core/git/gitCommand.ts
+  - src/core/git/gitLogHandle.ts
+  - src/core/output/outputGenerate.ts
+================
 ```
 
-Định dạng văn bản thuần túy đặc biệt hữu ích cho:
-- Tương thích tối đa với các công cụ khác nhau
-- Trường hợp khi định dạng không quan trọng
-- Sử dụng với các công cụ AI cũ hơn có thể gặp khó khăn với XML hoặc Markdown
+## Sử dụng với các mô hình AI
 
-## Tùy chọn định dạng bổ sung
+Mỗi định dạng đều hoạt động tốt với các mô hình AI, nhưng hãy cân nhắc:
+- Dùng XML cho Claude (độ chính xác phân tích cao nhất)
+- Dùng Markdown khi cần dễ đọc
+- Dùng JSON để xử lý theo chương trình và tích hợp API
+- Dùng văn bản thuần túy khi cần sự đơn giản và khả năng tương thích rộng nhất
 
-Ngoài việc chọn định dạng đầu ra, Repomix cũng cung cấp các tùy chọn bổ sung để tùy chỉnh đầu ra:
+## Tùy chỉnh
 
-### Xóa bình luận
-
-Để xóa bình luận khỏi mã nguồn trong đầu ra:
-
-```bash
-repomix --remove-comments
+Đặt định dạng mặc định trong `repomix.config.json`:
+```json
+{
+  "output": {
+    "style": "xml"
+  }
+}
 ```
 
-Điều này có thể hữu ích để giảm kích thước đầu ra và tập trung vào mã thực tế.
-
-### Hiển thị số dòng
-
-Để bao gồm số dòng trong đầu ra:
-
-```bash
-repomix --show-line-numbers
-```
-
-Điều này giúp dễ dàng tham khảo các dòng cụ thể khi thảo luận về mã với AI.
-
-### Số lượng tệp hàng đầu
-
-Để chỉ định số lượng tệp hàng đầu để hiển thị trong tóm tắt:
-
-```bash
-repomix --top-files-length 20
-```
-
-Mặc định là 10 tệp.
-
-## Tên tệp đầu ra tùy chỉnh
-
-Để chỉ định tên tệp đầu ra:
-
-```bash
-repomix --output-file my-codebase.xml
-```
-
-Mặc định, Repomix sẽ tạo:
-- `repomix-output.xml` cho định dạng XML
-- `repomix-output.md` cho định dạng Markdown
-- `repomix-output.txt` cho định dạng văn bản thuần túy
+Trong [GitHub Actions](/vi/guide/github-actions), hãy chọn định dạng bằng tham số `style` của action Repomix.
 
 ## Tài nguyên liên quan
 

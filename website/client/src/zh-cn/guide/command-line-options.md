@@ -41,8 +41,8 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 | `--split-output <size>` | 将输出拆分为多个编号文件（例如 `repomix-output.1.xml`）；大小如 `500kb`、`2mb` 或 `1.5mb` |
 | `--include-empty-directories` | 在目录结构中包含没有文件的文件夹 |
 | `--include-full-directory-structure` | 即使使用 `--include` 模式，也在目录结构部分显示完整的仓库树 |
-| `--no-git-sort-by-changes` | 不按 git 更改频率排序文件（默认：最常更改的文件优先） |
-| `--include-diffs` | 添加显示工作树和暂存更改的 git diff 部分 |
+| `--no-git-sort-by-changes` | 禁用按 Git 更改频率排序。默认情况下，更改越频繁的文件越靠后。 |
+| `--include-diffs` | 分别显示首个指定目录所在仓库中已暂存和未暂存的更改。Git 差异中也可能包含被 `--include` 或 `--ignore` 排除的文件的更改。 |
 | `--include-logs` | 添加包含消息和更改文件的 git 提交历史 |
 | `--include-logs-count <count>` | 与 `--include-logs` 一起包含的最新提交数（默认：`50`） |
 
@@ -60,7 +60,7 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 
 | 选项 | 说明 |
 |------|------|
-| `--remote <url>` | 克隆并打包远程仓库（GitHub URL 或 `user/repo` 格式） |
+| `--remote <url>` | 下载并打包远程仓库的快照（GitHub URL 或 `user/repo` 格式） |
 | `--remote-branch <name>` | 要使用的特定分支、标签或提交（默认：仓库的默认分支） |
 | `--remote-trust-config` | 信任并加载远程仓库的配置文件。被信任的配置可以执行命令并读取本地文件，因此请仅对你完全信任的仓库使用（出于安全考虑默认禁用）。在交互式终端中会显示该配置并要求确认 |
 
@@ -77,7 +77,7 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 
 ## Token 计数选项
 - `--token-count-encoding <encoding>`: 用于计数的分词器模型：o200k_base（GPT-4o）、cl100k_base（GPT-3.5/4）等（默认：o200k_base）
-- `--token-budget <number>`: 当打包输出超过 N 个 token 时以非零退出码失败。可在 CI 流水线和 agent 工作流中作为防护，使输出保持在目标模型的上下文窗口内。输出仍会生成，仅由退出码标示溢出
+- `--token-budget <number>`: 如果超出 token 上限，Repomix 会写入输出并以非零状态码退出。使用 `--watch` 时，Repomix 会报告错误并继续监视。可在 CI 流水线和 agent 工作流中作为防护，使输出保持在目标模型的上下文窗口内。
 
 ## MCP 选项
 - `--mcp`: 作为AI工具集成的Model Context Protocol服务器运行
@@ -87,7 +87,7 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 
 | 选项 | 说明 |
 |------|------|
-| `--skill-generate [name]` | 生成 Claude Agent Skills 格式输出到 `.claude/skills/<name>/` 目录（省略名称时自动生成） |
+| `--skill-generate [name]` | 生成 Claude Agent Skill，名称可省略。可选择个人目录或项目目录，也可用 `--skill-output` 指定路径。 |
 | `--skill-project-name <name>` | 覆盖生成的 Skills 描述中使用的项目名称 |
 | `--skill-output <path>` | 直接指定技能输出目录路径（跳过位置选择提示） |
 | `-f, --force` | 跳过所有确认提示（技能目录覆盖、远程配置信任） |
@@ -96,7 +96,7 @@ description: 查阅 Repomix CLI 的所有选项，涵盖输入、输出、文件
 
 - `-w, --watch`: 监视文件更改并自动重新打包。会检测新增、修改和删除的文件，对快速连续的更改进行防抖处理（300 毫秒），并在每次重新构建后打印时间戳。按 `Ctrl+C` 停止。
 
-监视模式仅适用于本地目录，因此无法与 `--remote`、作为位置参数传入的远程仓库 URL、`--stdout`、`--stdin`、`--split-output`、`--skill-generate` 或 `--copy` 组合使用。无论该选项是在命令行还是在配置文件中设置，这些限制都适用。
+监视模式仅适用于本地目录，因此无法与 `--remote`、作为位置参数传入的远程仓库 URL、`--stdout`、`--stdin`、`--split-output`、`--skill-generate` 或 `--copy` 组合使用。无论该选项是在命令行还是在配置文件中设置，这些限制都适用。关于其工作原理和会忽略的文件，请参阅[监视模式](/zh-cn/guide/watch-mode)。
 
 ## 相关资源
 

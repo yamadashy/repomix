@@ -181,6 +181,91 @@ describe('parseRemoteValue (property)', () => {
     );
   });
 
+  test('keeps the owner and repository when ignoring a page on a fixed-path host', async () => {
+    const page = fc.constantFrom(
+      'wiki',
+      'wiki/Home',
+      'tags',
+      'branches',
+      'actions',
+      'projects',
+      'activity',
+      'packages',
+      'milestones',
+      'compare/main...dev',
+      'archive/main.zip',
+    );
+    await fc.assert(
+      fc.property(ownerRepoArb, ownerRepoArb, page, (owner, repo, route) => {
+        for (const host of ['github.com', 'bitbucket.org', 'codeberg.org', 'gitea.com']) {
+          const root = `https://${host}/${owner}/${repo}`;
+          expect(parseRemoteValue(`${root}/${route}`)).toEqual({
+            repoUrl: `${root}.git`,
+            remoteBranch: undefined,
+            ignoredPage: true,
+          });
+        }
+      }),
+    );
+  });
+
+  test('recovers a known ref and its path from a remote page URL', async () => {
+    const form = fc.constantFrom(
+      ['gitlab.com', '-/tags'],
+      ['git.example.org', '-/releases'],
+      ['bitbucket.org', 'branch'],
+      ['bitbucket.org', 'commits/branch'],
+      ['bitbucket.org', 'commits/tag'],
+      ['code.example.org', 'src/branch'],
+      ['code.example.org', 'src/tag'],
+      ['code.example.org', 'src/commit'],
+      ['codeberg.org', 'src/branch'],
+      ['gitea.com', 'src/tag'],
+      ['code.example.org', 'commits/branch'],
+      ['code.example.org', 'commits/tag'],
+      ['code.example.org', 'commits/commit'],
+      ['code.example.org', 'raw/branch'],
+      ['code.example.org', 'raw/tag'],
+      ['code.example.org', 'raw/commit'],
+    );
+    await fc.assert(
+      fc.property(
+        form,
+        ownerRepoArb,
+        ownerRepoArb,
+        refArb,
+        pathArb,
+        fc.boolean(),
+        ([host, route], owner, repo, ref, path, encoded) => {
+          const root = `https://${host}/${owner}/${repo}`;
+          const url = `${root}/${route}/${spellRef(ref, false, encoded)}/${spellSegments(path, false)}`;
+          const parsed = parseRemoteValue(url, [owner, repo, ref.split('/')[0], ref]);
+          expect(parsed.repoUrl).toBe(`${root}.git`);
+          expect(parsed.remoteBranch).toBe(ref);
+          expect(parsed.subpath).toEqual(
+            path ? { path, kind: route.startsWith('raw/') ? 'file' : 'unknown' } : undefined,
+          );
+          expect(parsed.ignoredPage).toBeUndefined();
+        },
+      ),
+    );
+  });
+
+  test('keeps the entire release tag for archives and clones without needing known refs', async () => {
+    await fc.assert(
+      fc.property(ownerRepoArb, ownerRepoArb, refArb, fc.boolean(), (owner, repo, ref, encoded) => {
+        const page = `${owner}/${repo}/releases/tag/${spellRef(ref, false, encoded)}`;
+        expect(parseGitHubRepoInfo(`https://github.com/${page}`)).toEqual({ owner, repo, ref });
+        for (const host of ['github.com', 'code.example.org', 'codeberg.org', 'gitea.com']) {
+          const url = `https://${host}/${page}`;
+          const expected = { repoUrl: `https://${host}/${owner}/${repo}.git`, remoteBranch: ref };
+          expect(parseRemoteValue(url)).toEqual(expected);
+          expect(parseRemoteValue(url, [ref.split('/')[0]])).toEqual(expected);
+        }
+      }),
+    );
+  });
+
   test('keeps the SHA of a permalink when known refs are named like parts of its path', async () => {
     await fc.assert(
       fc.property(githubUrlArb, shaArb, ({ owner, repo, kind, path, raw, otherRefs }, sha) => {

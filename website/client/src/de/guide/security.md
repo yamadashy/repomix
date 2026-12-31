@@ -10,13 +10,13 @@ description: "Erfahren Sie, wie Repomix Secretlint und Sicherheitsprüfungen nut
 Repomix verwendet [Secretlint](https://github.com/secretlint/secretlint) zur Erkennung sensibler Informationen in Ihren Dateien:
 - API-Schlüssel
 - Zugangstoken
-- Anmeldedaten
+- AWS-Anmeldedaten
 - Private Schlüssel
-- Umgebungsvariablen
+- Datenbank-URLs mit Anmeldedaten
 
 ## Konfiguration
 
-Sicherheitsprüfungen sind standardmäßig aktiviert.
+Sicherheitsprüfungen sind standardmäßig aktiviert. Das gilt auch für die [Repomix-Action für GitHub Actions](/de/guide/github-actions).
 
 Deaktivierung über CLI:
 ```bash
@@ -34,7 +34,7 @@ Oder in `repomix.config.json`:
 
 ## Sicherheitsmaßnahmen
 
-1. **Binärdateiverarbeitung**: Binärdateiinhalte werden von der Ausgabe ausgeschlossen, aber ihre Pfade werden in der Verzeichnisstruktur für eine vollständige Repository-Übersicht aufgelistet
+1. **Binärdateiverarbeitung**: Binärdateiinhalte werden von der Ausgabe ausgeschlossen. Wenn Sie einen lokalen Ordner packen, werden ihre Pfade weiterhin in der Verzeichnisstruktur aufgelistet, damit die Repository-Übersicht vollständig bleibt
 2. **Git-bewusst**: Berücksichtigt `.gitignore`-Muster
 3. **Automatische Erkennung**: Sucht nach häufigen Sicherheitsproblemen:
   - AWS-Anmeldedaten
@@ -125,14 +125,19 @@ Unter `--stdout`, oder wenn stdout umgeleitet wird, kann die Aufforderung nicht 
 
 Beispielausgabe:
 ```bash
-🔍 Sicherheitsprüfung:
+🔎 Security Check:
 ──────────────────
-2 verdächtige Datei(en) erkannt und ausgeschlossen:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - AWS-Zugriffsschlüssel gefunden
-2. .env.local
-  - Datenbank-Passwort gefunden
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+Den Inhalt solcher Dateien lässt Repomix weg. Bei Diffs (`--include-diffs`) und Commit-Logs (`--include-logs`) zeigt Repomix nur eine Warnung an und behält sie in der Ausgabe. Prüfen Sie die Ausgabedatei daher, bevor Sie sie teilen.
 
 ## Best Practices
 

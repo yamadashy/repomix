@@ -35,17 +35,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Nominasi Open Source Awards
-
-Kami merasa terhormat! Repomix telah dinominasikan untuk kategori **Powered by AI** di [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Ini tidak mungkin terjadi tanpa semua pengguna yang menggunakan dan mendukung Repomix. Terima kasih!
-
 ## Apa itu Repomix?
 
 Repomix adalah alat yang powerful yang mengemas seluruh codebase Anda ke dalam satu file yang ramah AI. Baik Anda sedang bekerja pada code review, refactoring, atau membutuhkan bantuan AI untuk proyek Anda, Repomix memudahkan berbagi seluruh konteks repository dengan alat AI.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Nominasi Open Source Awards
+
+Kami merasa terhormat! Repomix telah dinominasikan untuk kategori **Powered by AI** di [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Ini tidak mungkin terjadi tanpa semua pengguna yang menggunakan dan mendukung Repomix. Terima kasih!
 
 ## Mulai Cepat
 
@@ -140,7 +140,8 @@ Untuk mengemas repositori jarak jauh:
 # Menggunakan format singkat
 npx repomix --remote yamadashy/repomix
 
-# Menggunakan URL lengkap (mendukung cabang dan jalur tertentu)
+# URL lengkap repositori atau cabang
+# CLI memberi peringatan, mengabaikan subfolder dalam URL, dan mengemas seluruh repositori. Untuk memilih folder, gunakan --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -233,7 +234,7 @@ Repomix menawarkan fitur-fitur canggih untuk kasus penggunaan lanjutan. Berikut 
 
 - **[Server MCP](./guide/mcp-server)** - Integrasi Model Context Protocol untuk asisten AI
 - **[GitHub Actions](./guide/github-actions)** - Otomatisasi pengemasan codebase dalam alur kerja CI/CD
-- **[Kompresi Kode](./guide/code-compress)** - Kompresi cerdas berbasis Tree-sitter (~70% pengurangan token)
+- **[Kompresi Kode](./guide/code-compress)** - Mempertahankan struktur kode dan menghilangkan sebagian besar implementasi (hingga 70% lebih sedikit token)
 - **[Menggunakan sebagai Library](./guide/development/using-repomix-as-a-library)** - Integrasikan Repomix ke dalam aplikasi Node.js Anda
 - **[Instruksi Kustom](./guide/custom-instructions)** - Tambahkan prompt dan instruksi kustom ke output
 - **[Fitur Keamanan](./guide/security)** - Integrasi Secretlint bawaan dan pemeriksaan keamanan

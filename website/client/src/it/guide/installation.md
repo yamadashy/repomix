@@ -56,6 +56,8 @@ Funzionalità:
 
 Installala dal [Marketplace VSCode](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner).
 
+Per un'applicazione desktop e altri strumenti creati dalla community, consulta [Progetti della Community](/it/guide/community-projects).
+
 ## Estensione Browser
 
 Accedi istantaneamente a Repomix direttamente da qualsiasi repository GitHub! La nostra estensione Chrome aggiunge un pratico pulsante "Repomix" alle pagine dei repository GitHub.
@@ -73,7 +75,7 @@ Accedi istantaneamente a Repomix direttamente da qualsiasi repository GitHub! La
 ## Requisiti di Sistema
 
 - Node.js: ≥ 22.18.0
-- Git: Richiesto per l'elaborazione dei repository remoti
+- Git: Richiesto solo per [alcuni repository remoti](/it/guide/remote-repository-processing#prerequisiti) e, in un repository locale, per includere diff o log e ordinare i file per frequenza di modifica
 
 ## Verifica
 

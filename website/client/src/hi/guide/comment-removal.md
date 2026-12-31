@@ -20,7 +20,7 @@ repomix --remove-comments
 आप इसे अन्य विकल्पों के साथ संयोजित कर सकते हैं:
 
 ```bash
-repomix --remove-comments --style markdown --output-file output.md
+repomix --remove-comments --style markdown --output output.md
 ```
 
 ## कॉन्फिगरेशन फाइल में टिप्पणियां हटाना
@@ -29,7 +29,7 @@ repomix --remove-comments --style markdown --output-file output.md
 
 ```json
 {
-  "processing": {
+  "output": {
     "removeComments": true
   }
 }

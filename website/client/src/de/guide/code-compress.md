@@ -1,11 +1,11 @@
 ---
-title: "Code-Komprimierung"
-description: "Nutzen Sie Tree-sitter-basierte Code-Komprimierung in Repomix, um Token-Verbrauch zu senken und Imports, Exports, Klassen, Funktionen, Interfaces und Struktur zu erhalten."
+title: "Code-Komprimierung: Weniger Tokens an die KI senden"
+description: "Senken Sie die Token-Anzahl des Codes, den Sie an eine KI senden, um bis zu 70%. Die Code-Komprimierung von Repomix behält die Struktur wie Imports, Signaturen und Typen bei und lässt die meisten Funktionsrümpfe weg."
 ---
 
 # Code-Komprimierung
 
-Die Code-Komprimierung ist eine leistungsstarke Funktion, die wichtige Code-Strukturen intelligent extrahiert und dabei Implementierungsdetails entfernt. Dies ist besonders nützlich, um die Token-Anzahl zu reduzieren und gleichzeitig wichtige strukturelle Informationen über Ihre Codebasis beizubehalten.
+Die Code-Komprimierung verringert die Anzahl der Tokens, die Sie an eine KI senden: Sie behält die Struktur Ihres Codes bei und lässt den größten Teil der Implementierung weg. Nutzen Sie sie, wenn ein Modell den Aufbau einer Codebasis verstehen soll, aber nicht jede Zeile braucht. Sie eignet sich nicht, wenn das Modell die Logik lesen muss, zum Beispiel um einen Fehler zu finden oder eine Funktion umzuschreiben.
 
 > [!NOTE]
 > Dies ist eine experimentelle Funktion, die wir basierend auf Benutzerfeedback und praktischer Nutzung aktiv verbessern werden.
@@ -26,19 +26,34 @@ repomix --remote user/repo --compress
 
 ## Funktionsweise
 
-Der Komprimierungsalgorithmus verarbeitet Code mithilfe von Tree-Sitter-Parsing, um wesentliche strukturelle Elemente zu extrahieren und zu bewahren, während Implementierungsdetails entfernt werden.
+Repomix analysiert jede Datei mit Tree-sitter, behält die Deklarationen und lässt den größten Teil des Codes innerhalb von Funktionen weg.
 
-Die Komprimierung bewahrt:
+Erhalten bleiben:
+- Imports
 - Funktions- und Methodensignaturen
-- Schnittstellen- und Typdefinitionen
-- Klassenstrukturen und Eigenschaften
-- Wichtige strukturelle Elemente
+- Klassen, Interfaces und Typen mit ihren Feldern
+- Konstanten und Enum-Werte
+- Die erste Zeile längerer Werte, etwa von Arrays und Objekten
+- Kommentare, auch die meisten Kommentare innerhalb von Funktionen
 
-Während sie entfernt:
-- Funktions- und Methodenimplementierungen
-- Details zu Schleifen- und Bedingungslogik
-- Interne Variablendeklarationen
-- Implementierungsspezifischen Code
+Entfernt werden:
+- Funktions- und Methodenrümpfe
+- Schleifen und Bedingungen
+- Die meisten lokalen Variablen
+- Die übrigen Zeilen längerer Werte
+
+`⋮----` trennt die extrahierten Teile voneinander.
+
+### Unterschiede zwischen den Sprachen
+
+Die Listen oben beschreiben das übliche Ergebnis. Eine einzeilige Funktion kann zum Beispiel vollständig erhalten bleiben.
+
+- **JavaScript und TypeScript**: Konstanten auf oberster Ebene bleiben nur erhalten, wenn sie exportiert werden. Benannte Funktionsdeklarationen und Pfeilfunktionen bleiben in jedem Fall erhalten.
+- **Python**: Auch die meisten Zuweisungen an lokale Variablen bleiben erhalten, allerdings nur mit ihrer ersten Zeile.
+- **Go und Elixir**: Längere Werte von Paketvariablen und Modulattributen bleiben in der Regel vollständig erhalten.
+- **Kotlin**: Konstanten und Eigenschaften bleiben ohne ihre Werte erhalten.
+- **Lua**: Einfache lokale Konstanten wie Zahlen und Strings werden weggelassen.
+- **CSS**: Selektoren bleiben erhalten. Deklarationen in eigenen Zeilen werden weggelassen.
 
 ### Beispiel
 
@@ -46,6 +61,18 @@ Ursprünglicher TypeScript-Code:
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -73,12 +100,21 @@ Nach der Komprimierung:
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -87,6 +123,14 @@ interface Item {
   quantity: number;
 }
 ```
+
+## Token-Einsparung
+
+Die Komprimierung kann die Token-Anzahl Ihres Codes um bis zu 70% senken, je nach Sprache und Codestil. Das ist ein Richtwert und keine feste Obergrenze. Die meisten vollständig gepackten Repositorys sparen weniger.
+
+Wir haben zehn Open-Source-Repositorys vollständig gepackt, jeweils mit und ohne `--compress`. Neun davon sparten 35 bis 65%. Beim zehnten, LocalSend, waren es 23%, weil der Dart-Code dort größtenteils aus generierten Übersetzungsdateien besteht.
+
+Testdateien schrumpfen oft stärker als anderer Code. Dateien in nicht unterstützten Sprachen werden nicht kleiner. Um die Wirkung in Ihrem Projekt zu sehen, vergleichen Sie die Gesamtzahl der Tokens mit und ohne `--compress`.
 
 ## Unterstützte Sprachen
 
@@ -107,6 +151,8 @@ Sie können die Komprimierung in Ihrer Konfigurationsdatei aktivieren:
   }
 }
 ```
+
+Die [Repomix-Action für GitHub Actions](/de/guide/github-actions) komprimiert standardmäßig. Um die Komprimierung auszuschalten, setzen Sie `compress: false` und stellen Sie sicher, dass `output.compress` und `output.patterns` in Ihrer Konfigurationsdatei sie nicht wieder einschalten.
 
 ## Anwendungsfälle
 

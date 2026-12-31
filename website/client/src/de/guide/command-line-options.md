@@ -41,8 +41,8 @@ description: "Referenz aller Repomix-CLI-Optionen für Eingabe, Ausgabe, Dateiau
 | `--split-output <size>` | Ausgabe in mehrere nummerierte Dateien aufteilen (z.B. `repomix-output.1.xml`); Größe wie `500kb`, `2mb` oder `1.5mb` |
 | `--include-empty-directories` | Ordner ohne Dateien in die Verzeichnisstruktur aufnehmen |
 | `--include-full-directory-structure` | Gesamten Repository-Baum im Verzeichnisstruktur-Abschnitt anzeigen, auch bei Verwendung von `--include`-Mustern |
-| `--no-git-sort-by-changes` | Dateien nicht nach Git-Änderungshäufigkeit sortieren (Standard: meistgeänderte Dateien zuerst) |
-| `--include-diffs` | Git-Diff-Abschnitt mit Arbeitsbaum- und gestuften Änderungen hinzufügen |
+| `--no-git-sort-by-changes` | Sortierung nach Änderungshäufigkeit in Git deaktivieren. Standardmäßig stehen die am häufigsten geänderten Dateien am Ende. |
+| `--include-diffs` | Änderungen im Index und im Arbeitsverzeichnis für das Repository des ersten angegebenen Verzeichnisses getrennt anzeigen. Git-Diffs können auch Dateien enthalten, die `--include` oder `--ignore` ausschließen. |
 | `--include-logs` | Git-Commit-Historie mit Nachrichten und geänderten Dateien hinzufügen |
 | `--include-logs-count <count>` | Anzahl der letzten Commits, die mit `--include-logs` eingeschlossen werden (Standard: `50`) |
 
@@ -60,7 +60,7 @@ description: "Referenz aller Repomix-CLI-Optionen für Eingabe, Ausgabe, Dateiau
 
 | Option | Beschreibung |
 |--------|-------------|
-| `--remote <url>` | Remote-Repository klonen und packen (GitHub-URL oder `user/repo`-Format) |
+| `--remote <url>` | Eine Momentaufnahme des Remote-Repositorys herunterladen und packen (GitHub-URL oder `user/repo`-Format) |
 | `--remote-branch <name>` | Spezifischen Branch, Tag oder Commit verwenden (Standard: Standard-Branch des Repositories) |
 | `--remote-trust-config` | Konfigurationsdateien aus Remote-Repositories vertrauen und laden. Eine vertrauenswürdige Konfiguration kann Befehle ausführen und lokale Dateien lesen, verwenden Sie diese Option daher nur für Repositories, denen Sie vollständig vertrauen (aus Sicherheitsgründen standardmäßig deaktiviert). Auf einem interaktiven Terminal wird die Konfiguration angezeigt und eine Bestätigung angefordert |
 
@@ -77,7 +77,7 @@ description: "Referenz aller Repomix-CLI-Optionen für Eingabe, Ausgabe, Dateiau
 
 ## Token-Anzahl-Optionen
 - `--token-count-encoding <encoding>`: Tokenizer-Modell für Zählung: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), etc. (Standard: o200k_base)
-- `--token-budget <number>`: Mit einem von Null verschiedenen Exit-Code fehlschlagen, wenn die gepackte Ausgabe N Token überschreitet. Nützlich als Schutz in CI-Pipelines und Agent-Workflows, um die Ausgabe innerhalb des Kontextfensters eines Zielmodells zu halten. Die Ausgabe wird trotzdem generiert; nur der Exit-Code signalisiert die Überschreitung.
+- `--token-budget <number>`: Bei Überschreitung des Tokenbudgets schreibt Repomix die Ausgabe und beendet sich mit einem Exit-Code ungleich null. Mit `--watch` meldet Repomix den Fehler und setzt die Überwachung fort. Nützlich als Schutz in CI-Pipelines und Agent-Workflows, um die Ausgabe innerhalb des Kontextfensters eines Zielmodells zu halten.
 
 ## MCP-Optionen
 - `--mcp`: Als Model Context Protocol Server für AI-Tool-Integration ausführen
@@ -87,7 +87,7 @@ description: "Referenz aller Repomix-CLI-Optionen für Eingabe, Ausgabe, Dateiau
 
 | Option | Beschreibung |
 |--------|-------------|
-| `--skill-generate [name]` | Claude Agent Skills Format-Ausgabe ins Verzeichnis `.claude/skills/<name>/` generieren (Name wird automatisch generiert, wenn weggelassen) |
+| `--skill-generate [name]` | Claude Agent Skill mit optionalem Namen erstellen. Wählen Sie das persönliche oder das Projektverzeichnis oder geben Sie `--skill-output` an. |
 | `--skill-project-name <name>` | Den in generierten Skills-Beschreibungen verwendeten Projektnamen überschreiben |
 | `--skill-output <path>` | Skill-Ausgabeverzeichnis direkt angeben (überspringt die Standortauswahl) |
 | `-f, --force` | Alle Bestätigungsaufforderungen überspringen (Skill-Verzeichnis überschreiben, Vertrauen in Remote-Konfiguration) |
@@ -96,7 +96,7 @@ description: "Referenz aller Repomix-CLI-Optionen für Eingabe, Ausgabe, Dateiau
 
 - `-w, --watch`: Auf Dateiänderungen achten und automatisch neu packen. Neue, geänderte und gelöschte Dateien werden erkannt, schnell aufeinanderfolgende Änderungen werden entprellt (300 ms), und nach jedem Neuaufbau wird ein Zeitstempel ausgegeben. Mit `Ctrl+C` beenden.
 
-Der Watch-Modus funktioniert nur mit lokalen Verzeichnissen und kann daher nicht mit `--remote`, einer als Positionsargument übergebenen Remote-Repository-URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` oder `--copy` kombiniert werden. Diese Einschränkungen gelten unabhängig davon, ob die Option über die Befehlszeile oder in Ihrer Konfigurationsdatei gesetzt wird.
+Der Watch-Modus funktioniert nur mit lokalen Verzeichnissen und kann daher nicht mit `--remote`, einer als Positionsargument übergebenen Remote-Repository-URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` oder `--copy` kombiniert werden. Diese Einschränkungen gelten unabhängig davon, ob die Option über die Befehlszeile oder in Ihrer Konfigurationsdatei gesetzt wird. Wie er funktioniert und welche Dateien er ignoriert, erfahren Sie unter [Watch-Modus](/de/guide/watch-mode).
 
 ## Verwandte Ressourcen
 

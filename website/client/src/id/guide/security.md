@@ -1,22 +1,46 @@
 ---
 title: Keamanan
-description: Pelajari bagaimana Repomix memakai Secretlint dan safety check untuk mendeteksi secret, API key, token, credential, dan konten repositori sensitif sebelum pengemasan.
+description: Pelajari cara Repomix memakai Secretlint dan pemeriksaan keamanan untuk mendeteksi secret, API key, token, kredensial, dan konten repositori yang sensitif sebelum pengemasan.
 ---
 
 # Keamanan
 
+## Fitur Pemeriksaan Keamanan
 
-Repomix dirancang dengan fokus pada keamanan untuk membantu mencegah kebocoran informasi sensitif saat berbagi basis kode Anda dengan AI.
+Repomix menggunakan [Secretlint](https://github.com/secretlint/secretlint) untuk mendeteksi informasi sensitif dalam file Anda:
+- API key
+- Token akses
+- Kredensial AWS
+- Private key
+- String koneksi database yang berisi kredensial
 
-## Pemeriksaan Keamanan
+## Konfigurasi
 
-Secara default, Repomix mengintegrasikan [Secretlint](https://github.com/secretlint/secretlint) untuk mendeteksi informasi sensitif dalam basis kode Anda. Ini membantu mencegah kebocoran rahasia seperti kunci API, token, dan kredensial.
+Pemeriksaan keamanan aktif secara default. Pemeriksaan ini juga berjalan di [action Repomix untuk GitHub Actions](/id/guide/github-actions).
 
-Ketika Repomix mendeteksi informasi sensitif, itu akan:
+Nonaktifkan melalui CLI:
+```bash
+repomix --no-security-check
+```
 
-1. Memperingatkan Anda tentang file yang berisi informasi sensitif
-2. Mengecualikan file-file tersebut dari output
-3. Memberikan detail tentang jenis informasi sensitif yang ditemukan
+Atau di `repomix.config.json`:
+```json
+{
+  "security": {
+    "enableSecurityCheck": false
+  }
+}
+```
+
+## Langkah-Langkah Keamanan
+
+1. **Penanganan File Biner**: Isi file biner tidak disertakan dalam output. Saat Anda mengemas folder lokal, path-nya tetap tercantum dalam struktur direktori agar gambaran repositori tetap lengkap
+2. **Mengikuti Git**: Mematuhi pola `.gitignore`
+3. **Deteksi Otomatis**: Memindai masalah keamanan yang umum:
+  - Kredensial AWS
+  - String koneksi database
+  - Token autentikasi
+  - Private key
 
 ## Kepercayaan Konfigurasi Repositori Remote {#remote-repository-config-trust}
 
@@ -30,11 +54,11 @@ File `repomix.config.*` bukan sekadar data:
 - `input.processors` menjalankan perintah eksternal pada file yang cocok.
 - `output.instructionFilePath` dan pola include yang menggunakan `../` membaca file di luar repositori.
 
-Oleh karena itu, memuat konfigurasi yang belum ditinjau dari repositori yang tidak dikenal setara dengan menjalankan `Makefile`-nya, atau menjalankan `npm install` pada paket dengan lifecycle script.
+Karena itu, memuat konfigurasi yang belum ditinjau dari repositori yang tidak Anda kenal setara dengan menjalankan `Makefile`-nya, atau menjalankan `npm install` pada paket yang memiliki lifecycle script.
 
 ### Default: konfigurasi remote tidak pernah dimuat
 
-Repomix mengabaikan konfigurasi repositori yang di-clone kecuali Anda secara eksplisit memintanya. Konfigurasi global dan opsi CLI Anda tetap berlaku. Jika Anda tidak pernah menggunakan flag di bawah ini, tidak ada yang di bagian ini akan memengaruhi Anda.
+Repomix mengabaikan konfigurasi repositori yang di-clone, kecuali jika Anda memintanya secara eksplisit. Konfigurasi global dan opsi CLI Anda tetap berlaku. Jika Anda tidak pernah menggunakan flag di bawah ini, tidak ada hal di bagian ini yang dapat memengaruhi Anda.
 
 ### Mengaktifkan kepercayaan
 
@@ -46,7 +70,7 @@ repomix --remote user/repo --remote-trust-config
 REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 ```
 
-Ini memberikan konfigurasi remote tingkat kepercayaan yang sama seperti konfigurasi yang Anda tulis sendiri. Gunakan ini hanya untuk repositori yang Anda percayai dan telah ditinjau.
+Dengan ini, konfigurasi remote mendapat kepercayaan yang sama seperti konfigurasi yang Anda tulis sendiri. Gunakan hanya untuk repositori yang Anda percayai dan sudah Anda tinjau.
 
 ### Prompt konfirmasi
 
@@ -54,122 +78,84 @@ Di terminal interaktif, Repomix menampilkan konfigurasi yang akan dijalankan dan
 
 | Pilihan | Efek |
 | --- | --- |
-| **Ya, sekali ini saja** | Hanya mempercayai proses ini. |
+| **Ya, sekali ini saja** | Hanya memercayai eksekusi kali ini. |
 | **Ya, dan jangan tanya lagi untuk repositori ini** | Mengingat keputusan ini (lihat di bawah). |
-| **Tidak** (pilihan default) | Batalkan tanpa memuat konfigurasi. |
+| **Tidak** (pilihan default) | Membatalkan tanpa memuat konfigurasi. |
 
-Konfigurasi yang ditampilkan kepada Anda ditulis oleh penulis repositori, sehingga Repomix memastikan tampilannya tidak dapat dimanipulasi:
+Konfigurasi yang ditampilkan kepada Anda ditulis oleh pembuat repositori, sehingga Repomix memastikan tampilannya tidak dapat dimanipulasi:
 
-- **Karakter kontrol dan urutan ANSI di-escape**, sehingga konfigurasi tidak dapat menggambar ulang terminal atau menggulirkan peringatan hingga tidak terlihat.
-- **Karakter bidirectional dan tak terlihat di-escape**, sehingga teks yang Anda baca adalah teks yang dijalankan ([Trojan Source](https://trojansource.codes/)).
-- **Output dibatasi** berdasarkan jumlah baris maupun ukuran byte, sehingga konfigurasi yang di-padding tidak dapat mendorong peringatan keluar layar.
-- **Setiap baris konfigurasi diberi prefix**, sehingga konfigurasi tidak dapat memalsukan pemisah atau pesan milik Repomix sendiri.
-- **Symlink ditolak.** Git mempertahankan symlink, sehingga repositori dapat menyertakan `repomix.config.json` yang menunjuk ke luar clone. Repomix mewajibkan konfigurasi berupa file biasa di dalam pohon clone — jika tidak, byte yang Anda tinjau bukanlah byte yang dijalankan.
+- **Karakter kontrol dan urutan ANSI di-escape**, sehingga konfigurasi tidak dapat menggambar ulang terminal atau menggulir peringatan hingga tidak terlihat.
+- **Karakter dua arah (bidirectional) dan karakter tak terlihat di-escape**, sehingga teks yang Anda baca adalah teks yang dijalankan ([Trojan Source](https://trojansource.codes/)).
+- **Output dibatasi** berdasarkan jumlah baris dan ukuran byte, sehingga konfigurasi yang sengaja dipanjangkan tidak dapat mendorong peringatan keluar dari layar.
+- **Setiap baris konfigurasi diberi prefiks**, sehingga konfigurasi tidak dapat memalsukan pemisah atau pesan milik Repomix.
+- **Symlink ditolak.** Git mempertahankan symlink, sehingga sebuah repositori dapat menyertakan `repomix.config.json` yang menunjuk ke luar hasil clone. Repomix mengharuskan konfigurasi berupa file biasa di dalam direktori hasil clone. Jika tidak, byte yang Anda tinjau bukanlah byte yang dijalankan.
 
 ### Mengingat keputusan
 
-Memilih "jangan tanya lagi" menyimpan penanda di dalam direktori sementara Anda (`$TMPDIR/repomix/trusted-remotes/`), yang hanya dapat dibaca dan ditulis oleh akun pengguna Anda.
+Jika Anda memilih "jangan tanya lagi", Repomix menyimpan penanda di direktori sementara Anda (`$TMPDIR/repomix/trusted-remotes/`), yang hanya dapat dibaca dan ditulis oleh akun pengguna Anda.
 
-Penanda ini **terikat pada konten (content-pinned)**: penanda mencatat hash dari konfigurasi yang Anda setujui. Jika repositori tersebut kemudian menyediakan konfigurasi yang berbeda, hash tidak akan cocok lagi dan **Anda akan ditanya kembali** — model yang sama seperti `direnv allow`.
+Penanda ini **terikat pada isi konfigurasi**: penanda mencatat hash dari konfigurasi yang Anda setujui. Jika repositori tersebut kemudian menyertakan konfigurasi yang berbeda, hash-nya tidak lagi cocok dan **Anda akan ditanya lagi**, sama seperti model `direnv allow`.
 
-::: warning Cakupan penandaan
-Hash ini hanya mencakup file konfigurasi utama. Konfigurasi `.ts` / `.js` dapat meng-`import` file lain, dan `input.processors` dapat memanggil skrip eksternal; keduanya tidak di-hash. Repositori yang sudah Anda percayai dapat mengubah file-file tersebut sementara file utamanya tetap sama. Inilah sebabnya konfigurasi yang dapat dieksekusi diberi label sebagai demikian pada prompt — perlakukan "jangan tanya lagi" sebagai kepercayaan terhadap repositori, bukan hanya terhadap file yang Anda baca.
+::: warning Cakupan hash
+Hash hanya mencakup file konfigurasi utama. Konfigurasi `.ts` / `.js` dapat meng-`import` file lain, dan `input.processors` dapat memanggil skrip eksternal; keduanya tidak di-hash. Repositori yang sudah Anda percayai dapat mengubah file-file itu sementara file utamanya tetap sama. Itulah sebabnya konfigurasi yang dapat dieksekusi diberi label demikian di prompt. Anggap "jangan tanya lagi" sebagai kepercayaan terhadap repositori, bukan hanya terhadap file yang Anda baca.
 :::
 
-Penanda disimpan di direktori sementara, sehingga keputusan akan kedaluwarsa saat OS Anda membersihkannya. Ini disengaja: kedaluwarsa ke arah "tanya lagi" adalah arah yang aman.
+Penanda berada di direktori sementara, sehingga keputusan Anda hilang saat sistem operasi membersihkan direktori tersebut. Ini disengaja: kembali ke "tanya lagi" adalah arah yang aman.
 
-### Saat prompt dilewati
+### Kapan prompt dilewati
 
 | Situasi | Perilaku |
 | --- | --- |
-| `--force` diberikan | Dipercaya tanpa bertanya. Flag ini berarti Anda menerima konsekuensinya; pemberitahuan dicetak ke stderr. |
-| Shell non-interaktif (CI, pipa) | Dipercaya tanpa bertanya, menjaga otomatisasi yang ada tetap berjalan. Pemberitahuan dicetak ke stderr. |
-| Repositori sudah dipercaya | Dimuat tanpa bertanya, selama konfigurasi tidak berubah. |
-| `--config` absolut digunakan | Konfigurasi milik repositori yang di-clone tidak pernah dimuat, sehingga tidak ada yang perlu dikonfirmasi. |
-| Clone tidak memiliki file konfigurasi | Tidak ada yang perlu dipercaya. |
+| `--force` digunakan | Dipercaya tanpa bertanya. Flag ini berarti Anda menerima konsekuensinya; pemberitahuan dicetak ke stderr. |
+| Shell non-interaktif (CI, pipe) | Dipercaya tanpa bertanya, agar otomatisasi yang sudah ada tetap berjalan. Pemberitahuan dicetak ke stderr. |
+| Repositori sudah dipercaya | Dimuat tanpa bertanya, selama konfigurasinya tidak berubah. |
+| `--config` dengan path absolut digunakan | Konfigurasi milik repositori yang di-clone tidak pernah dimuat, sehingga tidak ada yang perlu dikonfirmasi. |
+| Hasil clone tidak memiliki file konfigurasi | Tidak ada yang perlu dipercaya. |
 
-Di bawah `--stdout`, atau saat stdout dialihkan, prompt tidak dapat ditampilkan. Repomix melaporkan error beserta panduannya, alih-alih diam-diam mempercayai konfigurasi.
+Dengan `--stdout`, atau saat stdout dialihkan, prompt tidak dapat ditampilkan. Repomix menampilkan error beserta panduan, alih-alih memercayai konfigurasi secara diam-diam.
 
 ### Rekomendasi
 
-1. Biarkan `--remote-trust-config` nonaktif kecuali Anda memerlukan konfigurasi milik repositori tersebut.
-2. Baca konfigurasi pada prompt sebelum menjawab, terutama `input.processors` dan path `../` apa pun.
+1. Jangan aktifkan `--remote-trust-config` kecuali Anda memerlukan konfigurasi milik repositori tersebut.
+2. Baca konfigurasi di prompt sebelum menjawab, terutama `input.processors` dan path `../` apa pun.
 3. Utamakan "Ya, sekali ini saja" untuk repositori yang tidak Anda kendalikan.
-4. Di CI, ingat bahwa prompt tidak dapat melindungi Anda — kunci revisi yang Anda kemas dan tinjau terlebih dahulu.
+4. Di CI, ingat bahwa prompt tidak dapat melindungi Anda. Kunci revisi yang Anda kemas dan tinjau terlebih dahulu.
 
-## Contoh Peringatan Keamanan
+## Saat Pemeriksaan Keamanan Menemukan Masalah
 
-```
-⚠️ Security check found sensitive information in the following files:
-- src/config.js: Contains API key
-- .env: Contains multiple secrets
+Contoh output:
+```bash
+🔎 Security Check:
+──────────────────
+2 suspicious file(s) detected and excluded from the output:
+1. config/credentials.json
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
 
 These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
 
-## Menonaktifkan Pemeriksaan Keamanan
+Repomix tidak menyertakan isi file seperti ini. Untuk diff (`--include-diffs`) dan log commit (`--include-logs`), Repomix hanya menampilkan peringatan dan tetap menyertakannya dalam output, jadi periksa file output sebelum membagikannya.
 
-Meskipun tidak disarankan, Anda dapat menonaktifkan pemeriksaan keamanan dengan opsi baris perintah:
+## Praktik Terbaik
 
-```bash
-repomix --no-security
-```
+1. Selalu tinjau output sebelum membagikannya
+2. Gunakan `.repomixignore` untuk path yang sensitif
+3. Biarkan pemeriksaan keamanan tetap aktif
+4. Hapus file sensitif dari repositori
 
-Atau dalam file konfigurasi:
+## Melaporkan Masalah Keamanan
 
-```json
-{
-  "security": {
-    "enabled": false
-  }
-}
-```
-
-## Aturan Keamanan Kustom
-
-Anda dapat menentukan aturan keamanan kustom dalam file konfigurasi:
-
-```json
-{
-  "security": {
-    "enabled": true,
-    "rules": [
-      "@secretlint/secretlint-rule-preset-recommend",
-      "@secretlint/secretlint-rule-pattern",
-      {
-        "id": "@secretlint/secretlint-rule-pattern",
-        "options": {
-          "patterns": [
-            {
-              "name": "Custom Secret Pattern",
-              "pattern": "MY_SECRET_[A-Z0-9]{10}",
-              "message": "Found custom secret pattern"
-            }
-          ]
-        }
-      }
-    ]
-  }
-}
-```
-
-## Praktik Terbaik Keamanan
-
-Saat berbagi basis kode dengan AI, ikuti praktik terbaik ini:
-
-1. **Selalu gunakan pemeriksaan keamanan**: Jangan menonaktifkan fitur keamanan Repomix.
-2. **Gunakan file .gitignore**: Tambahkan file sensitif ke `.gitignore` Anda.
-3. **Gunakan file .env**: Simpan rahasia dalam file `.env` dan tambahkan ke `.gitignore`.
-4. **Periksa output**: Selalu periksa file output sebelum membagikannya untuk memastikan tidak ada informasi sensitif.
-5. **Gunakan variabel lingkungan**: Gunakan variabel lingkungan untuk rahasia dalam kode Anda.
-
-## Pelaporan Masalah Keamanan
-
-Jika Anda menemukan masalah keamanan di Repomix, harap laporkan secara bertanggung jawab dengan membuka [issue di GitHub](https://github.com/yamadashy/repomix/issues) atau menghubungi pemelihara secara langsung.
+Menemukan kerentanan keamanan? Mohon:
+1. Jangan membuka issue publik
+2. Kirim email ke: koukun0120@gmail.com
+3. Atau gunakan [GitHub Security Advisories](https://github.com/yamadashy/repomix/security/advisories/new)
 
 ## Sumber Daya Terkait
 
-- [Pemrosesan Repositori GitHub](/id/guide/remote-repository-processing) - Mengemas repositori yang belum Anda clone sendiri
-- [Konfigurasi](/id/guide/configuration) - Konfigurasi pemeriksaan keamanan melalui `security.enableSecurityCheck`
+- [Pemrosesan Repositori GitHub](/id/guide/remote-repository-processing) - Kemas repositori yang belum Anda clone sendiri
+- [Konfigurasi](/id/guide/configuration) - Atur pemeriksaan keamanan melalui `security.enableSecurityCheck`
 - [Opsi Baris Perintah](/id/guide/command-line-options) - Gunakan flag `--no-security-check`
-- [Kebijakan Privasi](/id/guide/privacy) - Pelajari tentang penanganan data Repomix
+- [Kebijakan Privasi](/id/guide/privacy) - Pelajari cara Repomix menangani data

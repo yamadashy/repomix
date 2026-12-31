@@ -10,13 +10,13 @@ description: "Repomix가 Secretlint와 안전성 검사를 사용해 패키징 �
 Repomix는 [Secretlint](https://github.com/secretlint/secretlint)를 사용하여 파일 내의 민감한 정보를 감지합니다:
 - API 키
 - 액세스 토큰
-- 인증 정보
+- AWS 자격 증명
 - 개인 키
-- 환경 변수
+- 인증 정보가 포함된 데이터베이스 연결 문자열
 
 ## 설정
 
-보안 검사는 기본적으로 활성화되어 있습니다.
+보안 검사는 기본적으로 활성화되어 있습니다. [GitHub Actions용 Repomix 액션](/ko/guide/github-actions)에서도 마찬가지입니다.
 
 명령행에서 비활성화:
 ```bash
@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## 보안 조치
 
-1. **바이너리 파일 처리**: 바이너리 파일 내용은 출력에서 제외되지만 전체 저장소 개요를 위해 해당 경로는 디렉토리 구조에 나열됩니다
+1. **바이너리 파일 처리**: 바이너리 파일 내용은 출력에서 제외됩니다. 로컬 폴더를 패킹할 때는 전체 저장소 개요를 위해 해당 경로가 디렉토리 구조에 그대로 나열됩니다
 2. **Git 인식**: `.gitignore` 패턴을 준수
 3. **자동 감지**: 다음과 같은 일반적인 보안 문제를 스캔:
     - AWS 자격 증명
@@ -125,14 +125,19 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 출력 예시:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+이렇게 감지된 파일의 내용은 출력에서 제외됩니다. 반면 diff(`--include-diffs`)와 커밋 로그(`--include-logs`)는 경고만 표시되고 출력에 그대로 남으므로, 공유하기 전에 출력 파일을 확인하세요.
 
 ## 모범 사례
 

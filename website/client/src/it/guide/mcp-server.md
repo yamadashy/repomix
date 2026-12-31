@@ -137,7 +137,7 @@ Questo strumento impacchetta una directory di codice locale in un file XML per l
 | Parametro | Richiesto | Predefinito | Descrizione |
 |-----------|-----------|-------------|-------------|
 | `directory` | Si | — | Percorso assoluto alla directory da impacchettare |
-| `compress` | No | `false` | Abilita la compressione Tree-sitter per estrarre le firme di codice essenziali e la struttura rimuovendo i dettagli di implementazione. Riduce l'utilizzo dei token di circa il 70% preservando il significato semantico. Generalmente non necessario poiché `grep_repomix_output` permette il recupero incrementale del contenuto. |
+| `compress` | No | `false` | Abilita la compressione Tree-sitter per estrarre le firme di codice essenziali e la struttura rimuovendo i dettagli di implementazione. Può ridurre l'utilizzo dei token fino al 70%, a seconda del linguaggio e dello stile del codice. Generalmente non necessario poiché `grep_repomix_output` permette il recupero incrementale del contenuto. |
 | `includePatterns` | No | — | File da includere usando pattern fast-glob. Separati da virgole (es: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | No | — | File aggiuntivi da escludere usando pattern `.gitignore`. Separati da virgole (es: `"test/**,*.spec.js"`). Completano `.gitignore` e le esclusioni integrate. I pattern che iniziano con `!` non hanno effetto. |
 | `outputPatterns` | No | — | Livelli di inclusione per-file, che rispecchiano l'opzione del file di configurazione [`output.patterns`](./configuration.md). Un array di voci `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Il primo pattern corrispondente ha la precedenza; `directoryStructureOnly` ha la precedenza su `compress`, e una corrispondenza senza nessuno dei due flag forza il contenuto completo (utile per escludere file da un `compress` globale). Sovrascrive qualsiasi `output.patterns` proveniente dal `repomix.config.json` del repository di destinazione. |
@@ -170,7 +170,7 @@ Questo strumento recupera, clona e impacchetta un repository GitHub in un file X
 | Parametro | Richiesto | Predefinito | Descrizione |
 |-----------|-----------|-------------|-------------|
 | `remote` | Si | — | URL del repository GitHub o formato `utente/repo` (es: `"yamadashy/repomix"`, `"https://github.com/user/repo"` o `"https://github.com/user/repo/tree/branch"`) |
-| `compress` | No | `false` | Abilita la compressione Tree-sitter per estrarre le firme di codice essenziali e la struttura rimuovendo i dettagli di implementazione. Riduce l'utilizzo dei token di circa il 70% preservando il significato semantico. Generalmente non necessario poiché `grep_repomix_output` permette il recupero incrementale del contenuto. |
+| `compress` | No | `false` | Abilita la compressione Tree-sitter per estrarre le firme di codice essenziali e la struttura rimuovendo i dettagli di implementazione. Può ridurre l'utilizzo dei token fino al 70%, a seconda del linguaggio e dello stile del codice. Generalmente non necessario poiché `grep_repomix_output` permette il recupero incrementale del contenuto. |
 | `includePatterns` | No | — | File da includere usando pattern fast-glob. Separati da virgole (es: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | No | — | File aggiuntivi da escludere usando pattern `.gitignore`. Separati da virgole (es: `"test/**,*.spec.js"`). Completano `.gitignore` e le esclusioni integrate. I pattern che iniziano con `!` non hanno effetto. |
 | `outputPatterns` | No | — | Livelli di inclusione per-file, che rispecchiano l'opzione del file di configurazione [`output.patterns`](./configuration.md). Un array di voci `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Il primo pattern corrispondente ha la precedenza; `directoryStructureOnly` ha la precedenza su `compress`, e una corrispondenza senza nessuno dei due flag forza il contenuto completo (utile per escludere file da un `compress` globale). |
@@ -188,6 +188,31 @@ Questo strumento recupera, clona e impacchetta un repository GitHub in un file X
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+Questo strumento apre un file di output già creato da Repomix, così l'assistente può leggerlo e cercarvi senza impacchettare di nuovo. Restituisce le metriche, la struttura delle directory e un `outputId` per `read_repomix_output` e `grep_repomix_output`. La struttura viene ricostruita dai file presenti nell'output, quindi è vuota se quell'output è stato creato con `--no-files`. Non è disponibile in [modalità sandbox](#modalita-sandbox).
+
+**Parametri:**
+
+| Parametro | Richiesto | Predefinito | Descrizione |
+|-----------|-----------|-------------|-------------|
+| `path` | Si | — | Percorso di un file impacchettato (`.xml`, `.md`, `.txt` o `.json`) oppure di una directory che ne contiene uno con il nome predefinito, come `repomix-output.xml` |
+| `topFilesLength` | No | `10` | Numero dei file più grandi per dimensione da mostrare nel riepilogo delle metriche |
+
+**Funzionalità:**
+- Accetta tutti e quattro i formati di output
+- Stima il numero di token in base al numero di caratteri, quindi differisce da quello di `pack_codebase`
+- Non restituisce il contenuto se il file contiene un formato di segreto noto
+- Aggiorna le metriche se lo chiami di nuovo dopo che il file è cambiato, e restituisce un nuovo `outputId`
+
+**Esempio:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -250,9 +275,48 @@ Questo strumento cerca pattern in un file di output Repomix usando funzionalità
 }
 ```
 
+### generate_skill
+
+Questo strumento crea una [Claude Agent Skill](/it/guide/agent-skills-generation) da una directory di codice locale, così Claude può usare il codice come riferimento nelle sessioni successive. Scrive la skill in `.claude/skills/<skill-name>/` all'interno di quella directory. Non è disponibile in [modalità sandbox](#modalita-sandbox).
+
+**Parametri:**
+
+| Parametro | Richiesto | Predefinito | Descrizione |
+|-----------|-----------|-------------|-------------|
+| `directory` | Si | — | Percorso assoluto alla directory da impacchettare |
+| `skillName` | No | `repomix-reference-<nome-cartella>` | Nome della skill, fino a 64 caratteri. Viene convertito in kebab-case (es: `MyProject Reference` diventa `my-project-reference`). |
+| `compress` | No | `false` | Abilita la compressione Tree-sitter per estrarre le firme di codice essenziali e la struttura rimuovendo i dettagli di implementazione |
+| `includePatterns` | No | — | File da includere usando pattern fast-glob. Separati da virgole (es: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | No | — | File aggiuntivi da escludere usando pattern `.gitignore`. Separati da virgole (es: `"test/**,*.spec.js"`). Completano `.gitignore` e le esclusioni integrate. I pattern che iniziano con `!` non hanno effetto. |
+
+**Output:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # se rilevate
+```
+
+Se esiste già una skill con lo stesso nome, lo strumento restituisce un errore e lascia invariata la skill esistente. Come `pack_codebase`, carica il `repomix.config.*` presente nella directory e si fida di esso.
+
+**Esempio:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
+}
+```
+
 ### file_system_read_file e file_system_read_directory
 
-Questi due strumenti per il file system sono disponibili solo in [modalità sandbox](#modalità-sandbox) (`--sandbox`), dove la radice della directory di lavoro delimita ciò che possono raggiungere. Senza `--sandbox` non vengono registrati.
+Questi due strumenti per il file system sono disponibili solo in [modalità sandbox](#modalita-sandbox) (`--sandbox`), dove la radice della directory di lavoro delimita ciò che possono raggiungere. Senza `--sandbox` non vengono registrati.
 
 1. `file_system_read_file`
   - Legge il contenuto di un file a un percorso relativo alla radice della directory di lavoro (ad es. `src/index.ts`)

@@ -13,6 +13,8 @@ Empaquetez tout votre dépôt:
 repomix
 ```
 
+Pour garder la sortie à jour pendant que vous modifiez vos fichiers, lancez Repomix en [mode surveillance](/fr/guide/watch-mode).
+
 ## Cas d'utilisation courants
 
 ### Empaqueter des répertoires spécifiques
@@ -35,6 +37,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Empaqueter uniquement l'arborescence des répertoires
+
+Utilisez `--no-files` pour montrer à l'IA comment un projet est organisé sans envoyer le contenu des fichiers :
+
+```bash
+repomix --no-files
+
+# Omettre aussi le résumé du début
+repomix --no-files --no-file-summary
+
+# Un dépôt GitHub que vous n'avez pas cloné
+repomix --remote user/repo --no-files
+```
+
+Si `output.git.includeDiffs` vaut `true` dans votre fichier de configuration, une exécution locale ajoute quand même vos modifications non commitées sous forme de diffs. Définissez-le sur `false` pour les omettre.
+
+### Empaqueter des fichiers choisis avec l'arborescence complète
+
+Avec `--include`, l'arborescence ne liste normalement que les fichiers sélectionnés. Ajoutez `--include-full-directory-structure` pour y afficher aussi le reste du projet :
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+Les fichiers ignorés n'apparaissent pas dans l'arborescence.
+
+### Empaqueter uniquement vos modifications
+
+Exécutez ces commandes depuis la racine du dépôt :
+
+```bash
+# Modifications non commitées sous forme de diff, avec l'arborescence des répertoires
+repomix --no-files --include-diffs
+
+# Contenu complet des fichiers qui diffèrent de la branche main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Aucune de ces commandes n'inclut le contenu des nouveaux fichiers tant que vous ne les avez pas ajoutés avec `git add`.
+
+La seconde commande empaquette aussi les fichiers qui correspondent à `include` dans votre fichier de configuration. Pour empaqueter uniquement les fichiers modifiés, utilisez une configuration sans `include`.
+
 ### Diviser la Sortie en Plusieurs Fichiers
 
 Lors du travail avec de grandes bases de code, la sortie empaquetée peut dépasser les limites de taille de fichier imposées par certains outils d'IA (par exemple, la limite de 1 Mo de Google AI Studio). Utilisez `--split-output` pour diviser automatiquement la sortie en plusieurs fichiers:
@@ -51,7 +95,7 @@ Cela génère des fichiers numérotés comme:
 La taille peut être spécifiée avec des unités: `500kb`, `1mb`, `2mb`, `1.5mb`, etc. Les valeurs décimales sont prises en charge.
 
 > [!NOTE]
-> Les fichiers sont regroupés par répertoire de premier niveau pour maintenir le contexte. Un seul fichier ou répertoire ne sera jamais divisé entre plusieurs fichiers de sortie.
+> Les fichiers sont regroupés par répertoire de premier niveau pour maintenir le contexte. Un fichier n'est jamais divisé entre plusieurs fichiers de sortie, mais un répertoire trop volumineux pour un seul fichier de sortie est divisé à un niveau inférieur. Si la sortie d'un seul fichier dépasse déjà la taille de division, Repomix s'arrête avec une erreur et n'écrit aucune partie.
 
 ### Dépôts distants
 
@@ -144,7 +188,7 @@ repomix --include-diffs --include-logs
 ```
 
 Cela ajoute un contexte précieux sur :
-- **Modifications récentes** : Les diffs Git montrent les modifications non commitées
+- **Modifications récentes** : Les différences Git montrent les modifications non commitées, y compris celles des fichiers exclus par `--include` ou `--ignore`.
 - **Modèles de développement** : Les journaux Git révèlent quels fichiers sont généralement modifiés ensemble
 - **Historique des commits** : Les messages de commits récents donnent un aperçu du focus de développement
 - **Relations entre fichiers** : Comprendre quels fichiers sont modifiés dans les mêmes commits

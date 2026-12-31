@@ -139,7 +139,7 @@ Công cụ này đóng gói một thư mục code cục bộ thành một file X
 | Tham số | Bắt buộc | Mặc định | Mô tả |
 |---------|----------|----------|-------|
 | `directory` | Có | — | Đường dẫn tuyệt đối đến thư mục cần đóng gói |
-| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai. Giảm sử dụng token khoảng 70% trong khi bảo toàn ý nghĩa ngữ nghĩa. Thường không cần thiết vì `grep_repomix_output` cho phép truy xuất nội dung tăng dần. |
+| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai. Có thể giảm tới 70% lượng token sử dụng, tùy theo ngôn ngữ và phong cách viết mã. Thường không cần thiết vì `grep_repomix_output` cho phép truy xuất nội dung tăng dần. |
 | `includePatterns` | Không | — | File để bao gồm sử dụng pattern fast-glob. Tách bằng dấu phẩy (ví dụ: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Không | — | File bổ sung để loại trừ sử dụng pattern `.gitignore`. Tách bằng dấu phẩy (ví dụ: `"test/**,*.spec.js"`). Bổ sung cho `.gitignore` và loại trừ tích hợp. Pattern bắt đầu bằng `!` không có tác dụng. |
 | `outputPatterns` | Không | — | Các cấp độ bao gồm theo từng file, phản ánh tùy chọn [`output.patterns`](./configuration.md) trong file cấu hình. Một mảng các mục `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Pattern khớp đầu tiên sẽ được áp dụng; `directoryStructureOnly` được ưu tiên hơn `compress`, và một kết quả khớp không có cờ nào trong hai cờ này sẽ buộc hiển thị nội dung đầy đủ (hữu ích để loại trừ file khỏi `compress` toàn cục). Ghi đè mọi `output.patterns` từ `repomix.config.json` của repository đích. |
@@ -172,7 +172,7 @@ Công cụ này lấy, clone và đóng gói một repository GitHub thành mộ
 | Tham số | Bắt buộc | Mặc định | Mô tả |
 |---------|----------|----------|-------|
 | `remote` | Có | — | URL repository GitHub hoặc định dạng `user/repo` (ví dụ: `"yamadashy/repomix"`, `"https://github.com/user/repo"`, hoặc `"https://github.com/user/repo/tree/branch"`) |
-| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai. Giảm sử dụng token khoảng 70% trong khi bảo toàn ý nghĩa ngữ nghĩa. Thường không cần thiết vì `grep_repomix_output` cho phép truy xuất nội dung tăng dần. |
+| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai. Có thể giảm tới 70% lượng token sử dụng, tùy theo ngôn ngữ và phong cách viết mã. Thường không cần thiết vì `grep_repomix_output` cho phép truy xuất nội dung tăng dần. |
 | `includePatterns` | Không | — | File để bao gồm sử dụng pattern fast-glob. Tách bằng dấu phẩy (ví dụ: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Không | — | File bổ sung để loại trừ sử dụng pattern `.gitignore`. Tách bằng dấu phẩy (ví dụ: `"test/**,*.spec.js"`). Bổ sung cho `.gitignore` và loại trừ tích hợp. Pattern bắt đầu bằng `!` không có tác dụng. |
 | `outputPatterns` | Không | — | Các cấp độ bao gồm theo từng file, phản ánh tùy chọn [`output.patterns`](./configuration.md) trong file cấu hình. Một mảng các mục `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Pattern khớp đầu tiên sẽ được áp dụng; `directoryStructureOnly` được ưu tiên hơn `compress`, và một kết quả khớp không có cờ nào trong hai cờ này sẽ buộc hiển thị nội dung đầy đủ (hữu ích để loại trừ file khỏi `compress` toàn cục). |
@@ -190,6 +190,31 @@ Công cụ này lấy, clone và đóng gói một repository GitHub thành mộ
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+Công cụ này mở một file đầu ra mà Repomix đã tạo, để trợ lý có thể đọc và tìm kiếm trong đó mà không cần đóng gói lại. Nó trả về các metrics, cấu trúc thư mục và một `outputId` để dùng với `read_repomix_output` và `grep_repomix_output`. Cấu trúc thư mục được dựng lại từ các file có trong đầu ra, nên sẽ trống nếu đầu ra đó được tạo với `--no-files`. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
+
+**Tham số:**
+
+| Tham số | Bắt buộc | Mặc định | Mô tả |
+|---------|----------|----------|-------|
+| `path` | Có | — | Đường dẫn đến một file đã đóng gói (`.xml`, `.md`, `.txt` hoặc `.json`), hoặc đến thư mục chứa file đó với tên mặc định, chẳng hạn `repomix-output.xml` |
+| `topFilesLength` | Không | `10` | Số lượng file lớn nhất theo kích thước để hiển thị trong tóm tắt metrics |
+
+**Tính năng:**
+- Chấp nhận cả bốn định dạng đầu ra
+- Ước tính số token từ số ký tự, nên khác với số liệu của `pack_codebase`
+- Không trả về nội dung nếu file chứa một định dạng bí mật đã biết
+- Cập nhật metrics khi bạn gọi lại sau khi file thay đổi, và trả về một `outputId` mới
+
+**Ví dụ:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -249,6 +274,45 @@ Công cụ này tìm kiếm các pattern trong một file đầu ra Repomix sử
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Công cụ này tạo một [Claude Agent Skill](/vi/guide/agent-skills-generation) từ một thư mục code cục bộ, để Claude có thể dùng code đó làm tài liệu tham khảo trong các phiên sau. Nó ghi skill vào `.claude/skills/<skill-name>/` bên trong thư mục đó. Công cụ này không khả dụng ở [chế độ sandbox](#che-đo-sandbox).
+
+**Tham số:**
+
+| Tham số | Bắt buộc | Mặc định | Mô tả |
+|---------|----------|----------|-------|
+| `directory` | Có | — | Đường dẫn tuyệt đối đến thư mục cần đóng gói |
+| `skillName` | Không | `repomix-reference-<tên-thư-mục>` | Tên của skill, tối đa 64 ký tự. Được chuyển sang kebab-case (ví dụ: `MyProject Reference` thành `my-project-reference`). |
+| `compress` | Không | `false` | Kích hoạt nén Tree-sitter để trích xuất các chữ ký code cần thiết và cấu trúc trong khi loại bỏ chi tiết triển khai |
+| `includePatterns` | Không | — | File để bao gồm sử dụng pattern fast-glob. Tách bằng dấu phẩy (ví dụ: `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Không | — | File bổ sung để loại trừ sử dụng pattern `.gitignore`. Tách bằng dấu phẩy (ví dụ: `"test/**,*.spec.js"`). Bổ sung cho `.gitignore` và loại trừ tích hợp. Pattern bắt đầu bằng `!` không có tác dụng. |
+
+**Đầu ra:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # nếu phát hiện được
+```
+
+Nếu đã có skill cùng tên, công cụ trả về lỗi và giữ nguyên skill hiện có. Giống như `pack_codebase`, nó tải `repomix.config.*` trong thư mục và tin cậy tệp đó.
+
+**Ví dụ:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

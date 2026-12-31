@@ -5,109 +5,129 @@ description: Otomatiskan Repomix di GitHub Actions untuk mengemas repositori bag
 
 # GitHub Actions
 
-
-Repomix menyediakan GitHub Action yang memungkinkan Anda mengintegrasikan pembuatan file Repomix ke dalam alur kerja CI/CD Anda. Ini berguna untuk memastikan bahwa file Repomix selalu diperbarui dengan perubahan terbaru pada basis kode Anda.
+Anda dapat mengotomatiskan proses pengemasan basis kode untuk analisis AI dengan mengintegrasikan Repomix ke dalam alur kerja GitHub Actions. Ini berguna untuk continuous integration (CI), code review, atau menyiapkan repositori untuk alat berbasis LLM.
 
 ## Penggunaan Dasar
 
-Untuk menggunakan GitHub Action Repomix, tambahkan file alur kerja berikut ke repositori Anda di `.github/workflows/repomix.yml`:
+Tambahkan langkah berikut ke YAML alur kerja Anda untuk mengemas repositori:
 
 ```yaml
-name: Generate Repomix File
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.xml
+```
+
+## Menggunakan Format Output Lain
+
+Anda dapat menentukan format output lain dengan parameter `style` (default-nya `xml`). [Format Output](/id/guide/output) menjelaskan format mana yang sebaiknya dipilih.
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.md
+    style: markdown
+```
+
+```yaml
+- name: Pack repository with Repomix (JSON format)
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.json
+    style: json
+```
+
+## Mengemas Beberapa Direktori dengan Kompresi
+
+Anda dapat menentukan beberapa direktori serta pola include/exclude, dan mengaktifkan kompresi cerdas:
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    directories: src tests
+    include: "**/*.ts,**/*.md"
+    ignore: "**/*.test.ts"
+    output: repomix-output.xml
+    compress: true
+```
+
+Action ini mengompresi kode secara default, sehingga [sebagian besar isi fungsi dihilangkan](/id/guide/code-compress). Untuk menonaktifkan kompresi, atur `compress: false` dan pastikan `output.compress` dan `output.patterns` di file konfigurasi Anda tidak mengaktifkannya lagi.
+
+## Mengunggah Output sebagai Artifact
+
+Agar file hasil pengemasan tersedia untuk langkah alur kerja berikutnya atau untuk diunduh, unggah sebagai artifact:
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    directories: src
+    output: repomix-output.xml
+    compress: true
+
+- name: Upload Repomix output
+  uses: actions/upload-artifact@v7
+  with:
+    name: repomix-output
+    path: repomix-output.xml
+```
+
+Repomix tidak menyertakan file yang menurut [pemeriksaan keamanan](/id/guide/security) berisi secret, tetapi tinjau output sebelum membagikan artifact.
+
+## Input Action
+
+| Nama              | Deskripsi                                   | Default           |
+|-------------------|---------------------------------------------|-------------------|
+| `directories`     | Daftar direktori yang akan dikemas, dipisahkan spasi | `.`               |
+| `include`         | Pola glob untuk file yang disertakan, dipisahkan koma | `""`             |
+| `ignore`          | Pola `.gitignore` untuk file yang diabaikan, dipisahkan koma | `""`             |
+| `output`          | Path file output | `repomix-output.xml`     |
+| `compress`        | Mengaktifkan kompresi cerdas | `true`            |
+| `style`           | Format output (xml, markdown, json, plain) | `xml`             |
+| `additional-args` | Argumen CLI tambahan untuk repomix | `""`             |
+| `repomix-version` | Versi paket npm yang akan diinstal | `latest`          |
+| `node-version`    | Versi Node.js yang digunakan | `26`              |
+
+## Output Action
+
+| Nama          | Deskripsi                          |
+|---------------|------------------------------------|
+| `output_file` | Path ke file output yang dihasilkan |
+
+## Contoh: Alur Kerja Lengkap
+
+Berikut contoh lengkap alur kerja GitHub Actions yang menggunakan Repomix:
+
+```yaml
+name: Pack repository with Repomix
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-  workflow_dispatch:
 
 jobs:
-  generate:
+  pack-repo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-      - name: Generate Repomix File
-        uses: yamadashy/repomix-action@v1
+      - name: Pack repository with Repomix
+        uses: yamadashy/repomix/.github/actions/repomix@main
         with:
-          output-path: './repomix-output.xml'
-          
-      - name: Upload Repomix File
+          output: repomix-output.xml
+
+      - name: Upload Repomix output
         uses: actions/upload-artifact@v7
         with:
-          name: repomix-output
-          path: ./repomix-output.xml
+          name: repomix-output.xml
+          path: repomix-output.xml
+          retention-days: 30
 ```
 
-## Opsi Konfigurasi
-
-GitHub Action Repomix mendukung semua opsi yang tersedia di CLI. Berikut adalah beberapa opsi yang paling umum:
-
-| Opsi | Deskripsi | Default |
-|------|-----------|---------|
-| `output-path` | Jalur file output | `./repomix-output.xml` |
-| `style` | Format output (`xml`, `markdown`, `json`, `plain`) | `xml` |
-| `ignore` | Pola `.gitignore` untuk mengabaikan file | - |
-| `include` | Pola glob untuk menyertakan file | - |
-| `remove-comments` | Menghapus komentar dari kode sumber | `false` |
-| `compress` | Mengaktifkan kompresi kode | `false` |
-| `node-version` | Versi Node.js yang digunakan | `26` |
-
-## Contoh Lanjutan
-
-Berikut adalah contoh alur kerja yang lebih lanjutan dengan beberapa opsi konfigurasi:
-
-```yaml
-name: Generate Repomix File
-
-on:
-  push:
-    branches: [ main ]
-  schedule:
-    - cron: '0 0 * * 1'  # Setiap hari Senin pukul 00:00 UTC
-  workflow_dispatch:
-
-jobs:
-  generate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Generate Repomix File
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-path: './docs/repomix-output.md'
-          style: 'markdown'
-          ignore: 'node_modules/**,*.log,tmp/**'
-          remove-comments: 'true'
-          compress: 'true'
-          
-      - name: Generate JSON Repomix File
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-path: './docs/repomix-output.json'
-          style: 'json'
-          ignore: 'node_modules/**,*.log,tmp/**'
-          
-      - name: Commit and Push
-        run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add ./docs/repomix-output.md
-          git commit -m "Update Repomix output" || echo "No changes to commit"
-          git push
-```
-
-## Kasus Penggunaan
-
-GitHub Action Repomix sangat berguna untuk:
-
-- Mempertahankan dokumentasi basis kode yang selalu diperbarui
-- Menyediakan snapshot basis kode terbaru untuk tim AI
-- Mengotomatiskan pembuatan file Repomix untuk proyek yang sering berubah
-- Mengintegrasikan Repomix ke dalam alur kerja pengembangan yang ada
+Lihat [contoh alur kerja lengkap](https://github.com/yamadashy/repomix/blob/main/.github/workflows/pack-repository.yml).

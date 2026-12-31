@@ -8,6 +8,9 @@ import { redactErrorMessage, redactUrl } from '../../shared/urlRedact.js';
 
 const execFileAsync = promisify(execFile);
 
+// Large diffs and long histories can easily exceed execFile's default 1 MiB buffer.
+const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+
 const targetEnv = {
   GIT_OPTIONAL_LOCKS: '0',
   GIT_NO_LAZY_FETCH: '1',
@@ -72,7 +75,10 @@ const runTargetGit = (
       ...targetFlags[command], // Last so caller options cannot re-enable drivers.
       ...(workTreeDiff ? workTreeFlags : []),
     ],
-    { env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}), ...(locale && { LC_ALL: locale }) } },
+    {
+      env: { ...process.env, ...targetEnv, ...(usesPathspec ? pathspecEnv : {}), ...(locale && { LC_ALL: locale }) },
+      maxBuffer: GIT_MAX_BUFFER,
+    },
   );
 };
 
@@ -144,9 +150,9 @@ const readLog = async (run: typeof execFileAsync, directory: string, args: strin
   }
 };
 
-const GIT_REMOTE_TIMEOUT = 30000;
+export const GIT_REMOTE_TIMEOUT = 30000;
 const gitRemoteEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
-const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv };
+const gitRemoteOpts = { timeout: GIT_REMOTE_TIMEOUT, env: gitRemoteEnv, maxBuffer: GIT_MAX_BUFFER };
 
 // Opts for the automatic existence probe. It can be triggered by a mistyped local path,
 // so it must fail fast on slow/offline networks and must never block on credential
@@ -220,8 +226,14 @@ export const execGitDiff = async (
     return result.stdout || '';
   } catch (error) {
     logger.trace('Failed to execute git diff:', getErrorMessage(error));
-    // Git quotes the rejected pathspec even in localized diagnostics. Never retry without it.
     const { code, stderr } = (error ?? {}) as ExecException;
+    if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+      const part = staged ? 'staged changes' : 'working tree';
+      const limitMiB = GIT_MAX_BUFFER / (1024 * 1024);
+      logger.warn(`The Git diff of the ${part} is larger than ${limitMiB} MiB and was left out of the output.`);
+      return null;
+    }
+    // Git quotes the rejected pathspec even in localized diagnostics. Never retry without it.
     if (
       !staged &&
       code === 128 &&
@@ -397,14 +409,26 @@ export const validateGitUrl = (url: string): void => {
     throw new RepomixError(`Invalid repository URL. URL contains potentially dangerous parameters: ${redactUrl(url)}`);
   }
 
-  // Check if the URL starts with git@ or https://
-  if (!(url.startsWith('git@') || url.startsWith('https://'))) {
-    throw new RepomixError(`Invalid URL protocol for '${redactUrl(url)}'. URL must start with 'git@' or 'https://'`);
+  const ssh = url.startsWith('ssh://');
+  if (!(url.startsWith('git@') || url.startsWith('https://') || ssh)) {
+    throw new RepomixError(
+      `Invalid URL protocol for '${redactUrl(url)}'. URL must start with 'git@', 'https://' or 'ssh://'`,
+    );
   }
 
   try {
-    if (url.startsWith('https://')) {
-      new URL(url);
+    if (url.startsWith('https://') || ssh) {
+      const parsed = new URL(url);
+      // Git decodes SSH URLs before splitting the destination from the path.
+      if (
+        ssh &&
+        (!parsed.port ||
+          !parsed.pathname ||
+          parsed.hostname.includes('%') ||
+          /[/[\]]/.test(decodeURIComponent(`${parsed.username}:${parsed.password}`)))
+      ) {
+        throw new Error('Invalid SSH destination');
+      }
     }
   } catch (error: unknown) {
     logger.trace('Invalid repository URL:', redactErrorMessage(error));

@@ -41,8 +41,8 @@ description: Reference every Repomix CLI option for input, output, file selectio
 | `--split-output <size>` | Split output into multiple numbered files (e.g., `repomix-output.1.xml`); size like `500kb`, `2mb`, or `1.5mb` |
 | `--include-empty-directories` | Include folders with no files in directory structure |
 | `--include-full-directory-structure` | Show entire repository tree in the Directory Structure section, even when using `--include` patterns |
-| `--no-git-sort-by-changes` | Don't sort files by git change frequency (default: most changed files first) |
-| `--include-diffs` | Add git diff section showing working tree and staged changes |
+| `--no-git-sort-by-changes` | Disable sorting by Git change frequency. By default, the most frequently changed files come last. |
+| `--include-diffs` | Show staged and unstaged changes separately for the first target's repository. Git diffs can show changes to files excluded by `--include` or `--ignore`. |
 | `--include-logs` | Add git commit history with messages and changed files |
 | `--include-logs-count <count>` | Number of recent commits to include with `--include-logs` (default: `50`) |
 
@@ -60,7 +60,7 @@ description: Reference every Repomix CLI option for input, output, file selectio
 
 | Option | Description |
 |--------|-------------|
-| `--remote <url>` | Clone and pack a remote repository (GitHub URL or `user/repo` format) |
+| `--remote <url>` | Download and pack a remote snapshot (GitHub URL or `user/repo` format) |
 | `--remote-branch <name>` | Specific branch, tag, or commit to use (default: repository's default branch) |
 | `--remote-trust-config` | Trust and load config files from remote repositories. A trusted config can run commands and read local files, so use it only for repositories you fully trust (disabled by default for security). On an interactive terminal, the config is shown and you are asked to confirm |
 
@@ -77,7 +77,7 @@ description: Reference every Repomix CLI option for input, output, file selectio
 
 ## Token Count Options
 - `--token-count-encoding <encoding>`: Tokenizer model for counting: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), etc. (default: o200k_base)
-- `--token-budget <number>`: Fail with a non-zero exit code when the packed output exceeds N tokens. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window. The output is still generated; only the exit code signals the overflow.
+- `--token-budget <number>`: If the output exceeds the token limit, Repomix writes it and exits with a nonzero status. With `--watch`, Repomix reports the error and keeps watching. Useful as a guard in CI pipelines and agent workflows to keep output within a target model's context window.
 
 ## MCP Options
 - `--mcp`: Run as Model Context Protocol server for AI tool integration
@@ -87,7 +87,7 @@ description: Reference every Repomix CLI option for input, output, file selectio
 
 | Option | Description |
 |--------|-------------|
-| `--skill-generate [name]` | Generate Claude Agent Skills format output to `.claude/skills/<name>/` directory (name auto-generated if omitted) |
+| `--skill-generate [name]` | Create a Claude Agent Skill (name generated if omitted). Choose a personal or project directory, or set `--skill-output`. |
 | `--skill-project-name <name>` | Override the project name used in generated Skills descriptions |
 | `--skill-output <path>` | Specify skill output directory path directly (skips location prompt) |
 | `-f, --force` | Skip all confirmation prompts (skill directory overwrite, remote config trust) |
@@ -96,7 +96,7 @@ description: Reference every Repomix CLI option for input, output, file selectio
 
 - `-w, --watch`: Watch for file changes and automatically re-pack. New, changed, and deleted files are detected, rapid changes are debounced (300 ms), and a timestamp is printed after each rebuild. Press `Ctrl+C` to stop.
 
-Watch mode only works with local directories, so it cannot be combined with `--remote`, a positional remote repository URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, or `--copy`. These restrictions apply whether the option is set on the command line or in your config file.
+Watch mode only works with local directories, so it cannot be combined with `--remote`, a positional remote repository URL, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, or `--copy`. These restrictions apply whether the option is set on the command line or in your config file. See [Watch Mode](/guide/watch-mode) for how it works and which files it ignores.
 
 ## Related Resources
 

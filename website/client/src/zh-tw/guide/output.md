@@ -20,7 +20,7 @@ repomix --style xml
 XML 格式針對 AI 處理進行了優化：
 
 ```xml
-本文件是整個程式碼庫的合併表示形式...
+This file is a merged representation of the entire codebase...
 
 <file_summary>
 （元數據和 AI 指令）
@@ -28,9 +28,9 @@ XML 格式針對 AI 處理進行了優化：
 
 <directory_structure>
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 </directory_structure>
 
 <files>
@@ -41,6 +41,13 @@ src/
 
 <git_logs>
 <git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
 <files>
@@ -49,13 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -79,38 +79,43 @@ repomix --style markdown
 Markdown 提供了易讀的格式：
 
 ````markdown
-本文件是整個程式碼庫的合併表示形式...
+This file is a merged representation of the entire codebase...
 
-# 文件概要
+# File Summary
 （元數據和 AI 指令）
 
-# 目錄結構
+# Directory Structure
 ```
 src/
-index.ts
-utils/
-helper.ts
+  utils/
+    helper.ts
+  index.ts
 ```
 
-# 文件
+# Files
 
 ## File: src/index.ts
 ```typescript
 // 文件內容
 ```
 
-# Git 記錄
-```
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
+# Git Logs
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
-```
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
+- README.md
+- src/cli/cliRun.ts
+- src/core/git/gitCommand.ts
+- src/core/git/gitLogHandle.ts
+- src/core/output/outputGenerate.ts
 ````
 
 ## JSON 格式
@@ -124,19 +129,14 @@ JSON 格式提供使用 camelCase 屬性名的結構化、可程式化存取的�
 ```json
 {
   "fileSummary": {
-    "generationHeader": "本文件是由 Repomix 將整個程式碼庫合併到單個文件中的表示形式。",
-    "purpose": "本文件包含整個儲存庫內容的打包表示...",
-    "fileFormat": "內容組織如下...",
-    "usageGuidelines": "- 此文件應視為唯讀...",
-    "notes": "- 某些文件可能已根據 .gitignore 規則被排除..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "指定時的自訂標題文字",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
     "src/index.js": "// 文件內容",
     "src/utils.js": "// 文件內容"
@@ -208,7 +208,7 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # 提取符合多個副檔名的文件路徑
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## 純文字格式
@@ -219,42 +219,50 @@ repomix --style plain
 
 輸出結構：
 ```text
-本文件是整個程式碼庫的合併表示形式...
+This file is a merged representation of the entire codebase...
 
-================
-文件概要
-================
+================================================================
+File Summary
+================================================================
 （元數據和 AI 指令）
 
-================
-目錄結構
-================
+================================================================
+Directory Structure
+================================================================
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 
-================
-文件
-================
+================================================================
+Files
+================================================================
 
 ================
 File: src/index.ts
 ================
 // 文件內容
 
+================================================================
+Git Logs
+================================================================
 ================
-Git 記錄
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
 ================
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
+================
+Date: 2025-08-20 00:47:19 +0900
+Message: feat(cli): Add --include-logs option for git commit history
+Files:
+  - README.md
+  - src/cli/cliRun.ts
+  - src/core/git/gitCommand.ts
+  - src/core/git/gitLogHandle.ts
+  - src/core/output/outputGenerate.ts
+================
 ```
 
 ## 在 AI 模型中的使用
@@ -271,11 +279,12 @@ src/core/output/outputGenerate.ts
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
+
+在 [GitHub Actions](/zh-tw/guide/github-actions) 中，請使用 Repomix Action 的 `style` 參數指定格式。
 
 ## 相關資源
 

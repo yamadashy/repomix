@@ -56,7 +56,7 @@ MCP sunucu entegrasyonu aracılığıyla AI destekli kod tabanı analizini sağl
 - Yerel ve uzak depoları paketleme
 - Paketlenmiş çıktılarda arama
 - Oluşturulan çıktı dosyalarını okuma
-- Otomatik Tree-sitter sıkıştırması (~%70 token azaltması)
+- İsteğe bağlı Tree-sitter sıkıştırması (%70'e varan oranda daha az token)
 
 ### 2. repomix-commands (Eğik Çizgi Komutları Eklentisi)
 
@@ -84,6 +84,8 @@ Repomix CLI kullanarak kod tabanlarını akıllıca keşfeden AI destekli depo a
 1. Depoyu paketlemek için `npx repomix@latest` çalıştırır
 2. Çıktıyı verimli şekilde aramak için Grep ve Read araçlarını kullanır
 3. Aşırı bağlam tüketmeden kapsamlı analiz sağlar
+
+Depoları Agent Skills formatını destekleyen diğer AI asistanlarında da bu şekilde keşfetmek için [Repomix Explorer becerisini](/tr/guide/repomix-explorer-skill) kurun.
 
 ## Kullanım Örnekleri
 

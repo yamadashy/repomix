@@ -5,130 +5,43 @@ description: Tìm hiểu cách Repomix dùng Secretlint và safety check để p
 
 # Bảo mật
 
-Repomix tích hợp các tính năng bảo mật mạnh mẽ để giúp ngăn chặn việc vô tình tiết lộ thông tin nhạy cảm khi chia sẻ codebase của bạn với các mô hình ngôn ngữ lớn (LLMs).
+## Tính năng kiểm tra bảo mật
 
-## Tổng quan
+Repomix sử dụng [Secretlint](https://github.com/secretlint/secretlint) để phát hiện thông tin nhạy cảm trong các tệp của bạn:
+- API key, ví dụ của OpenAI và Stripe
+- Token truy cập, ví dụ của GitHub và GitLab
+- Thông tin xác thực AWS
+- Thông tin đăng nhập HTTP Basic Auth trong URL
+- Khóa riêng tư ở định dạng PEM
+- Chuỗi kết nối cơ sở dữ liệu chứa thông tin đăng nhập, ví dụ MongoDB, MySQL và PostgreSQL
 
-Khi đóng gói codebase để chia sẻ với AI, có nguy cơ vô tình bao gồm thông tin nhạy cảm như:
+## Cấu hình
 
-- Khóa API
-- Mật khẩu
-- Khóa bí mật
-- Token truy cập
-- Thông tin xác thực cơ sở dữ liệu
-- Thông tin cá nhân
+Kiểm tra bảo mật được bật theo mặc định. Điều này cũng áp dụng cho [action Repomix cho GitHub Actions](/vi/guide/github-actions).
 
-Repomix giúp giảm thiểu rủi ro này bằng cách tích hợp [Secretlint](https://github.com/secretlint/secretlint), một công cụ phát hiện bí mật trong mã.
-
-## Kiểm tra bảo mật tự động
-
-Theo mặc định, Repomix thực hiện kiểm tra bảo mật trên tất cả các tệp trước khi đưa chúng vào đầu ra. Nếu phát hiện thông tin nhạy cảm, Repomix sẽ:
-
-1. Hiển thị cảnh báo
-2. Cung cấp thông tin về vị trí của thông tin nhạy cảm
-3. Cho bạn tùy chọn để tiếp tục hoặc hủy bỏ quá trình
-
-## Sử dụng kiểm tra bảo mật
-
-### Bật kiểm tra bảo mật (mặc định)
-
-Kiểm tra bảo mật được bật theo mặc định. Không cần thực hiện bất kỳ hành động nào để sử dụng tính năng này.
-
-### Tắt kiểm tra bảo mật
-
-Nếu bạn muốn tắt kiểm tra bảo mật (không được khuyến nghị), bạn có thể sử dụng tùy chọn `--no-security-check`:
-
+Tắt qua CLI:
 ```bash
 repomix --no-security-check
 ```
 
-Hoặc trong tệp cấu hình:
-
+Hoặc trong `repomix.config.json`:
 ```json
 {
   "security": {
-    "check": false
+    "enableSecurityCheck": false
   }
 }
 ```
 
-### Cấu hình Secretlint tùy chỉnh
+## Các biện pháp bảo mật
 
-Bạn có thể cung cấp cấu hình Secretlint tùy chỉnh để điều chỉnh các quy tắc phát hiện:
-
-```bash
-repomix --secretlint-config path/to/secretlint.config.js
-```
-
-Hoặc trong tệp cấu hình:
-
-```json
-{
-  "security": {
-    "secretlintConfigPath": "./secretlint.config.js"
-  }
-}
-```
-
-## Các loại bí mật được phát hiện
-
-Repomix có thể phát hiện nhiều loại thông tin nhạy cảm, bao gồm:
-
-- **Khóa API**: AWS, Google Cloud, Azure, GitHub, Stripe, v.v.
-- **Mật khẩu**: Mật khẩu được mã hóa cứng trong mã
-- **Khóa bí mật**: Khóa SSH, khóa JWT, v.v.
-- **Token truy cập**: OAuth, token truy cập cá nhân, v.v.
-- **Thông tin xác thực cơ sở dữ liệu**: Chuỗi kết nối, thông tin đăng nhập, v.v.
-- **Thông tin cá nhân**: Số điện thoại, địa chỉ email, v.v.
-
-## Thực hành tốt nhất về bảo mật
-
-Ngoài việc sử dụng kiểm tra bảo mật của Repomix, hãy xem xét các thực hành tốt nhất sau:
-
-### 1. Sử dụng biến môi trường
-
-Lưu trữ thông tin nhạy cảm trong biến môi trường thay vì mã hóa cứng chúng trong mã:
-
-```javascript
-// Không tốt
-const apiKey = "sk_live_1234567890abcdef";
-
-// Tốt
-const apiKey = process.env.API_KEY;
-```
-
-### 2. Sử dụng tệp .env
-
-Lưu trữ biến môi trường trong tệp `.env` và đảm bảo tệp này được thêm vào `.gitignore`:
-
-```
-# .env
-API_KEY=sk_live_1234567890abcdef
-DATABASE_URL=postgres://user:password@localhost/db
-```
-
-### 3. Sử dụng quản lý bí mật
-
-Xem xét sử dụng dịch vụ quản lý bí mật như:
-- AWS Secrets Manager
-- Google Secret Manager
-- HashiCorp Vault
-- Azure Key Vault
-
-### 4. Xem lại đầu ra
-
-Luôn xem lại đầu ra của Repomix trước khi chia sẻ nó với AI để đảm bảo không có thông tin nhạy cảm nào bị lọt qua.
-
-### 5. Sử dụng tệp .repomixignore
-
-Thêm các tệp có thể chứa thông tin nhạy cảm vào tệp `.repomixignore`:
-
-```
-# .repomixignore
-.env
-config/secrets.yml
-credentials/
-```
+1. **Xử lý tệp nhị phân**: Nội dung tệp nhị phân không được đưa vào đầu ra. Khi bạn đóng gói một thư mục cục bộ, đường dẫn của chúng vẫn có trong cấu trúc thư mục để bạn thấy toàn cảnh kho lưu trữ
+2. **Tuân theo Git**: Tuân theo các mẫu trong `.gitignore`
+3. **Phát hiện tự động**: Quét các vấn đề bảo mật thường gặp:
+  - Thông tin xác thực AWS
+  - Chuỗi kết nối cơ sở dữ liệu
+  - Token xác thực
+  - Khóa riêng tư
 
 ## Độ tin cậy cấu hình kho lưu trữ từ xa {#remote-repository-config-trust}
 
@@ -209,14 +122,59 @@ Khi dùng `--stdout`, hoặc khi stdout bị chuyển hướng, lời nhắc kh�
 3. Ưu tiên chọn "Có, chỉ lần này" đối với các kho lưu trữ mà bạn không kiểm soát.
 4. Trong CI, hãy nhớ rằng lời nhắc không thể bảo vệ bạn — hãy ghim (pin) phiên bản bạn đóng gói và xem xét nó trước.
 
-## Xử lý cảnh báo bảo mật
+## Khi kiểm tra bảo mật phát hiện vấn đề
 
-Khi Repomix phát hiện thông tin nhạy cảm, bạn có một số tùy chọn:
+Ví dụ đầu ra:
+```bash
+🔎 Security Check:
+──────────────────
+2 suspicious file(s) detected and excluded from the output:
+1. config/credentials.json
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
 
-1. **Sửa vấn đề**: Xóa hoặc thay thế thông tin nhạy cảm trong mã nguồn
-2. **Bỏ qua tệp**: Thêm tệp có vấn đề vào `.repomixignore`
-3. **Tiếp tục với rủi ro**: Tiếp tục quá trình đóng gói (không được khuyến nghị)
-4. **Tùy chỉnh quy tắc**: Điều chỉnh cấu hình Secretlint để giảm cảnh báo sai
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
+```
+
+Repomix bỏ nội dung của các tệp này khỏi đầu ra. Với diff (`--include-diffs`) và lịch sử commit (`--include-logs`), Repomix chỉ hiển thị cảnh báo và vẫn giữ chúng trong đầu ra, vì vậy hãy kiểm tra tệp đầu ra trước khi chia sẻ.
+
+## Thực hành tốt nhất
+
+1. Luôn xem lại đầu ra trước khi chia sẻ
+2. Dùng `.repomixignore` cho các đường dẫn nhạy cảm
+3. Giữ kiểm tra bảo mật luôn bật
+4. Xóa các tệp nhạy cảm khỏi kho lưu trữ
+
+Ví dụ về tệp `.repomixignore`:
+
+```
+# .repomixignore
+config/secrets.yml
+credentials/
+```
+
+### Không ghi bí mật trực tiếp trong mã
+
+Lưu thông tin nhạy cảm trong biến môi trường thay vì ghi thẳng vào mã:
+
+```javascript
+// Không tốt
+const apiKey = "sk_live_1234567890abcdef";
+
+// Tốt
+const apiKey = process.env.API_KEY;
+```
+
+Nếu bạn lưu biến môi trường trong tệp `.env`, hãy thêm tệp này vào `.gitignore`. Bạn cũng có thể dùng dịch vụ quản lý bí mật như AWS Secrets Manager, Google Secret Manager, HashiCorp Vault hoặc Azure Key Vault.
+
+## Báo cáo vấn đề bảo mật
+
+Bạn tìm thấy lỗ hổng bảo mật? Vui lòng:
+1. Không mở issue công khai
+2. Gửi email đến: koukun0120@gmail.com
+3. Hoặc dùng [GitHub Security Advisories](https://github.com/yamadashy/repomix/security/advisories/new)
 
 ## Tài nguyên liên quan
 

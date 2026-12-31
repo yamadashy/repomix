@@ -17,24 +17,26 @@ npm install repomix
 
 ## 基本用法
 
-使用 Repomix 最简单的方法是通过 `runCli` 函数，它提供与命令行界面相同的功能：
+调用 `runCli` 时，依次传入要打包的目录路径数组、工作目录和选项。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // 使用自定义选项处理当前目录
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+指定 `version: true` 等选项时，`runCli` 不会返回值，因此示例中使用了 `?.`。
 
 `result.packResult` 包含有关处理文件的信息，包括：
 - `totalFiles`：处理的文件数量
@@ -43,21 +45,23 @@ async function packProject() {
 - `fileCharCounts`：每个文件的字符数
 - `fileTokenCounts`：每个文件的 token 数
 
+处理本地目录时，`runCli` 也会像 CLI 一样加载配置文件：默认使用工作目录中的配置文件，如果没有，则使用全局配置文件。配置文件与传入的选项如何结合，请参阅[配置](/zh-cn/guide/configuration)。
+
 ## 处理远程仓库
 
-你可以克隆并处理远程仓库：
+要下载并打包远程仓库，请将 `remote` 设为仓库的 URL。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// 克隆并处理 GitHub 仓库
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// 下载并处理 GitHub 仓库
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -69,18 +73,20 @@ async function processRemoteRepo(repoUrl) {
 
 要获得更多控制，你可以直接使用 Repomix 的低级 API：
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // 查找并收集文件
-  const { filePaths } = await searchFiles(directory, { /* 配置 */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* 配置 */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // 计算 token
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // 返回分析结果
   return processedFiles.map(file => ({
     path: file.path,

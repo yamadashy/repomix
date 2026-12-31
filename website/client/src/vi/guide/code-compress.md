@@ -1,150 +1,136 @@
 ---
-title: Nén mã
-description: Dùng tính năng nén mã dựa trên Tree-sitter trong Repomix để giảm token usage trong khi vẫn giữ imports, exports, classes, functions, interfaces và cấu trúc.
+title: "Nén mã: Giảm số token gửi cho AI"
+description: "Giảm tới 70% số token của mã bạn gửi cho AI. Tính năng nén mã của Repomix giữ lại cấu trúc như import, chữ ký hàm và kiểu dữ liệu, đồng thời lược bỏ phần thân của hầu hết các hàm."
 ---
 
 # Nén mã
 
-Repomix cung cấp tính năng nén mã để giảm kích thước đầu ra bằng cách chỉ bao gồm chữ ký hàm và loại bỏ phần thân hàm. Điều này đặc biệt hữu ích khi làm việc với các codebase lớn và giới hạn token của mô hình ngôn ngữ lớn (LLM).
+Tính năng nén mã giảm số token bạn gửi cho AI bằng cách giữ lại cấu trúc mã và lược bỏ phần lớn mã triển khai. Hãy dùng khi mô hình cần thấy codebase được tổ chức như thế nào nhưng không cần đọc từng dòng. Tính năng này không phù hợp khi mô hình phải đọc logic, chẳng hạn để tìm lỗi hoặc viết lại một hàm.
 
-## Tổng quan
+> [!NOTE]
+> Đây là tính năng thử nghiệm mà chúng tôi sẽ tích cực cải thiện dựa trên phản hồi của người dùng và việc sử dụng thực tế.
 
-Tính năng nén mã:
+## Cách dùng cơ bản
 
-- Giữ lại chữ ký hàm, lớp và phương thức
-- Loại bỏ phần thân hàm và phương thức
-- Duy trì cấu trúc tổng thể của codebase
-- Giảm đáng kể số lượng token
-
-Điều này cho phép AI hiểu cấu trúc và API của codebase mà không cần xem xét từng dòng mã triển khai.
-
-## Sử dụng tính năng nén mã
-
-### Thông qua dòng lệnh
-
-Để bật nén mã khi chạy Repomix:
+Bật tính năng nén mã bằng cờ `--compress`:
 
 ```bash
-repomix --compress-code
+repomix --compress
 ```
 
-### Thông qua tệp cấu hình
+Bạn cũng có thể dùng với kho lưu trữ từ xa:
 
-Bạn cũng có thể bật nén mã trong tệp cấu hình `repomix.config.json`:
-
-```json
-{
-  "advanced": {
-    "compressCode": true
-  }
-}
+```bash
+repomix --remote user/repo --compress
 ```
 
-## Ví dụ nén mã
+## Cách hoạt động
 
-### Mã gốc
+Repomix phân tích từng tệp bằng Tree-sitter, giữ lại các khai báo và lược bỏ phần lớn mã bên trong hàm.
+
+Những phần được giữ lại:
+- Các lệnh import
+- Chữ ký hàm và phương thức
+- Lớp, interface và kiểu, cùng các trường của chúng
+- Hằng số và giá trị enum
+- Dòng đầu tiên của các giá trị dài, chẳng hạn như mảng và đối tượng
+- Bình luận, kể cả phần lớn bình luận bên trong hàm
+
+Những phần bị loại bỏ:
+- Thân hàm và phương thức
+- Vòng lặp và điều kiện
+- Phần lớn biến cục bộ
+- Các dòng còn lại của những giá trị dài
+
+`⋮----` ngăn cách các phần được trích xuất.
+
+### Khác biệt giữa các ngôn ngữ
+
+Các danh sách trên mô tả kết quả thường gặp. Ví dụ, một hàm viết trên một dòng có thể được giữ lại toàn bộ.
+
+- **JavaScript và TypeScript**: hằng số ở cấp cao nhất chỉ được giữ lại nếu được export. Khai báo hàm và hàm mũi tên có tên luôn được giữ lại, dù có export hay không.
+- **Python**: phần lớn lệnh gán cho biến cục bộ cũng được giữ lại, nhưng chỉ đến hết dòng đầu tiên.
+- **Go và Elixir**: giá trị dài của biến cấp package và thuộc tính module thường được giữ lại đầy đủ.
+- **Kotlin**: hằng số và thuộc tính được giữ lại nhưng không kèm giá trị.
+- **Lua**: các hằng số cục bộ đơn giản, như số và chuỗi, bị lược bỏ.
+- **CSS**: bộ chọn được giữ lại. Các khai báo nằm trên dòng riêng bị lược bỏ.
+
+### Ví dụ
+
+Mã TypeScript gốc:
 
 ```typescript
+import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+
 /**
- * Lớp User đại diện cho người dùng trong hệ thống
+ * Calculate the total price of shopping items
  */
-class User {
-  private name: string;
-  private email: string;
-  private age: number;
-
-  /**
-   * Tạo một người dùng mới
-   */
-  constructor(name: string, email: string, age: number) {
-    this.name = name;
-    this.email = email;
-    this.age = age;
-    console.log(`Người dùng mới được tạo: ${name}`);
+const calculateTotal = (
+  items: ShoppingItem[]
+) => {
+  let total = 0;
+  for (const item of items) {
+    total += item.price * item.quantity;
   }
+  return total;
+}
 
-  /**
-   * Trả về tên người dùng
-   */
-  getName(): string {
-    return this.name;
-  }
-
-  /**
-   * Trả về email người dùng
-   */
-  getEmail(): string {
-    return this.email;
-  }
-
-  /**
-   * Trả về tuổi người dùng
-   */
-  getAge(): number {
-    return this.age;
-  }
-
-  /**
-   * Kiểm tra xem người dùng có phải là người trưởng thành không
-   */
-  isAdult(): boolean {
-    return this.age >= 18;
-  }
-
-  /**
-   * Cập nhật thông tin người dùng
-   */
-  updateInfo(name?: string, email?: string, age?: number): void {
-    if (name) this.name = name;
-    if (email) this.email = email;
-    if (age) this.age = age;
-    console.log('Thông tin người dùng đã được cập nhật');
-  }
+// Shopping item interface
+interface Item {
+  name: string;
+  price: number;
+  quantity: number;
 }
 ```
 
-### Mã đã nén
+Sau khi nén:
 
 ```typescript
+import { ShoppingItem } from './shopping-item';
+⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
- * Lớp User đại diện cho người dùng trong hệ thống
+ * Calculate the total price of shopping items
  */
-class User {
-  private name: string;
-  private email: string;
-  private age: number;
-
-  /**
-   * Tạo một người dùng mới
-   */
-  constructor(name: string, email: string, age: number) { /* ... */ }
-
-  /**
-   * Trả về tên người dùng
-   */
-  getName(): string { /* ... */ }
-
-  /**
-   * Trả về email người dùng
-   */
-  getEmail(): string { /* ... */ }
-
-  /**
-   * Trả về tuổi người dùng
-   */
-  getAge(): number { /* ... */ }
-
-  /**
-   * Kiểm tra xem người dùng có phải là người trưởng thành không
-   */
-  isAdult(): boolean { /* ... */ }
-
-  /**
-   * Cập nhật thông tin người dùng
-   */
-  updateInfo(name?: string, email?: string, age?: number): void { /* ... */ }
+const calculateTotal = (
+  items: ShoppingItem[]
+) =>
+⋮----
+// Shopping item interface
+interface Item {
+  name: string;
+  price: number;
+  quantity: number;
 }
 ```
+
+## Mức tiết kiệm token
+
+Tính năng nén có thể giảm tới 70% số token trong mã của bạn, tùy theo ngôn ngữ và phong cách viết mã. Đây là con số tham khảo, không phải giới hạn cố định, và khi đóng gói toàn bộ kho lưu trữ thì phần lớn các kho giảm ít hơn.
+
+Chúng tôi đã đóng gói toàn bộ mười kho lưu trữ mã nguồn mở, có và không có `--compress`, và chín kho giảm được 35 đến 65%. Kho thứ mười, LocalSend, giảm 23% vì phần lớn mã Dart của kho này là các tệp dịch được tạo tự động.
+
+Tệp kiểm thử thường giảm nhiều hơn các phần mã khác. Tệp viết bằng ngôn ngữ không được hỗ trợ thì không giảm. Để xem kết quả với dự án của bạn, hãy so sánh tổng số token khi có và không có `--compress`.
 
 ## Hỗ trợ ngôn ngữ
 
@@ -154,51 +140,35 @@ Repomix xác định ngôn ngữ dựa trên phần mở rộng của tệp.
 
 Trong các tệp Vue, Repomix xử lý riêng từng khối `script`, `style` và `template`. Các tệp viết bằng ngôn ngữ khác được đưa vào đầu ra với đầy đủ nội dung.
 
-## Lợi ích của nén mã
+## Cấu hình
 
-### Giảm số lượng token
+Bạn có thể bật tính năng nén trong tệp cấu hình:
 
-Nén mã có thể giảm đáng kể số lượng token cần thiết để đại diện cho codebase, cho phép bạn đưa vào nhiều tệp hơn trong cùng một giới hạn token.
-
-### Tập trung vào cấu trúc
-
-Bằng cách chỉ hiển thị chữ ký hàm, AI có thể tập trung vào cấu trúc tổng thể và API của codebase thay vì chi tiết triển khai.
-
-### Phân tích cấp cao
-
-Nén mã rất hữu ích cho các nhiệm vụ phân tích cấp cao như:
-- Hiểu cấu trúc dự án
-- Xác định mẫu thiết kế
-- Phân tích phụ thuộc
-- Tạo tài liệu
-
-## Khi nào nên sử dụng nén mã
-
-Nén mã đặc biệt hữu ích trong các trường hợp sau:
-
-- **Codebase lớn**: Khi codebase của bạn quá lớn để phù hợp với giới hạn token của LLM
-- **Phân tích cấu trúc**: Khi bạn muốn AI tập trung vào cấu trúc tổng thể thay vì chi tiết triển khai
-- **Tạo tài liệu**: Khi bạn muốn tạo tài liệu dựa trên API công khai
-- **Hiểu tổng quan**: Khi bạn cần hiểu tổng quan về một codebase lớn
-
-## Khi nào không nên sử dụng nén mã
-
-Nén mã có thể không phù hợp trong các trường hợp sau:
-
-- **Phân tích mã chi tiết**: Khi bạn cần AI phân tích chi tiết triển khai
-- **Tìm lỗi**: Khi bạn đang tìm kiếm lỗi trong mã
-- **Tối ưu hóa hiệu suất**: Khi bạn muốn AI đề xuất cải tiến hiệu suất
-- **Tái cấu trúc mã**: Khi bạn cần AI hiểu đầy đủ logic hiện tại để đề xuất tái cấu trúc
-
-## Kết hợp với các tính năng khác
-
-Nén mã có thể được kết hợp với các tính năng khác của Repomix:
-
-```bash
-repomix --compress-code --remove-comments --style markdown
+```json
+{
+  "output": {
+    "compress": true
+  }
+}
 ```
 
-Lệnh này sẽ tạo một đầu ra Markdown với mã đã nén và không có bình luận, giảm đáng kể kích thước đầu ra.
+[Action Repomix cho GitHub Actions](/vi/guide/github-actions) nén mã theo mặc định. Để tắt tính năng nén, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật lại tính năng này.
+
+## Trường hợp sử dụng
+
+Nén mã đặc biệt hữu ích khi:
+- Phân tích cấu trúc và kiến trúc mã
+- Giảm số lượng token để LLM xử lý
+- Tạo tài liệu tổng quan
+- Tìm hiểu các mẫu thường gặp trong mã và chữ ký của hàm, phương thức
+- Chia sẻ thiết kế API và interface
+
+## Tùy chọn liên quan
+
+Bạn có thể kết hợp tính năng nén với các tùy chọn khác:
+- `--remove-comments`: Xóa bình luận trong mã (xem [Xóa bình luận](/vi/guide/comment-removal))
+- `--remove-empty-lines`: Xóa các dòng trống
+- `--output-show-line-numbers`: Thêm số dòng vào đầu ra
 
 ## Tài nguyên liên quan
 

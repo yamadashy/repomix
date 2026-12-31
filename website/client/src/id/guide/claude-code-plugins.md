@@ -56,7 +56,7 @@ Plugin dasar yang menyediakan analisis codebase berbasis AI melalui integrasi se
 - Mengemas repositori lokal dan remote
 - Mencari output yang sudah dikemas
 - Membaca file output yang dihasilkan
-- Kompresi Tree-sitter otomatis (mengurangi sekitar 70% token)
+- Kompresi Tree-sitter opsional (hingga 70% lebih sedikit token)
 
 ### 2. repomix-commands (Plugin Perintah Slash)
 
@@ -84,6 +84,8 @@ Agen analisis repositori berbasis AI yang mengeksplorasi codebase secara cerdas 
 1. Menjalankan `npx repomix@latest` untuk mengemas repositori
 2. Menggunakan alat Grep dan Read untuk mencari output secara efisien
 3. Memberikan analisis komprehensif tanpa mengkonsumsi konteks berlebihan
+
+Untuk menjelajahi repositori dengan cara ini di asisten AI lain yang mendukung format Agent Skills, instal [skill Repomix Explorer](/id/guide/repomix-explorer-skill).
 
 ## Contoh Penggunaan
 
@@ -145,10 +147,10 @@ Contoh lainnya:
 
 ## Sumber Daya Terkait
 
-- [Dokumentasi Server MCP](/guide/mcp-server) - Pelajari tentang server MCP yang mendasari
-- [Konfigurasi](/guide/configuration) - Sesuaikan perilaku Repomix
-- [Keamanan](/guide/security) - Memahami fitur keamanan
-- [Opsi Baris Perintah](/guide/command-line-options) - Opsi CLI yang tersedia
+- [Dokumentasi Server MCP](/id/guide/mcp-server) - Pelajari tentang server MCP yang mendasari
+- [Konfigurasi](/id/guide/configuration) - Sesuaikan perilaku Repomix
+- [Keamanan](/id/guide/security) - Memahami fitur keamanan
+- [Opsi Baris Perintah](/id/guide/command-line-options) - Opsi CLI yang tersedia
 
 ## Kode Sumber Plugin
 

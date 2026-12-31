@@ -50,6 +50,8 @@ Le mode surveillance ne fonctionne qu'avec des répertoires locaux : il ne peut 
 
 Si vous combinez l'une de ces options avec `--watch`, Repomix s'arrête avec une erreur expliquant le conflit.
 
+Si le seuil de `--token-budget` est dépassé lors du premier empaquetage ou d’une mise à jour, Repomix écrit la sortie, signale l’erreur et poursuit la surveillance.
+
 ## Ressources connexes
 
 - [Options de ligne de commande](/fr/guide/command-line-options) - Référence CLI complète, y compris `--watch`

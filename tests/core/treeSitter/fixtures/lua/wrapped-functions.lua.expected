@@ -1,0 +1,35 @@
+M.x = wrap(function(opts)
+⋮----
+local run = tools.wrap(
+  -- Handler
+  function(
+    input, ...
+  )
+⋮----
+M.z = function(a)
+local function inner(b)
+⋮----
+function M:open(path)
+⋮----
+local read = function()
+⋮----
+M.open = wrap(function(path)
+⋮----
+vim.schedule(function()
+⋮----
+local runOnce <const> = wrap(function()
+local A = {
+local B = {
+local C = {
+local s = require("s")
+⋮----
+require("m")
+⋮----
+require("alt")
+⋮----
+require("other")
+function M.other(x)
+⋮----
+function M.visible(x)
+require("first")
+function M.ready(x)

@@ -1,11 +1,11 @@
 ---
-title: "Compresión de Código"
-description: "Usa la compresión de código basada en Tree-sitter en Repomix para reducir tokens y conservar imports, exports, clases, funciones, interfaces y estructura."
+title: "Compresión de Código: reduce los tokens que envías a la IA"
+description: "Reduce hasta un 70% los tokens del código que envías a una IA. La compresión de código de Repomix conserva la estructura, como imports, firmas y tipos, y omite el cuerpo de la mayoría de las funciones."
 ---
 
 # Compresión de Código
 
-La compresión de código es una función poderosa que extrae de manera inteligente las estructuras esenciales del código mientras elimina los detalles de implementación. Esto es particularmente útil para reducir el conteo de tokens mientras se mantiene la información estructural importante de tu base de código.
+La compresión de código reduce los tokens que envías a una IA: conserva la estructura de tu código y omite la mayor parte de la implementación. Úsala cuando un modelo necesite ver cómo está organizada una base de código, pero no cada línea. No es adecuada cuando el modelo tiene que leer la lógica, por ejemplo para encontrar un error o reescribir una función.
 
 > [!NOTE]
 > Esta es una función experimental que mejoraremos activamente según los comentarios de los usuarios y el uso en el mundo real.
@@ -26,19 +26,34 @@ repomix --remote user/repo --compress
 
 ## Cómo Funciona
 
-El algoritmo de compresión procesa el código utilizando el análisis de Tree-sitter para extraer y preservar elementos estructurales esenciales mientras elimina los detalles de implementación.
+Repomix analiza cada archivo con Tree-sitter, conserva las declaraciones y omite la mayor parte del código que hay dentro de las funciones.
 
-La compresión preserva:
+La compresión conserva:
+- Imports
 - Firmas de funciones y métodos
-- Definiciones de interfaces y tipos
-- Estructuras de clases y propiedades
-- Elementos estructurales importantes
+- Clases, interfaces y tipos, con sus campos
+- Constantes y valores de enums
+- La primera línea de los valores más largos, como arrays y objetos
+- Comentarios, incluida la mayoría de los que están dentro de funciones
 
-Mientras elimina:
-- Implementaciones de funciones y métodos
-- Detalles de lógica de bucles y condicionales
-- Declaraciones de variables internas
-- Código específico de implementación
+La compresión elimina:
+- Cuerpos de funciones y métodos
+- Bucles y condiciones
+- La mayoría de las variables locales
+- Las demás líneas de los valores más largos
+
+`⋮----` separa las partes extraídas.
+
+### Diferencias entre lenguajes
+
+Las listas anteriores describen el resultado habitual. Por ejemplo, una función escrita en una sola línea puede conservarse completa.
+
+- **JavaScript y TypeScript**: las constantes de nivel superior solo se conservan si se exportan. Las declaraciones de funciones y las funciones flecha con nombre se conservan en ambos casos.
+- **Python**: también se conserva la mayoría de las asignaciones a variables locales, pero solo su primera línea.
+- **Go y Elixir**: los valores largos de las variables de paquete y los atributos de módulo suelen conservarse completos.
+- **Kotlin**: las constantes y propiedades se conservan sin sus valores.
+- **Lua**: se omiten las constantes locales simples, como números y cadenas.
+- **CSS**: se conservan los selectores. Se omiten las declaraciones escritas en líneas propias.
 
 ### Ejemplo
 
@@ -46,6 +61,18 @@ Código TypeScript original:
 
 ```typescript
 import { ShoppingItem } from './shopping-item';
+
+export const TAX_RATE = 0.1;
+
+export const SHIPPING_FEES = {
+  standard: 5,
+  express: 15,
+};
+
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
 
 /**
  * Calculate the total price of shopping items
@@ -73,12 +100,21 @@ Después de la compresión:
 ```typescript
 import { ShoppingItem } from './shopping-item';
 ⋮----
+export const TAX_RATE = 0.1;
+⋮----
+export const SHIPPING_FEES = {
+⋮----
+export enum Status {
+  Pending = 'pending',
+  Paid = 'paid',
+}
+⋮----
 /**
  * Calculate the total price of shopping items
  */
 const calculateTotal = (
   items: ShoppingItem[]
-) => {
+) =>
 ⋮----
 // Shopping item interface
 interface Item {
@@ -87,6 +123,14 @@ interface Item {
   quantity: number;
 }
 ```
+
+## Ahorro de tokens
+
+La compresión puede reducir los tokens de tu código hasta un 70%, según el lenguaje y el estilo del código. Es una cifra orientativa, no un límite fijo, y la mayoría de los repositorios empaquetados por completo ahorran menos.
+
+Empaquetamos diez repositorios de código abierto completos, con y sin `--compress`, y nueve ahorraron entre un 35 y un 65%. El décimo, LocalSend, ahorró un 23% porque la mayor parte de su código Dart son archivos de traducción generados.
+
+Los archivos de pruebas suelen reducirse más que el resto del código. Los archivos en lenguajes no compatibles no se reducen. Para ver el resultado en tu proyecto, compara el total de tokens con y sin `--compress`.
 
 ## Lenguajes soportados
 
@@ -107,6 +151,8 @@ Puedes habilitar la compresión en tu archivo de configuración:
   }
 }
 ```
+
+La [acción de Repomix para GitHub Actions](/es/guide/github-actions) comprime de forma predeterminada. Para desactivar la compresión, configura `compress: false` y comprueba que `output.compress` y `output.patterns` no la activen de nuevo en tu archivo de configuración.
 
 ## Casos de Uso
 

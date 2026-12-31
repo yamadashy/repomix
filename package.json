@@ -21,7 +21,7 @@
   "bin": "./bin/repomix.cjs",
   "scripts": {
     "prepare": "npm run build",
-    "build": "rimraf lib && tsc -p tsconfig.build.json",
+    "build": "rimraf lib && tsc -p tsconfig.build.json --emitDeclarationOnly --removeComments false && tsc -p tsconfig.build.json --noCheck --declaration false",
     "build-bun": "bun run build",
     "lint": "node --run lint-biome && node --run lint-oxlint && node --run lint-ts && node --run lint-secretlint",
     "lint-biome": "biome check --write",
@@ -81,7 +81,7 @@
   "dependencies": {
     "@clack/prompts": "^1.9.0",
     "@modelcontextprotocol/server": "^2.6.0",
-    "@repomix/strip-comments": "^2.9.4",
+    "@repomix/strip-comments": "^3.0.0",
     "@repomix/tree-sitter-wasms": "^0.1.20",
     "@secretlint/core": "^15.1.0",
     "chokidar": "^6.0.1",

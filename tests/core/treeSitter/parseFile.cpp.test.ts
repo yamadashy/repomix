@@ -240,6 +240,7 @@ test('does not duplicate enum values or variables when retrying a C++ header as 
 extern int count;
 auto callback = [] { return count; };
 BEGIN_NAMESPACE
+// Keep the template separated from the macro to exercise the C fallback.
 template <class T>
 T identity(T x) {
   static int local;

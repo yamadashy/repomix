@@ -98,8 +98,8 @@ JavaScript 配置文件的工作方式与 TypeScript 相同，支持 `defineConf
 | `output.parsableStyle`           | 是否根据所选样式模式转义输出。可以提供更好的解析，但可能会增加 token 数量                                                    | `false`                |
 | `output.compress`                | 是否使用 Tree-sitter 执行智能代码提取，在保持结构的同时减少 token 数量                                                         | `false`                |
 | `output.patterns`                | 按文件设置包含级别。一个有序的 `{ pattern, compress?, directoryStructureOnly? }` 条目数组；第一个匹配的 glob 优先，并为该文件覆盖全局的 `output.compress`。参见[按文件设置包含级别](#按文件设置包含级别) | 未设置                 |
-| `output.headerText`              | 要包含在文件头部的自定义文本。对于为 AI 工具提供上下文或指令很有用                                                          | `null`                 |
-| `output.instructionFilePath`     | 包含用于 AI 处理的详细自定义指令的文件路径                                                                                   | `null`                 |
+| `output.headerText`              | 要包含在文件头部的自定义文本。对于为 AI 工具提供上下文或指令很有用                                                          | 未设置 |
+| `output.instructionFilePath`     | 包含用于 AI 处理的详细自定义指令的文件路径                                                                                   | 未设置 |
 | `output.fileSummary`             | 是否在输出开头包含显示文件计数、大小和其他指标的摘要部分                                                                   | `true`                 |
 | `output.directoryStructure`      | 是否在输出中包含目录结构。帮助 AI 理解项目组织                                                                               | `true`                 |
 | `output.files`                   | 是否在输出中包含文件内容。设置为 false 时只包含结构和元数据                                                                  | `true`                 |
@@ -109,13 +109,14 @@ JavaScript 配置文件的工作方式与 TypeScript 相同，支持 `defineConf
 | `output.truncateBase64`          | 是否截断长的 base64 数据字符串（例如图像）以减少 token 数量                                                                      | `false`                |
 | `output.copyToClipboard`         | 是否除了保存文件外还将输出复制到系统剪贴板                                                                                 | `false`                |
 | `output.splitOutput`             | 按每部分最大大小将输出拆分为多个编号文件（例如，`1000000` 表示约 1MB）。CLI 接受可读大小如 `500kb` 或 `2mb`。使每个文件保持在限制以下，并避免跨部分拆分源文件 | 未设置 |
-| `output.tokenBudget`             | 当打包输出超过此 token 数量时以非零退出码失败。作为 CI/agent 上下文限制的防护；输出仍会生成 | 未设置 |
+| `output.tokenCountTree`          | 设为 `true` 可显示带有 token 数的文件树。也可用数字或纯数字字符串指定最小 token 数。 | `false`                |
+| `output.tokenBudget`             | 如果超出 token 上限，Repomix 会写入输出并以非零状态码退出。使用 `--watch` 时，Repomix 会报告错误并继续监视。 | 未设置 |
 | `output.topFilesLength`          | 在摘要中显示的顶部文件数量。如果设置为 0，则不显示摘要                                                                      | `5`                    |
 | `output.includeEmptyDirectories` | 是否在仓库结构中包含空目录                                                                                                 | `false`                |
 | `output.includeFullDirectoryStructure` | 使用 `include` 模式时，是否显示完整的目录树（遵守 ignore 模式）同时仅处理包含的文件。为 AI 分析提供完整的仓库上下文 | `false`                |
 | `output.git.sortByChanges`       | 是否按 Git 更改次数对文件进行排序。更改较多的文件显示在底部                                                                 | `true`                 |
 | `output.git.sortByChangesMaxCommits` | 分析 Git 更改时要分析的最大提交数。限制历史深度以提高性能                                                               | `100`                  |
-| `output.git.includeDiffs`        | 是否在输出中包含 Git 差异。分别显示工作树和暂存区的更改                                                                     | `false`                |
+| `output.git.includeDiffs`        | 分别显示首个指定目录所在仓库中已暂存和未暂存的更改。Git 差异中也可能包含被 `--include` 或 `--ignore` 排除的文件的更改。 | `false`                |
 | `output.git.includeLogs`         | 是否在输出中包含 Git 日志。显示提交历史的日期、消息和文件路径                                                              | `false`                |
 | `output.git.includeLogsCount`    | 要包含的 Git 日志提交数量。限制历史深度以了解开发规律                                                                      | `50`                   |
 | `include`                        | 要包含的文件模式（使用 [glob 模式](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)）                 | `[]`                   |
@@ -226,7 +227,7 @@ Repomix 按以下顺序查找配置文件：
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-命令行选项优先于配置文件设置。
+对于同一设置，命令行的值优先于配置文件中的值。`--include` 和 `--ignore` 指定的模式会追加到配置文件中的相应列表。[在 Node.js 中调用 `runCli`](/zh-cn/guide/development/using-repomix-as-a-library) 时传入的选项也遵循同样的规则，但部分布尔选项只能关闭或只能开启某项设置。例如，配置文件中有 `output.files: false` 时，传入 `files: true` 不会重新开启它。
 
 ## 包含模式
 
@@ -244,7 +245,7 @@ Repomix 支持使用 [glob 模式](https://github.com/mrmlnc/fast-glob?tab=readm
 }
 ```
 
-或使用 `--include` 命令行选项进行一次性过滤。
+使用 `--include` 可仅为本次运行添加模式。
 
 ## 忽略模式
 
@@ -254,7 +255,7 @@ Repomix 提供多种方法来设置忽略模式，以在打包过程中排除特
 - **.ignore**：你可以在项目根目录中使用 `.ignore` 文件，遵循与 `.gitignore` 相同的格式。ripgrep 和 the silver searcher 等工具也会遵守此文件，减少了维护多个忽略文件的需要。此行为可以通过 `ignore.useDotIgnore` 设置或 `--no-dot-ignore` CLI 选项控制。
 - **默认模式**：Repomix 包含常见排除文件和目录的默认列表（例如 node_modules、.git、二进制文件）。此功能可以通过 `ignore.useDefaultPatterns` 设置或 `--no-default-patterns` CLI 选项控制。有关详细信息，请参阅 [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts)。
 - **.repomixignore**：你可以在项目根目录中创建 `.repomixignore` 文件来定义 Repomix 特定的忽略模式。此文件遵循与 `.gitignore` 相同的格式。
-- **自定义模式**：可以使用配置文件中的 `ignore.customPatterns` 选项指定其他忽略模式。你可以使用 `-i, --ignore` 命令行选项覆盖此设置。
+- **自定义模式**：Repomix 会将 `-i` 或 `--ignore` 指定的模式追加到 `ignore.customPatterns` 末尾。
 
 **优先顺序**（从高到低）：
 
@@ -273,7 +274,7 @@ Repomix 提供多种方法来设置忽略模式，以在打包过程中排除特
 
 这种方法允许根据项目需求灵活配置文件排除。它通过确保排除安全敏感文件和大型二进制文件来帮助优化生成的打包文件的大小，同时防止机密信息泄漏。
 
-**注意：**默认情况下，二进制文件不包含在打包输出中，但它们的路径列在输出文件的"仓库结构"部分。这提供了仓库结构的完整概述，同时保持打包文件高效且基于文本。有关详细信息，请参阅[二进制文件处理](#二进制文件处理)。
+**注意：**默认情况下，二进制文件不包含在打包输出中，但打包本地文件夹时，它们的路径会列在输出文件的"目录结构"部分。这提供了仓库结构的完整概述，同时保持打包文件高效且基于文本。有关详细信息，请参阅[二进制文件处理](#二进制文件处理)。
 
 `.repomixignore` 示例：
 ```text
@@ -306,25 +307,25 @@ dist/**
 二进制文件（如图像、PDF、编译的二进制文件、归档文件等）经过特殊处理以保持高效的基于文本的输出：
 
 - **文件内容**：二进制文件**不包含**在打包输出中，以保持文件基于文本且对 AI 处理高效
-- **目录结构**：二进制文件**路径被列出**在目录结构部分，提供仓库的完整概述
+- **目录结构**：打包本地文件夹时，二进制文件**路径被列出**在目录结构部分，提供仓库的完整概述
 
-这种方法确保你获得仓库结构的完整视图，同时保持为 AI 处理而优化的高效纯文本输出。
+这种方法确保你获得本地文件夹结构的完整视图，同时保持为 AI 处理而优化的高效纯文本输出。使用 `--remote` 打包 GitHub 仓库时，带有二进制扩展名（如 `.png`）的文件通常不会出现在目录结构中。
 
 **示例：**
 
-如果你的仓库包含 `logo.png` 和 `app.jar`：
+如果你的本地文件夹包含 `logo.png` 和 `app.jar`：
 - 它们将出现在目录结构部分
 - 它们的内容将不会包含在文件部分
 
 **目录结构输出：**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 这样，AI 工具可以理解这些二进制文件存在于你的项目结构中，而无需处理其二进制内容。
@@ -439,7 +440,7 @@ build/
 
 - `sortByChanges`：当设置为 true 时，文件按 Git 更改次数（修改该文件的提交数）排序。更改次数较多的文件出现在输出的底部。这有助于优先处理更活跃开发的文件。默认值：`true`
 - `sortByChangesMaxCommits`：计算文件更改次数时要分析的最大提交数。默认值：`100`
-- `includeDiffs`：当设置为 true 时，在输出中包含 Git 差异（同时分别包含工作树和暂存区的更改）。这允许读者查看存储库中的待处理更改。默认值：`false`
+- `includeDiffs`: 分别显示首个指定目录所在仓库中已暂存和未暂存的更改。Git 差异中也可能包含被 `--include` 或 `--ignore` 排除的文件的更改。默认值：`false`
 - `includeLogs`：当设置为 true 时，在输出中包含 Git 日志。显示提交历史的日期、消息和文件路径，帮助 AI 理解哪些文件通常一起更改。默认值：`false`
 - `includeLogsCount`：要包含的 Git 日志提交数量。控制用于分析开发规律的历史深度。默认值：`50`
 
@@ -480,7 +481,7 @@ build/
 
 ## 相关资源
 
-- [命令行选项](/zh-cn/guide/command-line-options) - 完整的 CLI 参考（CLI 选项优先于配置文件设置）
+- [命令行选项](/zh-cn/guide/command-line-options) - 完整的 CLI 参考
 - [输出格式](/zh-cn/guide/output) - 各种输出格式的详细说明
 - [安全](/zh-cn/guide/security) - Repomix 如何检测敏感信息
 - [代码压缩](/zh-cn/guide/code-compress) - 通过 Tree-sitter 减少 Token 数量

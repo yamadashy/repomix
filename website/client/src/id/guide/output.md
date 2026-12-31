@@ -20,7 +20,7 @@ repomix --style xml
 Format XML dioptimalkan untuk pemrosesan AI:
 
 ```xml
-Ini adalah representasi gabungan dari seluruh codebase...
+This file is a merged representation of the entire codebase...
 
 <file_summary>
 (Metadata dan instruksi AI)
@@ -28,9 +28,9 @@ Ini adalah representasi gabungan dari seluruh codebase...
 
 <directory_structure>
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 </directory_structure>
 
 <files>
@@ -41,6 +41,13 @@ src/
 
 <git_logs>
 <git_log_commit>
+<date>2025-08-21 00:09:43 +0900</date>
+<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
+<files>
+.github/workflows/ratchet-update.yml
+</files>
+</git_log_commit>
+<git_log_commit>
 <date>2025-08-20 00:47:19 +0900</date>
 <message>feat(cli): Add --include-logs option for git commit history</message>
 <files>
@@ -49,14 +56,6 @@ src/cli/cliRun.ts
 src/core/git/gitCommand.ts
 src/core/git/gitLogHandle.ts
 src/core/output/outputGenerate.ts
-</files>
-</git_log_commit>
-
-<git_log_commit>
-<date>2025-08-21 00:09:43 +0900</date>
-<message>Merge pull request #795 from yamadashy/chore/ratchet-update-ci</message>
-<files>
-.github/workflows/ratchet-update.yml
 </files>
 </git_log_commit>
 </git_logs>
@@ -80,7 +79,7 @@ repomix --style markdown
 Markdown menyediakan format yang mudah dibaca:
 
 ````markdown
-Ini adalah representasi gabungan dari seluruh codebase...
+This file is a merged representation of the entire codebase...
 
 # File Summary
 (Metadata dan instruksi AI)
@@ -88,9 +87,9 @@ Ini adalah representasi gabungan dari seluruh codebase...
 # Directory Structure
 ```
 src/
-index.ts
-utils/
-helper.ts
+  utils/
+    helper.ts
+  index.ts
 ```
 
 # Files
@@ -101,17 +100,22 @@ helper.ts
 ```
 
 # Git Logs
-```
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
-```
+## Commit: 2025-08-21 00:09:43 +0900
+**Message:** Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+
+**Files:**
+- .github/workflows/ratchet-update.yml
+
+## Commit: 2025-08-20 00:47:19 +0900
+**Message:** feat(cli): Add --include-logs option for git commit history
+
+**Files:**
+- README.md
+- src/cli/cliRun.ts
+- src/core/git/gitCommand.ts
+- src/core/git/gitLogHandle.ts
+- src/core/output/outputGenerate.ts
 ````
 
 ## Format JSON
@@ -125,19 +129,14 @@ Format JSON menyediakan output terstruktur yang dapat diakses secara programatis
 ```json
 {
   "fileSummary": {
-    "generationHeader": "File ini adalah representasi gabungan dari seluruh codebase, digabungkan menjadi satu dokumen oleh Repomix.",
-    "purpose": "File ini berisi representasi terpacked dari keseluruhan konten repositori...",
-    "fileFormat": "Konten diorganisir sebagai berikut...",
-    "usageGuidelines": "- File ini harus diperlakukan sebagai read-only...",
-    "notes": "- Beberapa file mungkin telah dikecualikan berdasarkan aturan .gitignore..."
+    "generationHeader": "This file is a merged representation of the entire codebase, combined into a single document by Repomix.",
+    "purpose": "This file contains a packed representation of the entire repository's contents...",
+    "fileFormat": "The content is organized as follows...",
+    "usageGuidelines": "- This file should be treated as read-only...",
+    "notes": "- Some files may have been excluded based on .gitignore rules..."
   },
   "userProvidedHeader": "Teks header kustom jika ditentukan",
-  "directoryStructure": "src/
-  cli/
-    cliOutput.ts
-    index.ts
-  config/
-    configLoader.ts",
+  "directoryStructure": "src/\n  cli/\n    cliOutput.ts\n    index.ts\n  config/\n    configLoader.ts",
   "files": {
     "src/index.js": "// Konten file di sini",
     "src/utils.js": "// Konten file di sini"
@@ -209,7 +208,7 @@ cat repomix-output.json | jq -r '.files | to_entries[] | [.key, (.value | length
 cat repomix-output.json | jq -r '.files | to_entries[] | select(.value | test("import.*react"; "i")) | .key'
 
 # Ekstrak path file yang cocok dengan beberapa ekstensi
-cat repomix-output.json | jq -r '.files | keys[] | select(test("\.(js|ts|jsx|tsx)$"))'
+cat repomix-output.json | jq -r '.files | keys[] | select(test("\\.(js|ts|jsx|tsx)$"))'
 ```
 
 ## Format Plain Text
@@ -220,42 +219,50 @@ repomix --style plain
 
 Struktur output:
 ```text
-Ini adalah representasi gabungan dari seluruh codebase...
+This file is a merged representation of the entire codebase...
 
-================
+================================================================
 File Summary
-================
+================================================================
 (Metadata dan instruksi AI)
 
-================
+================================================================
 Directory Structure
-================
+================================================================
 src/
-  index.ts
   utils/
     helper.ts
+  index.ts
 
-================
+================================================================
 Files
-================
+================================================================
 
 ================
 File: src/index.ts
 ================
 // Konten file di sini
 
-================
+================================================================
 Git Logs
+================================================================
 ================
-2025-08-20 00:47:19 +0900|feat(cli): Add --include-logs option for git commit history
-README.md
-src/cli/cliRun.ts
-src/core/git/gitCommand.ts
-src/core/git/gitLogHandle.ts
-src/core/output/outputGenerate.ts
+Date: 2025-08-21 00:09:43 +0900
+Message: Merge pull request #795 from yamadashy/chore/ratchet-update-ci
+Files:
+  - .github/workflows/ratchet-update.yml
+================
 
-2025-08-21 00:09:43 +0900|Merge pull request #795 from yamadashy/chore/ratchet-update-ci
-.github/workflows/ratchet-update.yml
+================
+Date: 2025-08-20 00:47:19 +0900
+Message: feat(cli): Add --include-logs option for git commit history
+Files:
+  - README.md
+  - src/cli/cliRun.ts
+  - src/core/git/gitCommand.ts
+  - src/core/git/gitLogHandle.ts
+  - src/core/output/outputGenerate.ts
+================
 ```
 
 ## Penggunaan dengan Model AI
@@ -272,11 +279,12 @@ Atur format default di `repomix.config.json`:
 ```json
 {
   "output": {
-    "style": "xml",
-    "filePath": "output.xml"
+    "style": "xml"
   }
 }
 ```
+
+Di [GitHub Actions](/id/guide/github-actions), tentukan format dengan parameter `style` pada action Repomix.
 
 ## Sumber Daya Terkait
 

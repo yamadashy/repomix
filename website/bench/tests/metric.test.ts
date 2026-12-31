@@ -3,7 +3,7 @@ import { buildChartModel } from '../src/lib/chartModel';
 import { toCsv } from '../src/lib/csv';
 import { parseExtra, toDataset } from '../src/lib/parse';
 import { resolvePeriod } from '../src/lib/period';
-import { buildSeries } from '../src/lib/series';
+import { buildSeries, caseLabel } from '../src/lib/series';
 import { DEFAULT_VIEW, decodeView, encodeView, reconcileView } from '../src/lib/viewState';
 import { HOUR } from './helpers';
 
@@ -21,6 +21,24 @@ const entry = (i: number, memory = '') => ({
 });
 
 describe('metric selection', () => {
+  test.each(['time', 'memory'] as const)(
+    'cold %s starts at its first measurement alongside older defaults',
+    (metric) => {
+      const latest = entry(2, peak);
+      latest.benches.push({ name: 'Repomix Pack cold (Linux)', value: 1200, extra: 'Peak RSS: 450 MiB' });
+      const dataset = toDataset({ entries: { main: [entry(1, peak), latest] } }, [], metric);
+      const [warm, cold] = buildSeries(dataset, DEFAULT_VIEW.window, null);
+      expect(warm.info.id).toBe(node);
+      expect(warm.points).toHaveLength(2);
+      expect(cold.info).toMatchObject({ mode: 'cold', runtime: 'node', os: 'Linux' });
+      expect(caseLabel(cold.info)).toBe('Default (cold)');
+      const range = resolvePeriod(DEFAULT_VIEW.period, dataset);
+      const model = buildChartModel(dataset, [{ data: cold, baseline: null }], range, DEFAULT_VIEW);
+      expect(model.rows.map((r) => r.index)).toEqual([1]);
+      expect(model.series[0].points[0].y).toBe(metric === 'time' ? 1200 : 450);
+    },
+  );
+
   test('switching metrics drops stale CPU and commit filters without substituting another comparison', () => {
     const raw = { entries: { main: [entry(0), entry(1, peak), entry(2, peak)] } };
     const memory = toDataset(raw, [], 'memory');

@@ -95,6 +95,52 @@ check('grep_repomix_output finds verify-marker', grep.structuredContent?.totalMa
 const read = await callTool('read_repomix_output', { outputId: packed.outputId, startLine: 1, endLine: 3 });
 check('read_repomix_output lines 1-3', read.structuredContent?.linesRead === 3, read.structuredContent?.content);
 
+if (!sandbox && process.env.VERIFY_MCP_REMOTE) {
+  // Follow the prompt verbatim. verify.sh maps this URL to the local sample.
+  const name = 'pack_remote_repository';
+  const prompt = await request('prompts/get', {
+    name,
+    arguments: { repository: process.env.VERIFY_MCP_REMOTE, includePatterns: 'README.md', ignorePatterns: 'docs/**' },
+  });
+  const text = prompt.result.messages[0].content.text;
+  const args = Object.fromEntries(Array.from(text.matchAll(/^- (\w+): "(.+)"$/gm), ([, key, value]) => [key, value]));
+  const remote = await callTool(name, args);
+  const result = remote.structuredContent;
+  check(
+    'pack_remote_repository accepts the prompt parameters',
+    !remote.isError &&
+      result?.totalFiles === 1 &&
+      result.directoryStructure.includes('README.md') &&
+      !result.description.includes('is ignored'),
+    { args, result: remote.isError ? remote.content : result?.directoryStructure },
+  );
+
+  const repo = args.remote.replace(/\.git$/, '');
+  const raw = 'raw/tag/release%2Fv1/README.md';
+  for (const [page, includePatterns, expected] of [
+    ['issues/1', args.includePatterns, 'the default branch'],
+    ['tags', args.includePatterns, 'the default branch'],
+    [raw, undefined, 'set includePatterns to "README.md"'],
+    [raw, 'README.md', undefined],
+  ]) {
+    const response = await callTool(name, { ...args, remote: `${repo}/${page}?token=verify-value`, includePatterns });
+    const { description = '', totalFiles, directoryStructure } = response.structuredContent ?? {};
+    check(
+      expected
+        ? `pack_remote_repository reports the ignored part of /${page}`
+        : 'pack_remote_repository skips the hint when the suggested includePatterns is set',
+      !response.isError &&
+        (expected
+          ? description.includes(expected)
+          : !description.includes('is ignored') && totalFiles === 1 && directoryStructure.includes('README.md')) &&
+        !description.includes('--include') &&
+        JSON.parse(response.content[0].text).description === description &&
+        !JSON.stringify(response).includes('verify-value'),
+      description.trim().split('\n').slice(0, 2),
+    );
+  }
+}
+
 if (!sandbox) {
   // #1960: the tool asks for the secret scan, so a config in the packed directory must not turn it off.
   // The fixture lives under TMPDIR (the run's tmp/ under verify.sh), not in the sample, so CLI cases never see it.
@@ -156,6 +202,16 @@ if (!sandbox) {
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'verify-marker: outside-secret\n');
     fs.symlinkSync(outside, link, 'dir');
     linked = true;
+    // #2119: both paths must give the same scope error, even when the file is missing.
+    for (const file of ['secret.txt', 'missing.txt']) {
+      const result = await callTool('file_system_read_file', { path: `${link}/${file}` });
+      const text = result.content?.[0]?.text ?? '';
+      check(
+        `sandbox refuses ${file} through a symlink to outside the root`,
+        result.isError === true && text.includes('resolves outside workspace root'),
+        text,
+      );
+    }
     const linkPack = await callTool('pack_codebase', {
       directory: '.',
       includePatterns: `${link}/secret.txt`,

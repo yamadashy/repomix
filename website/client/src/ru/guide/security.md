@@ -10,13 +10,13 @@ description: "Узнайте, как Repomix использует Secretlint и 
 Repomix использует [Secretlint](https://github.com/secretlint/secretlint) для обнаружения конфиденциальной информации в ваших файлах:
 - API-ключи
 - Токены доступа
-- Учётные данные
+- Учётные данные AWS
 - Приватные ключи
-- Переменные окружения
+- Строки подключения к базам данных с учётными данными
 
 ## Конфигурация
 
-Проверки безопасности включены по умолчанию.
+Проверки безопасности включены по умолчанию. Это относится и к [action Repomix для GitHub Actions](/ru/guide/github-actions).
 
 Отключение через CLI:
 ```bash
@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## Меры безопасности
 
-1. **Обработка бинарных файлов**: Содержимое бинарных файлов исключается из вывода, но их пути перечислены в структуре директорий для полного обзора репозитория
+1. **Обработка бинарных файлов**: Содержимое бинарных файлов исключается из вывода. При упаковке локальной папки их пути по-прежнему перечисляются в структуре директорий для полного обзора репозитория
 2. **Интеграция с Git**: Учитывает паттерны `.gitignore`
 3. **Автоматическое обнаружение**: Сканирует на типичные проблемы безопасности:
   - Учётные данные AWS
@@ -125,14 +125,19 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 Пример вывода:
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+Содержимое таких файлов Repomix не включает в вывод. Для диффов (`--include-diffs`) и истории коммитов (`--include-logs`) он только показывает предупреждение и оставляет их в выводе, поэтому проверьте выходной файл, прежде чем делиться им.
 
 ## Лучшие практики
 

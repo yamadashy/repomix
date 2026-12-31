@@ -199,7 +199,7 @@ describe('custom ignore patterns', () => {
     await writeFixture(root, { build: 'keep', 'vendor/test': 'skip', 'pkg/target': 'keep' });
     const prefix = toPosixPath(root);
     for (const include of [[`${prefix}/**`], [`${prefix}/build`, `${prefix}/vendor/test`, `${prefix}/pkg/target`]]) {
-      expect(await list([], { include }, root)).toEqual([`${prefix}/build`, `${prefix}/pkg/target`]);
+      expect(await list([], { include }, root)).toEqual(['build', 'pkg/target']);
     }
   });
 
@@ -209,7 +209,7 @@ describe('custom ignore patterns', () => {
     await writeFixture(tmpDir, { 'pkg/target': 'keep', 'pkg/crate/target/debug/bin': 'skip' });
     const prefix = toPosixPath(tmpDir);
     const include = [`${prefix}/pkg/**`, `${prefix}/pkg/crate/target/debug/bin`];
-    expect(await list([], { include }, root)).toEqual([`${prefix}/pkg/target`]);
+    expect(await list([], { include }, root)).toEqual(['../pkg/target']);
   });
 
   it('ignores target inside a sibling include without matching an ancestor named target', async () => {
@@ -220,7 +220,7 @@ describe('custom ignore patterns', () => {
 
     for (const prefix of ['../pkg', `${toPosixPath(parent)}/pkg`]) {
       for (const include of [`${prefix}/**`, `${prefix}/keep.ts`]) {
-        expect(await list([], { include: [include] }, root)).toEqual([`${prefix}/keep.ts`]);
+        expect(await list([], { include: [include] }, root)).toEqual(['../pkg/keep.ts']);
       }
     }
   });
@@ -299,21 +299,21 @@ describe('custom ignore patterns', () => {
 
   describe('`!` patterns', () => {
     it.each([
-      [['.env.*', '!.env.example'], ['.env.local']],
-      [['.env*', '!.env.example'], ['.env.local']],
-      [['.env*', '!*.env.example'], ['.env.local']],
+      [['.env.*', '!.env.example'], ['.env.production']],
+      [['.env*', '!.env.example'], ['.env.production']],
+      [['.env*', '!*.env.example'], ['.env.production']],
       [
         ['.env*', '!/.env.example'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
-      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.local']],
-      [['**/.env.*', '!.env.example'], ['.env.local']],
+      [['**/.env', '**/.env.*', '!**/.env.example', '!**/.env.sample', '!**/.env.template'], ['.env.production']],
+      [['**/.env.*', '!.env.example'], ['.env.production']],
       [
         ['.env.*', '!.env.example', 'server/'],
-        ['.env.local', 'server/.env.example'],
+        ['.env.production', 'server/.env.example'],
       ],
     ])('leaves out only the right .env files for %j', async (patterns, expected) => {
-      const envFiles = ['.env.example', '.env.local', 'server/.env.example'];
+      const envFiles = ['.env.example', '.env.production', 'server/.env.example'];
       await writeFixture(tmpDir, Object.fromEntries(envFiles.map((file) => [file, 'x\n'])));
 
       const filePaths = await list(patterns);
@@ -600,23 +600,17 @@ describe('custom ignore patterns', () => {
     ]) {
       const filePaths = await list(patterns, { include: [`${root}/**`] }, rootDir);
 
-      expect(filePaths.map((file) => toPosixPath(path.relative(rootDir, file)))).toEqual(
-        await list(patterns, { include: ['**'] }, rootDir),
-      );
+      expect(filePaths).toEqual(await list(patterns, { include: ['**'] }, rootDir));
     }
   });
 
-  it('leaves absolute includes as they are when some are outside the root', async () => {
+  it('rewrites both includes and applies a parent negation to both paths', async () => {
     const root = toPosixPath(tmpDir);
     const include = [`${root}/src/**`, `${root}/nested/**`, `!${root}/nested/README.md`, `!${root}/**/util.ts`];
 
     const filePaths = await list([], { include }, path.join(tmpDir, 'src'));
 
-    expect(filePaths.map((file) => toPosixPath(path.relative(tmpDir, file))).sort()).toEqual([
-      'nested/deep.note',
-      'src/lib/README.md',
-      'src/main.ts',
-    ]);
+    expect(filePaths).toEqual(['../nested/deep.note', 'lib/README.md', 'main.ts'].sort());
   });
 
   it('reads a leading slash as the root when the absolute path covers the root', async () => {

@@ -56,7 +56,7 @@ MCP サーバー統合によるAI駆動のコードベース分析を提供す�
 - ローカル・リモートリポジトリのパッキング
 - パッキング済み出力の検索
 - 生成された出力ファイルの読み込み
-- 自動Tree-sitter圧縮（トークン数を約70%削減）
+- Tree-sitterによるコード圧縮（任意、トークン数を最大70%削減）
 
 ### 2. repomix-commands（スラッシュコマンドプラグイン）
 
@@ -84,6 +84,8 @@ Repomix CLIを使用してコードベースをインテリジェントに探索
 1. `npx repomix@latest`を実行してリポジトリをパッキング
 2. GrepとReadツールを使用して効率的に出力を検索
 3. 過度なコンテキスト消費なしで包括的な分析を提供
+
+Agent Skills形式に対応したほかのAIアシスタントで同じようにリポジトリを探索するには、[Repomix Explorerスキル](/ja/guide/repomix-explorer-skill)をインストールします。
 
 ## 使用例
 
@@ -145,10 +147,10 @@ yamadashy/repomixリポジトリからTypeScriptファイルのみをパッキ�
 
 ## 関連リソース
 
-- [MCPサーバードキュメント](/guide/mcp-server) - 基盤となるMCPサーバーについて学ぶ
-- [設定](/guide/configuration) - Repomixの動作をカスタマイズ
-- [セキュリティ](/guide/security) - セキュリティ機能の理解
-- [コマンドラインオプション](/guide/command-line-options) - 利用可能なCLIオプション
+- [MCPサーバードキュメント](/ja/guide/mcp-server) - 基盤となるMCPサーバーについて学ぶ
+- [設定](/ja/guide/configuration) - Repomixの動作をカスタマイズ
+- [セキュリティ](/ja/guide/security) - セキュリティ機能の理解
+- [コマンドラインオプション](/ja/guide/command-line-options) - 利用可能なCLIオプション
 
 ## プラグインのソースコード
 

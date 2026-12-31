@@ -19,6 +19,8 @@ and files ordered by how often they change.
 Preconditions: doctor reports `sample: 2 commits, 2 dirty file(s)` (`src/greet.ts` and `docs/code.md`).
 
 - **Logs and diffs.** `$V cli head`, case `git-logs-diffs`: checks `has docs: Update README` and `has +export const uncommitted = true;`.
+- **Diff above 1 MiB.** Case `git-large-diff` packs `$VERIFY_RUN/large-diff`, a second repo with an uncommitted change of about 1.5 MB: checks `has +verify-marker: large diff line 40000`, its last line. The diff is missing when git output is capped at `execFile`'s default of 1 MiB.
+- **Diff above 64 MiB.** Case `git-over-limit` stages the same blob at 50 paths and checks that head warns once, omits the staged diff and keeps the last line of the worktree diff.
 - **Partial clone.** `git-partial` packs a local `tree:0` clone with `--include-logs --include-diffs`. It checks the warning, the absence of history and sorting notes, and the retained `src/greet.ts` diff.
 - **Filtered path.** `git-filtered` uses `--include-diffs`. It keeps the contents of `src/greet.ts` and the `docs/code.md` diff while omitting the `src/greet.ts` diff.
 - **Markdown diff fence (#1725).** Case `markdown-diffs` (`--style markdown --include-diffs`): the committed `docs/code.md` uses a 4-backtick fence and the uncommitted edit a 3-backtick one, so the longest backtick run exists only in the diff's removed lines. The check `has `````diff`` then fails if the fence is sized from the packed files alone.

@@ -41,8 +41,8 @@ description: Tham khảo mọi tùy chọn Repomix CLI cho input, output, chọn
 | `--split-output <size>` | Chia đầu ra thành nhiều tệp được đánh số (ví dụ: `repomix-output.1.xml`); kích thước như `500kb`, `2mb`, hoặc `1.5mb` |
 | `--include-empty-directories` | Bao gồm các thư mục không có tệp trong cấu trúc thư mục |
 | `--include-full-directory-structure` | Hiển thị toàn bộ cây kho lưu trữ trong phần Cấu trúc Thư mục, ngay cả khi sử dụng mẫu `--include` |
-| `--no-git-sort-by-changes` | Không sắp xếp tệp theo tần suất thay đổi git (mặc định: tệp thay đổi nhiều nhất trước) |
-| `--include-diffs` | Thêm phần git diff hiển thị các thay đổi cây làm việc và đã staged |
+| `--no-git-sort-by-changes` | Tắt sắp xếp theo tần suất thay đổi trong Git. Theo mặc định, các tệp thay đổi thường xuyên nhất nằm ở cuối. |
+| `--include-diffs` | Hiển thị riêng các thay đổi đã và chưa được đưa vào vùng staging của kho lưu trữ chứa thư mục đầu tiên được chỉ định. Bản diff của Git có thể chứa thay đổi trong các tệp bị loại bởi `--include` hoặc `--ignore`. |
 | `--include-logs` | Thêm lịch sử commit git với thông điệp và tệp đã thay đổi |
 | `--include-logs-count <count>` | Số commit gần đây để bao gồm với `--include-logs` (mặc định: `50`) |
 
@@ -60,7 +60,7 @@ description: Tham khảo mọi tùy chọn Repomix CLI cho input, output, chọn
 
 | Tùy chọn | Mô tả |
 |-----------|-------|
-| `--remote <url>` | Clone và đóng gói kho lưu trữ từ xa (URL GitHub hoặc định dạng `user/repo`) |
+| `--remote <url>` | Tải xuống và đóng gói bản chụp của kho lưu trữ từ xa (URL GitHub hoặc định dạng `user/repo`) |
 | `--remote-branch <name>` | Nhánh, tag, hoặc commit cụ thể để sử dụng (mặc định: nhánh mặc định của kho lưu trữ) |
 | `--remote-trust-config` | Tin tưởng và tải tệp cấu hình từ kho lưu trữ từ xa. Một cấu hình đáng tin cậy có thể thực thi lệnh và đọc tệp cục bộ, vì vậy chỉ sử dụng cho các kho lưu trữ mà bạn hoàn toàn tin tưởng (mặc định bị tắt vì lý do bảo mật). Trên terminal tương tác, cấu hình được hiển thị và yêu cầu xác nhận |
 
@@ -77,7 +77,7 @@ description: Tham khảo mọi tùy chọn Repomix CLI cho input, output, chọn
 
 ## Tùy chọn Số lượng Token
 - `--token-count-encoding <encoding>`: Mô hình tokenizer để đếm: o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), v.v. (mặc định: o200k_base)
-- `--token-budget <number>`: Thất bại với mã thoát khác không khi đầu ra đã đóng gói vượt quá N token. Hữu ích như một biện pháp bảo vệ trong các pipeline CI và quy trình agent để giữ đầu ra trong cửa sổ ngữ cảnh của mô hình mục tiêu. Đầu ra vẫn được tạo ra; chỉ có mã thoát báo hiệu tràn
+- `--token-budget <number>`: Nếu vượt quá giới hạn token, Repomix ghi đầu ra rồi thoát với mã khác 0. Khi dùng `--watch`, Repomix báo lỗi và tiếp tục theo dõi. Hữu ích như một biện pháp bảo vệ trong các pipeline CI và quy trình agent để giữ đầu ra trong cửa sổ ngữ cảnh của mô hình mục tiêu.
 
 ## Tùy chọn MCP
 - `--mcp`: Chạy như máy chủ Model Context Protocol để tích hợp công cụ AI
@@ -87,7 +87,7 @@ description: Tham khảo mọi tùy chọn Repomix CLI cho input, output, chọn
 
 | Tùy chọn | Mô tả |
 |-----------|-------|
-| `--skill-generate [name]` | Tạo đầu ra định dạng Claude Agent Skills vào thư mục `.claude/skills/<name>/` (tên tự động tạo nếu bỏ qua) |
+| `--skill-generate [name]` | Tạo Claude Agent Skill với tên tùy chọn. Chọn thư mục cá nhân hoặc thư mục dự án, hoặc dùng `--skill-output`. |
 | `--skill-project-name <name>` | Ghi đè tên dự án được sử dụng trong mô tả Skills được tạo |
 | `--skill-output <path>` | Chỉ định trực tiếp đường dẫn thư mục đầu ra skill (bỏ qua lời nhắc vị trí) |
 | `-f, --force` | Bỏ qua tất cả lời nhắc xác nhận (ghi đè thư mục skill, tin tưởng cấu hình từ xa) |
@@ -96,7 +96,7 @@ description: Tham khảo mọi tùy chọn Repomix CLI cho input, output, chọn
 
 - `-w, --watch`: Theo dõi các thay đổi của tệp và tự động đóng gói lại. Các tệp mới, đã thay đổi và đã xóa được phát hiện, các thay đổi nhanh được debounce (300 ms), và một dấu thời gian được in ra sau mỗi lần xây dựng lại. Nhấn `Ctrl+C` để dừng.
 
-Chế độ theo dõi chỉ hoạt động với các thư mục cục bộ, vì vậy không thể kết hợp với `--remote`, một URL kho lưu trữ từ xa được truyền dưới dạng tham số vị trí, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, hoặc `--copy`. Các hạn chế này áp dụng dù tùy chọn được đặt trên dòng lệnh hay trong tệp cấu hình của bạn.
+Chế độ theo dõi chỉ hoạt động với các thư mục cục bộ, vì vậy không thể kết hợp với `--remote`, một URL kho lưu trữ từ xa được truyền dưới dạng tham số vị trí, `--stdout`, `--stdin`, `--split-output`, `--skill-generate`, hoặc `--copy`. Các hạn chế này áp dụng dù tùy chọn được đặt trên dòng lệnh hay trong tệp cấu hình của bạn. Xem [Chế độ theo dõi](/vi/guide/watch-mode) để biết cách hoạt động và những tệp bị bỏ qua.
 
 ## Tài nguyên liên quan
 

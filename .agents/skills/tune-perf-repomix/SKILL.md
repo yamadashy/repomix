@@ -63,11 +63,12 @@ Rebuild this worktree with `npm run build`, then compare the two:
 
 ```sh
 node .agents/skills/tune-perf-repomix/scripts/ab.mjs --base "$VERIFY_RUN/base" --head . \
-  --repo <path> --repo <path> [--runs 10] [--cache warm|cold|both] [-- --compress]
+  --repo <path> --repo <path> [--runs 10] [--cache warm|cold|both|edited] [-- --compress]
 ```
 
 It alternates the two builds in one session, runs from inside each target repository, and prints
-the median, the spread and the peak memory. It also checks that both builds wrote the same bytes.
+the median and spread of wall time, peak memory and, when available on macOS, retired instructions
+(`instr`, in millions). It checks that both builds wrote the same bytes for each input.
 A lock stops a second copy of the script, but not a build or another benchmark.
 
 Each build gets one unmeasured run first, which fills the file, compile and token count caches. Every
@@ -85,17 +86,23 @@ when no timing is running.
 - **Repositories:** use at least three that differ in size and main language, including a small one
   (a few hundred files) and a large one (20,000 files or more). A result from two repositories can
   reverse on the third. For a change to one language's path, also compare per file extension.
-- **Token cache:** measure warm and cold. Most repeat runs are warm. Cold means that the cache is
-  off, so no measured run saves it, and the warm cache holds only the target repository, while a
+- **Token cache:** measure warm and cold (`--cache both`, the default). Most repeat runs are warm.
+  Cold turns the cache off. The warm cache holds only the target repository, while a
   user's cache is shared by everything packed on that machine. Measure a change to loading or saving
   the cache separately, with a large one.
+- **After an edit:** for every change that depends on the token cache, also run `--cache edited`.
+  It warms the cache, then changes one file in a temporary second directory before each pair of runs.
+  Make sure `--include` after `--` matches `repomix-ab.txt` or the script exits 1 after all runs.
+  Do not compare `edited` with `warm` or `cold` because `edited` packs two directories.
 - **Machine:** low power mode and other load can turn a gain into a loss. The script warns about
   both, including load that starts midway. When it does, wait or say so in the report, and do not
   decide from those numbers.
 - **Cores:** for a change to workers, also measure with 2 and 4 cores. On Linux, put
-  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above. The memory figure includes
-  worker threads but not child processes.
+  `taskset -c 0-1` or `taskset -c 0-3` before the `node` command above. Peak memory and `instr`
+  include worker threads and exclude child processes.
 - **Run count:** start small. Add runs only while the two spreads overlap and the answer matters.
+- **Peak memory:** use at least 6 runs per build. If the change looks large, repeat the whole
+  comparison to check that it holds.
 
 ## Prove the output did not change
 

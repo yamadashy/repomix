@@ -56,7 +56,7 @@ MCP 서버 통합을 통해 AI 기반 코드베이스 분석을 제공하는 기
 - 로컬 및 원격 저장소 패키징
 - 패키징된 출력 검색
 - 생성된 출력 파일 읽기
-- 자동 Tree-sitter 압축 (토큰 약 70% 감소)
+- 선택적으로 사용할 수 있는 Tree-sitter 압축 (토큰 최대 70% 감소)
 
 ### 2. repomix-commands (슬래시 명령 플러그인)
 
@@ -84,6 +84,8 @@ Repomix CLI를 사용하여 코드베이스를 지능적으로 탐색하는 AI �
 1. `npx repomix@latest`를 실행하여 저장소 패키징
 2. Grep 및 Read 도구를 사용하여 출력을 효율적으로 검색
 3. 과도한 컨텍스트 소비 없이 포괄적인 분석 제공
+
+Agent Skills 형식을 지원하는 다른 AI 어시스턴트에서 이 방식으로 저장소를 탐색하려면 [Repomix Explorer 스킬](/ko/guide/repomix-explorer-skill)을 설치하세요.
 
 ## 사용 예제
 
@@ -145,10 +147,10 @@ GitHub 저장소를 분석하려면 `/repomix-explorer:explore-remote` 명령을
 
 ## 관련 리소스
 
-- [MCP 서버 문서](/guide/mcp-server) - 기본 MCP 서버에 대해 알아보기
-- [구성](/guide/configuration) - Repomix 동작 사용자 지정
-- [보안](/guide/security) - 보안 기능 이해
-- [명령줄 옵션](/guide/command-line-options) - 사용 가능한 CLI 옵션
+- [MCP 서버 문서](/ko/guide/mcp-server) - 기본 MCP 서버에 대해 알아보기
+- [구성](/ko/guide/configuration) - Repomix 동작 사용자 지정
+- [보안](/ko/guide/security) - 보안 기능 이해
+- [명령줄 옵션](/ko/guide/command-line-options) - 사용 가능한 CLI 옵션
 
 ## 플러그인 소스 코드
 

@@ -56,7 +56,7 @@ Foundation plugin that provides AI-powered codebase analysis through MCP server 
 - Pack local and remote repositories
 - Search through packed outputs
 - Read generated output files
-- Automatic Tree-sitter compression (~70% token reduction)
+- Optional Tree-sitter compression (up to 70% fewer tokens)
 
 ### 2. repomix-commands (Slash Commands Plugin)
 
@@ -84,6 +84,8 @@ AI-powered repository analysis agent that intelligently explores codebases using
 1. Runs `npx repomix@latest` to pack the repository
 2. Uses Grep and Read tools to efficiently search the output
 3. Provides comprehensive analysis without consuming excessive context
+
+To explore repositories this way in other AI assistants that support the Agent Skills format, install the [Repomix Explorer skill](/guide/repomix-explorer-skill).
 
 ## Usage Examples
 

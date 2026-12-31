@@ -139,7 +139,7 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
 | パラメータ | 必須 | デフォルト | 説明 |
 |-----------|------|----------|------|
 | `directory` | はい | — | パッケージ化するディレクトリの絶対パス |
-| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化。セマンティックな意味を保持しながらトークン使用量を約70%削減。`grep_repomix_output`が段階的なコンテンツ取得を可能にするため、通常は不要。 |
+| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化。トークン使用量を最大70%削減（言語やコードの書き方による）。`grep_repomix_output`が段階的なコンテンツ取得を可能にするため、通常は不要。 |
 | `includePatterns` | いいえ | — | fast-globパターンを使用して含めるファイル。カンマ区切り（例：`"**/*.{js,ts}"`、`"src/**,docs/**"`） |
 | `ignorePatterns` | いいえ | — | `.gitignore`パターンを使用して除外する追加ファイル。カンマ区切り（例：`"test/**,*.spec.js"`）。`.gitignore`と組み込み除外を補完。`!`で始まるパターンは効果がありません。 |
 | `outputPatterns` | いいえ | — | 設定ファイルの[`output.patterns`](./configuration.md)オプションに相当する、ファイルごとの含有レベル。`{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`形式のエントリの配列。最初に一致したパターンが優先され、`directoryStructureOnly`は`compress`より優先。どちらのフラグも指定しない一致はフルコンテンツを強制（グローバルな`compress`から特定ファイルを除外する際に有用）。対象リポジトリの`repomix.config.json`内の`output.patterns`を上書き。 |
@@ -172,7 +172,7 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
 | パラメータ | 必須 | デフォルト | 説明 |
 |-----------|------|----------|------|
 | `remote` | はい | — | GitHubリポジトリURLまたは`user/repo`形式（例：`"yamadashy/repomix"`、`"https://github.com/user/repo"`、または`"https://github.com/user/repo/tree/branch"`） |
-| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化。セマンティックな意味を保持しながらトークン使用量を約70%削減。`grep_repomix_output`が段階的なコンテンツ取得を可能にするため、通常は不要。 |
+| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化。トークン使用量を最大70%削減（言語やコードの書き方による）。`grep_repomix_output`が段階的なコンテンツ取得を可能にするため、通常は不要。 |
 | `includePatterns` | いいえ | — | fast-globパターンを使用して含めるファイル。カンマ区切り（例：`"**/*.{js,ts}"`、`"src/**,docs/**"`） |
 | `ignorePatterns` | いいえ | — | `.gitignore`パターンを使用して除外する追加ファイル。カンマ区切り（例：`"test/**,*.spec.js"`）。`.gitignore`と組み込み除外を補完。`!`で始まるパターンは効果がありません。 |
 | `outputPatterns` | いいえ | — | 設定ファイルの[`output.patterns`](./configuration.md)オプションに相当する、ファイルごとの含有レベル。`{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`形式のエントリの配列。最初に一致したパターンが優先され、`directoryStructureOnly`は`compress`より優先。どちらのフラグも指定しない一致はフルコンテンツを強制（グローバルな`compress`から特定ファイルを除外する際に有用）。 |
@@ -190,6 +190,31 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+このツールは、Repomixで作成済みの出力ファイルを開きます。AIアシスタントは、もう一度パッケージ化しなくても内容を読んだり検索したりできます。メトリクスとディレクトリ構造のほか、`read_repomix_output`と`grep_repomix_output`に渡す`outputId`を返します。ディレクトリ構造は出力内のファイルから組み立てるため、`--no-files`で作成した出力では空になります。[サンドボックスモード](#サンドボックスモード)では利用できません。
+
+**パラメータ：**
+
+| パラメータ | 必須 | デフォルト | 説明 |
+|-----------|------|----------|------|
+| `path` | はい | — | 出力ファイル（`.xml`、`.md`、`.txt`、`.json`）のパス。`repomix-output.xml`などデフォルト名の出力ファイルがあるディレクトリのパスも指定可能 |
+| `topFilesLength` | いいえ | `10` | メトリクス要約に表示する最大ファイル数（サイズ順） |
+
+**機能：**
+- 4つの出力形式すべてに対応
+- トークン数は文字数からの概算のため、`pack_codebase`の値とは異なる
+- 既知のシークレット形式がファイルに含まれている場合、内容を返さない
+- ファイルの更新後に再度呼び出すと、メトリクスを更新して新しい`outputId`を返す
+
+**例：**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -252,9 +277,48 @@ MCPサーバーとして実行すると、Repomixは以下のツールを提供�
 }
 ```
 
+### generate_skill
+
+このツールは、ローカルのコードディレクトリから[Claude Agent Skill](/ja/guide/agent-skills-generation)を作成します。作成したスキルは、以降のセッションでもClaudeがコードの参照用に使えます。保存先は、そのディレクトリ内の`.claude/skills/<skill-name>/`です。[サンドボックスモード](#サンドボックスモード)では利用できません。
+
+**パラメータ：**
+
+| パラメータ | 必須 | デフォルト | 説明 |
+|-----------|------|----------|------|
+| `directory` | はい | — | パッケージ化するディレクトリの絶対パス |
+| `skillName` | いいえ | `repomix-reference-<フォルダ名>` | スキルの名前（最大64文字）。ケバブケースに変換される（例：`MyProject Reference`は`my-project-reference`になる） |
+| `compress` | いいえ | `false` | 実装の詳細を削除しながら、重要なコードシグネチャと構造を抽出するTree-sitter圧縮を有効化 |
+| `includePatterns` | いいえ | — | fast-globパターンを使用して含めるファイル。カンマ区切り（例：`"**/*.{js,ts}"`、`"src/**,docs/**"`） |
+| `ignorePatterns` | いいえ | — | `.gitignore`パターンを使用して除外する追加ファイル。カンマ区切り（例：`"test/**,*.spec.js"`）。`.gitignore`と組み込み除外を補完。`!`で始まるパターンは効果がありません。 |
+
+**出力：**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # 検出された場合のみ
+```
+
+同じ名前のスキルがすでにある場合はエラーを返し、既存のスキルは変更しません。`pack_codebase`と同じように、ディレクトリ内の`repomix.config.*`を読み込んで信頼します。
+
+**例：**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
+}
+```
+
 ### file_system_read_file と file_system_read_directory
 
-この2つのファイルシステムツールは、[サンドボックスモード](#サンドボックスモード)（`--sandbox`）でのみ利用可能で、到達範囲はワークスペースのルートによって制限されます。`--sandbox`なしでは登録されません。
+この2つのファイルシステムツールは、[サンドボックスモード](#サンドボックスモード)（`--sandbox`）でのみ利用可能で、到達範囲はワークスペースのルートによって制限されます。`--sandbox`なしでは登録されません。
 
 1. `file_system_read_file`
   - ワークスペースのルートからの相対パス（例：`src/index.ts`）でファイルの内容を読み取り

@@ -10,13 +10,13 @@ description: 了解 Repomix 如何使用 Secretlint 與安全檢查，在打包�
 Repomix 使用 [Secretlint](https://github.com/secretlint/secretlint) 檢測文件中的敏感信息：
 - API 密鑰
 - 訪問令牌
-- 認證憑證
+- AWS 憑證
 - 私鑰
-- 環境變量
+- 含有認證資訊的資料庫連線字串
 
 ## 配置
 
-安全檢查預設啟用。
+安全檢查預設啟用。在[用於 GitHub Actions 的 Repomix Action](/zh-tw/guide/github-actions) 中也是如此。
 
 通過命令行禁用：
 ```bash
@@ -34,7 +34,7 @@ repomix --no-security-check
 
 ## 安全措施
 
-1. **二進制文件處理**：二進制文件內容從輸出中排除，但其路徑在目錄結構中列出，以提供完整的倉庫概覽
+1. **二進制文件處理**：二進制文件內容從輸出中排除。打包本機資料夾時，其路徑仍會在目錄結構中列出，以提供完整的倉庫概覽
 2. **Git 感知**：遵循 `.gitignore` 模式
 3. **自動檢測**：掃描常見安全問題：
     - AWS 憑證
@@ -125,14 +125,19 @@ REPOMIX_REMOTE_TRUST_CONFIG=true repomix --remote user/repo
 
 輸出示例：
 ```bash
-🔍 Security Check:
+🔎 Security Check:
 ──────────────────
-2 suspicious file(s) detected and excluded:
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Found AWS access key
-2. .env.local
-  - Found database password
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+Repomix 不會輸出這些檔案的內容。對於差異（`--include-diffs`）和提交日誌（`--include-logs`），Repomix 只會顯示警告，並將其保留在輸出中，因此請在分享前檢查輸出檔案。
 
 ## 最佳實踐
 

@@ -10,13 +10,13 @@ description: "Aprende cómo Repomix usa Secretlint y comprobaciones de seguridad
 Repomix utiliza [Secretlint](https://github.com/secretlint/secretlint) para detectar información sensible en tus archivos:
 - Claves de API
 - Tokens de acceso
-- Credenciales
+- Credenciales de AWS
 - Claves privadas
-- Variables de entorno
+- Cadenas de conexión a bases de datos con credenciales
 
 ## Configuración
 
-Las verificaciones de seguridad están habilitadas de forma predeterminada.
+Las verificaciones de seguridad están habilitadas de forma predeterminada. Esto también se aplica a la [acción de Repomix para GitHub Actions](/es/guide/github-actions).
 
 Deshabilitar a través de CLI:
 ```bash
@@ -34,7 +34,7 @@ O en `repomix.config.json`:
 
 ## Medidas de seguridad
 
-1. **Manejo de archivos binarios**: Los contenidos de archivos binarios se excluyen de la salida, pero sus rutas se listan en la estructura de directorios para una vista completa del repositorio
+1. **Manejo de archivos binarios**: Los contenidos de archivos binarios se excluyen de la salida. Al empaquetar una carpeta local, sus rutas se siguen listando en la estructura de directorios para una vista completa del repositorio
 2. **Compatible con Git**: Respeta los patrones de `.gitignore`
 3. **Detección automatizada**: Busca problemas de seguridad comunes:
     - Credenciales de AWS
@@ -125,14 +125,19 @@ Con `--stdout`, o cuando la salida estándar se redirige, la solicitud no se pue
 
 Ejemplo de salida:
 ```bash
-🔍 Verificación de seguridad:
+🔎 Security Check:
 ──────────────────
-2 archivo(s) sospechoso(s) detectado(s) y excluido(s):
+2 suspicious file(s) detected and excluded from the output:
 1. config/credentials.json
-  - Se encontró la clave de acceso de AWS
-2. .env.local
-  - Se encontró la contraseña de la base de datos
+   - 1 security issue detected
+2. config/secrets.yml
+   - 1 security issue detected
+
+These files have been excluded from the output for security reasons.
+Please review these files for potential sensitive information.
 ```
+
+Repomix omite el contenido de estos archivos. Con los diffs (`--include-diffs`) y el historial de commits (`--include-logs`), solo muestra una advertencia y los mantiene en la salida, así que revisa el archivo de salida antes de compartirlo.
 
 ## Mejores prácticas
 

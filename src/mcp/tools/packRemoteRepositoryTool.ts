@@ -11,6 +11,7 @@ import {
   createToolWorkspace,
   formatPackToolResponse,
   ignorePatternsSchema,
+  type McpToolContext,
   outputPatternsSchema,
   removeToolWorkspace,
   runCliPreservingLogLevel,
@@ -21,13 +22,13 @@ const packRemoteRepositoryInputSchema = z.object({
   remote: z
     .string()
     .describe(
-      'GitHub repository URL or user/repo format (e.g., "yamadashy/repomix", "https://github.com/user/repo", or "https://github.com/user/repo/tree/branch")',
+      'Git repository URL, or owner/repo for GitHub (e.g., "yamadashy/repomix", "https://github.com/user/repo", or "https://github.com/user/repo/tree/branch")',
     ),
   compress: z
     .boolean()
     .default(false)
     .describe(
-      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Reduces token usage by ~70% while preserving semantic meaning. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
+      'Enable Tree-sitter compression to extract essential code signatures and structure while removing implementation details. Can reduce token usage by up to 70%, depending on the language and code style. Generally not needed since grep_repomix_output allows incremental content retrieval. Use only when you specifically need the entire codebase content for large repositories (default: false).',
     ),
   includePatterns: z
     .string()
@@ -76,7 +77,7 @@ export const registerPackRemoteRepositoryTool = (
     {
       title: 'Pack Remote Repository',
       description:
-        'Fetch, clone, and package a GitHub repository into a consolidated file for AI analysis. This tool automatically clones the remote repository, analyzes its structure, and generates a comprehensive report. Supports multiple output formats: XML (structured with <file> tags), Markdown (human-readable with ## headers and code blocks), JSON (machine-readable with files as key-value pairs), and Plain text (simple format with separators). Also supports various GitHub URL formats. Files matching known secret formats are excluded, but that scan is a heuristic, not an access boundary.',
+        'Fetch, clone, and package a Git repository into a consolidated file for AI analysis. This tool automatically clones the remote repository, analyzes its structure, and generates a comprehensive report. Supports multiple output formats: XML (structured with <file> tags), Markdown (human-readable with ## headers and code blocks), JSON (machine-readable with files as key-value pairs), and Plain text (simple format with separators). Also supports URLs from GitHub and other Git hosts. Files matching known secret formats are excluded, but that scan is a heuristic, not an access boundary.',
       inputSchema: packRemoteRepositoryInputSchema,
       outputSchema: packRemoteRepositoryOutputSchema,
       annotations: {
@@ -99,8 +100,13 @@ export const registerPackRemoteRepositoryTool = (
         const outputFileName = defaultFilePathMap[style];
         const outputFilePath = path.join(tempDir, outputFileName);
 
+        // Keep credentials out of the MCP transcript and warnings local to this request.
+        const context: McpToolContext = { repository: redactUrl(remote) };
         const cliOptions: CliOptions = {
           remote,
+          onRemoteWarning: (message) => {
+            context.remoteWarning = message;
+          },
           compress,
           include: includePatterns,
           ignore: withoutNegations(ignorePatterns),
@@ -125,15 +131,7 @@ export const registerPackRemoteRepositoryTool = (
         // Extract metrics information from the pack result
         const { packResult } = result;
 
-        // The echoed repository is descriptive metadata only, so it is redacted:
-        // a credentialed remote would otherwise persist in the MCP transcript,
-        // the client's logs, and the model's context.
-        return await deps.formatPackToolResponse(
-          { repository: redactUrl(remote) },
-          packResult,
-          outputFilePath,
-          topFilesLength,
-        );
+        return await deps.formatPackToolResponse(context, packResult, outputFilePath, topFilesLength);
       } catch (error) {
         return buildMcpToolErrorResponse(convertErrorToJson(error));
       } finally {

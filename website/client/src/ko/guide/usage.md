@@ -12,6 +12,8 @@ description: "Repomix CLI로 디렉터리, 원격 저장소, 선택한 파일, g
 repomix
 ```
 
+편집하는 동안 출력을 최신 상태로 유지하려면 [감시 모드](/ko/guide/watch-mode)로 실행하세요.
+
 ## 일반적인 사용 사례
 
 ### 특정 디렉토리 패키징
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### 디렉토리 트리만 패키징
+
+`--no-files`를 사용하면 파일 내용을 보내지 않고 AI에 프로젝트 구성을 보여줄 수 있습니다:
+
+```bash
+repomix --no-files
+
+# 맨 앞의 요약도 생략
+repomix --no-files --no-file-summary
+
+# 복제하지 않은 GitHub 저장소
+repomix --remote user/repo --no-files
+```
+
+설정 파일에서 `output.git.includeDiffs`가 `true`이면 로컬에서 실행할 때 커밋되지 않은 변경 사항이 diff로 추가됩니다. 제외하려면 `false`로 설정하세요.
+
+### 선택한 파일을 전체 디렉토리 트리와 함께 패키징
+
+`--include`를 사용하면 일반적으로 디렉토리 트리에 선택한 파일만 표시됩니다. `--include-full-directory-structure`를 추가하면 프로젝트의 나머지 부분도 트리에 표시됩니다:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+무시된 파일은 트리에 표시되지 않습니다.
+
+### 변경 사항만 패키징
+
+저장소 루트에서 실행하세요:
+
+```bash
+# 커밋되지 않은 변경 사항의 diff와 디렉토리 트리
+repomix --no-files --include-diffs
+
+# main 브랜치와 다른 파일의 전체 내용
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+두 명령 모두 새 파일의 내용은 `git add`를 실행한 후에만 포함합니다.
+
+두 번째 명령은 설정 파일의 `include`와 일치하는 파일도 패키징합니다. 변경된 파일만 패키징하려면 `include`가 없는 설정을 사용하세요.
+
 ### 출력을 여러 파일로 분할
 
 대규모 코드베이스로 작업할 때 패키징된 출력이 일부 AI 도구의 파일 크기 제한을 초과할 수 있습니다 (예: Google AI Studio의 1MB 제한). `--split-output`을 사용하여 출력을 자동으로 여러 파일로 분할합니다:
@@ -46,7 +90,7 @@ repomix --split-output 1mb
 크기는 단위와 함께 지정할 수 있습니다: `500kb`, `1mb`, `2mb`, `1.5mb` 등. 소수점 값도 지원됩니다.
 
 > [!NOTE]
-> 컨텍스트를 유지하기 위해 파일은 최상위 디렉토리별로 그룹화됩니다. 단일 파일이나 디렉토리는 여러 출력 파일로 분할되지 않습니다.
+> 컨텍스트를 유지하기 위해 파일은 최상위 디렉토리별로 그룹화됩니다. 파일 하나가 여러 출력 파일로 분할되는 일은 없지만, 출력 파일 하나에 담기에 너무 큰 디렉토리는 하위 수준에서 분할됩니다. 파일 하나만의 출력이 분할 크기보다 크면 Repomix는 오류로 종료하고 분할 파일을 하나도 쓰지 않습니다.
 
 ### 원격 저장소 처리
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 이것은 다음과 같은 귀중한 컨텍스트를 추가합니다:
-- **최근 변경사항**: Git 차이점은 커밋되지 않은 수정사항을 보여줍니다
+- **최근 변경사항**: Git diff는 `--include`나 `--ignore`로 제외한 파일의 변경 사항을 포함해 아직 커밋하지 않은 변경 사항을 보여 줍니다.
 - **개발 패턴**: Git 로그는 일반적으로 함께 변경되는 파일을 드러냅니다
 - **커밋 히스토리**: 최근 커밋 메시지는 개발 초점에 대한 통찰을 제공합니다
 - **파일 관계**: 같은 커밋에서 수정되는 파일들에 대한 이해

@@ -56,7 +56,7 @@ Plugin cơ sở cung cấp phân tích codebase được hỗ trợ bởi AI th�
 - Đóng gói repository cục bộ và từ xa
 - Tìm kiếm đầu ra đã đóng gói
 - Đọc file đầu ra đã tạo
-- Nén Tree-sitter tự động (giảm khoảng 70% token)
+- Nén Tree-sitter tùy chọn (giảm tới 70% token)
 
 ### 2. repomix-commands (Plugin Lệnh Slash)
 
@@ -84,6 +84,8 @@ Agent phân tích repository được hỗ trợ bởi AI khám phá codebase m�
 1. Chạy `npx repomix@latest` để đóng gói repository
 2. Sử dụng công cụ Grep và Read để tìm kiếm đầu ra hiệu quả
 3. Cung cấp phân tích toàn diện mà không tiêu thụ quá nhiều ngữ cảnh
+
+Để khám phá kho lưu trữ theo cách này trong các trợ lý AI khác hỗ trợ định dạng Agent Skills, hãy cài đặt [skill Repomix Explorer](/vi/guide/repomix-explorer-skill).
 
 ## Ví Dụ Sử Dụng
 
@@ -145,10 +147,10 @@ Các ví dụ khác:
 
 ## Tài Nguyên Liên Quan
 
-- [Tài Liệu MCP Server](/guide/mcp-server) - Tìm hiểu về MCP server cơ bản
-- [Cấu Hình](/guide/configuration) - Tùy chỉnh hành vi Repomix
-- [Bảo Mật](/guide/security) - Hiểu các tính năng bảo mật
-- [Tùy Chọn Dòng Lệnh](/guide/command-line-options) - Các tùy chọn CLI có sẵn
+- [Tài Liệu MCP Server](/vi/guide/mcp-server) - Tìm hiểu về MCP server cơ bản
+- [Cấu Hình](/vi/guide/configuration) - Tùy chỉnh hành vi Repomix
+- [Bảo Mật](/vi/guide/security) - Hiểu các tính năng bảo mật
+- [Tùy Chọn Dòng Lệnh](/vi/guide/command-line-options) - Các tùy chọn CLI có sẵn
 
 ## Mã Nguồn Plugin
 

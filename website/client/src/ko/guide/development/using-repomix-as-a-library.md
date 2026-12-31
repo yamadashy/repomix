@@ -17,24 +17,26 @@ npm install repomix
 
 ## 기본 사용법
 
-Repomix를 사용하는 가장 간단한 방법은 명령줄 인터페이스와 동일한 기능을 제공하는 `runCli` 함수를 통해 사용하는 것입니다:
+`runCli`에 패키징할 디렉터리의 경로를 담은 배열, 작업 디렉터리, 옵션을 순서대로 전달합니다.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // 사용자 정의 옵션으로 현재 디렉토리 처리
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+`version: true`와 같은 옵션을 지정하면 `runCli`가 값을 반환하지 않으므로 이 예제에서는 `?.`를 사용합니다.
 
 `result.packResult`에는 처리된 파일에 대한 다음 정보가 포함됩니다:
 - `totalFiles`: 처리된 파일 수
@@ -43,21 +45,23 @@ async function packProject() {
 - `fileCharCounts`: 파일별 문자 수
 - `fileTokenCounts`: 파일별 토큰 수
 
+로컬 디렉터리를 처리할 때 `runCli`는 CLI와 마찬가지로 설정 파일도 불러옵니다. 기본적으로 작업 디렉터리의 설정 파일을 사용하고, 없으면 전역 설정 파일을 사용합니다. 설정 파일과 전달한 옵션이 어떻게 결합되는지는 [설정](/ko/guide/configuration)을 참조하세요.
+
 ## 원격 저장소 처리
 
-원격 저장소를 클론하고 처리할 수 있습니다:
+원격 저장소를 다운로드하고 패키징하려면 `remote` 옵션에 저장소 URL을 지정하세요.
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// GitHub 저장소 클론 및 처리
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// GitHub 저장소 다운로드 및 처리
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
-  
+  };
+
   return await runCli(['.'], process.cwd(), options);
 }
 ```
@@ -69,18 +73,20 @@ async function processRemoteRepo(repoUrl) {
 
 더 많은 제어를 위해 Repomix의 저수준 API를 직접 사용할 수 있습니다:
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // 파일 찾기 및 수집
-  const { filePaths } = await searchFiles(directory, { /* 설정 */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* 설정 */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // 토큰 계산
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // 분석 결과 반환
   return processedFiles.map(file => ({
     path: file.path,

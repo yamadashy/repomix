@@ -41,8 +41,8 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 | `--split-output <size>` | Diviser la sortie en plusieurs fichiers numérotés (p. ex. `repomix-output.1.xml`) ; taille comme `500kb`, `2mb` ou `1.5mb` |
 | `--include-empty-directories` | Inclure les dossiers sans fichiers dans la structure de répertoires |
 | `--include-full-directory-structure` | Afficher l'arborescence complète du dépôt dans la section Structure de répertoire, même lors de l'utilisation de motifs `--include` |
-| `--no-git-sort-by-changes` | Ne pas trier les fichiers par fréquence de modifications git (par défaut : fichiers les plus modifiés en premier) |
-| `--include-diffs` | Ajouter une section diff git montrant les modifications de l'arbre de travail et les modifications indexées |
+| `--no-git-sort-by-changes` | Désactiver le tri par fréquence de modification dans Git. Par défaut, les fichiers les plus souvent modifiés apparaissent en dernier. |
+| `--include-diffs` | Afficher séparément les modifications indexées et non indexées dans le dépôt correspondant au premier répertoire. Les différences Git peuvent inclure des fichiers exclus par `--include` ou `--ignore`. |
 | `--include-logs` | Ajouter l'historique des commits git avec les messages et les fichiers modifiés |
 | `--include-logs-count <count>` | Nombre de commits récents à inclure avec `--include-logs` (par défaut : `50`) |
 
@@ -60,7 +60,7 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 
 | Option | Description |
 |--------|-------------|
-| `--remote <url>` | Cloner et empaqueter un dépôt distant (URL GitHub ou format `user/repo`) |
+| `--remote <url>` | Télécharger et empaqueter un instantané du dépôt distant (URL GitHub ou format `user/repo`) |
 | `--remote-branch <name>` | Branche, tag ou commit spécifique à utiliser (par défaut : branche par défaut du dépôt) |
 | `--remote-trust-config` | Faire confiance et charger les fichiers de configuration des dépôts distants. Une configuration de confiance peut exécuter des commandes et lire des fichiers locaux ; n'utilisez cette option que pour des dépôts auxquels vous faites entièrement confiance (désactivé par défaut pour la sécurité). Dans un terminal interactif, la configuration est affichée et une confirmation est demandée |
 
@@ -77,7 +77,7 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 
 ## Options de comptage de jetons
 - `--token-count-encoding <encoding>`: Modèle de tokenizer pour le comptage : o200k_base (GPT-4o), cl100k_base (GPT-3.5/4), etc. (par défaut : o200k_base)
-- `--token-budget <number>`: Échouer avec un code de sortie non nul lorsque la sortie empaquetée dépasse N jetons. Utile comme garde-fou dans les pipelines CI et les workflows d'agents pour maintenir la sortie dans la fenêtre de contexte d'un modèle cible. La sortie est tout de même générée ; seul le code de sortie signale le dépassement.
+- `--token-budget <number>`: En cas de dépassement du budget de tokens, Repomix écrit la sortie et se termine avec un code non nul. Avec `--watch`, Repomix signale l’erreur et poursuit la surveillance. Utile comme garde-fou dans les pipelines CI et les workflows d'agents pour maintenir la sortie dans la fenêtre de contexte d'un modèle cible.
 
 ## Options MCP
 - `--mcp`: Fonctionner comme serveur Model Context Protocol pour l'intégration d'outils IA
@@ -87,7 +87,7 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 
 | Option | Description |
 |--------|-------------|
-| `--skill-generate [name]` | Générer une sortie au format Claude Agent Skills dans le répertoire `.claude/skills/<name>/` (nom auto-généré si omis) |
+| `--skill-generate [name]` | Générer une Claude Agent Skill avec un nom facultatif. Choisissez le répertoire personnel ou celui du projet, ou utilisez `--skill-output`. |
 | `--skill-project-name <name>` | Remplacer le nom du projet utilisé dans les descriptions des Skills générées |
 | `--skill-output <path>` | Spécifier directement le chemin du répertoire de sortie des skills (ignore l'invite d'emplacement) |
 | `-f, --force` | Ignorer toutes les invites de confirmation (remplacement du répertoire de skills, confiance accordée à la configuration distante) |
@@ -96,7 +96,7 @@ description: "Consultez toutes les options de la CLI Repomix pour l'entrée, la 
 
 - `-w, --watch`: Surveille les modifications de fichiers et reconditionne automatiquement. Les fichiers ajoutés, modifiés et supprimés sont détectés, les changements rapides sont regroupés (debounce de 300 ms), et un horodatage est affiché après chaque reconstruction. Appuyez sur `Ctrl+C` pour arrêter.
 
-Le mode surveillance ne fonctionne qu'avec des répertoires locaux ; il ne peut donc pas être combiné avec `--remote`, une URL de dépôt distant passée en argument positionnel, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` ou `--copy`. Ces restrictions s'appliquent que l'option soit définie en ligne de commande ou dans votre fichier de configuration.
+Le mode surveillance ne fonctionne qu'avec des répertoires locaux ; il ne peut donc pas être combiné avec `--remote`, une URL de dépôt distant passée en argument positionnel, `--stdout`, `--stdin`, `--split-output`, `--skill-generate` ou `--copy`. Ces restrictions s'appliquent que l'option soit définie en ligne de commande ou dans votre fichier de configuration. Consultez [Mode surveillance](/fr/guide/watch-mode) pour savoir comment il fonctionne et quels fichiers il ignore.
 
 ## Ressources associées
 

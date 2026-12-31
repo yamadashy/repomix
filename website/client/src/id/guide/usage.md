@@ -12,6 +12,8 @@ Kemas seluruh repositori Anda:
 repomix
 ```
 
+Agar output tetap terbaru saat Anda mengedit, jalankan Repomix dalam [mode watch](/id/guide/watch-mode).
+
 ## Kasus Penggunaan Umum
 
 ### Mengemas Direktori Tertentu
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### Mengemas Pohon Direktori Saja
+
+Gunakan `--no-files` untuk menunjukkan susunan proyek kepada AI tanpa mengirim isi file:
+
+```bash
+repomix --no-files
+
+# Hilangkan juga ringkasan di bagian awal
+repomix --no-files --no-file-summary
+
+# Repositori GitHub yang belum Anda kloning
+repomix --remote user/repo --no-files
+```
+
+Jika `output.git.includeDiffs` bernilai `true` di file konfigurasi Anda, eksekusi lokal tetap menambahkan perubahan yang belum di-commit sebagai diff. Ubah menjadi `false` agar tidak disertakan.
+
+### Mengemas File Pilihan dengan Pohon Direktori Lengkap
+
+Dengan `--include`, pohon direktori biasanya hanya menampilkan file yang dipilih. Tambahkan `--include-full-directory-structure` untuk menampilkan juga bagian lain proyek di pohon tersebut:
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+File yang diabaikan tidak muncul di pohon direktori.
+
+### Mengemas Perubahan Anda Saja
+
+Jalankan perintah ini dari root repositori:
+
+```bash
+# Perubahan yang belum di-commit sebagai diff, dengan pohon direktori
+repomix --no-files --include-diffs
+
+# Isi lengkap file yang berbeda dari branch main
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+Kedua perintah ini tidak menyertakan isi file baru sampai Anda menjalankan `git add` untuk file tersebut.
+
+Perintah kedua juga mengemas file yang cocok dengan `include` di file konfigurasi Anda. Untuk mengemas file yang berubah saja, gunakan konfigurasi tanpa `include`.
+
 ### Membagi Output Menjadi Beberapa File
 
 Saat bekerja dengan basis kode besar, output yang dikemas dapat melebihi batas ukuran file yang diberlakukan oleh beberapa alat AI (misalnya, batas 1MB Google AI Studio). Gunakan `--split-output` untuk membagi output menjadi beberapa file secara otomatis:
@@ -46,7 +90,7 @@ Ini menghasilkan file bernomor seperti:
 Ukuran dapat ditentukan dengan satuan: `500kb`, `1mb`, `2mb`, `1.5mb`, dll. Nilai desimal didukung.
 
 > [!NOTE]
-> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file atau direktori tidak akan pernah dibagi ke beberapa file output.
+> File dikelompokkan berdasarkan direktori tingkat atas untuk mempertahankan konteks. Satu file tidak pernah dibagi ke beberapa file output, tetapi direktori yang terlalu besar untuk satu file output dibagi di tingkat yang lebih rendah. Jika output untuk satu file saja sudah lebih besar dari ukuran pembagian, Repomix berhenti dengan error dan tidak menulis satu bagian pun.
 
 ### Repositori Remote
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 Ini menambahkan konteks berharga tentang:
-- **Perubahan terbaru**: Git diff menunjukkan modifikasi yang belum di-commit
+- **Perubahan terbaru**: Diff Git menampilkan perubahan yang belum di-commit, termasuk perubahan pada file yang dikecualikan oleh `--include` atau `--ignore`.
 - **Pola pengembangan**: Git log mengungkapkan file mana yang biasanya diubah bersama
 - **Riwayat commit**: Pesan commit terbaru memberikan wawasan tentang fokus pengembangan
 - **Hubungan file**: Memahami file mana yang dimodifikasi dalam commit yang sama

@@ -5,213 +5,129 @@ description: Tự động hóa Repomix trong GitHub Actions để đóng gói re
 
 # GitHub Actions
 
-Repomix có thể được tích hợp vào quy trình CI/CD của bạn bằng cách sử dụng GitHub Actions, cho phép bạn tự động đóng gói kho lưu trữ của mình và cung cấp đầu ra cho các bước tiếp theo.
+Bạn có thể tự động hóa việc đóng gói codebase để phân tích bằng AI bằng cách tích hợp Repomix vào quy trình GitHub Actions. Cách này hữu ích cho tích hợp liên tục (CI), code review hoặc chuẩn bị kho lưu trữ cho các công cụ dựa trên LLM.
 
-## Tổng quan
+## Sử dụng cơ bản
 
-Tích hợp Repomix với GitHub Actions cho phép bạn:
-
-- Tự động đóng gói kho lưu trữ của bạn khi có thay đổi
-- Lưu trữ đầu ra đã đóng gói dưới dạng artifact
-- Sử dụng đầu ra đã đóng gói trong các bước quy trình công việc tiếp theo
-- Tích hợp với các công cụ AI trong quy trình CI/CD của bạn
-
-## Sử dụng hành động Repomix
-
-Repomix cung cấp một hành động GitHub chính thức mà bạn có thể sử dụng trong quy trình công việc của mình:
+Thêm bước sau vào tệp YAML của quy trình để đóng gói kho lưu trữ:
 
 ```yaml
-name: Repomix
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.xml
+```
+
+## Sử dụng các định dạng đầu ra khác
+
+Bạn có thể chọn định dạng đầu ra khác bằng tham số `style` (mặc định là `xml`). Trang [Định dạng đầu ra](/vi/guide/output) giải thích nên chọn định dạng nào.
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.md
+    style: markdown
+```
+
+```yaml
+- name: Pack repository with Repomix (JSON format)
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    output: repomix-output.json
+    style: json
+```
+
+## Đóng gói nhiều thư mục kèm nén
+
+Bạn có thể chỉ định nhiều thư mục, các mẫu bao gồm/loại trừ và bật tính năng nén thông minh:
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    directories: src tests
+    include: "**/*.ts,**/*.md"
+    ignore: "**/*.test.ts"
+    output: repomix-output.xml
+    compress: true
+```
+
+Action này nén mã theo mặc định, nên [phần thân của hầu hết các hàm bị lược bỏ](/vi/guide/code-compress). Để tắt tính năng nén, hãy đặt `compress: false` và đảm bảo `output.compress` và `output.patterns` trong tệp cấu hình của bạn không bật lại tính năng này.
+
+## Tải đầu ra lên dưới dạng artifact
+
+Để các bước sau trong quy trình có thể dùng tệp đã đóng gói hoặc để tải tệp xuống, hãy tải tệp lên dưới dạng artifact:
+
+```yaml
+- name: Pack repository with Repomix
+  uses: yamadashy/repomix/.github/actions/repomix@main
+  with:
+    directories: src
+    output: repomix-output.xml
+    compress: true
+
+- name: Upload Repomix output
+  uses: actions/upload-artifact@v7
+  with:
+    name: repomix-output
+    path: repomix-output.xml
+```
+
+Repomix loại khỏi đầu ra các tệp mà [kiểm tra bảo mật](/vi/guide/security) phát hiện có thông tin bí mật, nhưng hãy xem lại đầu ra trước khi chia sẻ artifact.
+
+## Đầu vào của action
+
+| Tên               | Mô tả                                       | Mặc định          |
+|-------------------|---------------------------------------------|-------------------|
+| `directories`     | Danh sách thư mục cần đóng gói, phân tách bằng dấu cách | `.`               |
+| `include`         | Các mẫu glob cần bao gồm, phân tách bằng dấu phẩy | `""`             |
+| `ignore`          | Các mẫu `.gitignore` cần bỏ qua, phân tách bằng dấu phẩy | `""`             |
+| `output`          | Đường dẫn tệp đầu ra | `repomix-output.xml`     |
+| `compress`        | Bật tính năng nén thông minh | `true`            |
+| `style`           | Định dạng đầu ra (xml, markdown, json, plain) | `xml`             |
+| `additional-args` | Các đối số CLI bổ sung cho repomix | `""`             |
+| `repomix-version` | Phiên bản gói npm cần cài đặt | `latest`          |
+| `node-version`    | Phiên bản Node.js sử dụng | `26`              |
+
+## Đầu ra của action
+
+| Tên           | Mô tả                              |
+|---------------|------------------------------------|
+| `output_file` | Đường dẫn đến tệp đầu ra đã tạo |
+
+## Ví dụ: Quy trình đầy đủ
+
+Dưới đây là ví dụ đầy đủ về quy trình GitHub Actions sử dụng Repomix:
+
+```yaml
+name: Pack repository with Repomix
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
 
 jobs:
-  pack:
+  pack-repo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-      - name: Pack repository
-        uses: yamadashy/repomix-action@v1
+      - name: Pack repository with Repomix
+        uses: yamadashy/repomix/.github/actions/repomix@main
         with:
-          output-file: 'repomix-output.xml'
-          style: 'xml'
-          remove-comments: false
-          show-line-numbers: false
-          
-      - name: Pack repository (JSON format)
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-file: 'repomix-output.json'
-          style: 'json'
+          output: repomix-output.xml
 
-      - name: Upload packed output
+      - name: Upload Repomix output
         uses: actions/upload-artifact@v7
         with:
-          name: repomix-output
+          name: repomix-output.xml
           path: repomix-output.xml
+          retention-days: 30
 ```
 
-## Tùy chọn cấu hình
-
-Hành động Repomix hỗ trợ các tùy chọn cấu hình sau:
-
-| Tùy chọn | Mô tả | Mặc định |
-| --- | --- | --- |
-| `output-file` | Tên tệp đầu ra | `repomix-output.xml` |
-| `style` | Định dạng đầu ra (xml, markdown, json, plain) | `xml` |
-| `remove-comments` | Xóa bình luận khỏi mã nguồn | `false` |
-| `show-line-numbers` | Hiển thị số dòng trong đầu ra | `false` |
-| `include` | Mẫu bao gồm (phân tách bằng dấu phẩy) | |
-| `ignore` | Mẫu `.gitignore` để bỏ qua (phân tách bằng dấu phẩy) | |
-| `respect-gitignore` | Tôn trọng các tệp .gitignore | `true` |
-| `compress-code` | Nén mã bằng cách chỉ bao gồm chữ ký hàm | `false` |
-| `security-check` | Bật kiểm tra bảo mật | `true` |
-| `token-count` | Bật đếm token | `true` |
-| `node-version` | Phiên bản Node.js sử dụng | `26` |
-
-## Ví dụ quy trình công việc
-
-### Đóng gói và tải lên artifact
-
-```yaml
-name: Pack Repository
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  pack:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Pack repository
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-file: 'codebase.md'
-          style: 'markdown'
-          remove-comments: true
-          show-line-numbers: true
-
-      - name: Upload packed output
-        uses: actions/upload-artifact@v7
-        with:
-          name: codebase
-          path: codebase.md
-```
-
-### Đóng gói với các mẫu tùy chỉnh
-
-```yaml
-name: Pack Repository
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  pack:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Pack repository
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-file: 'repomix-output.xml'
-          include: 'src/**/*.ts,**/*.md'
-          ignore: '**/*.test.ts,docs/**'
-          compress-code: true
-```
-
-### Đóng gói và sử dụng trong bước tiếp theo
-
-```yaml
-name: Analyze Repository
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  analyze:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Pack repository
-        uses: yamadashy/repomix-action@v1
-        with:
-          output-file: 'codebase.md'
-          style: 'markdown'
-
-      - name: Analyze codebase
-        uses: some-ai-analysis-action@v1
-        with:
-          input-file: 'codebase.md'
-```
-
-## Sử dụng Repomix trực tiếp
-
-Nếu bạn muốn sử dụng Repomix trực tiếp trong quy trình công việc của mình thay vì sử dụng hành động chính thức, bạn có thể làm như sau:
-
-```yaml
-name: Pack Repository
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  pack:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-
-      - name: Install Repomix
-        run: npm install -g repomix
-
-      - name: Pack repository
-        run: repomix --style markdown --output-file codebase.md
-
-      - name: Upload packed output
-        uses: actions/upload-artifact@v7
-        with:
-          name: codebase
-          path: codebase.md
-```
-
-## Lưu ý bảo mật
-
-Khi sử dụng Repomix trong GitHub Actions, hãy lưu ý những điểm sau:
-
-- Đảm bảo rằng kiểm tra bảo mật được bật để ngăn chặn việc vô tình tiết lộ thông tin nhạy cảm
-- Xem xét sử dụng bí mật GitHub cho thông tin nhạy cảm thay vì mã hóa cứng chúng trong mã
-- Hãy cẩn thận khi chia sẻ artifact đã đóng gói, vì chúng có thể chứa thông tin nhạy cảm
-
-## Tiếp theo là gì?
-
-- [Tùy chọn dòng lệnh](command-line-options.md): Xem tất cả các tùy chọn dòng lệnh có sẵn
-- [Cấu hình](configuration.md): Tìm hiểu về tệp cấu hình
-- [Bảo mật](security.md): Tìm hiểu về tính năng bảo mật của Repomix
+Xem [ví dụ quy trình đầy đủ](https://github.com/yamadashy/repomix/blob/main/.github/workflows/pack-repository.yml).

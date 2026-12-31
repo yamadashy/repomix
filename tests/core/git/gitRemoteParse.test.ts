@@ -56,6 +56,9 @@ describe('remoteAction functions', () => {
       'https://gitlab.com/g/s/releases/r.git',
       'https://gitlab.com/g/s/commits/r.git',
       'git@gitlab.com:group/subgroup/pulls/repo.git',
+      'ssh://git@git.example.com:2222/group/subgroup/repo.git',
+      'ssh://deploy@git.example.com:2222/group/subgroup/tree/repo.git',
+      'ssh://git.example.com:2222/group/repo',
     ])('keeps the full clone path and separates the ref for %s', (repoUrl) => {
       expect(parseRemoteValue(repoUrl)).toEqual({ repoUrl, remoteBranch: undefined });
       expect(parseRemoteValue(`${repoUrl}#dev`, ['dev', 'repo'])).toEqual({ repoUrl, remoteBranch: 'dev' });
@@ -76,6 +79,107 @@ describe('remoteAction functions', () => {
         repoUrl: 'https://gitlab.com/g/s.git',
         remoteBranch: 'main',
       });
+    });
+
+    test.each([
+      ['gitlab.com/g/sub/r', '-/tags/v1%2B2', 'v1+2'],
+      ['gitlab.com/g/sub/releases', '-/releases/v1', 'v1'],
+      ['code.example.org/g/sub/tree/r', '-/tags/v1', 'v1'],
+      ['code.example.org/g/s/src/branch', '-/tags/v1', 'v1'],
+      ['bitbucket.org/o/r', 'branch/issue/none-readme', 'issue/none-readme'],
+      ['bitbucket.org/o/r', 'commits/branch/feature/x', 'feature/x'],
+      ['bitbucket.org/o/r', 'commits/tag/releases%2Fv1', 'releases/v1'],
+      ['codeberg.org/o/r', 'src/branch/feat/%E6%97%A5', 'feat/日'],
+      ['gitea.com/o/r', 'src/tag/v1', 'v1'],
+      ['code.example.org/o/r', 'src/commit/deadbeef', 'deadbeef'],
+      ['gitea.com/o/r', 'commits/branch/feature%2Fx', 'feature/x'],
+      ['codeberg.org/o/r', 'commits/tag/v1', 'v1'],
+      ['code.example.org/o/r', 'commits/commit/deadbeef', 'deadbeef'],
+      ['codeberg.org/o/r', 'raw/branch/feat/x', 'feat/x'],
+      ['code.example.org/o/r', 'raw/tag/v1%2B2', 'v1+2'],
+      ['gitea.com/o/r', 'raw/commit/deadbeef', 'deadbeef'],
+    ])('reads the ref after %s/%s', (repo, page, ref) => {
+      const url = `https://${repo}/${page}`;
+      const expected = { repoUrl: `https://${repo}.git`, remoteBranch: ref };
+      const refs = ['branch', 'tag', 'commit', 'issue', 'feat', ref];
+      expect(parseRemoteValue(url, refs)).toEqual(expected);
+      expect(parseRemoteValue(`${url}/my%20dir/a.ts?token=secret#L3`, refs)).toEqual({
+        ...expected,
+        subpath: { path: 'my dir/a.ts', kind: page.startsWith('raw/') ? 'file' : 'unknown' },
+      });
+    });
+
+    test.each([
+      ['github.com', 'v4.3.0', 'v4.3.0'],
+      ['github.com', 'pkg/v1.0.0', 'pkg/v1.0.0'],
+      ['github.com', 'pkg%2Fv1.0.0', 'pkg/v1.0.0'],
+      ['github.com', '%40scope/pkg%401.0.0%2Bbuild', '@scope/pkg@1.0.0+build'],
+      ['ghe.example.org', 'pkg/v1.0.0', 'pkg/v1.0.0'],
+      ['gitea.com', 'pkg%2Fv1', 'pkg/v1'],
+      ['codeberg.org', 'pkg/v1', 'pkg/v1'],
+      ['code.example.org', '@scope/pkg@1.0.0+build', '@scope/pkg@1.0.0+build'],
+    ])('takes the entire release tag on %s from %s', (host, tag, ref) => {
+      const url = `https://${host}/o/r/releases/tag/${tag}?token=secret#notes`;
+      const expected = { repoUrl: `https://${host}/o/r.git`, remoteBranch: ref };
+      expect(parseRemoteValue(url)).toEqual(expected);
+      expect(parseRemoteValue(url, ['pkg', '@scope', 'tag'])).toEqual(expected);
+      if (host === 'github.com') {
+        expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'o', repo: 'r', ref });
+      }
+    });
+
+    test.each([
+      ['bitbucket.org/o/r/src/branch/docs', 'branch', 'docs'],
+      ['bitbucket.org/o/r/src/tag/file.md', 'tag', 'file.md'],
+      ['bitbucket.org/o/r/commits/deadbeef', 'deadbeef', undefined],
+      ['gitlab.com/g/r/-/commit/deadbeef', 'deadbeef', undefined],
+      ['codeberg.org/o/r/commit/deadbeef', 'deadbeef', undefined],
+      ['code.example.org/o/r/src/tag/v1/docs/-/tree/file', 'v1', 'docs/-/tree/file'],
+    ])('keeps the ref and path in %s', (url, remoteBranch, path) => {
+      const parsed = parseRemoteValue(`https://${url}`, ['branch', 'tag', 'v1', 'docs']);
+      expect(parsed.remoteBranch).toBe(remoteBranch);
+      expect(parsed.subpath?.path).toBe(path);
+      expect(parsed.ignoredPage).toBeUndefined();
+    });
+
+    test.each([
+      ['gitlab.com/g/sub/r', '-/issues/42'],
+      ['gitlab.com/g/sub/commit', '-/unknown'],
+      ['code.example.org/g/sub/r', '-/wikis/Home'],
+      ['bitbucket.org/o/r', 'wiki/Home'],
+      ['bitbucket.org/o/r', 'unknown/tree/dev'],
+      ['codeberg.org/o/r', 'wiki/Home'],
+      ['gitea.com/o/r', 'tags'],
+      ['github.com/o/r', 'releases'],
+      ['github.com/o/r', 'releases/latest'],
+      ['github.com/o/r', 'releases/edit/v1'],
+      ['github.com/o/r', 'releases/tag'],
+      ['code.example.org/o/r', 'releases/latest'],
+      ['github.com/o/r', 'tags'],
+      ['github.com/o/r', 'branches'],
+    ])('recognizes an ignored page after %s/%s', (repo, page) => {
+      expect(parseRemoteValue(`https://${repo}/${page}`, ['dev', 'v1'])).toEqual({
+        repoUrl: `https://${repo}.git`,
+        remoteBranch: undefined,
+        ignoredPage: true,
+      });
+    });
+
+    test.each(['tags', 'branches'])('keeps a nested repository named %s on a custom host', (name) => {
+      for (const host of ['code.example.org', 'git.codeberg.org', 'git.gitea.com']) {
+        const url = `https://${host}/g/sub/${name}`;
+        expect(parseRemoteValue(url)).toEqual({ repoUrl: `${url}.git`, remoteBranch: undefined });
+      }
+    });
+
+    test.each(['releases/tag', 'commits/tag', 'issues'])('keeps an explicit nested clone under %s', (route) => {
+      const repoUrl = `https://code.example.org/g/s/${route}/repo.git`;
+      expect(parseRemoteValue(`${repoUrl}#dev`)).toEqual({ repoUrl, remoteBranch: 'dev' });
+    });
+
+    test('uses an explicit clone suffix to locate an unknown page on a custom host', () => {
+      const repoUrl = 'https://code.example.org/g/sub/r.git';
+      expect(parseRemoteValue(`${repoUrl}/unknown`)).toEqual({ repoUrl, remoteBranch: undefined, ignoredPage: true });
     });
 
     test('strips a single git suffix from shorthand without a ref', () => {
@@ -161,6 +265,7 @@ describe('remoteAction functions', () => {
         expect(parseRemoteValue(`https://${host}/o/r/pull/12`)).toEqual({
           repoUrl: `https://${host}/o/r.git`,
           remoteBranch: undefined,
+          ignoredPage: true,
         });
       },
     );
@@ -169,6 +274,7 @@ describe('remoteAction functions', () => {
       // Through MCP an agent picks the URL, so an injected instruction could aim a
       // clone at an address the user never asked for.
       expect(() => parseRemoteValue('http://169.254.169.254/latest/meta-data')).toThrow(/metadata endpoint/);
+      expect(() => parseRemoteValue('ssh://git@169.254.169.254:2222/o/r.git')).toThrow(/metadata endpoint/);
     });
 
     test('still allows a self-hosted remote on a private network', () => {
@@ -221,6 +327,14 @@ describe('remoteAction functions', () => {
         repoUrl: sshUrl,
         remoteBranch: undefined,
       });
+    });
+
+    test('keeps the existing scp form for SSH URLs without a port', () => {
+      expect(parseRemoteValue('ssh://git@example.com/o/r.git').repoUrl).toBe('git@example.com:o/r.git');
+    });
+
+    test('does not turn another protocol into an allowed SSH URL with a port', () => {
+      expect(() => parseRemoteValue('git+ssh://git@example.com:2222/o/r.git')).toThrow(/Invalid remote repository/);
     });
 
     test('should accept explicit URLs whose repo name starts with a dot (e.g. .github)', () => {
@@ -581,6 +695,13 @@ describe('remoteAction functions', () => {
 
     test('should return null for non-GitHub SSH URLs', () => {
       expect(parseGitHubRepoInfo('git@gitlab.com:user/repo.git')).toBeNull();
+    });
+
+    test.each([
+      'ssh://git@github.com:22/octocat/Hello-World.git',
+      'ssh://git@ssh.github.com:443/octocat/Hello-World.git',
+    ])('recognizes %s for GitHub archive downloads', (url) => {
+      expect(parseGitHubRepoInfo(url)).toEqual({ owner: 'octocat', repo: 'Hello-World' });
     });
 
     test('should handle git@ URLs', () => {

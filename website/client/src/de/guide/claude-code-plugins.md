@@ -56,7 +56,7 @@ Basis-Plugin, das KI-gestützte Codebase-Analyse durch MCP-Server-Integration be
 - Lokale und entfernte Repositories verpacken
 - Verpackte Ausgaben durchsuchen
 - Generierte Ausgabedateien lesen
-- Automatische Tree-sitter-Kompression (ca. 70% Token-Reduktion)
+- Optionale Tree-sitter-Komprimierung (bis zu 70% weniger Tokens)
 
 ### 2. repomix-commands (Slash-Befehls-Plugin)
 
@@ -84,6 +84,8 @@ KI-gesteuerter Repository-Analyse-Agent, der Codebases intelligent mit Repomix C
 1. Führt `npx repomix@latest` aus, um das Repository zu verpacken
 2. Nutzt Grep- und Read-Tools zur effizienten Durchsuchung der Ausgabe
 3. Bietet umfassende Analyse ohne übermäßigen Kontextverbrauch
+
+Um Repositorys auf diese Weise auch mit anderen KI-Assistenten zu erkunden, die das Agent-Skills-Format unterstützen, installieren Sie den [Repomix Explorer Skill](/de/guide/repomix-explorer-skill).
 
 ## Verwendungsbeispiele
 
@@ -145,10 +147,10 @@ Weitere Beispiele:
 
 ## Verwandte Ressourcen
 
-- [MCP-Server-Dokumentation](/guide/mcp-server) - Erfahren Sie mehr über den zugrunde liegenden MCP-Server
-- [Konfiguration](/guide/configuration) - Repomix-Verhalten anpassen
-- [Sicherheit](/guide/security) - Sicherheitsfunktionen verstehen
-- [Befehlszeilenoptionen](/guide/command-line-options) - Verfügbare CLI-Optionen
+- [MCP-Server-Dokumentation](/de/guide/mcp-server) - Erfahren Sie mehr über den zugrunde liegenden MCP-Server
+- [Konfiguration](/de/guide/configuration) - Repomix-Verhalten anpassen
+- [Sicherheit](/de/guide/security) - Sicherheitsfunktionen verstehen
+- [Befehlszeilenoptionen](/de/guide/command-line-options) - Verfügbare CLI-Optionen
 
 ## Plugin-Quellcode
 

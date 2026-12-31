@@ -58,6 +58,8 @@ VSCodeでRepomixを直接実行できるコミュニティメンテナンスの[
 
 [VSCode マーケットプレイス](https://marketplace.visualstudio.com/items?itemName=DorianMassoulier.repomix-runner)からインストールできます。
 
+デスクトップアプリなど、コミュニティが作ったほかのツールは[コミュニティプロジェクト](/ja/guide/community-projects)で紹介しています。
+
 ## ブラウザ拡張機能
 
 GitHubリポジトリから直接Repomixにアクセスできます！Chrome拡張機能がGitHubリポジトリページに便利な「Repomix」ボタンを追加します。
@@ -75,7 +77,7 @@ GitHubリポジトリから直接Repomixにアクセスできます！Chrome拡�
 ## システム要件
 
 - Node.js: 22.18.0 以上
-- Git: リモートリポジトリを処理する場合はインストールしてください
+- Git: [一部のリモートリポジトリ](/ja/guide/remote-repository-processing#必要条件)を処理する場合と、差分やログを含める場合、変更回数で並べ替える場合にのみ必要
 
 ## インストールの確認
 

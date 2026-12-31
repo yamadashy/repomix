@@ -98,8 +98,8 @@ JavaScript-Konfigurationsdateien funktionieren genauso wie TypeScript und unters
 | `output.parsableStyle`           | Ob die Ausgabe gemäß dem gewählten Stilschema escaped werden soll. Ermöglicht besseres Parsing, kann aber die Token-Anzahl erhöhen | `false`                |
 | `output.compress`                | Ob Tree-sitter verwendet werden soll, um intelligente Codeextraktion durchzuführen und dabei die Struktur beizubehalten, während die Token-Anzahl reduziert wird | `false`                |
 | `output.patterns`                | Inklusionsstufen pro Datei. Ein geordnetes Array von `{ pattern, compress?, directoryStructureOnly? }`-Einträgen; das erste passende Glob-Muster gewinnt und überschreibt für diese Datei das globale `output.compress`. Siehe [Inklusionsstufen pro Datei](#inklusionsstufen-pro-datei) | Nicht gesetzt          |
-| `output.headerText`              | Benutzerdefinierter Text für den Dateikopf. Nützlich für die Bereitstellung von Kontext oder Anweisungen für KI-Tools    | `null`                 |
-| `output.instructionFilePath`     | Pfad zu einer Datei mit detaillierten benutzerdefinierten Anweisungen für die KI-Verarbeitung                            | `null`                 |
+| `output.headerText`              | Benutzerdefinierter Text für den Dateikopf. Nützlich für die Bereitstellung von Kontext oder Anweisungen für KI-Tools    | Nicht gesetzt |
+| `output.instructionFilePath`     | Pfad zu einer Datei mit detaillierten benutzerdefinierten Anweisungen für die KI-Verarbeitung                            | Nicht gesetzt |
 | `output.fileSummary`             | Ob eine Zusammenfassung mit Dateianzahl, -größen und anderen Metriken am Anfang der Ausgabe eingefügt werden soll        | `true`                 |
 | `output.directoryStructure`      | Ob die Verzeichnisstruktur in der Ausgabe enthalten sein soll. Hilft der KI, die Projektorganisation zu verstehen       | `true`                 |
 | `output.files`                   | Ob Dateiinhalte in der Ausgabe enthalten sein sollen. Bei false werden nur Struktur und Metadaten einbezogen            | `true`                 |
@@ -109,13 +109,14 @@ JavaScript-Konfigurationsdateien funktionieren genauso wie TypeScript und unters
 | `output.truncateBase64`          | Ob lange base64-Datenstrings (z.B. Bilder) abgeschnitten werden sollen, um die Token-Anzahl zu reduzieren               | `false`                |
 | `output.copyToClipboard`         | Ob die Ausgabe zusätzlich zum Speichern in die Zwischenablage kopiert werden soll                                        | `false`                |
 | `output.splitOutput`             | Ausgabe in mehrere nummerierte Dateien nach maximaler Größe pro Teil aufteilen (z.B. `1000000` für ~1MB). CLI akzeptiert lesbare Größen wie `500kb` oder `2mb`. Hält jede Datei unter dem Limit und verhindert, dass Quelldateien auf mehrere Ausgabedateien aufgeteilt werden | Nicht gesetzt |
-| `output.tokenBudget`             | Mit einem von Null verschiedenen Exit-Code fehlschlagen, wenn die gepackte Ausgabe diese Anzahl an Token überschreitet. Dient als Schutz für CI-/Agent-Kontextgrenzen; die Ausgabe wird trotzdem generiert | Nicht gesetzt |
+| `output.tokenCountTree`          | `true` zeigt einen Baum mit Tokenzahlen an. Die Mindestanzahl an Tokens kann als Zahl oder Ziffernfolge angegeben werden. | `false`                |
+| `output.tokenBudget`             | Bei Überschreitung des Tokenbudgets schreibt Repomix die Ausgabe und beendet sich mit einem Exit-Code ungleich null. Mit `--watch` meldet Repomix den Fehler und setzt die Überwachung fort. | Nicht gesetzt |
 | `output.topFilesLength`          | Anzahl der in der Zusammenfassung anzuzeigenden Top-Dateien. Bei 0 wird keine Zusammenfassung angezeigt                  | `5`                    |
 | `output.includeEmptyDirectories` | Ob leere Verzeichnisse in der Repository-Struktur enthalten sein sollen                                                   | `false`                |
 | `output.includeFullDirectoryStructure` | Bei Verwendung von `include`-Mustern, ob der vollständige Verzeichnisbaum (unter Beachtung von Ignorier-Mustern) angezeigt werden soll, während nur die inkludierten Dateien verarbeitet werden. Bietet vollständigen Repository-Kontext für die KI-Analyse | `false`                |
 | `output.git.sortByChanges`       | Ob Dateien nach Git-Änderungen sortiert werden sollen. Häufiger geänderte Dateien erscheinen am Ende                     | `true`                 |
 | `output.git.sortByChangesMaxCommits` | Maximale Anzahl zu analysierender Commits für Git-Änderungen. Begrenzt die Historien-Tiefe für bessere Performance   | `100`                  |
-| `output.git.includeDiffs`        | Ob Git-Unterschiede in der Ausgabe enthalten sein sollen. Zeigt Arbeitsverzeichnis- und Stage-Änderungen separat an     | `false`                |
+| `output.git.includeDiffs`        | Änderungen im Index und im Arbeitsverzeichnis für das Repository des ersten angegebenen Verzeichnisses getrennt anzeigen. Git-Diffs können auch Dateien enthalten, die `--include` oder `--ignore` ausschließen. | `false`                |
 | `output.git.includeLogs`         | Ob Git-Logs in der Ausgabe enthalten sein sollen. Zeigt Commit-Historie mit Daten, Nachrichten und Dateipfaden an       | `false`                |
 | `output.git.includeLogsCount`    | Anzahl der Git-Log-Commits, die in die Ausgabe einbezogen werden sollen                                                   | `50`                   |
 | `include`                        | Zu einschließende Dateimuster (verwendet [glob-Muster](https://github.com/mrmlnc/fast-glob?tab=readme-ov-file#pattern-syntax)) | `[]`                   |
@@ -226,7 +227,7 @@ Repomix sucht in folgender Reihenfolge nach Konfigurationsdateien:
      - JavaScript: `~/.config/repomix/repomix.config.js`, `.mjs`, `.cjs`
      - JSON: `~/.config/repomix/repomix.config.json5`, `.jsonc`, `.json`
 
-Kommandozeilenoptionen haben Vorrang vor Einstellungen in der Konfigurationsdatei.
+Bei derselben Einstellung hat der CLI-Wert Vorrang vor der Konfigurationsdatei. Muster aus `--include` und `--ignore` werden zu den Mustern aus der Konfigurationsdatei hinzugefügt. Für die Optionen, die Sie beim [Aufruf von `runCli` aus Node.js](/de/guide/development/using-repomix-as-a-library) übergeben, gelten dieselben Regeln, allerdings können einige boolesche Optionen eine Einstellung nur ausschalten oder nur einschalten. So hebt `files: true` ein `output.files: false` in der Datei nicht auf.
 
 ## Include-Muster
 
@@ -244,7 +245,7 @@ Sie können Include-Muster in Ihrer Konfigurationsdatei angeben:
 }
 ```
 
-Oder verwenden Sie die Kommandozeilenoption `--include` für einmaliges Filtern.
+Mit `--include` können Sie Muster für einen einzelnen Durchlauf hinzufügen.
 
 ## Ignorier-Muster
 
@@ -254,7 +255,7 @@ Repomix bietet mehrere Methoden zum Festlegen von Ignorier-Mustern, um bestimmte
 - **.ignore**: Sie können eine `.ignore`-Datei im Stammverzeichnis Ihres Projekts verwenden, die dem gleichen Format wie `.gitignore` folgt. Diese Datei wird von Tools wie ripgrep und the silver searcher respektiert und reduziert die Notwendigkeit, mehrere Ignorier-Dateien zu pflegen. Dieses Verhalten kann über die Einstellung `ignore.useDotIgnore` oder die CLI-Option `--no-dot-ignore` gesteuert werden.
 - **Standardmuster**: Repomix enthält eine Standardliste häufig ausgeschlossener Dateien und Verzeichnisse (z.B. node_modules, .git, Binärdateien). Diese Funktion kann über die Einstellung `ignore.useDefaultPatterns` oder die CLI-Option `--no-default-patterns` gesteuert werden. Weitere Details finden Sie in [defaultIgnore.ts](https://github.com/yamadashy/repomix/blob/main/src/config/defaultIgnore.ts).
 - **.repomixignore**: Sie können eine `.repomixignore`-Datei in Ihrem Projektstamm erstellen, um Repomix-spezifische Ignorier-Muster zu definieren. Diese Datei folgt dem gleichen Format wie `.gitignore`.
-- **Benutzerdefinierte Muster**: Zusätzliche Ignorier-Muster können über die Option `ignore.customPatterns` in der Konfigurationsdatei angegeben werden. Sie können diese Einstellung mit der Kommandozeilenoption `-i, --ignore` überschreiben.
+- **Benutzerdefinierte Muster**: Repomix hängt Muster aus `-i` oder `--ignore` an `ignore.customPatterns` an.
 
 **Prioritätsreihenfolge** (von höchster zu niedrigster):
 
@@ -273,7 +274,7 @@ Benutzerdefinierte Muster folgen den [`.gitignore`-Regeln](https://git-scm.com/d
 
 Dieser Ansatz ermöglicht eine flexible Konfiguration des Dateiausschlusses basierend auf den Anforderungen Ihres Projekts. Er hilft, die Größe der generierten Packdatei zu optimieren, indem er den Ausschluss sicherheitssensibler Dateien und großer Binärdateien gewährleistet und gleichzeitig die Preisgabe vertraulicher Informationen verhindert.
 
-**Hinweis:** Binärdateien werden standardmäßig nicht in der gepackten Ausgabe enthalten, aber ihre Pfade werden im Abschnitt "Repository-Struktur" der Ausgabedatei aufgelistet. Dies bietet einen vollständigen Überblick über die Repository-Struktur und hält gleichzeitig die gepackte Datei effizient und textbasiert. Weitere Details finden Sie unter [Binärdateiverarbeitung](#binardateiverarbeitung).
+**Hinweis:** Binärdateien werden standardmäßig nicht in der gepackten Ausgabe enthalten, aber beim Packen eines lokalen Ordners werden ihre Pfade im Abschnitt "Verzeichnisstruktur" der Ausgabedatei aufgelistet. Dies bietet einen vollständigen Überblick über die Repository-Struktur und hält gleichzeitig die gepackte Datei effizient und textbasiert. Weitere Details finden Sie unter [Binärdateiverarbeitung](#binardateiverarbeitung).
 
 Beispiel für `.repomixignore`:
 ```text
@@ -306,25 +307,25 @@ Die vollständige Liste finden Sie in [defaultIgnore.ts](https://github.com/yama
 Binärdateien (wie Bilder, PDFs, kompilierte Binärdateien, Archive usw.) werden speziell behandelt, um eine effiziente, textbasierte Ausgabe zu gewährleisten:
 
 - **Dateiinhalte**: Binärdateien werden **nicht** in die gepackte Ausgabe aufgenommen, um die Datei textbasiert und effizient für die KI-Verarbeitung zu halten
-- **Verzeichnisstruktur**: Binärdateipfade werden im Abschnitt der Verzeichnisstruktur **aufgelistet**, um einen vollständigen Überblick über Ihr Repository zu bieten
+- **Verzeichnisstruktur**: Beim Packen eines lokalen Ordners werden Binärdateipfade im Abschnitt der Verzeichnisstruktur **aufgelistet**, um einen vollständigen Überblick über Ihr Repository zu bieten
 
-Dieser Ansatz stellt sicher, dass Sie eine vollständige Ansicht Ihrer Repository-Struktur erhalten und gleichzeitig eine effiziente, textbasierte Ausgabe beibehalten, die für den KI-Konsum optimiert ist.
+Dieser Ansatz stellt sicher, dass Sie eine vollständige Ansicht der Struktur eines lokalen Ordners erhalten und gleichzeitig eine effiziente, textbasierte Ausgabe beibehalten, die für den KI-Konsum optimiert ist. Wenn Sie ein GitHub-Repository mit `--remote` packen, fehlen Dateien mit einer binären Dateiendung wie `.png` normalerweise in der Verzeichnisstruktur.
 
 **Beispiel:**
 
-Wenn Ihr Repository `logo.png` und `app.jar` enthält:
+Wenn Ihr lokaler Ordner `logo.png` und `app.jar` enthält:
 - Sie erscheinen im Abschnitt Verzeichnisstruktur
 - Ihre Inhalte werden nicht im Abschnitt Dateien enthalten sein
 
 **Verzeichnisstruktur-Ausgabe:**
 ```
+assets/
+  logo.png
+libs/
+  app.jar
 src/
   index.ts
   utils.ts
-assets/
-  logo.png
-build/
-  app.jar
 ```
 
 Auf diese Weise können KI-Tools verstehen, dass diese Binärdateien in Ihrer Projektstruktur existieren, ohne deren Binärinhalte zu verarbeiten.
@@ -439,7 +440,7 @@ Die `output.git`-Konfiguration bietet leistungsstarke Git-bewusste Funktionen:
 
 - `sortByChanges`: Wenn auf true gesetzt, werden Dateien nach der Anzahl der Git-Änderungen (Commits, die die Datei modifiziert haben) sortiert. Häufiger geänderte Dateien erscheinen am Ende der Ausgabe. Dies hilft, aktiver entwickelte Dateien zu priorisieren. Standard: `true`
 - `sortByChangesMaxCommits`: Maximale Anzahl zu analysierender Commits bei der Zählung von Dateiänderungen. Standard: `100`
-- `includeDiffs`: Wenn auf true gesetzt, werden Git-Unterschiede in die Ausgabe einbezogen (enthält sowohl Arbeitsverzeichnis- als auch Stage-Änderungen separat). Dies ermöglicht es dem Leser, ausstehende Änderungen im Repository zu sehen. Standard: `false`
+- `includeDiffs`: Änderungen im Index und im Arbeitsverzeichnis für das Repository des ersten angegebenen Verzeichnisses getrennt anzeigen. Git-Diffs können auch Dateien enthalten, die `--include` oder `--ignore` ausschließen. Standard: `false`
 - `includeLogs`: Wenn auf true gesetzt, werden Git-Logs in die Ausgabe einbezogen. Zeigt Commit-Historie mit Daten, Nachrichten und Dateipfaden für jeden Commit an. Dies hilft der KI, Entwicklungsmuster und Dateibeziehungen zu verstehen. Standard: `false`
 - `includeLogsCount`: Die Anzahl der letzten Commits, die in die Git-Logs einbezogen werden sollen. Standard: `50`
 
@@ -480,7 +481,7 @@ Unterstützte Sprachen und detaillierte Beispiele finden Sie im [Kommentarentfer
 
 ## Verwandte Ressourcen
 
-- [Befehlszeilenoptionen](/de/guide/command-line-options) - Vollständige CLI-Referenz (CLI-Optionen überschreiben Konfigurationsdatei-Einstellungen)
+- [Befehlszeilenoptionen](/de/guide/command-line-options) - Vollständige CLI-Referenz
 - [Ausgabeformate](/de/guide/output) - Details zu jedem Ausgabeformat
 - [Sicherheit](/de/guide/security) - Wie Repomix sensible Informationen erkennt
 - [Code-Komprimierung](/de/guide/code-compress) - Token-Anzahl mit Tree-sitter reduzieren

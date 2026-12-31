@@ -17,24 +17,26 @@ npm install repomix
 
 ## 基本的な使い方
 
-Repomixを使用する最も簡単な方法は、コマンドラインインターフェースと同様の機能を提供する`runCli`関数を使用することです：
+`runCli`には、パックするディレクトリの配列、作業ディレクトリ、オプションを順に渡します。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
 // カスタムオプションで現在のディレクトリを処理
 async function packProject() {
-  const options = {
+  const options: CliOptions = {
     output: 'output.xml',
     style: 'xml',
     compress: true,
     quiet: true
-  } as CliOptions;
-  
+  };
+
   const result = await runCli(['.'], process.cwd(), options);
-  return result.packResult;
+  return result?.packResult;
 }
 ```
+
+`version: true`などを指定すると`runCli`は値を返さないため、この例では`?.`を使っています。
 
 `result.packResult`には、処理されたファイルに関する以下の情報が含まれています：
 - `totalFiles`: 処理されたファイル数
@@ -43,20 +45,22 @@ async function packProject() {
 - `fileCharCounts`: ファイルごとの文字数
 - `fileTokenCounts`: ファイルごとのトークン数
 
+ローカルのディレクトリを処理するとき、`runCli`はCLIと同じように設定ファイルも読み込みます。デフォルトでは作業ディレクトリの設定ファイルを使い、なければグローバルの設定ファイルを使います。渡したオプションとの関係は、[設定](/ja/guide/configuration)を参照してください。
+
 ## リモートリポジトリの処理
 
-リモートリポジトリをクローンして処理することもできます：
+リモートリポジトリをダウンロードしてパックするには、`remote`にURLを指定します。
 
-```javascript
+```typescript
 import { runCli, type CliOptions } from 'repomix';
 
-// GitHubリポジトリをクローンして処理する
-async function processRemoteRepo(repoUrl) {
-  const options = {
+// GitHubリポジトリをダウンロードして処理する
+async function processRemoteRepo(repoUrl: string) {
+  const options: CliOptions = {
     remote: repoUrl,
     output: 'output.xml',
     compress: true
-  } as CliOptions;
+  };
 
   return await runCli(['.'], process.cwd(), options);
 }
@@ -69,18 +73,20 @@ async function processRemoteRepo(repoUrl) {
 
 より詳細な制御が必要な場合は、Repomixの低レベルAPIを直接使用できます：
 
-```javascript
-import { searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
+```typescript
+import { mergeConfigs, searchFiles, collectFiles, processFiles, TokenCounter } from 'repomix';
 
-async function analyzeFiles(directory) {
+async function analyzeFiles(directory: string) {
   // ファイルを検索して収集
-  const { filePaths } = await searchFiles(directory, { /* 設定 */ });
-  const rawFiles = await collectFiles(filePaths, directory);
-  const processedFiles = await processFiles(rawFiles, { /* 設定 */ });
-  
+  const config = mergeConfigs(directory, {}, {});
+  const { filePaths } = await searchFiles(directory, config);
+  const { rawFiles } = await collectFiles(filePaths, directory, config);
+  const processedFiles = await processFiles(rawFiles, config, () => {});
+
   // トークンをカウント
   const tokenCounter = new TokenCounter('o200k_base');
-  
+  await tokenCounter.init();
+
   // 分析結果を返す
   return processedFiles.map(file => ({
     path: file.path,

@@ -1,6 +1,6 @@
 ---
 title: Repomixとは
-description: Repomixを使ってリポジトリをChatGPT、Claude、Gemini、Grok、DeepSeek、PerplexityなどのLLM向けAIフレンドリーなコンテキストに変換する方法を紹介します。
+description: Repomixでコードベースを1つのファイルにまとめ、ChatGPTやClaude、Geminiに添付して質問するまでの手順を紹介します。ファイルが大きすぎるときの対処も説明します。
 ---
 
 # Repomixとは
@@ -30,12 +30,34 @@ npx repomix@latest
 
 これだけで、`repomix-output.xml`ファイルにAIが理解しやすい形式でリポジトリ全体がまとめられます。
 
-このファイルを以下のようなプロンプトとともにAIアシスタントに送信できます。
+## コードベースをChatGPT、Claude、Geminiに渡す {#give-your-codebase-to-an-ai}
 
+ファイルを添付できるAIチャットなら、手順はどれも同じです。
+
+1. **コードをまとめる**：プロジェクトのディレクトリで`npx repomix@latest`を実行します。GitHubにあるリポジトリなら、[repomix.comを使う方法やURLを指定する方法](remote-repository-processing.md)もあります。
+2. **ファイルを添付する**：新しいチャットを開き、repomix.comからダウンロードしたファイル、または`repomix-output.xml`を添付します。コードベース全体は入力欄には長すぎることが多いので、貼り付けずに添付してください。
+3. **やりたいことを書く**：作業の内容を具体的に書きます。答えを確かめられるように、ファイルのパスも挙げてもらいましょう。
+
+   ```text
+   添付ファイルは、リポジトリ全体を1つにまとめたものです。
+   メールでパスワードを再設定する機能を追加したいです。
+   どのファイルを、なぜ変更する必要がありますか？ファイルのパスも挙げてください。
+   コードはまだ書かないでください。
+   ```
+
+`.xml`ファイルを添付できない場合は、`--style plain -o repomix-output.txt`で`.txt`に、`--style markdown -o repomix-output.md`で`.md`にできます。
+
+**小さなファイルが数個だけなら**、貼り付けでもかまいません。`--copy`を付けると、結果がクリップボードにも入ります。
+
+```bash
+npx repomix@latest --include "src/auth/**" --copy
 ```
-このファイルはリポジトリ内のすべてのファイルを1つにまとめたものです。
-コードのリファクタリングを行いたいので、まずはコードレビューをお願いします。
-```
+
+**ファイルが大きすぎるときは**、`--include`で質問に関係するフォルダだけをまとめます。ほかの減らし方は[生成ファイルが大きすぎます](faq.md#生成ファイルが大きすぎます。どうすればよいですか)にあります。
+
+添付できるファイルの種類とサイズは、ツールやプランによって違います。公式ヘルプを確認してください：[ChatGPT](https://help.openai.com/ja-jp/articles/8555545-uploading-files-audio-and-videos-to-chatgpt)、[Claude](https://support.claude.com/ja/articles/8241126)、[Gemini](https://support.google.com/gemini/answer/14903178?hl=ja)。
+
+ファイルを添付すると、その内容は相手のサービスに送信されます。`repomix`コマンドは、既知の形式の機密情報を見つけたファイルを出力から除きますが、すべてを見つけられるわけではありません。非公開のコードを渡す前に、ファイルの中身を確認してください。詳しくは[セキュリティ](security.md)を参照してください。
 
 すると、AIはコードベース全体を分析し、包括的な洞察を提供してくれます。
 
@@ -44,8 +66,6 @@ npx repomix@latest
 具体的な変更点を議論する際には、AIはコードの生成をサポートしてくれます。例えば、Claudeのアーティファクト機能などを使用すると、相互に依存する複数のファイルを一度に生成することも可能です。
 
 ![Repomixの使用例2](/images/docs/repomix-file-usage-2.png)
-
-良いコーディング体験を！🚀
 
 ## なぜRepomixか？
 

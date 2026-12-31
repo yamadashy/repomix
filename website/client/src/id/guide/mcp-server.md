@@ -139,7 +139,7 @@ Tool ini mengemas direktori kode lokal ke dalam file XML untuk analisis AI. Tool
 | Parameter | Wajib | Default | Deskripsi |
 |-----------|-------|---------|-----------|
 | `directory` | Ya | — | Path absolut ke direktori yang akan dikemas |
-| `compress` | Tidak | `false` | Mengaktifkan kompresi Tree-sitter untuk mengekstrak signature kode esensial dan struktur sambil menghapus detail implementasi. Mengurangi penggunaan token sekitar 70% sambil mempertahankan makna semantik. Umumnya tidak diperlukan karena `grep_repomix_output` memungkinkan pengambilan konten incremental. |
+| `compress` | Tidak | `false` | Mengaktifkan kompresi Tree-sitter untuk mengekstrak signature kode esensial dan struktur sambil menghapus detail implementasi. Dapat mengurangi penggunaan token hingga 70%, tergantung bahasa dan gaya kodenya. Umumnya tidak diperlukan karena `grep_repomix_output` memungkinkan pengambilan konten incremental. |
 | `includePatterns` | Tidak | — | File yang akan disertakan menggunakan pola fast-glob. Dipisahkan koma (mis. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Tidak | — | File tambahan yang akan dikecualikan menggunakan pola `.gitignore`. Dipisahkan koma (mis. `"test/**,*.spec.js"`). Melengkapi `.gitignore` dan eksklusi built-in. Pola yang diawali dengan `!` tidak berpengaruh. |
 | `outputPatterns` | Tidak | — | Level inklusi per-file, mencerminkan opsi config-file [`output.patterns`](./configuration.md). Sebuah array entri `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Pola yang cocok pertama menang; `directoryStructureOnly` diprioritaskan di atas `compress`, dan kecocokan tanpa flag apa pun memaksa konten penuh (berguna untuk mengecualikan file dari `compress` global). Menggantikan `output.patterns` apa pun dari `repomix.config.json` repository target. |
@@ -172,7 +172,7 @@ Tool ini mengambil, mengkloning, dan mengemas repository GitHub ke dalam file XM
 | Parameter | Wajib | Default | Deskripsi |
 |-----------|-------|---------|-----------|
 | `remote` | Ya | — | URL repository GitHub atau format `user/repo` (mis. `"yamadashy/repomix"`, `"https://github.com/user/repo"`, atau `"https://github.com/user/repo/tree/branch"`) |
-| `compress` | Tidak | `false` | Mengaktifkan kompresi Tree-sitter untuk mengekstrak signature kode esensial dan struktur sambil menghapus detail implementasi. Mengurangi penggunaan token sekitar 70% sambil mempertahankan makna semantik. Umumnya tidak diperlukan karena `grep_repomix_output` memungkinkan pengambilan konten incremental. |
+| `compress` | Tidak | `false` | Mengaktifkan kompresi Tree-sitter untuk mengekstrak signature kode esensial dan struktur sambil menghapus detail implementasi. Dapat mengurangi penggunaan token hingga 70%, tergantung bahasa dan gaya kodenya. Umumnya tidak diperlukan karena `grep_repomix_output` memungkinkan pengambilan konten incremental. |
 | `includePatterns` | Tidak | — | File yang akan disertakan menggunakan pola fast-glob. Dipisahkan koma (mis. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Tidak | — | File tambahan yang akan dikecualikan menggunakan pola `.gitignore`. Dipisahkan koma (mis. `"test/**,*.spec.js"`). Melengkapi `.gitignore` dan eksklusi built-in. Pola yang diawali dengan `!` tidak berpengaruh. |
 | `outputPatterns` | Tidak | — | Level inklusi per-file, mencerminkan opsi config-file [`output.patterns`](./configuration.md). Sebuah array entri `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`. Pola yang cocok pertama menang; `directoryStructureOnly` diprioritaskan di atas `compress`, dan kecocokan tanpa flag apa pun memaksa konten penuh (berguna untuk mengecualikan file dari `compress` global). |
@@ -190,6 +190,31 @@ Tool ini mengambil, mengkloning, dan mengemas repository GitHub ke dalam file XM
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+Tool ini membuka file output yang sudah dibuat oleh Repomix, sehingga asisten dapat membaca dan mencari di dalamnya tanpa mengemas ulang. Tool ini mengembalikan metrik, struktur direktori, dan `outputId` untuk `read_repomix_output` dan `grep_repomix_output`. Struktur direktori disusun dari file yang ada di dalam output, sehingga kosong jika output tersebut dibuat dengan `--no-files`. Tool ini tidak tersedia dalam [mode sandbox](#mode-sandbox).
+
+**Parameter:**
+
+| Parameter | Wajib | Default | Deskripsi |
+|-----------|-------|---------|-----------|
+| `path` | Ya | — | Path ke file hasil kemasan (`.xml`, `.md`, `.txt`, atau `.json`), atau ke direktori yang berisi file tersebut dengan nama default-nya, seperti `repomix-output.xml` |
+| `topFilesLength` | Tidak | `10` | Jumlah file terbesar berdasarkan ukuran untuk ditampilkan dalam ringkasan metrik |
+
+**Fitur:**
+- Menerima keempat format output
+- Memperkirakan jumlah token dari jumlah karakter, sehingga berbeda dari jumlah pada `pack_codebase`
+- Tidak mengembalikan konten jika file berisi format secret yang dikenal
+- Memperbarui metrik saat Anda memanggilnya lagi setelah file berubah, dan mengembalikan `outputId` baru
+
+**Contoh:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -249,6 +274,45 @@ Tool ini mencari pola dalam file output Repomix menggunakan fungsionalitas mirip
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Tool ini membuat [Claude Agent Skill](/id/guide/agent-skills-generation) dari direktori kode lokal, sehingga Claude dapat menggunakan kode tersebut sebagai referensi di sesi berikutnya. Skill ditulis ke `.claude/skills/<skill-name>/` di dalam direktori tersebut. Tool ini tidak tersedia dalam [mode sandbox](#mode-sandbox).
+
+**Parameter:**
+
+| Parameter | Wajib | Default | Deskripsi |
+|-----------|-------|---------|-----------|
+| `directory` | Ya | — | Path absolut ke direktori yang akan dikemas |
+| `skillName` | Tidak | `repomix-reference-<nama-folder>` | Nama skill, maksimal 64 karakter. Diubah ke kebab-case (mis. `MyProject Reference` menjadi `my-project-reference`). |
+| `compress` | Tidak | `false` | Mengaktifkan kompresi Tree-sitter untuk mengekstrak signature kode esensial dan struktur sambil menghapus detail implementasi |
+| `includePatterns` | Tidak | — | File yang akan disertakan menggunakan pola fast-glob. Dipisahkan koma (mis. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Tidak | — | File tambahan yang akan dikecualikan menggunakan pola `.gitignore`. Dipisahkan koma (mis. `"test/**,*.spec.js"`). Melengkapi `.gitignore` dan eksklusi built-in. Pola yang diawali dengan `!` tidak berpengaruh. |
+
+**Output:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # jika terdeteksi
+```
+
+Jika skill dengan nama yang sama sudah ada, tool ini mengembalikan error dan tidak mengubah skill yang ada. Seperti `pack_codebase`, tool ini memuat `repomix.config.*` di direktori tersebut dan memercayainya.
+
+**Contoh:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

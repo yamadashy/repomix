@@ -12,6 +12,8 @@ description: 了解如何使用 Repomix CLI 打包目录、远程仓库、选定
 repomix
 ```
 
+如果想在编辑时让输出保持最新，请使用[监视模式](/zh-cn/guide/watch-mode)运行 Repomix。
+
 ## 常见使用场景
 
 ### 打包指定目录
@@ -30,6 +32,48 @@ repomix --include "src/**/*.ts,**/*.md"
 repomix --ignore "**/*.log,tmp/"
 ```
 
+### 仅打包目录树
+
+使用 `--no-files`，无需发送文件内容即可让 AI 了解项目的组织方式：
+
+```bash
+repomix --no-files
+
+# 同时省略开头的摘要
+repomix --no-files --no-file-summary
+
+# 尚未克隆的 GitHub 仓库
+repomix --remote user/repo --no-files
+```
+
+如果配置文件中的 `output.git.includeDiffs` 为 `true`，在本地运行时仍会以差异形式加入未提交的更改。将其设为 `false` 即可省略。
+
+### 打包所选文件并附上完整目录树
+
+使用 `--include` 时，目录树通常只列出所选文件。添加 `--include-full-directory-structure` 可在目录树中同时显示项目的其余部分：
+
+```bash
+repomix --include "src/auth/**" --include-full-directory-structure
+```
+
+被忽略的文件不会出现在目录树中。
+
+### 仅打包你的更改
+
+请在仓库根目录下运行：
+
+```bash
+# 以差异形式输出未提交的更改，并附上目录树
+repomix --no-files --include-diffs
+
+# 与 main 分支不同的文件的完整内容
+git -c core.quotePath=false diff --name-only --diff-filter=d main | repomix --stdin
+```
+
+在对新文件运行 `git add` 之前，这两个命令都不会包含其内容。
+
+第二个命令还会打包与配置文件中 `include` 匹配的文件。如果只想打包更改过的文件，请使用不含 `include` 的配置。
+
 ### 将输出拆分为多个文件
 
 处理大型代码库时，打包的输出可能会超过某些 AI 工具施加的文件大小限制（例如 Google AI Studio 的 1MB 限制）。使用 `--split-output` 自动将输出拆分为多个文件：
@@ -46,7 +90,7 @@ repomix --split-output 1mb
 大小可以用单位指定：`500kb`、`1mb`、`2mb`、`1.5mb` 等。支持小数值。
 
 > [!NOTE]
-> 文件按顶级目录分组以保持上下文。单个文件或目录永远不会被拆分到多个输出文件中。
+> 文件按顶级目录分组以保持上下文。单个文件永远不会被拆分到多个输出文件中，但如果一个目录太大，无法放入一个输出文件，则会在更低的层级拆分。如果仅一个文件的输出就超过拆分大小，Repomix 会报错停止，不会写入任何部分。
 
 ### 处理远程仓库
 ```bash
@@ -140,7 +184,7 @@ repomix --include-diffs --include-logs
 ```
 
 这增加了有价值的上下文信息：
-- **最近更改**：Git 差异显示未提交的修改
+- **最近更改**：Git 差异会显示尚未提交的更改，包括被 `--include` 或 `--ignore` 排除的文件中的更改。
 - **开发规律**：Git 日志揭示通常一起更改的文件
 - **提交历史**：最近的提交消息提供开发重点的洞察
 - **文件关系**：理解在同一提交中修改的文件

@@ -139,7 +139,7 @@ Dieses Tool verpackt ein lokales Code-Verzeichnis in eine XML-Datei für die KI-
 | Parameter | Erforderlich | Standard | Beschreibung |
 |-----------|-------------|----------|-------------|
 | `directory` | Ja | — | Absoluter Pfad zum zu verpackenden Verzeichnis |
-| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen. Reduziert die Token-Nutzung um ~70% bei Beibehaltung der semantischen Bedeutung. Normalerweise nicht erforderlich, da `grep_repomix_output` inkrementelle Inhaltsabrufung ermöglicht. |
+| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen. Kann die Token-Nutzung um bis zu 70% senken, je nach Sprache und Codestil. Normalerweise nicht erforderlich, da `grep_repomix_output` inkrementelle Inhaltsabrufung ermöglicht. |
 | `includePatterns` | Nein | — | Dateien zum Einschließen mit fast-glob-Mustern. Kommagetrennt (z.B. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Nein | — | Zusätzliche Dateien zum Ausschließen mit `.gitignore`-Mustern. Kommagetrennt (z.B. `"test/**,*.spec.js"`). Ergänzt `.gitignore` und eingebaute Ausschlüsse. Muster, die mit `!` beginnen, haben keine Wirkung. |
 | `outputPatterns` | Nein | — | Datei-bezogene Einschlussebenen, die die Konfigurationsdatei-Option [`output.patterns`](./configuration.md) widerspiegeln. Ein Array von `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`-Einträgen. Das erste passende Muster gewinnt; `directoryStructureOnly` hat Vorrang vor `compress`, und eine Übereinstimmung ohne beide Flags erzwingt den vollständigen Inhalt (nützlich, um Dateien von einer globalen `compress`-Einstellung auszunehmen). Überschreibt alle `output.patterns` aus der `repomix.config.json` des Ziel-Repositorys. |
@@ -172,7 +172,7 @@ Dieses Tool holt, klont und verpackt ein GitHub-Repository in eine XML-Datei fü
 | Parameter | Erforderlich | Standard | Beschreibung |
 |-----------|-------------|----------|-------------|
 | `remote` | Ja | — | GitHub-Repository-URL oder `user/repo`-Format (z.B. `"yamadashy/repomix"`, `"https://github.com/user/repo"` oder `"https://github.com/user/repo/tree/branch"`) |
-| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen. Reduziert die Token-Nutzung um ~70% bei Beibehaltung der semantischen Bedeutung. Normalerweise nicht erforderlich, da `grep_repomix_output` inkrementelle Inhaltsabrufung ermöglicht. |
+| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen. Kann die Token-Nutzung um bis zu 70% senken, je nach Sprache und Codestil. Normalerweise nicht erforderlich, da `grep_repomix_output` inkrementelle Inhaltsabrufung ermöglicht. |
 | `includePatterns` | Nein | — | Dateien zum Einschließen mit fast-glob-Mustern. Kommagetrennt (z.B. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
 | `ignorePatterns` | Nein | — | Zusätzliche Dateien zum Ausschließen mit `.gitignore`-Mustern. Kommagetrennt (z.B. `"test/**,*.spec.js"`). Ergänzt `.gitignore` und eingebaute Ausschlüsse. Muster, die mit `!` beginnen, haben keine Wirkung. |
 | `outputPatterns` | Nein | — | Datei-bezogene Einschlussebenen, die die Konfigurationsdatei-Option [`output.patterns`](./configuration.md) widerspiegeln. Ein Array von `{ "pattern": string, "compress"?: boolean, "directoryStructureOnly"?: boolean }`-Einträgen. Das erste passende Muster gewinnt; `directoryStructureOnly` hat Vorrang vor `compress`, und eine Übereinstimmung ohne beide Flags erzwingt den vollständigen Inhalt (nützlich, um Dateien von einer globalen `compress`-Einstellung auszunehmen). |
@@ -190,6 +190,31 @@ Dieses Tool holt, klont und verpackt ein GitHub-Repository in eine XML-Datei fü
     { "pattern": "src/core/**" },
     { "pattern": "docs/**/*", "directoryStructureOnly": true }
   ],
+  "topFilesLength": 10
+}
+```
+
+### attach_packed_output
+
+Dieses Tool öffnet eine Ausgabedatei, die Repomix bereits erstellt hat. Der Assistent kann sie lesen und durchsuchen, ohne erneut zu packen. Es gibt die Metriken, die Verzeichnisstruktur und eine `outputId` für `read_repomix_output` und `grep_repomix_output` zurück. Die Struktur wird aus den Dateien in der Ausgabe aufgebaut und ist daher leer, wenn die Ausgabe mit `--no-files` erstellt wurde. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
+
+**Parameter:**
+
+| Parameter | Erforderlich | Standard | Beschreibung |
+|-----------|-------------|----------|-------------|
+| `path` | Ja | — | Pfad zu einer gepackten Datei (`.xml`, `.md`, `.txt` oder `.json`) oder zu einem Verzeichnis, das eine solche Datei unter ihrem Standardnamen enthält, z.B. `repomix-output.xml` |
+| `topFilesLength` | Nein | `10` | Anzahl der größten Dateien nach Größe in der Metrik-Zusammenfassung |
+
+**Funktionen:**
+- Akzeptiert alle vier Ausgabeformate
+- Schätzt die Token-Anzahl anhand der Zeichenzahl, daher weicht sie von den Werten von `pack_codebase` ab
+- Gibt den Inhalt nicht zurück, wenn die Datei ein bekanntes Secret-Format enthält
+- Aktualisiert die Metriken, wenn Sie es nach einer Änderung der Datei erneut aufrufen, und gibt eine neue `outputId` zurück
+
+**Beispiel:**
+```json
+{
+  "path": "/path/to/your/project/repomix-output.xml",
   "topFilesLength": 10
 }
 ```
@@ -249,6 +274,45 @@ Dieses Tool durchsucht Muster in einer Repomix-Ausgabedatei mit grep-ähnlicher 
   "pattern": "function\\s+\\w+\\(",
   "contextLines": 3,
   "ignoreCase": false
+}
+```
+
+### generate_skill
+
+Dieses Tool erstellt aus einem lokalen Code-Verzeichnis einen [Claude Agent Skill](/de/guide/agent-skills-generation), damit Claude den Code auch in späteren Sitzungen als Referenz nutzen kann. Es schreibt den Skill in diesem Verzeichnis nach `.claude/skills/<skill-name>/`. Im [Sandbox-Modus](#sandbox-modus) ist es nicht verfügbar.
+
+**Parameter:**
+
+| Parameter | Erforderlich | Standard | Beschreibung |
+|-----------|-------------|----------|-------------|
+| `directory` | Ja | — | Absoluter Pfad zum zu verpackenden Verzeichnis |
+| `skillName` | Nein | `repomix-reference-<Ordnername>` | Name des Skills, bis zu 64 Zeichen. Wird in Kebab-Case umgewandelt (z.B. wird `MyProject Reference` zu `my-project-reference`). |
+| `compress` | Nein | `false` | Tree-sitter-Komprimierung aktivieren, um wesentliche Code-Signaturen und -Strukturen zu extrahieren und Implementierungsdetails zu entfernen |
+| `includePatterns` | Nein | — | Dateien zum Einschließen mit fast-glob-Mustern. Kommagetrennt (z.B. `"**/*.{js,ts}"`, `"src/**,docs/**"`) |
+| `ignorePatterns` | Nein | — | Zusätzliche Dateien zum Ausschließen mit `.gitignore`-Mustern. Kommagetrennt (z.B. `"test/**,*.spec.js"`). Ergänzt `.gitignore` und eingebaute Ausschlüsse. Muster, die mit `!` beginnen, haben keine Wirkung. |
+
+**Ausgabe:**
+
+```text
+.claude/skills/<skill-name>/
+├── SKILL.md
+└── references/
+    ├── summary.md
+    ├── project-structure.md
+    ├── files.md
+    └── tech-stacks.md        # falls erkannt
+```
+
+Wenn bereits ein Skill mit demselben Namen existiert, gibt das Tool einen Fehler zurück und lässt den vorhandenen Skill unverändert. Wie `pack_codebase` lädt es die `repomix.config.*` im Verzeichnis und vertraut ihr.
+
+**Beispiel:**
+```json
+{
+  "directory": "/path/to/your/project",
+  "skillName": "my-project-reference",
+  "compress": true,
+  "includePatterns": "src/**/*.ts",
+  "ignorePatterns": "**/*.test.ts"
 }
 ```
 

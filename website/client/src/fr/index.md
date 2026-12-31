@@ -32,17 +32,17 @@ import { VIDEO_IDS } from '../../utils/videos'
 <br>
 <!--@include: ../shared/sponsors-section.md-->
 
-## 🏆 Nomination aux Open Source Awards
-
-Nous sommes honorés ! Repomix a été nominé dans la catégorie **Powered by AI** aux [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
-
-Cela n'aurait pas été possible sans vous tous qui utilisez et soutenez Repomix. Merci !
-
 ## Qu'est-ce que Repomix ?
 
 Repomix est un outil puissant qui package votre base de code entière en un seul fichier compatible avec l'IA. Que vous travailliez sur des revues de code, du refactoring ou que vous ayez besoin d'assistance IA pour votre projet, Repomix facilite le partage de tout le contexte de votre dépôt avec les outils d'IA.
 
 <YouTubeVideo :videoId="VIDEO_IDS.REPOMIX_DEMO" />
+
+## 🏆 Nomination aux Open Source Awards
+
+Nous sommes honorés ! Repomix a été nominé dans la catégorie **Powered by AI** aux [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
+
+Cela n'aurait pas été possible sans vous tous qui utilisez et soutenez Repomix. Merci !
 
 ## Démarrage rapide
 
@@ -135,7 +135,8 @@ Pour empaqueter un dépôt distant :
 # Utilisation du format abrégé
 npx repomix --remote yamadashy/repomix
 
-# Utilisation de l'URL complète (prend en charge les branches et les chemins spécifiques)
+# URL complète du dépôt ou de la branche
+# La CLI affiche un avertissement, ignore le sous-dossier de l’URL et empaquette tout le dépôt. Pour cibler un dossier, utilisez --include "path/**".
 npx repomix --remote https://github.com/yamadashy/repomix
 npx repomix --remote https://github.com/yamadashy/repomix/tree/main
 
@@ -228,7 +229,7 @@ Repomix offre des fonctionnalités puissantes pour les cas d'usage avancés. Voi
 
 - **[Serveur MCP](./guide/mcp-server)** - Intégration du Model Context Protocol pour les assistants IA
 - **[GitHub Actions](./guide/github-actions)** - Automatisez l'empaquetage des bases de code dans les workflows CI/CD
-- **[Compression de Code](./guide/code-compress)** - Compression intelligente basée sur Tree-sitter (~70% de réduction de tokens)
+- **[Compression de Code](./guide/code-compress)** - Conserve la structure du code et omet la majeure partie de l'implémentation (jusqu'à 70% de tokens en moins)
 - **[Utiliser comme Bibliothèque](./guide/development/using-repomix-as-a-library)** - Intégrez Repomix dans vos applications Node.js
 - **[Instructions Personnalisées](./guide/custom-instructions)** - Ajoutez des prompts et instructions personnalisés aux sorties
 - **[Fonctionnalités de Sécurité](./guide/security)** - Intégration Secretlint intégrée et vérifications de sécurité
