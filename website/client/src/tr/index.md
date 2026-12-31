@@ -45,7 +45,7 @@ Repomix, tüm kod tabanınızı tek bir yapay zeka dostu dosyada paketleyen gü�
 
 Onurlandırıldık! Repomix, [JSNation Open Source Awards 2025](https://osawards.com/javascript/) etkinliğinde **Powered by AI** kategorisine aday gösterildi.
 
-Bu, Repomix'i kullanan ve destekleyen herkesiz olmazdı. Teşekkürler!
+Repomix'i kullanan ve destekleyen sizler olmasaydınız bu mümkün olmazdı. Teşekkürler!
 
 ## Hızlı Başlangıç
 

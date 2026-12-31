@@ -45,7 +45,7 @@ Repomix es una herramienta poderosa que empaqueta toda tu base de código en un 
 
 ¡Estamos honrados! Repomix ha sido nominado en la categoría **Powered by AI** en los [JSNation Open Source Awards 2025](https://osawards.com/javascript/).
 
-¡Esto no habría sido posible sin todos ustedes que usan y apoyan Repomix. ¡Gracias!
+Esto no habría sido posible sin todos ustedes que usan y apoyan Repomix. ¡Gracias!
 
 ## Inicio rápido
 
