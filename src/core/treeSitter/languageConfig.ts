@@ -27,7 +27,7 @@ import { queryRuby } from './queries/queryRuby.js';
 import { queryRust } from './queries/queryRust.js';
 import { querySolidity } from './queries/querySolidity.js';
 import { querySwift } from './queries/querySwift.js';
-import { queryTypescript } from './queries/queryTypescript.js';
+import { queryTypescript, queryTypescriptBase } from './queries/queryTypescript.js';
 import { queryVue } from './queries/queryVue.js';
 
 /**
@@ -87,7 +87,7 @@ export const LANGUAGE_CONFIGS: readonly LanguageConfig[] = [
     // Flow is selected by pragma. Use TSX for types and JSX, keeping JavaScript-specific captures.
     name: 'flow',
     extensions: [],
-    query: queryTypescript + queryFlowExtras,
+    query: queryTypescriptBase + queryFlowExtras,
     annotations: TypeScriptParseStrategy.decorators,
     createStrategy: () => new TypeScriptParseStrategy(),
   },

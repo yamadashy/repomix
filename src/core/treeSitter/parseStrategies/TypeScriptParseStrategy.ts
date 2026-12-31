@@ -167,6 +167,7 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       const classes = group.filter(({ name }) => name === CaptureType.Class);
       const sharedClasses =
         classes.length > 1 ||
+        (classes.length > 0 && group.some(({ name }) => name.startsWith(CaptureType.Function))) ||
         (classes[0]?.node.type === 'class' &&
           group.some(({ name }) => name !== CaptureType.Comment && !name.endsWith(CaptureType.Class)));
       if (group.length === 1 || (!sharedClasses && !group.some(isDeclaration))) {
@@ -283,7 +284,9 @@ export class TypeScriptParseStrategy extends BaseParseStrategy {
       }
       const { content } = this.parseFunctionDefinition(node, lines, startRow, endRow, processedChunks);
       if (content !== null) {
-        processedChunks.add(startKey);
+        // A newly captured generator must not suppress a following variable on the same row.
+        if (name !== 'definition.function.generator' || !lines[endRow].slice(node.endPosition.column).trim())
+          processedChunks.add(startKey);
         const end = startRow + content.split('\n').length;
         for (let row = startRow; row < end; row++) {
           processedChunks.add(`signature-row:${row}`);

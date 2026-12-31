@@ -5,6 +5,36 @@ import { createMockConfig } from '../../testing/testUtils.js';
 const compress = (content: string, filePath: string) => parseFile(content, filePath, createMockConfig());
 
 describe('parseFile signatures', () => {
+  test.each(['ts', 'tsx', 'mts', 'cts'])('keeps named generator declarations in .%s', async (ext) => {
+    const signatures = [
+      'export function* ids<T extends { id: string }>(\n  item: T,\n): Generator<{ id: string }>',
+      'export async function* pages(url: string)',
+      'function* local()',
+      'export default function* named()',
+    ];
+    const source = signatures.map((signature) => `${signature} { yield hidden(); }`).join('\n');
+    expect(await compress(source, `a.${ext}`)).toBe(signatures.join('\n'));
+  });
+
+  test('keeps generators in namespaces and nested functions like ordinary declarations', async () => {
+    const source = `namespace Iterators {
+  export function* values() {
+    function* nested() { yield 1; }
+    yield* nested();
+  }
+}`;
+    expect(await compress(source, 'a.ts')).toBe('export function* values()\n⋮----\nfunction* nested()');
+  });
+
+  test('keeps declarations after a generator on the same row', async () => {
+    const generator = 'export function* ids() { yield 1; }';
+    expect(await compress(`${generator} export class C {}`, 'a.ts')).toBe('export function* ids()\nexport class C');
+    const withArrow = `${generator} export const next = () => 42;`;
+    expect(await compress(withArrow, 'a.ts')).toContain('export const next = () =>');
+    expect(await compress(withArrow, 'a.js')).toBe('export function* ids()');
+    expect(await compress(`// @flow\n${withArrow}`, 'a.js')).toBe('// @flow\nexport function* ids()');
+  });
+
   describe.each(['js', 'jsx', 'ts', 'tsx'])('function expressions and default exports in .%s', (ext) => {
     const file = `a.${ext}`;
 

@@ -114,6 +114,7 @@ function makeView() { return class extends Base {
   item = 1;
 } }
 { class Local { left; } } { class Local { right; } }
+export function* ids(): Generator<number> { yield 42; }
 const double = function (n: number) { return n * 2; };
 export default (n: number) => double(n);
 EOF
@@ -709,6 +710,8 @@ cmd_cli() {
     expect compress        has   'firstId = 1'
     expect compress        has   'function makeView()'
     expect compress        twice 'class Local'
+    expect compress        once  'export function* ids(): Generator<number>'
+    expect compress        lacks 'yield 42;'
     expect compress        has   'exports["x-y"] = function(x)'
     expect compress        has   '[Symbol.iterator]()'
     expect compress        has   "'test implements'()"
