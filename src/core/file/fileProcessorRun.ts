@@ -103,12 +103,8 @@ export const runProcessorCommand = async (
   return stdout;
 };
 
-// execFile includes the full command and stderr in error.message. Describe the
-// exit separately so each mode can decide how much output to show.
-const describeProcessorExit = (
-  { code, killed, signal, stderr }: ExecException,
-  timeout: number,
-): string | undefined => {
+const getProcessorFailureReason = (error: unknown, timeout: number): string | undefined => {
+  const { code, killed, signal, stderr, cmd } = (error ?? {}) as ExecException;
   if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
     return `output exceeded ${FILE_PROCESSOR_MAX_BUFFER / (1024 * 1024)} MiB`;
   }
@@ -123,10 +119,24 @@ const describeProcessorExit = (
     code === 1 &&
     typeof stderr === 'string' &&
     /^'.+' is not recognized as an internal or external command\b/i.test(stderr);
-  if (code === 127 || code === 'ENOENT' || missingInCmd) {
+  if (code === 127 || missingInCmd) {
     return 'command not found';
   }
-  return typeof code === 'number' ? `exit code ${code}` : undefined;
+  if (typeof code === 'number') {
+    return `exit code ${code}`;
+  }
+
+  // A temp file write or shell spawn can fail before there is a process exit.
+  // ENOENT here can mean a missing directory or shell, not a missing processor.
+  if (stderr || error == null) {
+    return undefined;
+  }
+  const message = getErrorMessage(error);
+  // execFile can embed the entire command and its output in the message.
+  if (message.startsWith('Command failed:') || (cmd && message.includes(cmd))) {
+    return 'command failed';
+  }
+  return redactUrl(message);
 };
 
 const createProcessorError = (
@@ -138,9 +148,7 @@ const createProcessorError = (
   const err = (error ?? {}) as ExecException;
   const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
   const stderr = typeof err.stderr === 'string' ? redactUrl(err.stderr) : '';
-  const status = describeProcessorExit(err, timeout);
-  // A spawn or filesystem failure can have a message but no process exit or stderr.
-  const reason = !stderr && (!status || err.code === 'ENOENT') ? redactUrl(getErrorMessage(error)) : status;
+  const reason = getProcessorFailureReason(error, timeout);
   const summary = `File processor failed for "${filePath}".`;
   const lines = [summary, `  Pattern: ${processor.pattern}`, `  Command: ${redactProcessorCommand(processor.command)}`];
   if (reason) {
@@ -320,14 +328,18 @@ export const applyFileProcessors = async (
           aborted = true;
           throw createProcessorError(rawFile.path, processor, timeout, error);
         }
-        const err = (error ?? {}) as ExecException;
-        const reason = describeProcessorExit(err, timeout) ?? 'unknown error';
+        const reason =
+          getProcessorFailureReason(error, timeout)
+            ?.replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, FILE_PROCESSOR_STDERR_LIMIT) || 'unknown error';
         const verbose = logger.getLogLevel() >= repomixLogLevels.DEBUG;
         const hint = verbose ? '' : ' Run with --verbose for command output.';
         logger.warn(
           `File processor for ${JSON.stringify(rawFile.path)} failed (${reason}), using original content.${hint}`,
         );
         if (verbose) {
+          const err = (error ?? {}) as ExecException;
           const stderr =
             typeof err.stderr === 'string' ? redactUrl(err.stderr.trim()).slice(0, FILE_PROCESSOR_STDERR_LIMIT) : '';
           logger.debug(
