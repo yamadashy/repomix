@@ -9,6 +9,7 @@ import {
   resolveAndPrepareSkillDir,
 } from '../../../src/cli/prompts/skillPrompts.js';
 import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
+import { logger } from '../../../src/shared/logger.js';
 
 // Helper to create mock deps with proper typing
 const createMockDeps = (overrides: { selectValue: unknown; confirmValue?: unknown; accessRejects: boolean }) => ({
@@ -102,10 +103,11 @@ describe('skillPrompts', () => {
       await expect(promptSkillLocation('test-skill', '/test/project', mockDeps)).rejects.toThrow(
         OperationCancelledError,
       );
-      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.');
+      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.', { output: process.stdout });
     });
 
     test('should throw OperationCancelledError when overwrite is declined', async () => {
+      vi.spyOn(logger, 'getOutputStream').mockReturnValue('stderr');
       const mockDeps = createMockDeps({
         selectValue: 'personal',
         confirmValue: false,
@@ -115,7 +117,9 @@ describe('skillPrompts', () => {
       await expect(promptSkillLocation('test-skill', '/test/project', mockDeps)).rejects.toThrow(
         OperationCancelledError,
       );
-      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.');
+      expect(mockDeps.select.mock.calls[0][0].output).toBe(process.stderr);
+      expect(mockDeps.confirm.mock.calls[0][0].output).toBe(process.stderr);
+      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.', { output: process.stderr });
     });
 
     test('should throw OperationCancelledError when confirm is cancelled', async () => {
@@ -128,7 +132,7 @@ describe('skillPrompts', () => {
       await expect(promptSkillLocation('test-skill', '/test/project', mockDeps)).rejects.toThrow(
         OperationCancelledError,
       );
-      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.');
+      expect(mockDeps.cancel).toHaveBeenCalledWith('Skill generation cancelled.', { output: process.stdout });
       expect(mockDeps.rm).not.toHaveBeenCalled();
     });
   });

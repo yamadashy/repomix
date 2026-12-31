@@ -6,7 +6,7 @@ import { OperationCancelledError, RepomixError } from '../../shared/errorHandle.
 import { isPathWithin } from '../../shared/pathUtils.js';
 import { writeStderrLine as writeErr } from '../../shared/stderrWrite.js';
 import { redactUrl } from '../../shared/urlRedact.js';
-import { prompt } from './prompt.js';
+import { getPromptOptions, prompt } from './prompt.js';
 import { isRemoteConfigTrusted, markRemoteConfigTrusted, sha256 } from './remoteConfigTrustStore.js';
 
 // Cap how much of the config we echo so a huge file cannot bury the interesting
@@ -65,9 +65,7 @@ const sanitizeForDisplay = (text: string): string =>
 // piped run — exactly the case we want to prompt in.
 export const isInteractive = (): boolean => Boolean(process.stdin.isTTY && process.stderr.isTTY);
 
-// @clack/prompts renders the menu on stdout. If stdout is not a terminal the menu
-// is invisible (redirected to a file or piped) even though stdin/stderr still look
-// interactive, so we would silently block on a keypress for a prompt nobody can see.
+// Keep the same review requirements even when --quiet draws the menu on stderr.
 export const isPromptRenderable = (): boolean => Boolean(process.stdout.isTTY);
 
 type TrustPrompts = Pick<typeof import('@clack/prompts'), 'select' | 'isCancel' | 'cancel'>;
@@ -206,10 +204,7 @@ export const confirmRemoteConfigTrust = async (
   // Already trusted for this exact config content.
   if (await deps.isRemoteConfigTrusted(repoUrl, configDigest)) return;
 
-  // The menu renders on stdout. Under --stdout the packed output goes there too and
-  // the two collide; if stdout is redirected or piped the menu is invisible and we
-  // would block on a keypress nobody can see. Refuse in both cases rather than
-  // silently trusting, corrupting the output, or hanging.
+  // Refuse interactive review when stdout carries the pack or is redirected.
   if (stdout || !deps.isPromptRenderable()) {
     const reason = stdout
       ? 'the packed output is being written to stdout, which would collide with it'
@@ -300,7 +295,7 @@ export const confirmRemoteConfigTrust = async (
   });
 
   if (clack.isCancel(choice) || choice === 'no') {
-    clack.cancel('Aborted: remote config was not trusted.');
+    clack.cancel('Aborted: remote config was not trusted.', getPromptOptions());
     throw new OperationCancelledError('Remote config not trusted');
   }
 

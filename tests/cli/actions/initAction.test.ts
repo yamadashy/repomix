@@ -5,6 +5,7 @@ import type * as prompts from '@clack/prompts';
 import { confirm, isCancel, group as realGroup, text } from '@clack/prompts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createConfigFile, createIgnoreFile, runInitAction } from '../../../src/cli/actions/initAction.js';
+import { logger } from '../../../src/shared/logger.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
@@ -124,6 +125,7 @@ describe('initAction', () => {
     });
 
     it('should return false when user cancels via isCancel on initial confirmation', async () => {
+      vi.spyOn(logger, 'getOutputStream').mockReturnValue('stderr');
       const mockCancelSymbol = Symbol('cancel');
       mockPrompts.confirm.mockResolvedValue(mockCancelSymbol);
       mockPrompts.isCancel.mockImplementation((value) => value === mockCancelSymbol);
@@ -132,6 +134,7 @@ describe('initAction', () => {
 
       await createConfigFile(rootDir, false, deps);
 
+      expect(mockPrompts.cancel).toHaveBeenCalledWith('Initialization cancelled.', { output: process.stderr });
       expect(mockExit).toHaveBeenCalledWith(0);
       expect(await pathExists(path.join(rootDir, 'repomix.config.json'))).toBe(false);
     });
@@ -243,16 +246,38 @@ describe('initAction', () => {
       expect(await fs.readFile(ignore, 'utf8')).toBe('keep');
     });
 
+    it('keeps the entire initialization on stderr when stdout is reserved', async () => {
+      vi.spyOn(logger, 'getOutputStream').mockReturnValue('stderr');
+      mockPrompts.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      mockPrompts.group.mockImplementation(realGroup);
+      mockPrompts.select.mockResolvedValue('xml');
+      mockPrompts.text.mockResolvedValue('out.xml');
+
+      await runInitAction(rootDir, false, deps);
+
+      const output = { output: process.stderr };
+      for (const ask of [mockPrompts.confirm, mockPrompts.select, mockPrompts.text]) {
+        expect(ask).toHaveBeenCalledWith(expect.objectContaining(output));
+      }
+      for (const write of [mockPrompts.intro, mockPrompts.log.success, mockPrompts.log.info, mockPrompts.outro]) {
+        expect(write).toHaveBeenCalledWith(expect.any(String), output);
+      }
+    });
+
     it('should create both files and report completion', async () => {
       mockPrompts.confirm.mockResolvedValue(true);
       mockPrompts.group.mockResolvedValue({ outputFilePath: 'out.xml', outputStyle: 'xml' });
 
       await runInitAction(rootDir, false, deps);
 
-      expect(mockPrompts.intro).toHaveBeenCalledWith(expect.stringContaining('Welcome to Repomix Configuration!'));
+      expect(mockPrompts.intro).toHaveBeenCalledWith(expect.stringContaining('Welcome to Repomix Configuration!'), {
+        output: process.stdout,
+      });
       expect(await pathExists(path.join(rootDir, 'repomix.config.json'))).toBe(true);
       expect(await pathExists(path.join(rootDir, '.repomixignore'))).toBe(true);
-      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('Initialization complete!'));
+      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('Initialization complete!'), {
+        output: process.stdout,
+      });
     });
 
     it('should report that nothing was created when every prompt is declined', async () => {
@@ -262,7 +287,9 @@ describe('initAction', () => {
 
       expect(await pathExists(path.join(rootDir, 'repomix.config.json'))).toBe(false);
       expect(await pathExists(path.join(rootDir, '.repomixignore'))).toBe(false);
-      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('No files were created.'));
+      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('No files were created.'), {
+        output: process.stdout,
+      });
     });
 
     it('should write only the config into the global directory in global mode', async () => {
@@ -273,10 +300,13 @@ describe('initAction', () => {
 
       expect(mockPrompts.intro).toHaveBeenCalledWith(
         expect.stringContaining('Welcome to Repomix Global Configuration!'),
+        { output: process.stdout },
       );
       expect(await pathExists(path.join(globalDir, 'repomix.config.json'))).toBe(true);
       expect(await pathExists(path.join(rootDir, '.repomixignore'))).toBe(false);
-      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('Initialization complete!'));
+      expect(mockPrompts.outro).toHaveBeenCalledWith(expect.stringContaining('Initialization complete!'), {
+        output: process.stdout,
+      });
     });
 
     it('should log the error instead of throwing when a step fails', async () => {

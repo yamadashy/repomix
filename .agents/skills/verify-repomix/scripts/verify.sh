@@ -513,7 +513,7 @@ run_case() {
   local out="$EVID/$name.out" code=0
   if [ "$name" = stdout-warnings ]; then
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@") >"$out" 2>"$EVID/$name.log" </dev/null || code=$?
-  elif [ "$name" = quiet-warnings ]; then
+  elif [[ "$name" = quiet-* ]]; then
     (cd "$VERIFY_RUN/sample" && node "$ROOT/bin/repomix.cjs" "$@" -o "$out") >"$EVID/$name.stdout" 2>"$EVID/$name.log" </dev/null || code=$?
     if [ -s "$EVID/$name.stdout" ]; then
       echo "  CHECK FAILED $name wrote to stdout"; FAILS=$((FAILS + 1))
@@ -591,6 +591,13 @@ cmd_cli() {
     expect "$name" once 'Failed to compress src/app.ts, using uncompressed content' log
     expect "$name" once '2 suspicious file(s) were excluded from the output.' log
   done
+  # An unanswered question still renders and fails, even with quiet logging.
+  run_case quiet-init       1 - --quiet --init
+  expect quiet-init has 'Welcome to Repomix' log
+  expect quiet-init has 'Input ended before you answered' log
+  run_case quiet-skill      1 - --quiet --skill-generate
+  expect quiet-skill has 'Personal Skills' log
+  expect quiet-skill has 'Input ended before you answered' log
   run_case compress         0 - --compress
   run_case flow-stripped    0 - --include src/flow.js --remove-comments --compress
   run_case remove-comments  0 - --remove-comments --remove-empty-lines

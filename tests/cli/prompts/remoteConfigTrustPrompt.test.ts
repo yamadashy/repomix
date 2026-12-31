@@ -9,6 +9,7 @@ import {
   isPromptRenderable,
 } from '../../../src/cli/prompts/remoteConfigTrustPrompt.js';
 import { OperationCancelledError, RepomixError } from '../../../src/shared/errorHandle.js';
+import { logger } from '../../../src/shared/logger.js';
 import { mockOverloaded } from '../../testing/depsDoubles.js';
 
 const sha256 = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
@@ -321,9 +322,8 @@ describe('remoteConfigTrustPrompt', () => {
       expect(genuine[0]).not.toContain('forged');
     });
 
-    it('refuses to prompt when stdout is not a terminal', async () => {
-      // stdin/stderr look interactive but the clack menu would render into a
-      // redirected stdout, leaving the user staring at an invisible prompt.
+    it.each(['stdout', 'stderr'] as const)('refuses redirected stdout even when drawing on %s', async (stream) => {
+      vi.spyOn(logger, 'getOutputStream').mockReturnValue(stream);
       const deps = makeDeps({ isPromptRenderable: vi.fn().mockReturnValue(false) });
       await expect(confirmRemoteConfigTrust(baseOptions, deps)).rejects.toThrow(/stdout is not a terminal/);
       expect(deps.loadClack).not.toHaveBeenCalled();
@@ -391,15 +391,16 @@ describe('remoteConfigTrustPrompt', () => {
       expect(deps.loadClack).not.toHaveBeenCalled();
     });
 
-    it('aborts when the user selects "No"', async () => {
+    it('keeps the menu and refusal on stderr when stdout is reserved', async () => {
+      vi.spyOn(logger, 'getOutputStream').mockReturnValue('stderr');
+      const select = vi.fn().mockResolvedValue('no');
+      const cancel = vi.fn();
       const deps = makeDeps({
-        loadClack: vi.fn().mockResolvedValue({
-          select: vi.fn().mockResolvedValue('no'),
-          isCancel: vi.fn().mockReturnValue(false),
-          cancel: vi.fn(),
-        }),
+        loadClack: async () => ({ select, isCancel, cancel }),
       });
       await expect(confirmRemoteConfigTrust(baseOptions, deps)).rejects.toThrow(OperationCancelledError);
+      expect(select.mock.calls[0][0].output).toBe(process.stderr);
+      expect(cancel).toHaveBeenCalledWith('Aborted: remote config was not trusted.', { output: process.stderr });
       expect(deps.markRemoteConfigTrusted).not.toHaveBeenCalled();
     });
 
@@ -434,7 +435,7 @@ describe('remoteConfigTrustPrompt', () => {
       });
 
       await expect(confirmRemoteConfigTrust(baseOptions, deps)).rejects.toThrow(OperationCancelledError);
-      expect(cancel).toHaveBeenCalledWith('Aborted: remote config was not trusted.');
+      expect(cancel).toHaveBeenCalledWith('Aborted: remote config was not trusted.', { output: process.stdout });
       expect(deps.markRemoteConfigTrusted).not.toHaveBeenCalled();
       expect(input.listenerCount('end')).toBe(0);
       expect(input.listenerCount('close')).toBe(0);
