@@ -142,7 +142,7 @@ npx -y repomix@latest --remote owner/repo --skill-generate repo-reference --skil
 
 在 Windows 上，请将 `/tmp` 换成你电脑上存在的文件夹。文件要放在项目之外，否则 agent 自己搜索时也会搜到打包后的副本。
 
-- **Claude Code** 读取 `CLAUDE.md`。如果项目及其上级文件夹中都没有该文件，[2.1.277 及更高版本会改为读取 `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md)。如果项目中两者都有，请在 `CLAUDE.md` 中加入一行 `@AGENTS.md`。
+- **Claude Code** 读取 `CLAUDE.md` 和 `CLAUDE.local.md`。如果项目及其上级文件夹中都没有这两个文件，[2.1.277 及更高版本会改为读取 `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md)。如果项目中既有 `AGENTS.md`，又有这两个文件中的任意一个，请在 `CLAUDE.md` 中加入一行 `@AGENTS.md`。
 - **Gemini CLI** 读取 `GEMINI.md`，除非你[设置了其他文件名](https://geminicli.com/docs/cli/gemini-md/)。
 - **Codex** [默认禁止命令访问网络](https://learn.chatgpt.com/docs/agent-approvals-security)，因此运行 `npx` 和下载仓库需要获得批准。其他 agent 在运行命令前也可能会询问你。
 

@@ -134,7 +134,7 @@ Paste this into the instruction file in the root of your project:
 
 On Windows, replace `/tmp` with a folder that exists on your machine. Keep the file outside the project. Otherwise the agent's own searches also find the packed copy.
 
-- **Claude Code** reads `CLAUDE.md`. If there is none in your project or the folders above it, [version 2.1.277 and later read `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) instead. If your project has both, add the line `@AGENTS.md` to `CLAUDE.md`.
+- **Claude Code** reads `CLAUDE.md` and `CLAUDE.local.md`. If neither is in your project or the folders above it, [version 2.1.277 and later read `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) instead. If your project has `AGENTS.md` and either of them, add the line `@AGENTS.md` to `CLAUDE.md`.
 - **Gemini CLI** reads `GEMINI.md` unless you [set another file name](https://geminicli.com/docs/cli/gemini-md/).
 - **Codex** [blocks network access for commands by default](https://learn.chatgpt.com/docs/agent-approvals-security), so it needs approval to run `npx` and download a repository. Other agents may also ask before they run the command.
 

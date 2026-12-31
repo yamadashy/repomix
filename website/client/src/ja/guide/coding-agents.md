@@ -142,7 +142,7 @@ npx -y repomix@latest --remote owner/repo --skill-generate repo-reference --skil
 
 Windowsでは、`/tmp` を実際にあるフォルダに置き換えてください。出力先はプロジェクトの外にします。中に置くと、エージェントがプロジェクトを検索したときに、パックしたファイルまで見つかってしまいます。
 
-- **Claude Code** は `CLAUDE.md` を読みます。プロジェクトにも上位のフォルダにもない場合、[バージョン2.1.277以降は `AGENTS.md` を読みます](https://code.claude.com/docs/en/memory#agents-md)。プロジェクトに両方あるなら、`CLAUDE.md` に `@AGENTS.md` という行を追加してください。
+- **Claude Code** は `CLAUDE.md` と `CLAUDE.local.md` を読みます。どちらもプロジェクトや上位のフォルダにない場合、[バージョン2.1.277以降は `AGENTS.md` を読みます](https://code.claude.com/docs/en/memory#agents-md)。プロジェクトに `AGENTS.md` とこのどちらかがあるなら、`CLAUDE.md` に `@AGENTS.md` という行を追加してください。
 - **Gemini CLI** は、[別のファイル名を設定](https://geminicli.com/docs/cli/gemini-md/)しない限り `GEMINI.md` を読みます。
 - **Codex** は、[初期設定ではコマンドのネットワーク接続を止めています](https://learn.chatgpt.com/docs/agent-approvals-security)。`npx` を実行してリポジトリをダウンロードするには、承認が必要です。ほかのエージェントも、実行前に確認を求めることがあります。
 

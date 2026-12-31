@@ -142,7 +142,7 @@ npx -y repomix@latest --remote owner/repo --skill-generate repo-reference --skil
 
 В Windows замените `/tmp` на папку, которая есть на вашем компьютере. Храните файл за пределами проекта. Иначе агент при поиске будет находить и упакованную копию.
 
-- **Claude Code** читает `CLAUDE.md`. Если такого файла нет ни в проекте, ни в папках выше, [версия 2.1.277 и более новые читают вместо него `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md). Если в проекте есть оба файла, добавьте в `CLAUDE.md` строку `@AGENTS.md`.
+- **Claude Code** читает `CLAUDE.md` и `CLAUDE.local.md`. Если ни одного из них нет ни в проекте, ни в папках выше, [версия 2.1.277 и более новые читают вместо них `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md). Если в проекте есть `AGENTS.md` и один из этих файлов, добавьте в `CLAUDE.md` строку `@AGENTS.md`.
 - **Gemini CLI** читает `GEMINI.md`, если вы не [задали другое имя файла](https://geminicli.com/docs/cli/gemini-md/).
 - **Codex** [по умолчанию запрещает командам доступ к сети](https://learn.chatgpt.com/docs/agent-approvals-security), поэтому для запуска `npx` и загрузки репозитория ему нужно разрешение. Другие агенты тоже могут запросить подтверждение перед выполнением команды.
 

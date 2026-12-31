@@ -142,7 +142,7 @@ Nghĩa tiếng Việt của các dòng này:
 
 Trên Windows, hãy thay `/tmp` bằng một thư mục có thật trên máy của bạn. Đặt tệp ở ngoài dự án. Nếu không, khi agent tìm kiếm, kết quả sẽ có cả bản sao đã đóng gói.
 
-- **Claude Code** đọc `CLAUDE.md`. Nếu dự án và các thư mục cấp trên đều không có tệp này, [phiên bản 2.1.277 trở lên sẽ đọc `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) thay thế. Nếu dự án có cả hai, hãy thêm dòng `@AGENTS.md` vào `CLAUDE.md`.
+- **Claude Code** đọc `CLAUDE.md` và `CLAUDE.local.md`. Nếu dự án và các thư mục cấp trên đều không có tệp nào trong hai tệp này, [phiên bản 2.1.277 trở lên sẽ đọc `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) thay thế. Nếu dự án có `AGENTS.md` và một trong hai tệp đó, hãy thêm dòng `@AGENTS.md` vào `CLAUDE.md`.
 - **Gemini CLI** đọc `GEMINI.md`, trừ khi bạn [đặt tên tệp khác](https://geminicli.com/docs/cli/gemini-md/).
 - **Codex** [mặc định chặn truy cập mạng của các lệnh](https://learn.chatgpt.com/docs/agent-approvals-security), nên cần được phê duyệt để chạy `npx` và tải kho lưu trữ về. Các agent khác cũng có thể hỏi trước khi chạy lệnh.
 

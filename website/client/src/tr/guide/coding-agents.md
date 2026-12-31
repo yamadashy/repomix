@@ -142,7 +142,7 @@ Bu satırların Türkçesi:
 
 Windows'ta `/tmp` yerine bilgisayarınızda var olan bir klasörün yolunu yazın. Dosyayı proje dışında tutun. Aksi halde ajanın kendi aramaları paketlenmiş kopyayı da bulur.
 
-- **Claude Code** `CLAUDE.md` dosyasını okur. Bu dosya projenizde ve üst klasörlerde yoksa [2.1.277 ve sonraki sürümler onun yerine `AGENTS.md` dosyasını okur](https://code.claude.com/docs/en/memory#agents-md). Projenizde ikisi de varsa `CLAUDE.md` dosyasına `@AGENTS.md` satırını ekleyin.
+- **Claude Code** `CLAUDE.md` ve `CLAUDE.local.md` dosyalarını okur. İkisi de projenizde ve üst klasörlerde yoksa [2.1.277 ve sonraki sürümler bunların yerine `AGENTS.md` dosyasını okur](https://code.claude.com/docs/en/memory#agents-md). Projenizde `AGENTS.md` ile birlikte bunlardan biri de varsa `CLAUDE.md` dosyasına `@AGENTS.md` satırını ekleyin.
 - **Gemini CLI**, [başka bir dosya adı ayarlamadığınız](https://geminicli.com/docs/cli/gemini-md/) sürece `GEMINI.md` dosyasını okur.
 - **Codex** [komutların ağ erişimini varsayılan olarak engeller](https://learn.chatgpt.com/docs/agent-approvals-security), bu yüzden `npx` çalıştırıp bir depo indirmek için onay gerekir. Diğer ajanlar da komutu çalıştırmadan önce size sorabilir.
 

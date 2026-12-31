@@ -142,7 +142,7 @@ Dalam bahasa Indonesia, isinya adalah:
 
 Di Windows, ganti `/tmp` dengan folder yang ada di komputer Anda. Simpan file di luar proyek. Jika tidak, pencarian agen juga akan menemukan salinan yang dikemas.
 
-- **Claude Code** membaca `CLAUDE.md`. Jika file itu tidak ada di proyek maupun di folder di atasnya, [versi 2.1.277 dan yang lebih baru membaca `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) sebagai gantinya. Jika proyek Anda memiliki keduanya, tambahkan baris `@AGENTS.md` ke `CLAUDE.md`.
+- **Claude Code** membaca `CLAUDE.md` dan `CLAUDE.local.md`. Jika keduanya tidak ada di proyek maupun di folder di atasnya, [versi 2.1.277 dan yang lebih baru membaca `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md) sebagai gantinya. Jika proyek Anda memiliki `AGENTS.md` dan salah satu file tersebut, tambahkan baris `@AGENTS.md` ke `CLAUDE.md`.
 - **Gemini CLI** membaca `GEMINI.md`, kecuali Anda [menetapkan nama file lain](https://geminicli.com/docs/cli/gemini-md/).
 - **Codex** [secara default memblokir akses jaringan untuk perintah](https://learn.chatgpt.com/docs/agent-approvals-security), jadi perlu persetujuan untuk menjalankan `npx` dan mengunduh repositori. Agen lain mungkin juga bertanya sebelum menjalankan perintahnya.
 

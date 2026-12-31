@@ -142,7 +142,7 @@ In italiano, le righe dicono:
 
 Su Windows, sostituisci `/tmp` con una cartella che esiste sul tuo computer. Tieni il file fuori dal progetto. Altrimenti le ricerche dell'agente troveranno anche la copia impacchettata.
 
-- **Claude Code** legge `CLAUDE.md`. Se non ce n'è uno nel progetto né nelle cartelle superiori, [la versione 2.1.277 e le successive leggono `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md). Se il progetto li ha entrambi, aggiungi la riga `@AGENTS.md` a `CLAUDE.md`.
+- **Claude Code** legge `CLAUDE.md` e `CLAUDE.local.md`. Se nessuno dei due è presente nel progetto o nelle cartelle superiori, [la versione 2.1.277 e le successive leggono `AGENTS.md`](https://code.claude.com/docs/en/memory#agents-md). Se il progetto contiene `AGENTS.md` e uno di questi due file, aggiungi la riga `@AGENTS.md` a `CLAUDE.md`.
 - **Gemini CLI** legge `GEMINI.md`, a meno che tu non [imposti un altro nome di file](https://geminicli.com/docs/cli/gemini-md/).
 - **Codex** [per impostazione predefinita impedisce ai comandi di accedere alla rete](https://learn.chatgpt.com/docs/agent-approvals-security), quindi ha bisogno di un'approvazione per eseguire `npx` e scaricare un repository. Anche altri agenti possono chiedere conferma prima di eseguire il comando.
 

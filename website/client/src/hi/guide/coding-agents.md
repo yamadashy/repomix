@@ -142,7 +142,7 @@ npx -y repomix@latest --remote owner/repo --skill-generate repo-reference --skil
 
 Windows पर `/tmp` की जगह अपनी मशीन पर मौजूद किसी फ़ोल्डर का पथ लिखें। फ़ाइल को प्रोजेक्ट के बाहर रखें। वरना एजेंट की अपनी खोज में पैक की गई कॉपी भी मिलेगी।
 
-- **Claude Code** `CLAUDE.md` पढ़ता है। अगर यह फ़ाइल न प्रोजेक्ट में हो और न उसके ऊपर के फ़ोल्डरों में, तो [वर्शन 2.1.277 और उसके बाद के वर्शन `AGENTS.md` पढ़ते हैं](https://code.claude.com/docs/en/memory#agents-md)। अगर प्रोजेक्ट में दोनों हैं, तो `CLAUDE.md` में `@AGENTS.md` पंक्ति जोड़ें।
+- **Claude Code** `CLAUDE.md` और `CLAUDE.local.md` पढ़ता है। अगर इनमें से कोई भी फ़ाइल न प्रोजेक्ट में हो और न उसके ऊपर के फ़ोल्डरों में, तो [वर्शन 2.1.277 और उसके बाद के वर्शन `AGENTS.md` पढ़ते हैं](https://code.claude.com/docs/en/memory#agents-md)। अगर प्रोजेक्ट में `AGENTS.md` के साथ इनमें से कोई फ़ाइल भी है, तो `CLAUDE.md` में `@AGENTS.md` पंक्ति जोड़ें।
 - **Gemini CLI** `GEMINI.md` पढ़ता है, जब तक आप [कोई दूसरा फ़ाइल नाम सेट](https://geminicli.com/docs/cli/gemini-md/) न करें।
 - **Codex** [डिफ़ॉल्ट रूप से कमांड के लिए नेटवर्क एक्सेस रोकता है](https://learn.chatgpt.com/docs/agent-approvals-security), इसलिए `npx` चलाने और रिपॉजिटरी डाउनलोड करने के लिए उसे मंज़ूरी चाहिए। दूसरे एजेंट भी कमांड चलाने से पहले पूछ सकते हैं।
 

@@ -142,7 +142,7 @@ npx -y repomix@latest --remote owner/repo --skill-generate repo-reference --skil
 
 Windows에서는 `/tmp`를 실제로 있는 폴더로 바꾸세요. 파일은 프로젝트 밖에 두세요. 안에 두면 에이전트가 검색할 때 패킹한 사본까지 함께 찾게 됩니다.
 
-- **Claude Code**는 `CLAUDE.md`를 읽습니다. 프로젝트와 상위 폴더 어디에도 없으면 [버전 2.1.277부터는 `AGENTS.md`를 대신 읽습니다](https://code.claude.com/docs/en/memory#agents-md). 프로젝트에 둘 다 있으면 `CLAUDE.md`에 `@AGENTS.md` 줄을 추가하세요.
+- **Claude Code**는 `CLAUDE.md`와 `CLAUDE.local.md`를 읽습니다. 두 파일 모두 프로젝트와 상위 폴더 어디에도 없으면 [버전 2.1.277부터는 `AGENTS.md`를 대신 읽습니다](https://code.claude.com/docs/en/memory#agents-md). 프로젝트에 `AGENTS.md`와 이 두 파일 중 하나가 함께 있으면 `CLAUDE.md`에 `@AGENTS.md` 줄을 추가하세요.
 - **Gemini CLI**는 [다른 파일 이름을 설정](https://geminicli.com/docs/cli/gemini-md/)하지 않는 한 `GEMINI.md`를 읽습니다.
 - **Codex**는 [기본적으로 명령의 네트워크 접근을 차단](https://learn.chatgpt.com/docs/agent-approvals-security)하므로, `npx`를 실행해 저장소를 내려받으려면 승인이 필요합니다. 다른 에이전트도 명령을 실행하기 전에 확인을 요청할 수 있습니다.
 
