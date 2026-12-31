@@ -138,6 +138,8 @@ Repomix는 Secretlint 기반 안전 점검을 사용합니다. 하지만 보조 
 
 Repomix는 `.gitignore`, 기본 ignore 규칙, 사용자 지정 ignore 패턴을 따릅니다. `repomix.config.json`, `--ignore`, git ignore 설정을 확인하세요. 일반적인 잠금 파일은 기본적으로 제외됩니다. 바이너리 파일, 50MB(기본 한도이며 `input.maxFileSize`로 변경 가능)를 넘는 파일, 보안 검사에서 민감한 정보가 발견된 파일의 내용도 출력에서 빠집니다.
 
+Git 기본 설정에서 `git ls-files | repomix --stdin`을 사용하면 `설정.ts`처럼 이름에 한글 등 ASCII가 아닌 문자가 들어간 파일이 경고 없이 빠집니다. 대신 `git -c core.quotePath=false ls-files | repomix --stdin`을 사용하세요.
+
 ### 원하지 않는 파일이 출력에 포함됩니다.
 
 ignore 패턴을 추가하세요.
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 매번 적용하려면 ignore 패턴을 `repomix.config.json`에 저장하세요.
+
+### `toSorted is not a function` 또는 `No such built-in module` 오류가 납니다.
+
+Node.js 버전이 너무 오래되었습니다. `node --version`으로 확인한 뒤 [시스템 요구 사항](/ko/guide/installation#시스템-요구-사항)에 맞는 버전을 설치하세요. 터미널 경고에 Node.js 20이라고 나오더라도 시스템 요구 사항을 따르세요.
+
+### `npx repomix`가 이전 버전을 실행하거나 `Cannot find module` 오류를 냅니다.
+
+- **이전 버전이 실행됨**: 프로젝트나 전역에 Repomix가 설치되어 있으면 `npx repomix`는 그 버전을 사용합니다. `npx repomix@latest`로 실행하거나 설치된 Repomix를 업데이트하세요.
+- **`Cannot find module` 경로에 `_npx`가 있음**: npx가 저장해 둔 파일 일부가 빠졌을 가능성이 큽니다. `npm config get cache`를 실행하고, 표시된 폴더 안의 `_npx` 폴더를 삭제한 뒤 다시 시도하세요. `npm cache clean --force`로는 `_npx`가 삭제되지 않습니다.
+
+### `--remote`가 `Failed to clone repository` 오류로 실패합니다.
+
+오류 아래에 나오는 줄을 확인하세요.
+
+- **`not found` 또는 `could not read Username`**: URL이 잘못되었거나 내 컴퓨터의 Git이 저장소에 접근하지 못하는 경우입니다. 사용자 이름이나 비밀번호를 묻지 않고 `git ls-remote <저장소 URL>`이 성공하는지 확인하세요. [비공개 저장소](/ko/guide/remote-repository-processing#비공개-저장소)를 참고하세요.
+- **`Cloning into '...'` 뒤에 아무것도 없음**: 30초 제한을 넘겨 Repomix가 Git을 중단했을 가능성이 큽니다. 저장소가 크거나, 연결이 느리거나, 서버가 응답하지 않거나, 새 호스트를 신뢰할지 묻는 등 SSH가 입력을 기다릴 때 발생합니다. 직접 클론한 다음 그 안에서 Repomix를 실행하세요.
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  특정 브랜치나 태그를 패키징하려면 `git clone`에 `--branch <이름>`을 추가하세요.
+
+  Repomix는 실행한 폴더의 [설정 파일을 불러오므로](/ko/guide/remote-repository-processing#보안) 신뢰하는 저장소에서만 이렇게 하세요.
+
+### `Output size exceeds JavaScript string limit` 오류가 납니다.
+
+출력이 너무 커서 파일 하나로 만들 수 없습니다. 오류 메시지에 가장 큰 파일 목록이 나오니 필요 없는 파일은 `--ignore`로 제외하세요. 모두 필요하다면 여러 파일로 나누어 쓰는 `--split-output 50mb`를 사용해 보세요. 그래도 같은 오류가 나면 폴더를 하나씩 패키징하세요. AI 채팅에 넣으려면 [출력을 훨씬 더 줄여야](#생성된-파일이-너무-큽니다-어떻게-해야-하나요) 합니다.
+
+### Repomix가 매우 느리거나, 멈춘 것 같거나, `Killed`로 끝납니다.
+
+일부 이전 버전에서는 특정 파일을 처리하다가 멈추는 경우가 있었습니다. 먼저 `npx repomix@latest`를 실행해 보세요. 그래도 해결되지 않으면 다음을 확인하세요.
+
+- **파일이 너무 많거나 너무 큼**: 보통 데이터나 자동 생성된 파일이 원인입니다. `--ignore`로 제외하거나 `repomix src`처럼 폴더 하나만 패키징하세요.
+- **`--compress`를 쓰면 느림**: 큰 파일은 압축하는 데 훨씬 오래 걸립니다. 해당 파일을 제외하거나 `--compress` 없이 실행하세요.
+- **`Killed` 또는 종료 코드 137**: 프로세스가 외부에서 강제 종료된 것으로, 보통 메모리를 너무 많이 사용했기 때문입니다. Docker와 CI에서 흔히 발생합니다. 파일 수를 줄이거나 메모리 제한을 늘리세요.
+
+진행 메시지에 표시된 파일이 항상 문제의 원인은 아닙니다. 원인이 되는 파일을 찾았다면 제외하고 [문제를 알려 주세요](https://github.com/yamadashy/repomix/issues).
 
 ### 팀에서 같은 출력을 재현하려면?
 

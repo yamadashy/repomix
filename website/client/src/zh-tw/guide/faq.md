@@ -138,6 +138,8 @@ Repomix 使用基於 Secretlint 的安全檢查。請把它視為額外防護，
 
 Repomix 會遵守 `.gitignore`、預設 ignore 規則和自訂 ignore 模式。請檢查 `repomix.config.json`、`--ignore` 與 git ignore 設定。常見的鎖定檔預設會被忽略。Repomix 也不會輸出二進位檔案、超過 50 MB（預設上限，可透過 `input.maxFileSize` 設定）的檔案，以及安全檢查發現敏感資訊的檔案的內容。
 
+在 Git 的預設設定下，`git ls-files | repomix --stdin` 會略過檔名含有中文等非 ASCII 字元的檔案（例如 `設定.ts`），而且不會顯示警告。請改用 `git -c core.quotePath=false ls-files | repomix --stdin`。
+
 ### 為什麼 Repomix 包含了我不想要的檔案？
 
 加入 ignore 模式：
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 如果希望每次都生效，請把 ignore 模式儲存到 `repomix.config.json`。
+
+### Repomix 出現 `toSorted is not a function` 或 `No such built-in module` 錯誤
+
+Node.js 版本太舊。請用 `node --version` 查看版本，然後安裝符合[系統要求](/zh-tw/guide/installation#系統要求)的版本。即使終端機的警告提到的是 Node.js 20，也請以該頁面為準。
+
+### 為什麼 `npx repomix` 執行的是舊版本，或出現 `Cannot find module` 錯誤？
+
+- **執行的是舊版本**：如果專案中或全域已安裝 Repomix，`npx repomix` 會使用已安裝的版本。請執行 `npx repomix@latest`，或更新已安裝的版本。
+- **`Cannot find module` 的路徑中含有 `_npx`**：npx 儲存的副本很可能不完整。執行 `npm config get cache`，刪除所顯示資料夾中的 `_npx` 資料夾，然後再試一次。`npm cache clean --force` 不會刪除 `_npx`。
+
+### `--remote` 出現 `Failed to clone repository` 錯誤
+
+請查看錯誤訊息下方的幾行：
+
+- **`not found` 或 `could not read Username`**：URL 有誤，或你電腦上的 Git 無法存取該儲存庫。請確認 `git ls-remote <儲存庫 URL>` 能成功執行，而且不會要求輸入使用者名稱或密碼。請參考[私有儲存庫](/zh-tw/guide/remote-repository-processing#私有儲存庫)。
+- **`Cloning into '...'` 之後沒有任何內容**：很可能是超過 30 秒的時限，Repomix 中止了 Git。儲存庫較大、網路較慢、伺服器沒有回應，或 SSH 正在等待輸入（例如是否信任新主機）時，都會發生這種情況。請自行複製（clone）儲存庫，然後在其中執行 Repomix：
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  如需打包特定的分支或標籤，請在 `git clone` 中加上 `--branch <名稱>`。
+
+  請只對你信任的儲存庫這樣做，因為 Repomix 會[載入執行目錄中的設定檔](/zh-tw/guide/remote-repository-processing#安全性)。
+
+### `Output size exceeds JavaScript string limit`
+
+輸出內容太多，無法產生單一檔案。錯誤訊息會列出最大的幾個檔案。請用 `--ignore` 排除不需要的檔案。如果全部都需要，可以試試 `--split-output 50mb`，它會將輸出寫入多個檔案。如果仍然出現錯誤，請逐一打包各個資料夾。如果要交給 AI 聊天工具，還需要[大幅縮小輸出](#產生的檔案太大怎麼辦)。
+
+### Repomix 非常慢、像是卡住了，或以 `Killed` 結束
+
+請先執行 `npx repomix@latest`，因為某些舊版本可能會在特定檔案上卡住。如果沒有改善：
+
+- **檔案太多或太大**：原因通常是資料檔和自動產生的檔案。請用 `--ignore` 排除它們，或只打包一個資料夾，例如 `repomix src`。
+- **使用 `--compress` 時很慢**：壓縮大型檔案需要的時間長得多。請排除這些檔案，或不使用 `--compress`。
+- **`Killed` 或結束代碼 137**：程序被外部終止，通常是因為使用了太多記憶體。這在 Docker 和 CI 中很常見。請減少要打包的檔案，或提高記憶體上限。
+
+進度列中顯示的檔案不一定就是造成問題的檔案。如果找到真正有問題的檔案，請將其排除並[回報問題](https://github.com/yamadashy/repomix/issues)。
 
 ### 如何讓團隊得到可重現的輸出？
 

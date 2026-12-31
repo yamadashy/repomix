@@ -138,6 +138,8 @@ N'envoyez que le code que votre organisation vous autorise à partager avec ce f
 
 Repomix respecte `.gitignore`, les règles ignore par défaut et les patterns personnalisés. Vérifiez `repomix.config.json`, `--ignore` et vos règles git. Les fichiers de verrouillage (lock) courants sont ignorés par défaut. Repomix omet aussi le contenu des fichiers binaires, des fichiers de plus de 50 Mo (limite par défaut, réglable avec `input.maxFileSize`) et des fichiers dans lesquels la vérification de sécurité trouve un secret.
 
+Avec les réglages par défaut de Git, `git ls-files | repomix --stdin` ignore sans avertissement les fichiers dont le nom contient des caractères non ASCII, comme `données.ts`. Utilisez plutôt `git -c core.quotePath=false ls-files | repomix --stdin`.
+
 ### Pourquoi Repomix a-t-il inclus des fichiers que je ne voulais pas ?
 
 Ajoutez un pattern ignore :
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Pour l'appliquer à chaque exécution, enregistrez les patterns ignore dans `repomix.config.json`.
+
+### Repomix échoue avec `toSorted is not a function` ou `No such built-in module`
+
+Votre version de Node.js est trop ancienne. Vérifiez-la avec `node --version`, puis installez une version conforme à la [configuration requise](/fr/guide/installation#configuration-requise). Fiez-vous à cette page même si un avertissement dans le terminal mentionne Node.js 20.
+
+### Pourquoi `npx repomix` lance-t-il une ancienne version ou échoue-t-il avec `Cannot find module` ?
+
+- **Ancienne version** : `npx repomix` utilise la copie installée dans votre projet ou globalement, s'il y en a une. Lancez `npx repomix@latest` ou mettez cette copie à jour.
+- **`Cannot find module` avec `_npx` dans le chemin** : la copie enregistrée par npx est probablement incomplète. Lancez `npm config get cache`, supprimez le dossier `_npx` qui se trouve dans le dossier affiché, puis réessayez. `npm cache clean --force` ne supprime pas `_npx`.
+
+### `--remote` échoue avec `Failed to clone repository`
+
+Regardez les lignes qui suivent l'erreur :
+
+- **`not found` ou `could not read Username`** : l'URL est incorrecte, ou Git ne peut pas accéder au dépôt depuis votre ordinateur. Vérifiez que `git ls-remote <URL du dépôt>` fonctionne sans demander de nom d'utilisateur ni de mot de passe. Consultez [Dépôts privés](/fr/guide/remote-repository-processing#depots-prives).
+- **Rien après `Cloning into '...'`** : Repomix a probablement interrompu Git à l'expiration du délai de 30 secondes. Cela arrive quand le dépôt est volumineux, que la connexion est lente, que le serveur ne répond pas ou que SSH attend une réponse, par exemple pour savoir s'il faut faire confiance à un nouvel hôte. Clonez le dépôt vous-même, puis lancez Repomix à l'intérieur :
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Pour empaqueter une branche ou un tag précis, ajoutez `--branch <nom>` à `git clone`.
+
+  Ne le faites qu'avec des dépôts de confiance, car Repomix [charge le fichier de configuration](/fr/guide/remote-repository-processing#securite) du dossier dans lequel il s'exécute.
+
+### `Output size exceeds JavaScript string limit`
+
+La sortie est trop volumineuse pour être générée en un seul fichier. L'erreur indique les fichiers les plus gros. Excluez avec `--ignore` ceux dont vous n'avez pas besoin. S'il vous faut tout, essayez `--split-output 50mb`, qui écrit plusieurs fichiers. Si l'erreur persiste, empaquetez les dossiers un par un. Pour un chat IA, il faudra [réduire nettement plus la sortie](#le-fichier-genere-est-trop-volumineux-que-faire).
+
+### Repomix est très lent, semble bloqué ou se termine par `Killed`
+
+Lancez d'abord `npx repomix@latest`, car certaines versions plus anciennes pouvaient se bloquer sur certains fichiers. Si cela ne suffit pas :
+
+- **Fichiers trop nombreux ou trop gros** : les données et les fichiers générés sont la cause habituelle. Excluez-les avec `--ignore` ou empaquetez un seul dossier, par exemple avec `repomix src`.
+- **Lent avec `--compress`** : les gros fichiers sont beaucoup plus longs à compresser. Excluez-les ou lancez Repomix sans `--compress`.
+- **`Killed` ou code de sortie 137** : le processus a été arrêté de l'extérieur, généralement parce qu'il utilisait trop de mémoire. C'est fréquent dans Docker et en CI. Empaquetez moins de fichiers ou augmentez la limite de mémoire.
+
+Le fichier affiché dans la ligne de progression n'est pas toujours celui qui pose problème. Si vous trouvez le fichier en cause, excluez-le et [signalez le problème](https://github.com/yamadashy/repomix/issues).
 
 ### Comment rendre la sortie reproductible en équipe ?
 

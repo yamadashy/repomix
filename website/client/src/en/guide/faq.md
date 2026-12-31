@@ -227,6 +227,8 @@ Only send code that your organization allows you to share with that AI provider.
 
 Repomix respects ignore rules such as `.gitignore`, default ignore patterns, and custom patterns from your configuration. Check your `repomix.config.json`, CLI `--ignore` options, and whether the files are ignored by git. Common lock files are ignored by default. Repomix also leaves out the contents of binary files, files over 50 MB (the default limit, set by `input.maxFileSize`) and files in which the security check finds a secret.
 
+With Git's default settings, `git ls-files | repomix --stdin` skips files with non-ASCII names, such as `café.ts`, without a warning. Use `git -c core.quotePath=false ls-files | repomix --stdin` instead.
+
 ### Why does `--include` not include files from `node_modules`, build directories, or ignored paths?
 
 `--include` narrows the files Repomix tries to pack, but ignore rules still apply. Files can still be excluded by `.gitignore`, `.ignore`, `.repomixignore`, built-in default patterns, or `repomix.config.json`.
@@ -242,6 +244,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 For repeatable behavior, store ignore patterns in `repomix.config.json`.
+
+### Repomix fails with `toSorted is not a function` or `No such built-in module`
+
+Your Node.js is too old. Check it with `node --version`, then install a version that meets the [system requirements](/guide/installation#system-requirements). Go by that page even if a warning in the terminal mentions Node.js 20.
+
+### Why does `npx repomix` run an old version or fail with `Cannot find module`?
+
+- **Old version**: `npx repomix` uses the copy installed in your project or globally, if there is one. Run `npx repomix@latest`, or update that copy.
+- **`Cannot find module` with `_npx` in the path**: the copy that npx saved is probably incomplete. Run `npm config get cache`, delete the `_npx` folder inside the folder it prints, and try again. `npm cache clean --force` does not remove `_npx`.
+
+### `--remote` fails with `Failed to clone repository`
+
+Look at the lines below the error:
+
+- **`not found` or `could not read Username`**: the URL is wrong, or Git on your computer cannot access the repository. Check that `git ls-remote <repository URL>` works without asking for a username or password. See [Private repositories](/guide/remote-repository-processing#private-repositories).
+- **Nothing after `Cloning into '...'`**: Repomix probably stopped Git after its 30-second limit. This happens when the repository is large, the connection is slow, the server does not respond, or SSH is waiting for an answer, such as whether to trust a new host. Clone it yourself, then run Repomix inside:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  To pack a specific branch or tag, add `--branch <name>` to `git clone`.
+
+  Do this only with repositories you trust, because Repomix [loads the config file](/guide/remote-repository-processing#security) of the folder it runs in.
+
+### `Output size exceeds JavaScript string limit`
+
+The output is too large to build as one file. The error lists the largest files. Leave out the ones you do not need with `--ignore`. If you need everything, try `--split-output 50mb`, which writes several files. If the error stays, pack one folder at a time. For an AI chat, [make the output much smaller](#the-generated-file-is-too-large-what-should-i-do).
+
+### Repomix is very slow, seems stuck, or ends with `Killed`
+
+First run `npx repomix@latest`, because some older versions could hang on certain files. If that does not help:
+
+- **Too many or too large files**: data and generated files are the usual cause. Leave them out with `--ignore`, or pack one folder, for example with `repomix src`.
+- **Slow with `--compress`**: large files take much longer to compress. Leave them out, or run without `--compress`.
+- **`Killed` or exit code 137**: the process was stopped from outside, usually because it used too much memory. This is common in Docker and CI. Pack fewer files, or raise the memory limit.
+
+The file name in the progress line is not always the one causing the problem. If you find the file that is, leave it out and [report it](https://github.com/yamadashy/repomix/issues).
 
 ### How can I make Repomix output repeatable for a team?
 

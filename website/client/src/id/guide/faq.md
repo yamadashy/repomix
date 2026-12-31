@@ -138,6 +138,8 @@ Kirim hanya kode yang boleh Anda bagikan kepada penyedia AI tersebut menurut org
 
 Repomix mengikuti `.gitignore`, aturan ignore default, dan pola custom. Periksa `repomix.config.json`, `--ignore`, dan aturan git ignore. File lock yang umum diabaikan secara default. Repomix juga tidak menyertakan isi file biner, file di atas 50 MB (batas default, diatur dengan `input.maxFileSize`), dan file yang menurut pemeriksaan keamanan berisi secret.
 
+Dengan pengaturan default Git, `git ls-files | repomix --stdin` melewatkan file yang namanya memuat karakter non-ASCII, seperti `café.ts`, tanpa peringatan. Gunakan `git -c core.quotePath=false ls-files | repomix --stdin` sebagai gantinya.
+
 ### Mengapa Repomix menyertakan file yang tidak saya inginkan?
 
 Tambahkan pola ignore:
@@ -147,6 +149,46 @@ repomix --ignore "dist/**,coverage/**,*.log"
 ```
 
 Agar selalu diterapkan, simpan pola ignore di `repomix.config.json`.
+
+### Repomix gagal dengan `toSorted is not a function` atau `No such built-in module`
+
+Versi Node.js Anda terlalu lama. Periksa dengan `node --version`, lalu instal versi yang memenuhi persyaratan di halaman [Instalasi](/id/guide/installation). Ikuti halaman tersebut meskipun peringatan di terminal menyebut Node.js 20.
+
+### Mengapa `npx repomix` menjalankan versi lama atau gagal dengan `Cannot find module`?
+
+- **Versi lama**: `npx repomix` memakai Repomix yang terinstal di proyek atau secara global, jika ada. Jalankan `npx repomix@latest`, atau perbarui instalasi tersebut.
+- **`Cannot find module` dengan `_npx` di path**: salinan yang disimpan npx kemungkinan tidak lengkap. Jalankan `npm config get cache`, hapus folder `_npx` di dalam folder yang ditampilkan, lalu coba lagi. `npm cache clean --force` tidak menghapus `_npx`.
+
+### `--remote` gagal dengan `Failed to clone repository`
+
+Lihat baris di bawah pesan error:
+
+- **`not found` atau `could not read Username`**: URL salah, atau Git di komputer Anda tidak bisa mengakses repositori. Pastikan `git ls-remote <URL repositori>` berhasil tanpa meminta nama pengguna atau kata sandi. Lihat [Repositori privat](/id/guide/remote-repository-processing#repositori-privat).
+- **Tidak ada apa pun setelah `Cloning into '...'`**: Repomix kemungkinan menghentikan Git karena melewati batas 30 detik. Ini terjadi jika repositori besar, koneksi lambat, server tidak merespons, atau SSH menunggu jawaban, misalnya apakah host baru boleh dipercaya. Clone sendiri repositorinya, lalu jalankan Repomix di dalamnya:
+
+  ```bash
+  git clone --depth 1 https://gitlab.com/owner/repo
+  cd repo
+  npx repomix@latest
+  ```
+
+  Untuk mengemas branch atau tag tertentu, tambahkan `--branch <nama>` ke `git clone`.
+
+  Lakukan ini hanya pada repositori yang Anda percayai, karena Repomix [memuat file konfigurasi](/id/guide/remote-repository-processing#keamanan) dari folder tempatnya dijalankan.
+
+### `Output size exceeds JavaScript string limit`
+
+Output terlalu besar untuk dibuat sebagai satu file. Pesan error menampilkan file-file terbesar. Kecualikan yang tidak Anda perlukan dengan `--ignore`. Jika semuanya diperlukan, coba `--split-output 50mb` yang menulis beberapa file. Jika error masih muncul, kemas folder satu per satu. Untuk chat AI, [ukuran output perlu dikurangi jauh lebih banyak](#file-yang-dihasilkan-terlalu-besar-apa-yang-harus-dilakukan).
+
+### Repomix sangat lambat, tampak macet, atau berakhir dengan `Killed`
+
+Jalankan `npx repomix@latest` terlebih dahulu, karena beberapa versi lama bisa macet pada file tertentu. Jika tidak membantu:
+
+- **File terlalu banyak atau terlalu besar**: penyebabnya biasanya data dan file hasil generate. Kecualikan dengan `--ignore`, atau kemas satu folder saja, misalnya dengan `repomix src`.
+- **Lambat dengan `--compress`**: file besar butuh waktu jauh lebih lama untuk dikompresi. Kecualikan file tersebut, atau jalankan tanpa `--compress`.
+- **`Killed` atau exit code 137**: proses dihentikan dari luar, biasanya karena memakai terlalu banyak memori. Ini sering terjadi di Docker dan CI. Kemas lebih sedikit file, atau naikkan batas memori.
+
+File yang muncul di baris progres belum tentu menjadi penyebab masalah. Jika Anda menemukan file penyebabnya, kecualikan file itu dan [laporkan masalahnya](https://github.com/yamadashy/repomix/issues).
 
 ### Bagaimana membuat output reproducible untuk tim?
 
