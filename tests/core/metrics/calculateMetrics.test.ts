@@ -253,20 +253,26 @@ describe('calculateMetrics fast/slow path equivalence', () => {
       sharedDeps,
     );
 
+    const calculateOutputMetrics = vi.fn(lengthBasedOutputMetrics);
     // Fast path: plain/markdown/xml without parsableStyle/splitOutput
     const fastResult = await calculateMetrics(
       processedFiles,
-      Promise.resolve(output),
+      Promise.resolve({ pieces: output.split(/(\n)/) }),
       progressCallback,
       createMockConfig({ output: { style: 'plain' } }),
       undefined,
       undefined,
-      sharedDeps,
+      { ...sharedDeps, calculateOutputMetrics },
     );
 
     // The whole point of the fast path: same number, just computed differently.
     expect(fastResult.totalTokens).toBe(slowResult.totalTokens);
     expect(fastResult.totalTokens).toBe(output.length);
+    expect(fastResult.totalCharacters).toBe(output.length);
+    expect(calculateOutputMetrics).not.toHaveBeenCalled();
+    expect(lengthBasedTaskRunner.run).toHaveBeenCalledWith(
+      expect.objectContaining({ content: '<header>\n\n---\n\n---\n\n<footer>' }),
+    );
   });
 
   it('fast path falls back when file content cannot be located in output', async () => {

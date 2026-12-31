@@ -37,6 +37,8 @@ const pieceArb = fc.constantFrom(
   'This',
   'src',
   '\uD83D',
+  // Longer than the prefix that rules out an earlier start
+  'ab'.repeat(40),
 );
 
 const contentArb = fc.oneof(
@@ -64,7 +66,7 @@ const optionsArb: fc.Arbitrary<RenderOptions> = fc.record({
   instruction: contentArb,
 });
 
-const render = (files: ProcessedFile[], options: RenderOptions): string => {
+const render = (files: ProcessedFile[], options: RenderOptions): string[] => {
   const config = createMockConfig({
     output: {
       style: options.style,
@@ -107,7 +109,50 @@ const interleave = (output: string, wrapper: string, contents: string[]): string
   return output.slice(o) === wrapper.slice(w) ? segments : null;
 };
 
+// The definition: walk the joined output with indexOf.
+const extractFromJoined = (output: string, files: ProcessedFile[]): string | null => {
+  let wrapper = '';
+  let cursor = 0;
+  for (const { content } of files) {
+    if (content === '') continue;
+    const index = output.indexOf(content, cursor);
+    if (index === -1) return null;
+    wrapper += output.slice(cursor, index);
+    cursor = index + content.length;
+  }
+  return wrapper + output.slice(cursor);
+};
+
 describe('extractOutputWrapper (property)', () => {
+  test('gives the same result for rendered pieces as for the joined output', async () => {
+    await fc.assert(
+      fc.property(filesArb, optionsArb, (files, options) => {
+        const pieces = render(files, options);
+        expect(extractOutputWrapper(pieces, files)).toBe(extractFromJoined(pieces.join(''), files));
+      }),
+    );
+  });
+
+  // Contents that start in the text before them, are missing, or are no piece of their own.
+  test('gives the same result for any pieces as for the joined output', async () => {
+    const textArb = fc.array(fc.constantFrom('a', 'b', '\n', 'ab'.repeat(33)), { maxLength: 4 }).map((s) => s.join(''));
+    const entryArb = fc.record({
+      before: textArb,
+      content: textArb,
+      kind: fc.constantFrom('piece', 'inside', 'missing'),
+    });
+    await fc.assert(
+      fc.property(fc.array(entryArb, { maxLength: 5 }), (entries) => {
+        const pieces = entries.flatMap(({ before, content, kind }) =>
+          kind === 'piece' ? [before, content] : [before + (kind === 'inside' ? content : '')],
+        );
+        const files = entries.map(({ content }, i) => ({ path: `${i}`, content }));
+        expect(extractOutputWrapper(pieces, files)).toBe(extractFromJoined(pieces.join(''), files));
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
   // calculateMetrics passes the files in output order and uses the wrapper as
   // "output minus each file's content once": output tokens are approximated as the
   // sum of per-file tokens plus the wrapper's tokens. null means "fall back to full
@@ -115,8 +160,9 @@ describe('extractOutputWrapper (property)', () => {
   test('removes each file content once from xml, markdown and plain output', async () => {
     await fc.assert(
       fc.property(filesArb, optionsArb, (files, options) => {
-        const output = render(files, options);
-        const wrapper = extractOutputWrapper(output, files);
+        const pieces = render(files, options);
+        const output = pieces.join('');
+        const wrapper = extractOutputWrapper(pieces, files);
 
         expect(wrapper).not.toBeNull();
         if (wrapper === null) return;

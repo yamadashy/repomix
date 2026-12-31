@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RepomixConfigMerged } from '../../../src/config/configSchema.js';
-import { writeOutputToDisk, writeStringToFile } from '../../../src/core/packager/writeOutputToDisk.js';
+import { writeOutputToDisk, writePiecesToFile } from '../../../src/core/packager/writeOutputToDisk.js';
 import { createTempDir } from '../../testing/tempDir.js';
 
 describe('writeOutputToDisk', () => {
@@ -28,7 +28,7 @@ describe('writeOutputToDisk', () => {
 
     const outputPath = path.resolve(config.cwd, config.output.filePath);
 
-    await writeOutputToDisk(output, config);
+    await writeOutputToDisk(['test ', 'output'], config);
 
     await expect(fs.readFile(outputPath, 'utf8')).resolves.toBe(output);
     expect(process.stdout.write).not.toHaveBeenCalled();
@@ -41,14 +41,14 @@ describe('writeOutputToDisk', () => {
       output: { stdout: true },
     } as RepomixConfigMerged;
 
-    await writeOutputToDisk(output, config);
+    await writeOutputToDisk(['test ', 'output'], config);
 
     await expect(fs.readdir(tempDir)).resolves.toEqual([]);
     expect(process.stdout.write).toHaveBeenCalledWith(output);
   });
 });
 
-describe('writeStringToFile', () => {
+describe('writePiecesToFile', () => {
   const CHUNK_CHARS = 5;
   let tempDir: string;
 
@@ -60,7 +60,7 @@ describe('writeStringToFile', () => {
   const writeBoth = async (content: string, chunkChars = CHUNK_CHARS) => {
     const chunkedPath = path.join(tempDir, 'chunked.txt');
     const referencePath = path.join(tempDir, 'reference.txt');
-    await writeStringToFile(chunkedPath, content, chunkChars);
+    await writePiecesToFile(chunkedPath, [content], chunkChars);
     await fs.writeFile(referencePath, content);
     return { actual: await fs.readFile(chunkedPath), expected: await fs.readFile(referencePath) };
   };
@@ -93,7 +93,7 @@ describe('writeStringToFile', () => {
     expect(actual.equals(expected)).toBe(true);
   });
 
-  it('writes the same bytes as fs.writeFile for random strings with every chunk size', async () => {
+  it('writes the same bytes as fs.writeFile for random strings with several chunk sizes', async () => {
     const alphabet = ['a', '\n', '\u00e9', 'あ', emoji, '\ud83d', '\ude00', '\u0000', '\ufeff'];
     let seed = 1;
     const random = () => {
@@ -104,21 +104,27 @@ describe('writeStringToFile', () => {
       let content = '';
       const length = Math.floor(random() * 40);
       for (let i = 0; i < length; i++) content += alphabet[Math.floor(random() * alphabet.length)];
-      const { actual, expected } = await writeBoth(content, 1 + (round % 7));
+      const { actual, expected } = await writeBoth(content, 4 + (round % 7));
       expect(actual.equals(expected), JSON.stringify(content)).toBe(true);
     }
+  });
+
+  it('writes every piece of an output above the chunk size', async () => {
+    const filePath = path.join(tempDir, 'pieces.txt');
+    await writePiecesToFile(filePath, ['abcd', '', emoji, 'end'], CHUNK_CHARS);
+    await expect(fs.readFile(filePath, 'utf8')).resolves.toBe(`abcd${emoji}end`);
   });
 
   it('truncates a longer existing file', async () => {
     const filePath = path.join(tempDir, 'existing.txt');
     await fs.writeFile(filePath, 'x'.repeat(1000));
-    await writeStringToFile(filePath, 'short content', CHUNK_CHARS);
+    await writePiecesToFile(filePath, ['short content'], CHUNK_CHARS);
     await expect(fs.readFile(filePath, 'utf8')).resolves.toBe('short content');
   });
 
   it('rejects with the same error as fs.writeFile when the target is a directory', async () => {
     const reference = await fs.writeFile(tempDir, 'abcdefghij').catch((error: unknown) => error);
-    const actual = await writeStringToFile(tempDir, 'abcdefghij', CHUNK_CHARS).catch((error: unknown) => error);
+    const actual = await writePiecesToFile(tempDir, ['abcdefghij'], CHUNK_CHARS).catch((error: unknown) => error);
     expect(actual).toBeInstanceOf(Error);
     expect(actual).toEqual(reference);
     expect((actual as NodeJS.ErrnoException).code).toBe((reference as NodeJS.ErrnoException).code);

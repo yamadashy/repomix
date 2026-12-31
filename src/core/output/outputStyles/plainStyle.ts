@@ -44,11 +44,16 @@ const renderHeader = (headerText: string): string => `${renderHeading('User Prov
 const renderDirectoryStructure = (treeString: string): string =>
   `${renderHeading('Directory Structure')}${treeString}\n\n`;
 
-const renderFile = (file: ProcessedFile): string =>
-  `${PLAIN_SEPARATOR}\nFile: ${file.path}\n${PLAIN_SEPARATOR}\n${file.content}\n\n`;
+const renderFile = (file: ProcessedFile): string[] => [
+  `${PLAIN_SEPARATOR}\nFile: ${file.path}\n${PLAIN_SEPARATOR}\n`,
+  file.content,
+  '\n\n',
+];
 
-const renderFiles = (files: ReadonlyArray<ProcessedFile>): string =>
-  `${renderHeading('Files')}\n${renderEach(files, renderFile)}`;
+const renderFiles = (files: ReadonlyArray<ProcessedFile>): string[] => [
+  `${renderHeading('Files')}\n`,
+  ...files.flatMap(renderFile),
+];
 
 const renderGitDiffs = (context: RenderContext): string => `${renderHeading('Git Diffs')}${PLAIN_SEPARATOR}
 ${context.gitDiffWorkTree ?? ''}
@@ -69,19 +74,18 @@ const renderGitLogs = (commits: ReadonlyArray<GitLogCommit> | undefined): string
 
 const renderInstruction = (instruction: string): string => `${renderHeading('Instruction')}${instruction}\n`;
 
-export const renderPlainStyle = (context: RenderContext): string =>
-  [
-    context.fileSummaryEnabled ? renderFileSummary(context) : '',
-    '\n',
-    context.headerText ? renderHeader(context.headerText) : '',
-    context.directoryStructureEnabled ? renderDirectoryStructure(context.treeString) : '',
-    context.filesEnabled ? renderFiles(context.processedFiles) : '',
-    '\n',
-    context.gitDiffEnabled ? renderGitDiffs(context) : '',
-    '\n',
-    context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
-    '\n',
-    context.instruction ? renderInstruction(context.instruction) : '',
-    '\n',
-    renderHeading('End of Codebase'),
-  ].join('');
+export const renderPlainStyle = (context: RenderContext): string[] => [
+  context.fileSummaryEnabled ? renderFileSummary(context) : '',
+  '\n',
+  context.headerText ? renderHeader(context.headerText) : '',
+  context.directoryStructureEnabled ? renderDirectoryStructure(context.treeString) : '',
+  ...(context.filesEnabled ? renderFiles(context.processedFiles) : []),
+  '\n',
+  context.gitDiffEnabled ? renderGitDiffs(context) : '',
+  '\n',
+  context.gitLogEnabled ? renderGitLogs(context.gitLogCommits) : '',
+  '\n',
+  context.instruction ? renderInstruction(context.instruction) : '',
+  '\n',
+  renderHeading('End of Codebase'),
+];

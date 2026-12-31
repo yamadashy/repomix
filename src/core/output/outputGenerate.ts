@@ -1,3 +1,4 @@
+import { constants } from 'node:buffer';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { RepomixConfigMerged } from '../../config/configSchema.js';
@@ -23,7 +24,7 @@ import { renderPlainStyle } from './outputStyles/plainStyle.js';
 import { renderXmlStyle } from './outputStyles/xmlStyle.js';
 import { serializeXml } from './xmlSerialize.js';
 
-const getStyleRenderer = (style: string): ((renderContext: RenderContext) => string) => {
+const getStyleRenderer = (style: string): ((renderContext: RenderContext) => string[]) => {
   switch (style) {
     case 'xml':
       return renderXmlStyle;
@@ -111,22 +112,19 @@ export const createRenderContext = (outputGeneratorContext: OutputGeneratorConte
   };
 };
 
-// Same result as `${rendered.trim()}\n` without copying the whole output. The
-// renderers return a flat string, so trim() alone is a cheap slice of it, but
-// appending '\n' creates a cons string that is flattened into a second full-size
-// copy as soon as it is written or searched. The rendered output nearly always has
-// a '\n' right after the trimmed content, so the result is then a slice that keeps
-// it. trimStart()/trimEnd() strip exactly the same characters as trim().
-export const trimAndTerminateOutput = (rendered: string): string => {
-  const end = rendered.trimEnd().length;
-  if (end === 0) {
-    return '\n';
-  }
-  const start = rendered.length - rendered.trimStart().length;
-  if (rendered.charCodeAt(end) === 0x0a) {
-    return rendered.slice(start, end + 1);
-  }
-  return `${rendered.slice(start, end)}\n`;
+// Same text as `${pieces.join('').trim()}\n`, without joining: only the pieces at both ends change.
+export const trimAndTerminateOutput = (pieces: string[]): string[] => {
+  const hasText = (piece: string) => piece.trimStart() !== '';
+  const first = pieces.findIndex(hasText);
+  if (first === -1) return ['\n'];
+  const trimmed = pieces.slice(first);
+  while (!hasText(trimmed[trimmed.length - 1])) trimmed.pop();
+  trimmed[0] = trimmed[0].trimStart();
+  // Keep a '\n' that is already there: appending one would copy a large last piece, such as a diff.
+  const last = trimmed[trimmed.length - 1];
+  const end = last.trimEnd().length;
+  trimmed[trimmed.length - 1] = last[end] === '\n' ? last.slice(0, end + 1) : `${last.slice(0, end)}\n`;
+  return trimmed;
 };
 
 const generateParsableXmlOutput = async (renderContext: RenderContext): Promise<string> => {
@@ -242,10 +240,16 @@ const generateTemplateOutput = async (
   config: RepomixConfigMerged,
   renderContext: RenderContext,
   processedFiles?: ProcessedFile[],
-): Promise<string> => {
+): Promise<string[]> => {
   try {
     const render = getStyleRenderer(config.output.style);
-    return trimAndTerminateOutput(render(renderContext));
+    const pieces = render(renderContext);
+    // Joining would throw this. Keep the limit, because readers of the output run into it as well.
+    if (pieces.reduce((length, piece) => length + piece.length, 0) > constants.MAX_STRING_LENGTH) {
+      throw new RangeError('Invalid string length');
+    }
+    // Without file contents there is nothing to share, and writing and counting would each copy a large diff.
+    return trimAndTerminateOutput(config.output.files ? pieces : [pieces.join('')]);
   } catch (error) {
     if (error instanceof RangeError && error.message === 'Invalid string length') {
       let largeFilesInfo = '';
@@ -274,7 +278,9 @@ Please try:
   }
 };
 
-export const generateOutput = async (
+// The output as pieces to concatenate. File contents are pieces of their own, shared with
+// `processedFiles`. Joining copies them, at two bytes per character if any is above U+00FF.
+export const generateOutputPieces = async (
   rootDirs: string[],
   config: RepomixConfigMerged,
   processedFiles: ProcessedFile[],
@@ -290,7 +296,7 @@ export const generateOutput = async (
     generateParsableJsonOutput,
     sortOutputFiles,
   },
-): Promise<string> => {
+): Promise<string[]> => {
   // Sort processed files by git change count if enabled
   const sortedProcessedFiles = await deps.sortOutputFiles(processedFiles, config, rootDirs);
 
@@ -309,10 +315,10 @@ export const generateOutput = async (
   switch (config.output.style) {
     case 'xml':
       return config.output.parsableStyle
-        ? deps.generateParsableXmlOutput(renderContext)
+        ? [await deps.generateParsableXmlOutput(renderContext)]
         : deps.generateTemplateOutput(config, renderContext, sortedProcessedFiles);
     case 'json':
-      return deps.generateParsableJsonOutput(renderContext);
+      return [await deps.generateParsableJsonOutput(renderContext)];
     case 'markdown':
     case 'plain':
       return deps.generateTemplateOutput(config, renderContext, sortedProcessedFiles);
@@ -320,6 +326,9 @@ export const generateOutput = async (
       throw new RepomixError(`Unsupported output style: ${config.output.style}`);
   }
 };
+
+export const generateOutput = async (...args: Parameters<typeof generateOutputPieces>): Promise<string> =>
+  (await generateOutputPieces(...args)).join('');
 
 export const buildOutputGeneratorContext = async (
   rootDirs: string[],

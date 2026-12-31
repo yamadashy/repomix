@@ -1,3 +1,4 @@
+import { constants } from 'node:buffer';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { DOMParser } from '@xmldom/xmldom';
@@ -7,6 +8,7 @@ import {
   buildOutputGeneratorContext,
   createRenderContext,
   generateOutput,
+  generateOutputPieces,
   trimAndTerminateOutput,
 } from '../../../src/core/output/outputGenerate.js';
 import { RepomixError } from '../../../src/shared/errorHandle.js';
@@ -28,6 +30,28 @@ describe('outputGenerate', () => {
     generateParsableJsonOutput: vi.fn(),
     sortOutputFiles: vi.fn(),
   };
+  test.each(['xml', 'markdown', 'plain'] as const)('keeps a file content as a piece of its own: %s', async (style) => {
+    const content = 'const a = 1;';
+    const pieces = await generateOutputPieces(
+      [process.cwd()],
+      createMockConfig({ output: { style } }),
+      [{ path: 'a.ts', content }],
+      [],
+    );
+    expect(pieces).toContain(content);
+  });
+
+  test('fails with the largest files when the output exceeds the maximum string length', async () => {
+    const content = 'a'.repeat(1024 * 1024);
+    const files = Array.from({ length: Math.ceil(constants.MAX_STRING_LENGTH / content.length) }, (_, i) => ({
+      path: `${i}.txt`,
+      content,
+    }));
+    await expect(
+      generateOutputPieces([process.cwd()], createMockConfig({ output: { style: 'plain' } }), files, []),
+    ).rejects.toThrow(/Output size exceeds JavaScript string limit[\s\S]*Largest files/);
+  });
+
   test('generateOutput should use sortOutputFiles before generating content', async () => {
     const mockConfig = createMockConfig({
       output: {
@@ -54,7 +78,7 @@ describe('outputGenerate', () => {
       instruction: '',
       filesEnabled: true,
     });
-    mockDeps.generateTemplateOutput.mockResolvedValue('mock output');
+    mockDeps.generateTemplateOutput.mockResolvedValue(['mock ', 'output']);
 
     const output = await generateOutput(
       [process.cwd()],
@@ -676,7 +700,7 @@ describe('trimAndTerminateOutput', () => {
   test.each(edgeStrings.map((input) => [JSON.stringify(input), input]))(
     'matches trim() + newline for %s',
     (_, input) => {
-      expect(trimAndTerminateOutput(input)).toBe(`${input.trim()}\n`);
+      expect(trimAndTerminateOutput([input]).join('')).toBe(`${input.trim()}\n`);
     },
   );
 });

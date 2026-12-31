@@ -91,7 +91,7 @@ index 123..456 100644
       };
     });
 
-    const mockGenerateTemplateOutput = vi.fn().mockResolvedValue('<xml>output with diffs</xml>');
+    const mockGenerateTemplateOutput = vi.fn().mockResolvedValue(['<xml>output with diffs</xml>']);
     const mockGenerateParsableXmlOutput = vi.fn().mockImplementation(async (renderContext: RenderContext) => {
       // Check that renderContext has gitDiffs
       expect(renderContext.gitDiffWorkTree).toBe(sampleDiff);
@@ -169,7 +169,7 @@ index 123..456 100644
     const mockGenerateTemplateOutput = vi.fn().mockImplementation(async (_config, renderContext: RenderContext) => {
       // Check that renderContext has gitDiffs for markdown template
       expect(renderContext.gitDiffWorkTree).toBe(sampleDiff);
-      return `# Markdown output with diffs\n\`\`\`diff\n${sampleDiff}\n\`\`\``;
+      return [`# Markdown output with diffs\n\`\`\`diff\n${sampleDiff}\n\`\`\``];
     });
 
     const mockGenerateParsableXmlOutput = vi.fn();

@@ -4,8 +4,7 @@ import {
   generateTreeStringWithRootsAndLineCounts,
 } from '../file/fileTreeGenerate.js';
 import type { RenderContext } from '../output/outputGeneratorTypes.js';
-import { renderMarkdownFile } from '../output/outputStyles/markdownStyle.js';
-import { renderEach } from '../output/outputStyleUtils.js';
+import { renderMarkdownFiles } from '../output/outputStyles/markdownStyle.js';
 import { joinDisplayPath } from '../packager/rootDisplayPath.js';
 
 /**
@@ -87,8 +86,5 @@ export const generateFilesSection = (context: RenderContext): string => {
     return '';
   }
 
-  const files = renderEach(context.processedFiles, (file) =>
-    renderMarkdownFile(file, context.markdownCodeBlockDelimiter),
-  );
-  return `# Files\n\n${files}`.trim();
+  return renderMarkdownFiles(context).join('').trim();
 };

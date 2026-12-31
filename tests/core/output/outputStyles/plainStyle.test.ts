@@ -1,8 +1,11 @@
 import process from 'node:process';
 import { describe, expect, test } from 'vitest';
 import { generateOutput } from '../../../../src/core/output/outputGenerate.js';
-import { renderPlainStyle } from '../../../../src/core/output/outputStyles/plainStyle.js';
+import { renderPlainStyle as renderPlainStylePieces } from '../../../../src/core/output/outputStyles/plainStyle.js';
 import { createMockConfig, createMockRenderContext } from '../../../testing/testUtils.js';
+
+const renderPlainStyle = (...args: Parameters<typeof renderPlainStylePieces>): string =>
+  renderPlainStylePieces(...args).join('');
 
 describe('plainStyle', () => {
   test('generateOutput for plain should include user-provided header text', async () => {

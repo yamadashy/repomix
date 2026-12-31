@@ -11,7 +11,7 @@ describe('extractOutputWrapper', () => {
     ];
     const output = '<header>const a = 1;<separator>const b = 2;<footer>';
 
-    const wrapper = extractOutputWrapper(output, files);
+    const wrapper = extractOutputWrapper([output], files);
 
     expect(wrapper).toBe('<header><separator><footer>');
   });
@@ -20,7 +20,7 @@ describe('extractOutputWrapper', () => {
     const files: ProcessedFile[] = [{ path: 'a.ts', content: 'not in output' }];
     const output = '<header>something else<footer>';
 
-    expect(extractOutputWrapper(output, files)).toBeNull();
+    expect(extractOutputWrapper([output], files)).toBeNull();
   });
 
   it('should skip empty file contents', () => {
@@ -30,7 +30,7 @@ describe('extractOutputWrapper', () => {
     ];
     const output = '<header>content-a<footer>';
 
-    expect(extractOutputWrapper(output, files)).toBe('<header><footer>');
+    expect(extractOutputWrapper([output], files)).toBe('<header><footer>');
   });
 
   it('should handle identical content in multiple files by consuming in order', () => {
@@ -40,7 +40,7 @@ describe('extractOutputWrapper', () => {
     ];
     const output = '<h1>same<h2>same<end>';
 
-    expect(extractOutputWrapper(output, files)).toBe('<h1><h2><end>');
+    expect(extractOutputWrapper([output], files)).toBe('<h1><h2><end>');
   });
 
   it('should return null when file order does not match output order', () => {
@@ -50,13 +50,13 @@ describe('extractOutputWrapper', () => {
     ];
     const output = '<header>AAA<mid>BBB<footer>';
 
-    expect(extractOutputWrapper(output, files)).toBeNull();
+    expect(extractOutputWrapper([output], files)).toBeNull();
   });
 
   it('should handle output with no files', () => {
     const output = '<header><footer>';
 
-    expect(extractOutputWrapper(output, [])).toBe('<header><footer>');
+    expect(extractOutputWrapper([output], [])).toBe('<header><footer>');
   });
 
   it('should handle output that is only file contents with no wrapper', () => {
@@ -66,7 +66,19 @@ describe('extractOutputWrapper', () => {
     ];
     const output = 'aaabbb';
 
-    expect(extractOutputWrapper(output, files)).toBe('');
+    expect(extractOutputWrapper([output], files)).toBe('');
+  });
+
+  it('should handle more empty files at the end than a call can take as arguments', () => {
+    const pieces = [
+      '<header>',
+      'content-a',
+      ...Array.from({ length: 200_000 }, () => ['<file>', '', '</file>']).flat(),
+    ];
+
+    const wrapper = extractOutputWrapper(pieces, [{ path: 'a.ts', content: 'content-a' }]);
+
+    expect(wrapper).toBe(`<header>${'<file></file>'.repeat(200_000)}`);
   });
 });
 

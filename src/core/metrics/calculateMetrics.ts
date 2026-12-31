@@ -118,37 +118,51 @@ const defaultDeps = {
   taskRunner: undefined as MetricsTaskRunner | undefined,
 };
 
+/** One output, one output in pieces to concatenate, or the parts of a split output. */
+export type OutputForMetrics = string | string[] | { pieces: string[] };
+
 /**
- * Extract the "wrapper" portion of a generated output: the output string minus
- * every file's content. Returns `null` if any file's content cannot be located
- * in the output (e.g., the template escaped it, the output was split, or the
- * processedFiles order does not match the output order).
+ * Extract the "wrapper" portion of a generated output: the output minus every file's content.
+ * Returns `null` if any file's content cannot be located in the output (e.g., the template
+ * escaped it, the output was split, or the processedFiles order does not match the output order).
  *
- * Assumes `processedFilesInOutputOrder` lists files in the same order they
- * appear in `output`. A single forward pass with `indexOf(content, cursor)`
- * is enough and handles identical content between files (each occurrence is
- * consumed in order).
+ * Assumes `processedFilesInOutputOrder` lists files in the same order they appear in the output,
+ * and removes what `output.indexOf(content, cursor)` finds in the joined output.
  */
 export const extractOutputWrapper = (
-  output: string,
+  pieces: ReadonlyArray<string>,
   processedFilesInOutputOrder: ReadonlyArray<ProcessedFile>,
 ): string | null => {
   const wrapperSegments: string[] = [];
-  let cursor = 0;
-  for (const file of processedFilesInOutputOrder) {
+  let next = 0;
+  let rest = ''; // the text between the previous content and pieces[next]
+  for (const { content } of processedFilesInOutputOrder) {
     // Empty file contents produce no occurrence in the output, so skip them
     // (their contribution to sum-of-file-tokens is zero anyway).
-    if (file.content.length === 0) continue;
+    if (content.length === 0) continue;
 
-    const idx = output.indexOf(file.content, cursor);
-    if (idx === -1) {
-      return null;
+    let index = rest.indexOf(content);
+    while (index === -1) {
+      if (next === pieces.length) return null;
+      // Usually the content is the next piece. Take it without copying it, unless it already
+      // starts in `rest`, which the first 64 characters can rule out.
+      const start = content.slice(0, 64);
+      if (pieces[next] === content && !(rest + start.slice(0, -1)).includes(start)) {
+        index = rest.length;
+        next++;
+        break;
+      }
+
+      const position = pieces.indexOf(content, next);
+      const end = position === -1 ? pieces.length : Math.max(position, next + 1);
+      rest += pieces.slice(next, end).join('');
+      next = end;
+      index = rest.indexOf(content);
     }
-    wrapperSegments.push(output.slice(cursor, idx));
-    cursor = idx + file.content.length;
+    wrapperSegments.push(rest.slice(0, index));
+    rest = rest.slice(index + content.length);
   }
-  wrapperSegments.push(output.slice(cursor));
-  return wrapperSegments.join('');
+  return wrapperSegments.concat(rest, pieces.slice(next)).join('');
 };
 
 export const canUseFastOutputTokenPath = (config: RepomixConfigMerged): boolean => {
@@ -160,7 +174,7 @@ export const canUseFastOutputTokenPath = (config: RepomixConfigMerged): boolean 
 
 export const calculateMetrics = async (
   processedFiles: ProcessedFile[],
-  outputPromise: Promise<string | string[]>,
+  outputPromise: Promise<OutputForMetrics>,
   progressCallback: WrappedProgressCallback,
   config: RepomixConfigMerged,
   gitDiffResult: GitDiffResult | undefined,
@@ -214,7 +228,12 @@ export const calculateMetrics = async (
     // Await the output (waits for output generation to complete)
     const resolvedOutput = await outputPromise;
     signal?.throwIfAborted();
-    const outputParts = Array.isArray(resolvedOutput) ? resolvedOutput : [resolvedOutput];
+    const outputParts =
+      typeof resolvedOutput === 'string'
+        ? [[resolvedOutput]]
+        : 'pieces' in resolvedOutput
+          ? [resolvedOutput.pieces]
+          : resolvedOutput.map((part) => [part]);
 
     // Fast path: reuse per-file token counts plus a single cheap tokenization of
     // the output "wrapper" (output minus file contents) instead of re-tokenizing
@@ -260,7 +279,7 @@ export const calculateMetrics = async (
                 outputParts.length > 1
                   ? buildSplitOutputFilePath(config.output.filePath, index + 1)
                   : config.output.filePath;
-              return deps.calculateOutputMetrics(part, config.tokenCount.encoding, partPath, workerDeps);
+              return deps.calculateOutputMetrics(part.join(''), config.tokenCount.encoding, partPath, workerDeps);
             }),
           );
 
@@ -273,7 +292,7 @@ export const calculateMetrics = async (
 
     const totalTokens = outputTokenCounts.reduce((sum, count) => sum + count, 0);
     const totalFiles = processedFiles.length;
-    const totalCharacters = outputParts.reduce((sum, part) => sum + part.length, 0);
+    const totalCharacters = outputParts.flat().reduce((sum, piece) => sum + piece.length, 0);
 
     // Build character counts for all files
     // Null prototype: a plain object drops a file named `__proto__` on assignment.

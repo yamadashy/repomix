@@ -5,18 +5,23 @@ import type { FilesByRoot } from '../file/fileTreeGenerate.js';
 import type { ProcessedFile } from '../file/fileTypes.js';
 import type { GitDiffResult } from '../git/gitDiffHandle.js';
 import type { GitLogResult } from '../git/gitLogHandle.js';
-import { generateOutput as generateOutputDefault } from '../output/outputGenerate.js';
+import type { OutputForMetrics } from '../metrics/calculateMetrics.js';
+import {
+  generateOutput as generateOutputDefault,
+  generateOutputPieces as generateOutputPiecesDefault,
+} from '../output/outputGenerate.js';
 import { generateSplitOutputParts } from '../output/outputSplit.js';
 import { copyToClipboardIfEnabled as copyToClipboardIfEnabledDefault } from './copyToClipboardIfEnabled.js';
 import { writeOutputToDisk as writeOutputToDiskDefault } from './writeOutputToDisk.js';
 
 export interface ProduceOutputResult {
   outputFiles?: string[];
-  outputForMetrics: string | string[];
+  outputForMetrics: OutputForMetrics;
 }
 
 const defaultDeps = {
   generateOutput: generateOutputDefault,
+  generateOutputPieces: generateOutputPiecesDefault,
   writeOutputToDisk: writeOutputToDiskDefault,
   copyToClipboardIfEnabled: copyToClipboardIfEnabledDefault,
 };
@@ -110,7 +115,7 @@ const generateAndWriteSplitOutput = async (
             filePath: part.filePath,
           },
         };
-        return deps.writeOutputToDisk(part.content, partConfig);
+        return deps.writeOutputToDisk([part.content], partConfig);
       }),
     );
   });
@@ -133,8 +138,8 @@ const generateAndWriteSingleOutput = async (
   emptyDirPaths: string[] | undefined,
   deps: typeof defaultDeps,
 ): Promise<ProduceOutputResult> => {
-  const output = await withMemoryLogging('Generate Output', () =>
-    deps.generateOutput(
+  const pieces = await withMemoryLogging('Generate Output', () =>
+    deps.generateOutputPieces(
       rootDirs,
       config,
       processedFiles,
@@ -147,11 +152,14 @@ const generateAndWriteSingleOutput = async (
   );
 
   progressCallback('Writing output file...');
-  await withMemoryLogging('Write Output', () => deps.writeOutputToDisk(output, config));
+  await withMemoryLogging('Write Output', () => deps.writeOutputToDisk(pieces, config));
 
-  await deps.copyToClipboardIfEnabled(output, progressCallback, config);
+  // Checked here as well, so that the pieces are only joined when needed
+  if (config.output.copyToClipboard) {
+    await deps.copyToClipboardIfEnabled(pieces.join(''), progressCallback, config);
+  }
 
   return {
-    outputForMetrics: output,
+    outputForMetrics: { pieces },
   };
 };
