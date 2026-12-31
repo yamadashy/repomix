@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+이렇게 감지된 파일의 내용은 출력에서 제외됩니다. 반면 diff(`--include-diffs`)와 커밋 로그(`--include-logs`)는 경고만 표시되고 출력에 그대로 남으므로, 공유하기 전에 출력 파일을 확인하세요.
+
 ## 모범 사례
 
 1. 공유하기 전에 반드시 출력 내용 검토

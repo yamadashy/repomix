@@ -138,6 +138,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Repomix bỏ nội dung của các tệp này khỏi đầu ra. Với diff (`--include-diffs`) và lịch sử commit (`--include-logs`), Repomix chỉ hiển thị cảnh báo và vẫn giữ chúng trong đầu ra, vì vậy hãy kiểm tra tệp đầu ra trước khi chia sẻ.
+
 ## Thực hành tốt nhất
 
 1. Luôn xem lại đầu ra trước khi chia sẻ

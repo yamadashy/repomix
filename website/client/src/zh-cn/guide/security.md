@@ -137,6 +137,8 @@ These files have been excluded from the output for security reasons.
 Please review these files for potential sensitive information.
 ```
 
+Repomix 不会输出这些文件的内容。对于差异（`--include-diffs`）和提交日志（`--include-logs`），Repomix 只会显示警告，并将其保留在输出中，因此请在分享前检查输出文件。
+
 ## 最佳实践
 
 1. 分享前务必检查输出内容
