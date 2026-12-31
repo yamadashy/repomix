@@ -83,7 +83,7 @@ export const runProcessorCommand = async (
   const shell = isWindows ? process.env.ComSpec || 'cmd.exe' : '/bin/sh';
   // cmd.exe /s /c strips the first and last quotes when the command starts with a quote.
   // Supply an outer pair like Node's shell: true, unless the user already wrapped a quoted executable.
-  const alreadyWrapped = command.startsWith('""') && command.endsWith('"');
+  const alreadyWrapped = command.startsWith('""') && command.trimEnd().endsWith('"');
   const shellArgs = isWindows
     ? ['/d', '/s', '/c', alreadyWrapped ? resolvedCommand : `"${resolvedCommand}"`]
     : ['-c', resolvedCommand];

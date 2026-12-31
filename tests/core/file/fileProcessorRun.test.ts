@@ -561,24 +561,27 @@ describe('fileProcessorRun', () => {
       expect(commandArg.match(/0-a\.json/g)).toHaveLength(2);
     });
 
-    it.each(['"C:\\Program Files\\tool.exe" {file}', '""C:\\Program Files\\tool.exe" {file}"'])(
-      'passes one outer pair of quotes to cmd.exe for %s',
-      async (command) => {
-        const cwd = await createTempDir('repomix-proc-test-');
-        const tempFilePath = path.join(cwd, 'input file.txt');
-        const execFileAsync = vi.fn().mockResolvedValue({ stdout: 'out' });
+    it.each([
+      ['npx tool {file}', '"npx tool "{file}""'],
+      ['tool {file} | findstr "x"', '"tool "{file}" | findstr "x""'],
+      ['"C:\\Program Files\\tool.exe" {file}', '""C:\\Program Files\\tool.exe" "{file}""'],
+      ['""C:\\Program Files\\tool.exe" {file}"', '""C:\\Program Files\\tool.exe" "{file}""'],
+      ['""C:\\Program Files\\tool.exe" {file}" ', '""C:\\Program Files\\tool.exe" "{file}"" '],
+    ])('passes one outer pair of quotes to cmd.exe for %j', async (command, expected) => {
+      const cwd = await createTempDir('repomix-proc-test-');
+      const tempFilePath = path.join(cwd, 'input file.txt');
+      const execFileAsync = vi.fn().mockResolvedValue({ stdout: 'out' });
 
-        await runProcessorCommand(
-          { command, content: 'x', tempFilePath, timeout: 5000, cwd },
-          { execFileAsync, platform: 'win32' },
-        );
+      await runProcessorCommand(
+        { command, content: 'x', tempFilePath, timeout: 5000, cwd },
+        { execFileAsync, platform: 'win32' },
+      );
 
-        const [shell, args, options] = execFileAsync.mock.calls[0];
-        expect(shell).toBe(process.env.ComSpec || 'cmd.exe');
-        expect(args).toEqual(['/d', '/s', '/c', `""C:\\Program Files\\tool.exe" "${tempFilePath}""`]);
-        expect(options.windowsVerbatimArguments).toBe(true);
-      },
-    );
+      const [shell, args, options] = execFileAsync.mock.calls[0];
+      expect(shell).toBe(process.env.ComSpec || 'cmd.exe');
+      expect(args).toEqual(['/d', '/s', '/c', expected.replace('{file}', tempFilePath)]);
+      expect(options.windowsVerbatimArguments).toBe(true);
+    });
 
     it('runs a quoted executable with a quoted argument and {file} last', async () => {
       const cwd = await createTempDir('repomix-proc-test-');
