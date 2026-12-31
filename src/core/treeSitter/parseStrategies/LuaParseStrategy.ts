@@ -66,6 +66,34 @@ export class LuaParseStrategy extends BaseParseStrategy {
       statement = statement.parent;
     }
 
+    // Follow module-level branches and do blocks, stopping at function bodies.
+    if (name === 'wrapped' || (name === 'signature' && statement.parent?.type === 'block')) {
+      for (let parent = statement.parent; parent && parent.type !== 'chunk'; parent = parent.parent) {
+        if (!['block', 'do_statement', 'if_statement', 'elseif_statement', 'else_statement'].includes(parent.type)) {
+          return null;
+        }
+        const test = parent.childForFieldName('condition');
+        if (test?.endPosition.row !== statement.startPosition.row) continue;
+        const sameRow = context.query.captures(test).filter((c) => c.node.startPosition.row === test.endPosition.row);
+        if (sameRow.some((c) => c.name === 'require' && this.parseCapture(c, _lines, _processedChunks, context)))
+          return null;
+      }
+      // A longer signature would displace a neighboring statement on the same row.
+      for (const scope of [statement, context.tree.rootNode.childWithDescendant(node)]) {
+        const { previousSibling: prev, nextSibling: next } = scope ?? {};
+        const after = next?.type === 'empty_statement' ? next.nextSibling : next;
+        const nextRow = after?.type === 'comment' && scope?.parent?.type === 'block' ? null : after?.startPosition.row;
+        if ([prev?.endPosition.row, nextRow].includes(statement.startPosition.row)) return null;
+      }
+      // A computed key or receiver can itself contain a callback or a table.
+      const prefix = statement.descendantsOfType(
+        ['function_definition', 'table_constructor'],
+        statement.startPosition,
+        node.startPosition,
+      );
+      if (prefix.some((child) => child.endIndex <= node.startIndex)) return null;
+    }
+
     // A conditional import can live inside a block. Skip imports inside
     // function bodies and table fields without copying the enclosing block.
     if (name === 'require') {

@@ -1,7 +1,5 @@
 // A local assignment has an extra variable_declaration wrapper.
-const assignment = `(assignment_statement (expression_list .
-  [(function_definition parameters: (parameters) @signature)
-   (table_constructor "{" @table)]))`;
+const tableAssignment = `(assignment_statement (expression_list . (table_constructor "{" @table)))`;
 
 // Functions defined as named fields of a module table (`M = { run = function(x) ... end }`).
 const tableFunctions = `(expression_list (table_constructor
@@ -9,14 +7,19 @@ const tableFunctions = `(expression_list (table_constructor
 
 export const queryLua = `
 (chunk (comment) @comment)
-(chunk (function_declaration parameters: (parameters) @signature))
-(chunk ${assignment})
-(chunk (variable_declaration ${assignment}))
+(function_declaration parameters: (parameters) @signature)
+(assignment_statement (expression_list . (function_definition parameters: (parameters) @signature)))
+; Keep a single binding with the function first, so earlier arguments cannot copy whole tables or callbacks.
+(assignment_statement (variable_list . name: (_) . (attribute)? .)
+  (expression_list . (function_call arguments: (arguments "(" . (comment)* .
+    (function_definition parameters: (parameters) @wrapped))) .))
 (chunk (function_call) @call)
 ((function_call name: (identifier) @require)
  (#eq? @require "require"))
 
 ; Module tables, including a table or function returned directly.
+(chunk ${tableAssignment})
+(chunk (variable_declaration ${tableAssignment}))
 (chunk (assignment_statement ${tableFunctions}))
 (chunk (variable_declaration (assignment_statement ${tableFunctions})))
 (chunk (return_statement ${tableFunctions}))
