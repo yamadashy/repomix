@@ -69,7 +69,10 @@ export class VueParseStrategy extends BaseParseStrategy {
         expanded = this.getTemplateCaptures(node);
       } else if (name === 'script' || name === 'style') {
         const langs = name === 'script' ? SCRIPT_LANGS : STYLE_LANGS;
-        const lang = langs[getLangAttribute(node) ?? (name === 'script' ? 'js' : 'css')];
+        // Own-property lookup: a lang attribute such as `constructor` or `__proto__` must be
+        // treated as an unknown language, not resolve to an inherited Object.prototype member.
+        const langName = getLangAttribute(node) ?? (name === 'script' ? 'js' : 'css');
+        const lang = Object.hasOwn(langs, langName) ? langs[langName] : undefined;
         const code = node.namedChildren.find((child) => child?.type === 'raw_text');
         // Code on the row of the opening tag cannot be told apart from it by row
         if (lang && code && /^\s*\n/.test(code.text) && code.text.trim()) {
