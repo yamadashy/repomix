@@ -19,6 +19,12 @@
       matchDepTypes: ['peerDependencies'],
       enabled: false,
     },
+    // Avoid forcing local Terraform CLI upgrades with every release.
+    {
+      matchManagers: ['terraform'],
+      matchDepTypes: ['required_version'],
+      enabled: false,
+    },
     // Root package.json
     {
       matchFileNames: ['package.json'],
