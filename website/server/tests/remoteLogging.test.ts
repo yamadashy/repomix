@@ -86,6 +86,27 @@ test.each([
   ['repository o.git or o not found', 'repository [redacted] or [redacted] not found', 'https://example.com/o'],
   [`repository '${url}' not found`, 'repository [redacted] not found'],
   ['Remote branch up not found in upstream origin', 'Remote branch [redacted] not found in upstream origin'],
+  [
+    "Remote branch feature'private'tail not found",
+    'Remote branch [redacted] not found',
+    "https://example.invalid/owner/repo/tree/feature'private'tail",
+  ],
+  // Bitbucket's at parameter preserves slashes in the branch and its clone path starts with scm/.
+  ...['feature/owner/repo/private', 'feature/scm/owner/repo/private'].map((branch) => [
+    `Remote branch ${branch} not found`,
+    'Remote branch [redacted] not found',
+    `https://example.invalid/projects/owner/repos/repo?at=${branch}`,
+  ]),
+  [
+    'Branch repo not found in owner/repo',
+    'Branch [redacted] not found in [redacted]',
+    'https://example.invalid/owner/repo/tree/repo',
+  ],
+  [
+    'cannot reach https://example.invalid/owner/repo.git',
+    'cannot reach [redacted]',
+    'https://example.invalid/owner/repo/tree/https',
+  ],
   [`Authentication failed for "${url}"`, 'Authentication failed for [redacted]'],
   [`unable to access ${url}: Connection timed out`, 'unable to access [redacted] Connection timed out'],
   [
