@@ -22,6 +22,30 @@
   order: 1;
 }
 
+/* Keep the full link height when long translations need two lines. */
+.VPNavBar .VPNavBarMenuLink {
+  height: var(--vp-nav-height);
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* At 960px the sidebar and GitHub star button start sharing the header. */
+@media (960px <= width < 1080px) {
+  .VPNavBar.has-sidebar .VPNavBarMenuLink {
+    padding-inline: 6px;
+  }
+
+  .VPNavBar.has-sidebar .DocSearch-Button-Keys {
+    display: none;
+  }
+
+  .VPNavBar.has-sidebar .DocSearch-Button-Placeholder {
+    padding-right: 0;
+  }
+}
+
 /* Use the darker brand shade for small link text on a white background. */
 :root:not(.dark) .edit-link-button {
   color: var(--vp-c-brand-3);

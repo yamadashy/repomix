@@ -48,9 +48,9 @@ onUnmounted(() => {
     justify-content: center;
     box-sizing: border-box;
     height: var(--vp-nav-height);
-    /* 130px iframe + 12px padding on each side */
-    width: 154px;
-    padding: 0 12px;
+    /* Reserve the iframe width before mount, with up to 12px of space on each side. */
+    min-width: 130px;
+    flex-basis: 154px;
   }
 }
 
