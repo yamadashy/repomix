@@ -743,7 +743,7 @@ yarn global upgrade repomix
 bun update -g repomix
 ```
 
-Using `npx repomix` is generally more convenient as it always uses the latest version.
+If `npx repomix` runs an older installed or cached version, use `npx repomix@latest` to request the latest release.
 
 ### Remote Repository Processing
 
