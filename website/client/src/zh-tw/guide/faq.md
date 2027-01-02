@@ -209,7 +209,7 @@ repomix --init
 
 ### Repomix 支援 C#、Python、Java、Go、Rust 或其他語言的 repository 嗎？
 
-支援。Repomix 會讀取專案檔案並將其格式化為適合 AI 工具使用的內容，因此可以打包任何程式語言編寫的儲存庫。CLI 需要 Node.js 22.18.0 或更高版本。一些進階功能，例如基於 Tree-sitter 的程式碼壓縮，會取決於對應語言的 解析器 支援情況。執行環境需求請參閱[安裝](/zh-tw/guide/installation)。
+支援。Repomix 會讀取專案檔案並將其格式化為適合 AI 工具使用的內容，因此可以打包任何程式語言編寫的儲存庫。CLI 需要 Node.js 22.18.0 或更高版本。一些進階功能，例如基於 Tree-sitter 的程式碼壓縮，會取決於對應語言的解析器支援情況。執行環境需求請參閱[安裝](/zh-tw/guide/installation)。
 
 ### 可以將 Repomix 與 Hermes Agent、OpenClaw 或其他 MCP 相容 agent 一起使用嗎？
 
@@ -249,7 +249,7 @@ npx skills add yamadashy/repomix --skill repomix-explorer
 
 ### 如何用 Repomix 幫助 AI 助理理解新的 library 或 framework？
 
-打包該程式庫的儲存庫 或文件，然後把輸出作為參考資料交給 AI 助理：
+打包該程式庫的儲存庫或文件，然後把輸出作為參考資料交給 AI 助理：
 
 ```bash
 npx repomix --remote owner/repo
@@ -280,7 +280,7 @@ repomix --include "src/**/*.ts,docs/**/*.md"
 
 ### Repository 大小有限制嗎？
 
-CLI 沒有固定的儲存庫大小限制，但非常大的儲存庫可能會受到記憶體、檔案大小，以及 AI 工具上傳和上下文限制的影響。對於大型專案，建議先使用目標明確的 包含模式，檢查 token 數較多的檔案，並在需要時拆分輸出：
+CLI 沒有固定的儲存庫大小限制，但非常大的儲存庫可能會受到記憶體、檔案大小，以及 AI 工具上傳和上下文限制的影響。對於大型專案，建議先使用目標明確的包含模式，檢查 token 數較多的檔案，並在需要時拆分輸出：
 
 ```bash
 repomix --token-count-tree 1000
