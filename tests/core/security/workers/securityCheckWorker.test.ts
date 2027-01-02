@@ -6,15 +6,16 @@ describe('securityCheck', () => {
   const config: SecretLintCoreConfig = createSecretLintConfig();
 
   test('should detect DigitalOcean tokens with the recommended preset', async () => {
-    const token = `dop_v1_${'a'.repeat(64)}`;
-    expect(await runSecretLint('example.txt', token, 'file', config)).not.toBeNull();
+    // Secretlint skips dummy values with long repeated or sequential runs.
+    const tokenBody = '84fcf00e8fbc0d069d80ee08a40bd0488abdb50865cb2e83b4d2be1a0dbe2771';
+    expect(await runSecretLint('example.txt', `dop_v1_${tokenBody}`, 'file', config)).not.toBeNull();
   });
 
   test('should check the checksum of classic GitHub tokens', async () => {
-    // The base62 CRC32 checksum of 30 lowercase a characters is 1yLcDB.
-    const prefix = `ghp_${'a'.repeat(30)}`;
-    expect(await runSecretLint('example.md', `${prefix}1yLcDB`, 'file', config)).not.toBeNull();
-    expect(await runSecretLint('example.md', `${prefix}1yLcDC`, 'file', config)).toBeNull();
+    const tokenBody = 'Repomixc94a2c9dc69eb4a0df64a6d';
+    // The base62-encoded CRC32 of this 30-character body is 2MPZ4t.
+    expect(await runSecretLint('example.md', `ghp_${tokenBody}2MPZ4t`, 'file', config)).not.toBeNull();
+    expect(await runSecretLint('example.md', `ghp_${tokenBody}2MPZ4u`, 'file', config)).toBeNull();
   });
 
   test('should detect a GCP service account key only in JSON files', async () => {
