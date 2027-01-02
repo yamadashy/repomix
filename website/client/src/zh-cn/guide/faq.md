@@ -276,7 +276,7 @@ repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-将这些模式保存到 `repomix.config.json` 中，以便团队成员生成相同的输出。
+将这些模式保存到 `repomix.config.json` 中，以便团队成员生成相同的输出。Repomix 会将 `--include` 指定的模式与配置文件中 `include` 列表里的模式合并。如果想在每次运行时单独限定文件范围，请不要在共享配置中设置 `include`。
 
 ### 仓库大小有限制吗？
 

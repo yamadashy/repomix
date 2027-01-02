@@ -276,7 +276,7 @@ Wenn nur bestimmte Quell- oder Dokumentationspfade bleiben sollen, verwenden Sie
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Speichern Sie diese Muster in `repomix.config.json`, damit das ganze Team dieselbe Ausgabe erhält.
+Speichern Sie diese Muster in `repomix.config.json`, damit das ganze Team dieselbe Ausgabe erhält. Repomix kombiniert die mit `--include` angegebenen Muster mit denen aus der `include`-Liste in der Konfigurationsdatei. Wenn Sie die Dateiauswahl für jeden Lauf einzeln eingrenzen möchten, lassen Sie `include` in der gemeinsamen Konfiguration weg.
 
 ### Gibt es ein Größenlimit für Repositories?
 

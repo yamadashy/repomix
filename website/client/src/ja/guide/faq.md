@@ -276,7 +276,7 @@ repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-チーム全員が同じ出力を得られるように、これらのパターンを `repomix.config.json` に保存します。
+チーム全員が同じ出力を得られるように、これらのパターンを `repomix.config.json` に保存します。Repomix は、設定ファイルの `include` にあるパターンと `--include` で指定したパターンを組み合わせて使います。実行ごとに対象ファイルを絞り込む場合は、共有設定に `include` を指定しないでください。
 
 ### リポジトリサイズに制限はありますか？
 

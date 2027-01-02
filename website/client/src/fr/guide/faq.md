@@ -276,7 +276,7 @@ Utilisez `--include` pour ne garder que certains chemins de code source ou de do
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Enregistrez ces motifs dans `repomix.config.json` pour que toute l'équipe obtienne la même sortie.
+Enregistrez ces motifs dans `repomix.config.json` pour que toute l'équipe obtienne la même sortie. Repomix combine les motifs de `--include` avec ceux de la liste `include` du fichier de configuration. Pour restreindre la sélection de fichiers à chaque exécution, omettez `include` dans la configuration partagée.
 
 ### Existe-t-il une limite de taille de dépôt ?
 

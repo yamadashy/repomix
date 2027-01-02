@@ -276,7 +276,7 @@ Yalnızca belirli kaynak kodu veya belge yollarını tutmak için `--include` ku
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Tüm ekibin aynı çıktıyı alması için bu kalıpları `repomix.config.json` dosyasına kaydedin.
+Tüm ekibin aynı çıktıyı alması için bu kalıpları `repomix.config.json` dosyasına kaydedin. Repomix, `--include` ile belirtilen kalıpları yapılandırma dosyasındaki `include` listesinde yer alan kalıplarla birleştirir. Her çalıştırmada dosya seçimini ayrı ayrı daraltmak istiyorsanız ortak yapılandırmada `include` belirtmeyin.
 
 ### Repository size limit var mı?
 

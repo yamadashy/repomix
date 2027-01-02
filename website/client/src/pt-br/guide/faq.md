@@ -276,7 +276,7 @@ Use `--include` quando quiser manter apenas caminhos específicos de código-fon
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Salve esses padrões em `repomix.config.json` para que toda a equipe gere a mesma saída.
+Salve esses padrões em `repomix.config.json` para que toda a equipe gere a mesma saída. O Repomix combina os padrões de `--include` com os da lista `include` do arquivo de configuração. Para restringir a seleção de arquivos a cada execução, omita `include` da configuração compartilhada.
 
 ### Existe limite de tamanho de repositório?
 

@@ -276,7 +276,7 @@ Usa `--include` cuando quieras conservar solo rutas específicas de código o do
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Guarda estos patrones en `repomix.config.json` para que todo el equipo genere la misma salida.
+Guarda estos patrones en `repomix.config.json` para que todo el equipo genere la misma salida. Repomix combina los patrones de `--include` con los de la lista `include` del archivo de configuración. Si quieres limitar la selección de archivos en cada ejecución, omite `include` en la configuración compartida.
 
 ### ¿Hay un límite de tamaño de repositorio?
 

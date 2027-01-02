@@ -276,7 +276,7 @@ Gunakan `--include` jika hanya ingin mempertahankan jalur tertentu untuk kode su
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Simpan pola ini di `repomix.config.json` agar semua anggota tim menghasilkan output yang sama.
+Simpan pola ini di `repomix.config.json` agar semua anggota tim menghasilkan output yang sama. Repomix menggabungkan pola dari `--include` dengan pola dalam daftar `include` di file konfigurasi. Jika ingin membatasi pilihan file setiap kali menjalankan Repomix, jangan cantumkan `include` dalam konfigurasi bersama.
 
 ### Apakah ada batas ukuran repository?
 

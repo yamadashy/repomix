@@ -180,7 +180,7 @@ Use `--include` when you want to keep only specific source or documentation path
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-For team workflows, store these patterns in `repomix.config.json` so everyone generates the same output.
+For team workflows, store these patterns in `repomix.config.json` so everyone generates the same output. Repomix combines `--include` patterns with those in the config file's `include` list. To narrow the selection for each run, omit `include` from the shared config.
 
 ### Is there a repository size limit?
 

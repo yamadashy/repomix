@@ -276,7 +276,7 @@ repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-팀 전체가 같은 출력을 얻을 수 있도록 이 패턴을 `repomix.config.json`에 저장하세요.
+팀 전체가 같은 출력을 얻을 수 있도록 이 패턴을 `repomix.config.json`에 저장하세요. Repomix는 `--include`로 지정한 패턴과 설정 파일의 `include` 목록에 있는 패턴을 함께 적용합니다. 실행할 때마다 대상 파일의 범위를 좁히려면 공유 설정에서 `include`를 생략하세요.
 
 ### 저장소 크기 제한이 있나요?
 

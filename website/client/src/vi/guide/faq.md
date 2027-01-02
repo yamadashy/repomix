@@ -276,7 +276,7 @@ Dùng `--include` khi bạn chỉ muốn giữ một số đường dẫn cụ t
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
-Lưu các mẫu này vào `repomix.config.json` để cả nhóm tạo được cùng một đầu ra.
+Lưu các mẫu này vào `repomix.config.json` để cả nhóm tạo được cùng một đầu ra. Repomix kết hợp các mẫu được chỉ định qua `--include` với các mẫu trong danh sách `include` của tệp cấu hình. Nếu muốn giới hạn phạm vi tệp cho từng lần chạy, hãy bỏ `include` khỏi cấu hình dùng chung.
 
 ### Có giới hạn kích thước repository không?
 
