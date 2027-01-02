@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RawFile } from '../../../src/core/file/fileTypes.js';
 import type { GitDiffResult } from '../../../src/core/git/gitDiffHandle.js';
 import { getSecurityCheckMaxWorkerThreads, runSecurityCheck } from '../../../src/core/security/securityCheck.js';
-import securityCheckWorker from '../../../src/core/security/workers/securityCheckWorker.js';
+import securityCheckWorker, { type SecurityCheckTask } from '../../../src/core/security/workers/securityCheckWorker.js';
 import { logger, repomixLogLevels } from '../../../src/shared/logger.js';
 import type { WorkerOptions } from '../../../src/shared/processConcurrency.js';
 import { silenceLogger } from '../../testing/loggerDoubles.js';
@@ -220,19 +220,30 @@ describe('runSecurityCheck', () => {
     expect(logger.trace).toHaveBeenCalledWith(expect.stringContaining('Security check completed in'));
   });
 
-  it('should process files in parallel', async () => {
-    const startTime = Date.now();
+  it('starts a second batch before the first batch finishes', async () => {
+    const files = Array.from({ length: 101 }, (_, i) => ({ path: `file${i}.js`, content: '' }));
+    let releaseBatches: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseBatches = resolve;
+    });
+    let startedBatches = 0;
+    const initTaskRunner = inlineInitTaskRunner(async ({ items }: SecurityCheckTask) => {
+      startedBatches++;
+      await gate;
+      return items.map(({ filePath, type }) => ({ filePath, type, messages: ['test finding'] }));
+    });
 
-    await runSecurityCheck(mockFiles, () => {}, undefined, undefined, {
-      initTaskRunner: mockInitTaskRunner,
+    const checking = runSecurityCheck(files, () => {}, undefined, undefined, {
+      initTaskRunner,
       getProcessConcurrency: mockGetProcessConcurrency,
     });
 
-    const endTime = Date.now();
-    const duration = endTime - startTime;
+    // A soft assertion lets us release and await the batches even if dispatch becomes sequential.
+    expect.soft(startedBatches).toBeGreaterThanOrEqual(2);
+    releaseBatches();
 
-    // Parallel processing should be faster than sequential
-    expect(duration).toBeLessThan(1000); // Adjust threshold as needed
+    const results = await checking;
+    expect(results.map((result) => result.filePath)).toEqual(files.map((file) => file.path));
   });
 
   it('should not modify original files', async () => {
