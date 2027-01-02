@@ -1,4 +1,4 @@
-import type { DefaultTheme, UserConfigFn } from 'vitepress';
+import type { DefaultTheme, UserConfig, UserConfigFn } from 'vitepress';
 import { configDe } from './config/configDe';
 
 // Cloudflare production deploys must inject a real Turnstile site key.
@@ -27,25 +27,45 @@ import { configFr } from './config/configFr';
 import { configHi } from './config/configHi';
 import { configId } from './config/configId';
 import { configIt } from './config/configIt';
-import { configJa } from './config/configJa';
+import { configJa, configJaSearch } from './config/configJa';
 import { configKo } from './config/configKo';
 import { configPtBr } from './config/configPtBr';
 import { configRu } from './config/configRu';
 import { configShard } from './config/configShard';
 import { configTr } from './config/configTr';
 import { configVi } from './config/configVi';
-import { configZhCn } from './config/configZhCn';
-import { configZhTw } from './config/configZhTw';
+import { configZhCn, configZhCnSearch } from './config/configZhCn';
+import { configZhTw, configZhTwSearch } from './config/configZhTw';
 import { prepareLastUpdated } from './config/lastUpdated';
+import { tokenizeSearch } from './config/searchTokenizer';
+
+// VitePress reads MiniSearch options from the active theme. The locales map
+// supplies translations. Require every pair to avoid matching 私有仓库 on 仓库 alone.
+const withCjkSearch = (
+  config: UserConfig<DefaultTheme.Config>,
+  locales: DefaultTheme.LocalSearchOptions['locales'],
+): UserConfig<DefaultTheme.Config> => ({
+  ...config,
+  themeConfig: {
+    ...config.themeConfig,
+    search: {
+      provider: 'local',
+      options: {
+        locales,
+        miniSearch: { options: { tokenize: tokenizeSearch }, searchOptions: { combineWith: 'AND' } },
+      },
+    },
+  },
+});
 
 const config: UserConfigFn<DefaultTheme.Config> = ({ command }) => ({
   ...configShard,
   lastUpdated: prepareLastUpdated(command),
   locales: {
     root: { label: 'English', ...configEnUs },
-    'zh-cn': { label: '简体中文', ...configZhCn },
-    'zh-tw': { label: '繁體中文', ...configZhTw },
-    ja: { label: '日本語', ...configJa },
+    'zh-cn': { label: '简体中文', ...withCjkSearch(configZhCn, configZhCnSearch) },
+    'zh-tw': { label: '繁體中文', ...withCjkSearch(configZhTw, configZhTwSearch) },
+    ja: { label: '日本語', ...withCjkSearch(configJa, configJaSearch) },
     es: { label: 'Español', ...configEs },
     'pt-br': { label: 'Português', ...configPtBr },
     ko: { label: '한국어', ...configKo },

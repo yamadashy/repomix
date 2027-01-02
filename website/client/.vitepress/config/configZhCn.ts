@@ -70,7 +70,7 @@ export const configZhCn = defineConfig({
 });
 
 export const configZhCnSearch: DefaultTheme.LocalSearchOptions['locales'] = {
-  'zh-CN': {
+  'zh-cn': {
     translations: {
       button: {
         buttonText: '搜索',
