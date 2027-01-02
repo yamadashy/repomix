@@ -15,7 +15,7 @@ description: Reference every Repomix CLI option for input, output, file selectio
 | `--verbose` | Enable detailed debug logging (shows file processing, token counts, and configuration details) |
 | `--quiet` | Suppress all console output except errors (useful for scripting) |
 | `--stdout` | Write packed output directly to stdout instead of a file (suppresses all logging) |
-| `--stdin` | Read file paths from stdin, one per line (specified files are processed directly) |
+| `--stdin` | Read file paths from stdin, one per line (specified files are filtered by `include` when set and by ignore patterns) |
 | `--copy` | Copy the generated output to system clipboard after processing |
 | `--token-count-tree [threshold]` | Show file tree with token counts; optional threshold to show only files with ≥N tokens (e.g., `--token-count-tree 100`) |
 | `--top-files-len <number>` | Number of largest files to show in summary (default: `5`) |
