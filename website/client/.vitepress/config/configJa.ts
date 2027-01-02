@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configJa = defineConfig({
   lang: 'ja',
   description: 'コードベースをAIフレンドリーな形式にパッケージング',
   themeConfig: {
+    editLink: createEditLink('このページを編集'),
     nav: [
       // guide
       { text: '使い方', link: '/ja/guide/', activeMatch: '^/ja/guide/' },

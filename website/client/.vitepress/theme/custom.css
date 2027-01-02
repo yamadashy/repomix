@@ -22,6 +22,15 @@
   order: 1;
 }
 
+/* Use the darker brand shade for small link text on a white background. */
+:root:not(.dark) .edit-link-button {
+  color: var(--vp-c-brand-3);
+}
+
+.VPDocFooter .edit-link-button:hover {
+  text-decoration: underline;
+}
+
 .hero-description__accent {
   color: var(--vp-c-brand-1);
 }

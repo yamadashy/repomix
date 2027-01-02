@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configTr = defineConfig({
   lang: 'tr',
   description: 'Kod tabanınızı yapay zeka dostu formatlara dönüştürün',
   themeConfig: {
+    editLink: createEditLink('Bu sayfayı düzenle'),
     nav: [
       { text: 'Rehber', link: '/tr/guide/', activeMatch: '^/tr/guide/' },
       {

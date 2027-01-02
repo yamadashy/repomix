@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configEnUs = defineConfig({
   lang: 'en-US',
   description: 'Pack your codebase into AI-friendly formats',
   themeConfig: {
+    editLink: createEditLink('Edit this page'),
     nav: [
       { text: 'Guide', link: '/guide/', activeMatch: '^/guide/' },
       {

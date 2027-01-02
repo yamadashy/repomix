@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configHi = defineConfig({
   lang: 'hi',
   description: 'अपने कोडबेस को AI-फ्रेंडली फॉर्मेट में पैकेज करें',
   themeConfig: {
+    editLink: createEditLink('इस पेज को संपादित करें'),
     nav: [
       { text: 'गाइड', link: '/hi/guide/', activeMatch: '^/hi/guide/' },
       {

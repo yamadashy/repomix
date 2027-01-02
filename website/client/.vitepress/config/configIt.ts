@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configIt = defineConfig({
   lang: 'it-IT',
   description: "Impacchetta il tuo codice in formati adatti all'IA",
   themeConfig: {
+    editLink: createEditLink('Modifica questa pagina'),
     nav: [
       { text: 'Guida', link: '/it/guide/', activeMatch: '^/it/guide/' },
       {
