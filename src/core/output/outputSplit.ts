@@ -208,25 +208,41 @@ export const generateSplitOutputParts = async ({
   }
 
   const parts: OutputSplitPart[] = [];
-  let currentGroups: OutputSplitGroup[] = [];
-  let currentContent = '';
-  let currentBytes = 0;
+  let currentPart: OutputSplitPart | undefined;
 
   // Groups are processed via a queue so an oversized group can be replaced in place by its
   // finer-grained subdivisions (see below) and re-evaluated without special-casing the loop.
   const queue: OutputSplitGroup[] = [...groups];
 
-  const finalizeCurrentPart = () => {
-    parts.push({
-      index: parts.length + 1,
-      filePath: buildSplitOutputFilePath(baseConfig.output.filePath, parts.length + 1),
-      content: currentContent,
-      byteLength: currentBytes,
-      groups: currentGroups,
-    });
-    currentGroups = [];
-    currentContent = '';
-    currentBytes = 0;
+  const render = (partGroups: OutputSplitGroup[], partIndex: number) =>
+    renderGroups(
+      partGroups,
+      partIndex,
+      rootDirs,
+      baseConfig,
+      gitDiffResult,
+      gitLogResult,
+      filePathsByRoot,
+      emptyDirPaths,
+      deps.generateOutput,
+    );
+
+  const finalizePart = async (part: OutputSplitPart) => {
+    // Try one merge per completed part, keeping directory groups intact. The sum is
+    // only a filter: formatting (e.g. Markdown fences) can grow when parts combine.
+    const target = parts.find((p) => p.byteLength + part.byteLength <= maxBytesPerPart);
+    if (target) {
+      const combined = [...target.groups, ...part.groups];
+      const content = await render(combined, target.index);
+      const byteLength = getUtf8ByteLength(content);
+      if (byteLength <= maxBytesPerPart) {
+        target.groups = combined;
+        target.content = content;
+        target.byteLength = byteLength;
+        return;
+      }
+    }
+    parts.push(part);
   };
 
   // Note: Measuring each part exactly means rendering all groups accumulated so far, giving a
@@ -239,39 +255,30 @@ export const generateSplitOutputParts = async ({
   //    a file tree structure and template formatting (XML/Markdown) that vary non-linearly.
   // 2. Headers, footers, and file tree size change based on the combination of groups.
   // 3. For typical repositories with ~10-20 top-level directories, this is acceptable.
-  // If performance becomes an issue, consider caching each group's standalone render size (their
-  // sum is an upper bound on the combined size, since shared tree structure and fixed overhead
-  // are only counted once when combined) to skip the exact render when a part clearly fits, and
-  // fall back to an exact render only near the limit so correctness is preserved.
   while (queue.length > 0) {
     const group = queue.shift() as OutputSplitGroup;
     const partIndex = parts.length + 1;
-    const nextGroups = [...currentGroups, group];
+    const nextGroups: OutputSplitGroup[] = [...(currentPart?.groups ?? []), group];
     progressCallback(`Generating output... (part ${partIndex}) ${pc.dim(`evaluating ${group.rootEntry}`)}`);
-    const nextContent = await renderGroups(
-      nextGroups,
-      partIndex,
-      rootDirs,
-      baseConfig,
-      gitDiffResult,
-      gitLogResult,
-      filePathsByRoot,
-      emptyDirPaths,
-      deps.generateOutput,
-    );
+    const nextContent = await render(nextGroups, partIndex);
     const nextBytes = getUtf8ByteLength(nextContent);
 
     if (nextBytes <= maxBytesPerPart) {
-      currentGroups = nextGroups;
-      currentContent = nextContent;
-      currentBytes = nextBytes;
+      currentPart = {
+        index: partIndex,
+        filePath: buildSplitOutputFilePath(baseConfig.output.filePath, partIndex),
+        content: nextContent,
+        byteLength: nextBytes,
+        groups: nextGroups,
+      };
       continue;
     }
 
     // The group does not fit alongside what is already accumulated: flush the current part
     // and retry this group on a fresh part.
-    if (currentGroups.length > 0) {
-      finalizeCurrentPart();
+    if (currentPart) {
+      await finalizePart(currentPart);
+      currentPart = undefined;
       queue.unshift(group);
       continue;
     }
@@ -291,8 +298,8 @@ export const generateSplitOutputParts = async ({
     );
   }
 
-  if (currentGroups.length > 0) {
-    finalizeCurrentPart();
+  if (currentPart) {
+    await finalizePart(currentPart);
   }
 
   return parts;
