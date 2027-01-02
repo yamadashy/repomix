@@ -83,7 +83,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@repomix/strip-comments": "^3.1.0",
     "@repomix/tree-sitter-wasms": "^0.1.20",
-    "@secretlint/core": "^15.1.0",
+    "@secretlint/core": "^15.2.0",
     "chokidar": "^6.0.1",
     "commander": "^15.1.0",
     "git-url-parse": "^17.0.0",
@@ -95,7 +95,7 @@
     "jiti": "^2.7.0",
     "jschardet": "^4.1.0",
     "json5": "^2.2.3",
-    "minimatch": "^11.0.21",
+    "minimatch": "^11.0.27",
     "picocolors": "^1.1.1",
     "picospinner": "^3.1.2",
     "tar": "^8.1.12",
@@ -106,8 +106,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@secretlint/types": "^15.1.0",
+    "@biomejs/biome": "^2.6.12",
+    "@secretlint/types": "^15.2.0",
     "@types/node": "^26.6.12",
     "@valibot/to-json-schema": "^1.8.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -116,10 +116,10 @@
     "git-up": "^9.0.0",
     "oxlint": "^1.99.0",
     "rimraf": "^6.1.6",
-    "secretlint": "^15.1.0",
+    "secretlint": "^15.2.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "engines": {
