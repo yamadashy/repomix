@@ -249,3 +249,4 @@ Google도 컨텍스트를 먼저 모두 제공하고, 지시나 질문은 맨 �
 - [사용자 정의 지시사항](/ko/guide/custom-instructions) - 출력에 컨텍스트와 가이드라인 추가
 - [사용 사례](/ko/guide/use-cases) - AI 지원 워크플로우의 실제 예시
 - [코드 압축](/ko/guide/code-compress) - 대규모 코드베이스의 토큰 수 줄이기
+- [FAQ 및 문제 해결](/ko/guide/faq) - 설정, 개인정보 보호, 토큰 사용량에 관한 자주 묻는 질문과 답변

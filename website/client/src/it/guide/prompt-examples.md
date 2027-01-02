@@ -249,3 +249,4 @@ Anche Google consiglia di fornire prima tutto il contesto e di mettere le istruz
 - [Istruzioni Personalizzate](/it/guide/custom-instructions) - Aggiungere contesto e direttive all'output
 - [Casi d'Uso](/it/guide/use-cases) - Esempi reali di workflow assistiti dall'IA
 - [Compressione Codice](/it/guide/code-compress) - Ridurre il conteggio token per grandi codebase
+- [FAQ e risoluzione dei problemi](/it/guide/faq) - Risposte alle domande frequenti su configurazione, privacy e uso dei token

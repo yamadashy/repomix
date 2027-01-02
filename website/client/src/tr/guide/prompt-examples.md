@@ -249,3 +249,4 @@ Google da önce bağlamın tamamını vermenizi, talimatlarınızı veya sorunuz
 - [Özel Talimatlar](/tr/guide/custom-instructions) - Çıktınıza bağlam ve yönergeler ekleyin
 - [Kullanım Senaryoları](/tr/guide/use-cases) - AI destekli iş akışlarının gerçek dünya örnekleri
 - [Kod Sıkıştırma](/tr/guide/code-compress) - Büyük kod tabanları için token sayısını azaltın
+- [SSS ve sorun giderme](/tr/guide/faq) - Kurulum, gizlilik ve token kullanımı hakkında sık sorulan soruların yanıtları

@@ -1,17 +1,17 @@
 ---
 title: FAQ और समस्या निवारण
-description: Repomix में private repositories, C# और Python support, MCP-compatible agents, output formats, token reduction, security checks और AI workflows के बारे में आम सवालों के जवाब।
+description: Repomix में निजी रिपॉजिटरी, रिमोट GitHub रिपॉजिटरी, C# और Python के समर्थन, MCP-संगत एजेंटों, आउटपुट फॉर्मेट, टोकन की खपत घटाने, सुरक्षा जाँच और AI वर्कफ़्लो के बारे में आम सवालों के जवाब।
 ---
 
 # FAQ और समस्या निवारण
 
-यह पेज सही Repomix workflow चुनने, बड़े output को कम करने और AI assistants के लिए codebase context तैयार करने में मदद करता है।
+यह पेज सही Repomix वर्कफ़्लो चुनने, आउटपुट का आकार घटाने और AI असिस्टेंट के लिए कोडबेस का संदर्भ तैयार करने में मदद करता है।
 
 ## आम सवाल
 
 ### Repomix किस काम आता है?
 
-Repomix repository को एक AI-friendly file में pack करता है। आप ChatGPT, Claude, Gemini या दूसरे assistants को code review, bug investigation, refactoring, documentation और onboarding के लिए पूरा codebase context दे सकते हैं।
+Repomix रिपॉजिटरी को एक ऐसी फ़ाइल में पैक करता है जिसे AI असिस्टेंट आसानी से पढ़ सकता है। इससे अलग-अलग फ़ाइलें हाथ से कॉपी किए बिना असिस्टेंट को कोडबेस की व्यापक जानकारी मिलती है। यह कोड और आर्किटेक्चर की समीक्षा, बग की जाँच, रिफ़ैक्टरिंग की योजना बनाने, नए सदस्यों को प्रोजेक्ट समझाने, दस्तावेज़ तैयार करने और सुरक्षा विश्लेषण में काम आता है।
 
 ### Claude Code, Grok Build (पहले Cursor) या GitHub कनेक्टर के साथ भी क्या Repomix की ज़रूरत है?
 
@@ -47,17 +47,17 @@ Repomix बेहतर विकल्प है जब आप:
 
 ### क्या Repomix private repositories के साथ काम करता है?
 
-हाँ। जिस checkout तक आपकी machine की access है, उसमें Repomix local रूप से चलाएँ:
+हाँ। जिस चेकआउट तक आपके कंप्यूटर की पहुँच है, उसमें Repomix को स्थानीय रूप से चलाएँ:
 
 ```bash
 repomix
 ```
 
-Generated file को किसी external AI service से share करने से पहले ज़रूर review करें।
+Repomix आपके कंप्यूटर के फ़ाइल सिस्टम और Git की सेटिंग का उपयोग करता है। बनी हुई फ़ाइल को किसी बाहरी AI सेवा के साथ साझा करने से पहले ज़रूर जाँचें।
 
 ### क्या public GitHub repository को clone किए बिना process किया जा सकता है?
 
-हाँ। `--remote` के साथ shorthand या full URL दें:
+हाँ। `--remote` के साथ संक्षिप्त रूप `owner/repo` या पूरा URL दें:
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ GitHub URL में ब्रांच, टैग या कमिट बता
 
 ### कौन सा output format चुनना चाहिए?
 
-अगर निश्चित न हों तो default XML से शुरू करें। Readable conversations के लिए Markdown, automation के लिए JSON और maximum compatibility के लिए plain text उपयोग करें।
+अगर तय नहीं कर पा रहे हैं, तो डिफ़ॉल्ट फॉर्मेट XML से शुरू करें।
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-देखें [Output Formats](/hi/guide/output)।
+Claude और टैग से व्यवस्थित संदर्भ को अच्छी तरह समझने वाले अन्य मॉडलों के लिए XML चुनें। अगर किसी व्यक्ति को फ़ाइल पढ़नी या संपादित करनी है, तो Markdown चुनें। किसी दूसरे प्रोग्राम में आउटपुट का उपयोग करने के लिए JSON और सबसे सरल फॉर्मेट के लिए प्लेन टेक्स्ट चुनें।
 
 ### आउटपुट फॉर्मेट कैसे बदलें?
 
@@ -110,7 +109,7 @@ repomix --style plain
 
 ### `--compress` क्या करता है?
 
-`--compress` imports, exports, classes, functions और interfaces जैसी महत्वपूर्ण structure रखता है, लेकिन कई implementation details हटा देता है। यह architecture समझाने के लिए उपयोगी है।
+`--compress` Tree-sitter की मदद से इम्पोर्ट, एक्सपोर्ट, क्लास, फंक्शन, इंटरफ़ेस और मेथड सिग्नेचर जैसी ज़रूरी संरचनाएँ रखता है और इम्प्लीमेंटेशन की बारीकियाँ हटा देता है। यह architecture समझाने के लिए उपयोगी है।
 
 ### क्या मुझे टिप्पणियाँ हटानी चाहिए?
 
@@ -122,11 +121,11 @@ repomix --style plain
 
 ### क्या CLI मेरा code upload करता है?
 
-Repomix CLI local रूप से चलता है और output file आपकी machine पर लिखता है। Website और browser extension workflows अलग हैं; [Privacy Policy](/hi/guide/privacy) देखें।
+Repomix CLI आपके कंप्यूटर पर चलता है और वहीं आउटपुट फ़ाइल लिखता है। वेबसाइट और ब्राउज़र एक्सटेंशन के काम करने का तरीका अलग है। इनका उपयोग करते समय [गोपनीयता नीति](/hi/guide/privacy) देखें।
 
 ### Repomix secrets को कैसे रोकता है?
 
-Repomix Secretlint-based safety checks उपयोग करता है। इसे extra protection मानें और output हमेशा खुद review करें।
+Repomix पैक करने से पहले Secretlint की मदद से संवेदनशील जानकारी की जाँच करता है। यह सुरक्षा की एक अतिरिक्त परत है। किसी AI प्रदाता को निजी कोड भेजने से पहले हमेशा आउटपुट की जाँच खुद करें।
 
 ### क्या मुझे पूरा निजी कोडबेस AI असिस्टेंट को भेजना चाहिए?
 
@@ -136,7 +135,7 @@ Repomix Secretlint-based safety checks उपयोग करता है। �
 
 ### Output में files क्यों missing हैं?
 
-Repomix `.gitignore`, default ignore rules और custom patterns का पालन करता है। `repomix.config.json`, `--ignore` और git ignore rules जाँचें। आम लॉक फ़ाइलें डिफ़ॉल्ट रूप से अनदेखा की जाती हैं। Repomix बाइनरी फ़ाइलों, 50 MB (डिफ़ॉल्ट सीमा, जिसे `input.maxFileSize` से बदला जा सकता है) से बड़ी फ़ाइलों और उन फ़ाइलों की सामग्री भी छोड़ देता है जिनमें सुरक्षा जांच को कोई सीक्रेट मिलता है।
+Repomix `.gitignore`, डिफ़ॉल्ट ignore नियमों और कस्टम पैटर्न का पालन करता है। `repomix.config.json`, `--ignore` और Git के ignore नियम जाँचें। आम लॉक फ़ाइलें डिफ़ॉल्ट रूप से अनदेखा की जाती हैं। Repomix बाइनरी फ़ाइलों, 50 MB (डिफ़ॉल्ट सीमा, जिसे `input.maxFileSize` से बदला जा सकता है) से बड़ी फ़ाइलों और उन फ़ाइलों की सामग्री भी छोड़ देता है जिनमें सुरक्षा जांच को कोई सीक्रेट मिलता है।
 
 Git की डिफ़ॉल्ट सेटिंग में `git ls-files | repomix --stdin` उन फ़ाइलों को बिना चेतावनी के छोड़ देता है जिनके नाम में गैर-ASCII अक्षर हों, जैसे `सेटिंग.ts`। इसकी जगह `git -c core.quotePath=false ls-files | repomix --stdin` का उपयोग करें।
 
@@ -192,11 +191,13 @@ repomix --ignore "dist/**,coverage/**,*.log"
 
 ### Team के लिए repeatable output कैसे बनाएँ?
 
-Shared configuration बनाएँ और commit करें:
+टीम की आउटपुट सेटिंग, फ़ाइलें शामिल करने और छोड़ने के पैटर्न और कस्टम निर्देश `repomix.config.json` में सहेजें और फ़ाइल को कमिट करें।
 
 ```bash
 repomix --init
 ```
+
+फिर लोकल डेवलपमेंट और CI दोनों में प्रोजेक्ट की एक ही रूट डायरेक्टरी से `repomix` चलाएँ।
 
 ### CI में Repomix का उपयोग कैसे करें?
 
@@ -208,17 +209,17 @@ repomix --init
 
 ### क्या Repomix C#, Python, Java, Go, Rust या अन्य languages के साथ काम करता है?
 
-हाँ। Repomix आपके project की files पढ़ता है और उन्हें AI tools के लिए format करता है, इसलिए यह किसी भी programming language वाले repository को pack कर सकता है। CLI चलाने के लिए Node.js 22.18.0 या नया version चाहिए। कुछ advanced features, जैसे Tree-sitter based code compression, language parser support पर निर्भर करते हैं।
+हाँ। Repomix आपके प्रोजेक्ट की फ़ाइलें पढ़कर उन्हें AI टूल के लिए तैयार करता है, इसलिए यह किसी भी प्रोग्रामिंग भाषा में लिखी गई रिपॉजिटरी को पैक कर सकता है। CLI चलाने के लिए Node.js 22.18.0 या नया वर्शन चाहिए। Tree-sitter से कोड कम्प्रेस करने जैसी कुछ उन्नत सुविधाएँ इस पर निर्भर हैं कि उस भाषा के लिए पार्सर उपलब्ध है या नहीं। सिस्टम की ज़रूरतें जानने के लिए [इंस्टॉलेशन](/hi/guide/installation) देखें।
 
 ### क्या मैं Repomix को Hermes Agent, OpenClaw या अन्य MCP-compatible agents के साथ उपयोग कर सकता हूँ?
 
-हाँ। Repomix MCP server के रूप में चल सकता है:
+हाँ। Repomix को MCP सर्वर के रूप में चलाने पर एजेंट सेशन के दौरान सीधे इसके टूल का उपयोग करके पैक किया गया कोड माँग सकता है।
 
 ```bash
 npx -y repomix --mcp
 ```
 
-Hermes Agent के लिए, `~/.hermes/config.yaml` में Repomix को stdio MCP server के रूप में जोड़ें:
+Hermes Agent के लिए, `~/.hermes/config.yaml` में Repomix को stdio MCP सर्वर के रूप में जोड़ें:
 
 ```yaml
 mcp_servers:
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-OpenClaw या अन्य MCP-compatible agents में, जहाँ external stdio MCP server configure किया जाता है वहाँ यही command और args इस्तेमाल करें। अगर आपका assistant Agent Skills format support करता है, तो [Repomix Explorer Skill](/hi/guide/repomix-explorer-skill) भी उपयोग कर सकते हैं।
+OpenClaw और दूसरे MCP-संगत एजेंटों में बाहरी stdio MCP सर्वर सेट करते समय यही कमांड और आर्ग्युमेंट दें। सही फॉर्मेट के लिए एजेंट का MCP दस्तावेज़ देखें।
+
+अगर आपका असिस्टेंट Agent Skills का समर्थन करता है, तो MCP सेट करने की जगह [Repomix Explorer Skill](/hi/guide/repomix-explorer-skill) इंस्टॉल कर सकते हैं। इससे आप अपनी भाषा में सवाल पूछकर लोकल या रिमोट रिपॉजिटरी को समझ सकते हैं।
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+इस गाइड में Hermes Agent के लिए `hermes skills install` कमांड भी है।
 
 Claude Code के लिए, इसकी जगह समर्पित Repomix Explorer प्लगइन का उपयोग करें:
 
@@ -240,14 +249,14 @@ Claude Code के लिए, इसकी जगह समर्पित Repom
 
 ### AI assistant को नई library या framework समझाने के लिए Repomix कैसे उपयोग करें?
 
-Library repository या उसके docs को pack करें और output को reference material के रूप में AI assistant को दें:
+लाइब्रेरी की रिपॉजिटरी या उसके दस्तावेज़ पैक करें और आउटपुट को संदर्भ के लिए AI असिस्टेंट को दें:
 
 ```bash
 npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-Repeated use के लिए reusable Agent Skills directory generate कर सकते हैं:
+Claude के साथ इस सामग्री का बार-बार उपयोग करने के लिए आप [Agent Skills](/hi/guide/agent-skills-generation) डायरेक्टरी बना सकते हैं।
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -255,34 +264,40 @@ npx repomix --remote owner/repo --skill-generate library-reference
 
 ### CSS, tests, build output या noisy files कैसे exclude करें?
 
-One-off commands के लिए `--ignore` इस्तेमाल करें:
+किसी एक कमांड के लिए `--ignore` इस्तेमाल करें:
 
 ```bash
 repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 ```
 
-सिर्फ specific source या docs paths रखने के लिए `--include` इस्तेमाल करें:
+सोर्स कोड या दस्तावेज़ों के सिर्फ़ कुछ खास पाथ रखने के लिए `--include` इस्तेमाल करें:
 
 ```bash
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+इन पैटर्न को `repomix.config.json` में सहेजें, ताकि पूरी टीम को एक जैसा आउटपुट मिले।
+
 ### क्या repository size limit है?
 
-CLI में fixed repository size limit नहीं है, लेकिन बहुत बड़े repositories memory, file size, या AI tool के upload और context limits से प्रभावित हो सकते हैं। बड़े projects में targeted include patterns से शुरुआत करें, token-heavy files देखें, और जरूरत हो तो output split करें:
+CLI में रिपॉजिटरी के आकार की कोई तय सीमा नहीं है। बहुत बड़ी रिपॉजिटरी के लिए उपलब्ध मेमोरी, फ़ाइलों का आकार और AI टूल की अपलोड और कॉन्टेक्स्ट सीमाएँ बाधा बन सकती हैं। बड़े प्रोजेक्ट में पहले include पैटर्न से दायरा छोटा करें, ज़्यादा टोकन वाली फ़ाइलें जाँचें और ज़रूरत पड़ने पर आउटपुट बाँटें।
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+किसी सार्वजनिक रिपॉजिटरी को जल्दी से देखने या छोटी फ़ाइलें अपलोड करने के लिए वेबसाइट सुविधाजनक है। बड़ी या निजी रिपॉजिटरी के लिए और टीम में एक ही प्रक्रिया दोहराने के लिए लोकल CLI का उपयोग करें।
+
 ### `--include` करने पर भी `node_modules`, build directories या ignored paths क्यों नहीं आते?
 
-`--include` Repomix द्वारा pack की जाने वाली files को narrow करता है, लेकिन ignore rules फिर भी लागू होते हैं। Files `.gitignore`, `.ignore`, `.repomixignore`, built-in default patterns या `repomix.config.json` से exclude हो सकती हैं। Advanced cases में `--no-gitignore` या `--no-default-patterns` उपयोग कर सकते हैं, लेकिन सावधानी रखें क्योंकि इससे dependencies, build artifacts और अन्य noisy files शामिल हो सकती हैं।
+`--include` से पैक की जाने वाली फ़ाइलों का दायरा छोटा होता है, लेकिन अनदेखा करने के नियम फिर भी लागू होते हैं। `.gitignore`, `.ignore`, `.repomixignore`, डिफ़ॉल्ट पैटर्न या `repomix.config.json` की वजह से फ़ाइलें छूट सकती हैं। पहले जाँचें कि किस नियम की वजह से ज़रूरी फ़ाइलें छूट रही हैं। ज़रूरत पड़ने पर `--no-gitignore` या `--no-default-patterns` उपयोग कर सकते हैं, लेकिन सावधानी रखें क्योंकि इससे निर्भरताएँ, बिल्ड से बनी फ़ाइलें और दूसरी गैर-ज़रूरी फ़ाइलें शामिल हो सकती हैं।
 
 ## संबंधित संसाधन
 
 - [बुनियादी उपयोग](/hi/guide/usage)
-- [Command Line Options](/hi/guide/command-line-options)
-- [Code Compression](/hi/guide/code-compress)
-- [Security](/hi/guide/security)
+- [कमांड लाइन विकल्प](/hi/guide/command-line-options)
+- [प्रॉम्प्ट उदाहरण](/hi/guide/prompt-examples)
+- [उपयोग के मामले](/hi/guide/use-cases)
+- [कोड कम्प्रेशन](/hi/guide/code-compress)
+- [सुरक्षा](/hi/guide/security)

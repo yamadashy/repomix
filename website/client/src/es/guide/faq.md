@@ -1,6 +1,6 @@
 ---
 title: FAQ y solución de problemas
-description: Respuestas a preguntas comunes sobre Repomix, repositorios privados, soporte para C# y Python, agentes compatibles con MCP, formatos de salida, reducción de tokens, seguridad y flujos de IA.
+description: Respuestas a preguntas comunes sobre Repomix, repositorios privados, repositorios remotos de GitHub, soporte para C# y Python, agentes compatibles con MCP, formatos de salida, reducción de tokens, seguridad y flujos de IA.
 ---
 
 # FAQ y solución de problemas
@@ -11,7 +11,7 @@ Esta página ayuda a elegir el flujo de trabajo adecuado de Repomix, reducir sal
 
 ### ¿Para qué sirve Repomix?
 
-Repomix empaqueta un repositorio en un único archivo amigable para IA. Esto permite compartir contexto completo de la base de código con ChatGPT, Claude, Gemini u otros asistentes para revisiones, depuración, refactorización, documentación y onboarding.
+Repomix empaqueta un repositorio en un único archivo para que un asistente de IA tenga una visión amplia del código sin que tengas que copiar archivos a mano. Es útil para revisar el código y la arquitectura, investigar errores, planificar refactorizaciones, incorporar a nuevos miembros al equipo, crear documentación y realizar análisis de seguridad.
 
 ### ¿Sigo necesitando Repomix si uso Claude Code, Grok Build (antes Cursor) o un conector de GitHub?
 
@@ -53,11 +53,11 @@ Sí. Ejecuta Repomix localmente dentro de un checkout al que tu máquina ya teng
 repomix
 ```
 
-Revisa el archivo generado antes de compartirlo con cualquier servicio externo de IA.
+Repomix usa el sistema de archivos y la configuración de Git de tu equipo. Revisa el archivo generado antes de compartirlo con cualquier servicio externo de IA.
 
 ### ¿Puede procesar repositorios públicos de GitHub sin clonarlos?
 
-Sí. Usa `--remote` con la forma corta o una URL completa:
+Sí. Usa `--remote` con la forma corta `owner/repo` o una URL completa:
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ Una URL de GitHub puede indicar una rama, una etiqueta o un commit. Si incluye l
 
 ### ¿Qué formato de salida debería usar?
 
-Usa XML por defecto. Usa Markdown para conversaciones legibles, JSON para automatización y texto plano para máxima compatibilidad. Cambia el formato con `--style`:
+Si tienes dudas, empieza con XML, el formato predeterminado.
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-Consulta [Formatos de salida](/es/guide/output).
+XML es adecuado para Claude y otros modelos que interpretan bien el contexto estructurado con etiquetas. Usa Markdown si alguien va a leer o editar el archivo, JSON si lo va a procesar otro programa y texto plano si necesitas el formato más sencillo.
 
 ### ¿Cómo cambio el formato de salida?
 
@@ -110,7 +109,7 @@ Empaqueta solo las carpetas sobre las que trata tu pregunta y luego reduce lo qu
 
 ### ¿Qué hace `--compress`?
 
-`--compress` conserva estructura importante como imports, exports, clases, funciones e interfaces, pero elimina muchos detalles de implementación. Es útil cuando el modelo necesita entender la arquitectura.
+`--compress` usa Tree-sitter para conservar estructuras como las importaciones, las exportaciones, las clases, las funciones, las interfaces y las firmas de los métodos, y omitir detalles de implementación. Es útil cuando el modelo necesita entender la arquitectura.
 
 ### ¿Debo eliminar los comentarios?
 
@@ -126,7 +125,7 @@ La CLI de Repomix se ejecuta localmente y escribe un archivo de salida en tu má
 
 ### ¿Cómo evita Repomix incluir secretos?
 
-Repomix usa controles basados en Secretlint. Trátalos como una capa adicional y revisa siempre la salida.
+Repomix usa Secretlint para detectar valores sensibles antes de empaquetar los archivos. Es una protección adicional. Revisa siempre la salida antes de enviar código privado a un proveedor de IA.
 
 ### ¿Debo enviar una base de código privada completa a un asistente de IA?
 
@@ -192,11 +191,13 @@ El archivo que aparece en la línea de progreso no siempre es el que causa el pr
 
 ### ¿Cómo hago que la salida sea reproducible en equipo?
 
-Crea y versiona una configuración compartida:
+Crea y guarda en el repositorio un archivo `repomix.config.json` con los ajustes de salida, los patrones de inclusión y exclusión y las instrucciones personalizadas del equipo.
 
 ```bash
 repomix --init
 ```
+
+Después, ejecuta `repomix` desde la misma raíz del proyecto tanto en local como en CI.
 
 ### ¿Cómo puedo usar Repomix en CI?
 
@@ -208,11 +209,11 @@ Consulta [Usar Repomix con GitHub Actions](/es/guide/github-actions).
 
 ### ¿Repomix funciona con C#, Python, Java, Go, Rust u otros lenguajes?
 
-Sí. Repomix lee los archivos de tu proyecto y los formatea para herramientas de IA, por lo que puede empaquetar repositorios escritos en cualquier lenguaje. La CLI requiere Node.js 22.18.0 o posterior. Algunas funciones avanzadas, como la compresión basada en Tree-sitter, dependen del soporte de parser para cada lenguaje.
+Sí. Repomix lee los archivos de tu proyecto y los formatea para herramientas de IA, por lo que puede empaquetar repositorios escritos en cualquier lenguaje. La CLI requiere Node.js 22.18.0 o posterior. Algunas funciones avanzadas, como la compresión basada en Tree-sitter, dependen del soporte de parser para cada lenguaje. Consulta los requisitos del entorno de ejecución en [Instalación](/es/guide/installation).
 
 ### ¿Puedo usar Repomix con Hermes Agent, OpenClaw u otros agentes compatibles con MCP?
 
-Sí. Repomix puede ejecutarse como servidor MCP:
+Sí. Como servidor MCP, Repomix permite que un agente invoque sus herramientas durante una sesión y solicite el código empaquetado.
 
 ```bash
 npx -y repomix --mcp
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-En OpenClaw u otros agentes compatibles con MCP, usa el mismo command y args donde el agente permita configurar un servidor MCP stdio externo. Si tu asistente soporta Agent Skills, también puedes usar [Repomix Explorer Skill](/es/guide/repomix-explorer-skill).
+Para OpenClaw y otros agentes compatibles con MCP, usa el mismo comando y los mismos argumentos al configurar un servidor MCP externo por stdio. Consulta el formato exacto en la documentación de MCP del agente.
+
+Si tu asistente admite Agent Skills, en lugar de configurar MCP puedes instalar [Repomix Explorer Skill](/es/guide/repomix-explorer-skill) para explorar repositorios locales o remotos en lenguaje natural.
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+La guía también incluye el comando `hermes skills install` para Hermes Agent.
 
 Para Claude Code, usa en su lugar el plugin específico Repomix Explorer:
 
@@ -247,7 +256,7 @@ npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-Para uso repetido, puedes generar un directorio Agent Skills reutilizable:
+Para reutilizar la referencia con Claude, puedes generar un directorio de [Agent Skills](/es/guide/agent-skills-generation).
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -267,6 +276,8 @@ Usa `--include` cuando quieras conservar solo rutas específicas de código o do
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+Guarda estos patrones en `repomix.config.json` para que todo el equipo genere la misma salida.
+
 ### ¿Hay un límite de tamaño de repositorio?
 
 La CLI no tiene un límite fijo de tamaño de repositorio, pero los repositorios muy grandes pueden verse limitados por memoria, tamaño de archivo o límites de carga y contexto de la herramienta de IA. Para proyectos grandes, empieza con patrones include específicos, revisa los archivos con más tokens y divide la salida si es necesario:
@@ -276,13 +287,17 @@ repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+El sitio web es más práctico para consultar rápidamente repositorios públicos o subir archivos pequeños. Para repositorios grandes o privados y flujos de trabajo repetibles en equipo, usa la CLI local.
+
 ### ¿Por qué `--include` no incluye archivos de `node_modules`, directorios de build o rutas ignoradas?
 
-`--include` reduce los archivos que Repomix intenta empaquetar, pero las reglas de ignore siguen aplicándose. Los archivos pueden excluirse por `.gitignore`, `.ignore`, `.repomixignore`, patrones predeterminados integrados o `repomix.config.json`. En casos avanzados puedes usar `--no-gitignore` o `--no-default-patterns`, pero hazlo con cuidado porque pueden incluir dependencias, artefactos de build u otros archivos ruidosos.
+`--include` reduce los archivos que Repomix intenta empaquetar, pero las reglas de ignore siguen aplicándose. Los archivos pueden excluirse por `.gitignore`, `.ignore`, `.repomixignore`, patrones predeterminados integrados o `repomix.config.json`. Comprueba primero qué regla excluye los archivos que necesitas. En casos avanzados puedes usar `--no-gitignore` o `--no-default-patterns`, pero hazlo con cuidado porque pueden incluir dependencias, artefactos de build u otros archivos ruidosos.
 
 ## Recursos relacionados
 
 - [Uso básico](/es/guide/usage)
 - [Opciones de línea de comandos](/es/guide/command-line-options)
+- [Ejemplos de Prompts](/es/guide/prompt-examples)
+- [Casos de Uso](/es/guide/use-cases)
 - [Compresión de código](/es/guide/code-compress)
 - [Seguridad](/es/guide/security)

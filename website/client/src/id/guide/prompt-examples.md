@@ -249,3 +249,4 @@ Google juga menyarankan agar seluruh konteks diberikan lebih dulu, lalu instruks
 - [Instruksi Khusus](/id/guide/custom-instructions) - Tambahkan konteks dan pedoman ke output Anda
 - [Kasus Penggunaan](/id/guide/use-cases) - Contoh nyata workflow dengan bantuan AI
 - [Kompresi Kode](/id/guide/code-compress) - Kurangi jumlah token untuk codebase besar
+- [FAQ dan Pemecahan Masalah](/id/guide/faq) - Jawaban atas pertanyaan umum tentang penyiapan, privasi, dan penggunaan token

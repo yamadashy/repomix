@@ -1,6 +1,6 @@
 ---
 title: SSS ve sorun giderme
-description: Repomix ile özel depolar, C# ve Python desteği, MCP uyumlu agent'lar, çıktı formatları, token azaltma, güvenlik kontrolleri ve AI iş akışları hakkında sık sorulan sorular.
+description: Repomix ile özel depolar, uzak GitHub depoları, C# ve Python desteği, MCP uyumlu agent'lar, çıktı formatları, token azaltma, güvenlik kontrolleri ve AI iş akışları hakkında sık sorulan sorular.
 ---
 
 # SSS ve sorun giderme
@@ -11,7 +11,7 @@ Bu sayfa doğru Repomix iş akışını seçmenize, büyük çıktıları azaltm
 
 ### Repomix ne için kullanılır?
 
-Repomix bir depoyu tek bir AI-friendly dosyaya paketler. ChatGPT, Claude, Gemini veya diğer asistanlara codebase bağlamı vererek code review, bug investigation, refactoring, dokümantasyon ve onboarding için kullanabilirsiniz.
+Repomix, bir depoyu yapay zekânın kolayca okuyabileceği tek bir dosyaya paketler. Böylece dosyaları elle kopyalamadan AI asistanına kod tabanı hakkında geniş bir bağlam sunabilirsiniz. Kod ve mimari incelemeleri, hata araştırma, yeniden düzenleme planları, yeni ekip üyelerine projeyi tanıtma, belgeleme ve güvenlik analizi için kullanışlıdır.
 
 ### Claude Code, Grok Build (eski adıyla Cursor) veya GitHub bağlayıcısı varken Repomix'e hâlâ ihtiyacım var mı?
 
@@ -53,11 +53,11 @@ Evet. Makinenizin zaten erişebildiği bir checkout içinde Repomix'i yerel olar
 repomix
 ```
 
-Üretilen dosyayı harici bir AI servisine göndermeden önce inceleyin.
+Repomix yerel dosya sisteminizi ve Git yapılandırmanızı kullanır. Üretilen dosyayı harici bir AI servisine göndermeden önce inceleyin.
 
 ### Herkese açık GitHub depolarını clone etmeden işleyebilir mi?
 
-Evet. `--remote` ile kısa biçim veya tam URL kullanın:
+Evet. `--remote` ile `owner/repo` biçimini veya tam URL'yi kullanın:
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ Bir GitHub URL'si dal, etiket veya commit belirtebilir. URL bir alt klasör yolu
 
 ### Hangi çıktı formatını seçmeliyim?
 
-Emin değilseniz varsayılan XML ile başlayın. Okunabilir sohbetler için Markdown, otomasyon için JSON, maksimum uyumluluk için plain text kullanın.
+Emin değilseniz varsayılan XML biçimiyle başlayın.
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-Bkz. [Çıktı formatları](/tr/guide/output).
+XML, Claude gibi etiketlerle yapılandırılmış bağlamı iyi yorumlayan modeller için uygundur. Dosyayı bir kişi okuyacak veya düzenleyecekse Markdown, başka bir program işleyecekse JSON, en basit biçim gerekiyorsa düz metin kullanın.
 
 ### Çıktı formatını nasıl değiştiririm?
 
@@ -110,7 +109,7 @@ Yalnızca sorunuzla ilgili klasörleri paketleyin, ardından kalanı küçültü
 
 ### `--compress` ne yapar?
 
-`--compress` import, export, class, function ve interface gibi önemli yapıları korur, birçok implementation detail'i kaldırır. Modelin mimariyi anlaması gerektiğinde kullanışlıdır.
+`--compress`, Tree-sitter kullanarak içe ve dışa aktarmalar, sınıflar, fonksiyonlar, arayüzler ve metot imzaları gibi önemli yapıları korur ve uygulama ayrıntılarını kaldırır. Modelin mimariyi anlaması gerektiğinde kullanışlıdır.
 
 ### Yorumları kaldırmalı mıyım?
 
@@ -126,7 +125,7 @@ Repomix CLI yerel çalışır ve çıktı dosyasını makinenize yazar. Web site
 
 ### Repomix secret içermeyi nasıl önler?
 
-Repomix Secretlint tabanlı güvenlik kontrolleri kullanır. Bunu ek bir koruma olarak görün ve çıktıyı her zaman gözden geçirin.
+Repomix, paketleme öncesinde hassas değerleri tespit etmek için Secretlint kullanır. Bu ek bir önlemdir. Özel kodu bir AI sağlayıcısına göndermeden önce çıktıyı her zaman kendiniz inceleyin.
 
 ### Özel bir kod tabanının tamamını bir AI asistanına göndermeli miyim?
 
@@ -192,11 +191,13 @@ Bazı eski sürümler belirli dosyalarda takılabildiği için önce `npx repomi
 
 ### Ekip için tekrarlanabilir çıktı nasıl sağlanır?
 
-Paylaşılan bir yapılandırma oluşturup commit edin:
+Ekibin ortak çıktı ayarlarını, dahil etme ve yoksayma kalıplarını ve özel talimatlarını `repomix.config.json` dosyasına kaydedip dosyayı commit edin.
 
 ```bash
 repomix --init
 ```
+
+Ardından hem yerel geliştirme ortamında hem de CI'da `repomix` komutunu projenin aynı kök dizininden çalıştırın.
 
 ### Repomix'i CI'da nasıl kullanabilirim?
 
@@ -208,17 +209,17 @@ Bkz. [Repomix'i GitHub Actions ile Kullanma](/tr/guide/github-actions).
 
 ### Repomix C#, Python, Java, Go, Rust veya diğer dillerle çalışır mı?
 
-Evet. Repomix projenizdeki dosyaları okur ve AI araçları için formatlar, bu yüzden herhangi bir programlama dilindeki repository'leri paketleyebilir. CLI için Node.js 22.18.0 veya daha yeni bir sürüm gerekir. Tree-sitter tabanlı kod sıkıştırma gibi bazı gelişmiş özellikler, ilgili dil parser desteğine bağlıdır.
+Evet. Repomix projenizdeki dosyaları okur ve AI araçları için formatlar, bu yüzden herhangi bir programlama dilindeki depoları paketleyebilir. CLI için Node.js 22.18.0 veya daha yeni bir sürüm gerekir. Tree-sitter tabanlı kod sıkıştırma gibi bazı gelişmiş özellikler, ayrıştırıcının ilgili dili desteklemesine bağlıdır. Sistem gereksinimleri için [Kurulum](/tr/guide/installation) sayfasına bakın.
 
 ### Repomix'i Hermes Agent, OpenClaw veya diğer MCP uyumlu agent'larla kullanabilir miyim?
 
-Evet. Repomix MCP server olarak çalışabilir:
+Evet. Repomix'i MCP sunucusu olarak çalıştırırsanız ajan oturum sırasında Repomix araçlarını doğrudan çağırıp paketlenmiş kodu isteyebilir.
 
 ```bash
 npx -y repomix --mcp
 ```
 
-Hermes Agent için Repomix'i `~/.hermes/config.yaml` içinde stdio MCP server olarak ekleyin:
+Hermes Agent için Repomix'i `~/.hermes/config.yaml` içinde stdio MCP sunucusu olarak ekleyin:
 
 ```yaml
 mcp_servers:
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-OpenClaw veya diğer MCP uyumlu agent'larda, external stdio MCP server yapılandırılan yerde aynı command ve args değerlerini kullanın. Assistant Agent Skills formatını destekliyorsa [Repomix Explorer Skill](/tr/guide/repomix-explorer-skill) de kullanılabilir.
+OpenClaw ve diğer MCP uyumlu ajanlarda harici bir stdio MCP sunucusu yapılandırırken aynı komutu ve bağımsız değişkenleri kullanın. Tam biçim için ajanın MCP belgelerine bakın.
+
+Asistanınız Agent Skills biçimini destekliyorsa MCP'yi yapılandırmak yerine [Repomix Explorer Skill](/tr/guide/repomix-explorer-skill) becerisini kurarak yerel veya uzak depoları doğal dilde sorgulayabilirsiniz.
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+Kılavuzda Hermes Agent için `hermes skills install` komutu da yer alır.
 
 Claude Code için bunun yerine özel Repomix Explorer eklentisini kullanın:
 
@@ -240,14 +249,14 @@ Eklenti, `/repomix-explorer:explore-local` gibi slash komutları sunar. Bkz. [Cl
 
 ### Bir AI assistant'ın yeni bir library veya framework'ü anlaması için Repomix'i nasıl kullanırım?
 
-Library repository'sini veya dokümantasyonunu paketleyin ve çıktıyı AI assistant'a referans materyali olarak verin:
+Kütüphanenin deposunu veya belgelerini paketleyin ve çıktıyı kaynak olarak AI asistanına verin:
 
 ```bash
 npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-Tekrarlı kullanım için yeniden kullanılabilir Agent Skills dizini de oluşturabilirsiniz:
+Bu kaynağı Claude ile tekrar kullanmak için bir [Agent Skills](/tr/guide/agent-skills-generation) dizini oluşturabilirsiniz.
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -261,28 +270,34 @@ Tek seferlik komutlar için `--ignore` kullanın:
 repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 ```
 
-Yalnızca belirli source veya docs path'lerini tutmak için `--include` kullanın:
+Yalnızca belirli kaynak kodu veya belge yollarını tutmak için `--include` kullanın:
 
 ```bash
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+Tüm ekibin aynı çıktıyı alması için bu kalıpları `repomix.config.json` dosyasına kaydedin.
+
 ### Repository size limit var mı?
 
-CLI'de sabit bir repository size limit yoktur, ancak çok büyük repository'ler bellek, dosya boyutu veya AI aracının upload ve context limitleriyle sınırlanabilir. Büyük projelerde hedefli include pattern'lerle başlayın, token-heavy dosyaları inceleyin ve gerekirse output'u bölün:
+CLI sabit bir depo boyutu sınırı koymaz. Ancak çok büyük depolarda bellek, dosya boyutu veya AI aracının yükleme ve bağlam sınırları kısıtlayıcı olabilir. Büyük projelerde önce dahil etme kalıplarıyla kapsamı daraltın, token sayısı yüksek dosyaları inceleyin ve gerekirse çıktıyı bölün.
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+Herkese açık depolara hızlıca göz atmak veya küçük dosyalar yüklemek için web sitesi daha uygundur. Büyük veya özel depolar ve ekibin tekrarladığı iş akışları için yerel komut satırı arayüzünü (CLI) kullanın.
+
 ### `--include` neden `node_modules`, build dizinleri veya ignored path'lerdeki dosyaları dahil etmiyor?
 
-`--include`, Repomix'in paketlemeye çalıştığı dosyaları daraltır, ancak ignore rules yine uygulanır. Dosyalar `.gitignore`, `.ignore`, `.repomixignore`, built-in default patterns veya `repomix.config.json` nedeniyle hariç tutulabilir. Advanced durumlarda `--no-gitignore` veya `--no-default-patterns` yardımcı olabilir, ancak dependencies, build artifacts ve diğer gürültülü dosyaları dahil edebileceği için dikkatli kullanın.
+`--include`, Repomix'in paketlemeye çalıştığı dosyaları daraltır, ancak yoksayma kuralları yine uygulanır. Dosyalar `.gitignore`, `.ignore`, `.repomixignore`, yerleşik varsayılan kalıplar veya `repomix.config.json` nedeniyle hariç tutulabilir. Önce hangi kuralın ihtiyacınız olan dosyaları hariç tuttuğunu kontrol edin. İleri düzey kullanımda `--no-gitignore` veya `--no-default-patterns` yardımcı olabilir, ancak bağımlılıkları, derleme çıktılarını ve diğer gereksiz dosyaları dahil edebileceği için dikkatli kullanın.
 
 ## İlgili kaynaklar
 
 - [Temel kullanım](/tr/guide/usage)
 - [Komut satırı seçenekleri](/tr/guide/command-line-options)
+- [Prompt Örnekleri](/tr/guide/prompt-examples)
+- [Kullanım Senaryoları](/tr/guide/use-cases)
 - [Kod sıkıştırma](/tr/guide/code-compress)
 - [Güvenlik](/tr/guide/security)

@@ -1,6 +1,6 @@
 ---
 title: FAQ và khắc phục sự cố
-description: Câu trả lời cho các câu hỏi thường gặp về Repomix, repository riêng tư, hỗ trợ C# và Python, agent tương thích MCP, định dạng output, giảm token, bảo mật và workflow AI.
+description: Câu trả lời cho các câu hỏi thường gặp về Repomix, kho lưu trữ riêng tư, kho lưu trữ GitHub từ xa, hỗ trợ C# và Python, agent tương thích MCP, định dạng output, giảm token, bảo mật và workflow AI.
 ---
 
 # FAQ và khắc phục sự cố
@@ -11,7 +11,7 @@ Trang này giúp chọn workflow Repomix phù hợp, giảm output quá lớn v�
 
 ### Repomix dùng để làm gì?
 
-Repomix đóng gói repository thành một file thân thiện với AI. Bạn có thể đưa ngữ cảnh codebase đầy đủ cho ChatGPT, Claude, Gemini hoặc trợ lý khác để review code, điều tra bug, refactor, viết tài liệu và onboarding.
+Repomix đóng gói kho lưu trữ thành một tệp dễ đọc đối với AI. Nhờ đó, bạn có thể giúp trợ lý AI nắm được bối cảnh chung của mã nguồn mà không phải sao chép từng tệp thủ công. Công cụ này hữu ích khi rà soát mã và kiến trúc, điều tra lỗi, lập kế hoạch tái cấu trúc, hướng dẫn thành viên mới, viết tài liệu và phân tích bảo mật.
 
 ### Tôi có còn cần Repomix khi dùng Claude Code, Grok Build (trước đây là Cursor) hoặc trình kết nối GitHub không?
 
@@ -53,11 +53,11 @@ Có. Chạy Repomix cục bộ trong checkout mà máy của bạn đã có quy�
 repomix
 ```
 
-Hãy kiểm tra file được tạo trước khi chia sẻ với bất kỳ dịch vụ AI bên ngoài nào.
+Repomix dùng hệ thống tệp và cấu hình Git trên máy của bạn. Hãy kiểm tra file được tạo trước khi chia sẻ với bất kỳ dịch vụ AI bên ngoài nào.
 
 ### Có thể xử lý repository GitHub công khai mà không clone không?
 
-Có. Dùng `--remote` với shorthand hoặc URL đầy đủ:
+Có. Dùng `--remote` với dạng rút gọn `owner/repo` hoặc URL đầy đủ:
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ URL GitHub có thể chỉ định nhánh, tag hoặc commit. Nếu URL chứa �
 
 ### Nên chọn định dạng output nào?
 
-Nếu chưa chắc, hãy bắt đầu với XML mặc định. Dùng Markdown cho hội thoại dễ đọc, JSON cho automation và plain text để tương thích tối đa.
+Nếu chưa chắc nên chọn gì, hãy bắt đầu với XML, định dạng mặc định.
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-Xem [Định dạng output](/vi/guide/output).
+XML phù hợp với Claude và các mô hình hiểu tốt ngữ cảnh được cấu trúc bằng thẻ. Dùng Markdown nếu có người sẽ đọc hoặc chỉnh sửa tệp, JSON nếu chương trình khác sẽ xử lý đầu ra và văn bản thuần túy nếu bạn cần định dạng đơn giản nhất.
 
 ### Làm thế nào để đổi định dạng đầu ra?
 
@@ -110,7 +109,7 @@ Chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn, r
 
 ### `--compress` làm gì?
 
-`--compress` giữ cấu trúc quan trọng như imports, exports, class, function và interface, đồng thời loại bỏ nhiều chi tiết triển khai. Nó hữu ích khi model cần hiểu kiến trúc.
+`--compress` dùng Tree-sitter để giữ lại các thành phần quan trọng như import, export, lớp, hàm, giao diện và chữ ký phương thức, đồng thời lược bỏ chi tiết triển khai. Nó hữu ích khi model cần hiểu kiến trúc.
 
 ### Tôi có nên xóa bình luận không?
 
@@ -126,7 +125,7 @@ Repomix CLI chạy cục bộ và ghi file output trên máy của bạn. Websit
 
 ### Repomix tránh đưa secret vào output như thế nào?
 
-Repomix dùng safety check dựa trên Secretlint. Hãy coi đây là lớp bảo vệ bổ sung và luôn tự kiểm tra output.
+Repomix dùng Secretlint để phát hiện các giá trị nhạy cảm trước khi đóng gói. Đây là một lớp bảo vệ bổ sung. Hãy luôn tự kiểm tra đầu ra trước khi gửi mã riêng tư cho nhà cung cấp AI.
 
 ### Tôi có nên gửi toàn bộ codebase riêng tư cho trợ lý AI không?
 
@@ -192,11 +191,13 @@ Tệp hiển thị ở dòng tiến độ không phải lúc nào cũng là tệ
 
 ### Làm sao để output reproducible cho team?
 
-Tạo và commit cấu hình dùng chung:
+Lưu các thiết lập đầu ra, mẫu chọn và loại trừ tệp cùng hướng dẫn tùy chỉnh của nhóm vào `repomix.config.json` rồi commit tệp này.
 
 ```bash
 repomix --init
 ```
+
+Sau đó, hãy chạy `repomix` từ cùng một thư mục gốc của dự án khi phát triển cục bộ cũng như trong CI.
 
 ### Làm thế nào để dùng Repomix trong CI?
 
@@ -208,17 +209,17 @@ Xem [GitHub Actions](/vi/guide/github-actions).
 
 ### Repomix có hoạt động với C#, Python, Java, Go, Rust hoặc ngôn ngữ khác không?
 
-Có. Repomix đọc file trong project và định dạng chúng cho công cụ AI, vì vậy nó có thể pack repository viết bằng bất kỳ ngôn ngữ lập trình nào. CLI cần Node.js 22.18.0 trở lên. Một số tính năng nâng cao, như nén code dựa trên Tree-sitter, phụ thuộc vào hỗ trợ parser của từng ngôn ngữ.
+Có. Repomix đọc file trong project và định dạng chúng cho công cụ AI, vì vậy nó có thể pack repository viết bằng bất kỳ ngôn ngữ lập trình nào. CLI cần Node.js 22.18.0 trở lên. Một số tính năng nâng cao, như nén code dựa trên Tree-sitter, phụ thuộc vào hỗ trợ parser của từng ngôn ngữ. Xem yêu cầu hệ thống ở trang [Cài đặt](/vi/guide/installation).
 
 ### Tôi có thể dùng Repomix với Hermes Agent, OpenClaw hoặc agent tương thích MCP khác không?
 
-Có. Repomix có thể chạy như MCP server:
+Có. Khi Repomix chạy dưới dạng máy chủ MCP, agent có thể trực tiếp gọi các công cụ của Repomix trong phiên làm việc để yêu cầu mã đã đóng gói.
 
 ```bash
 npx -y repomix --mcp
 ```
 
-Với Hermes Agent, thêm Repomix làm stdio MCP server trong `~/.hermes/config.yaml`:
+Với Hermes Agent, thêm Repomix làm máy chủ MCP qua stdio trong `~/.hermes/config.yaml`:
 
 ```yaml
 mcp_servers:
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-Với OpenClaw hoặc các agent tương thích MCP khác, dùng cùng command và args ở nơi agent cho phép cấu hình external stdio MCP server. Nếu assistant hỗ trợ Agent Skills, bạn cũng có thể dùng [Repomix Explorer Skill](/vi/guide/repomix-explorer-skill).
+Với OpenClaw và các agent tương thích MCP khác, hãy dùng cùng lệnh và đối số khi cấu hình máy chủ MCP bên ngoài qua stdio. Xem tài liệu MCP của agent để biết định dạng chính xác.
+
+Nếu trợ lý hỗ trợ Agent Skills, bạn có thể cài đặt [Repomix Explorer Skill](/vi/guide/repomix-explorer-skill) thay cho việc cấu hình MCP để khám phá kho lưu trữ cục bộ hoặc từ xa bằng ngôn ngữ tự nhiên.
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+Hướng dẫn này cũng có lệnh `hermes skills install` dành cho Hermes Agent.
 
 Với Claude Code, hãy dùng plugin Repomix Explorer chuyên dụng thay thế:
 
@@ -240,14 +249,14 @@ Plugin này cung cấp các lệnh slash như `/repomix-explorer:explore-local`.
 
 ### Làm thế nào dùng Repomix để giúp AI assistant hiểu một library hoặc framework mới?
 
-Pack repository của library hoặc tài liệu của nó, rồi đưa output cho AI assistant làm tài liệu tham khảo:
+Đóng gói kho lưu trữ hoặc tài liệu của thư viện rồi đưa đầu ra cho trợ lý AI làm tài liệu tham khảo:
 
 ```bash
 npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-Nếu dùng lặp lại, bạn có thể tạo thư mục Agent Skills tái sử dụng:
+Để dùng lại tài liệu này với Claude, bạn có thể tạo thư mục [Agent Skills](/vi/guide/agent-skills-generation).
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -261,28 +270,34 @@ Dùng `--ignore` cho lệnh một lần:
 repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 ```
 
-Dùng `--include` khi bạn chỉ muốn giữ một số path source hoặc docs nhất định:
+Dùng `--include` khi bạn chỉ muốn giữ một số đường dẫn cụ thể đến mã nguồn hoặc tài liệu:
 
 ```bash
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+Lưu các mẫu này vào `repomix.config.json` để cả nhóm tạo được cùng một đầu ra.
+
 ### Có giới hạn kích thước repository không?
 
-CLI không có giới hạn kích thước repository cố định, nhưng repository rất lớn có thể bị giới hạn bởi memory, kích thước file, hoặc giới hạn upload và context của công cụ AI. Với project lớn, hãy bắt đầu bằng include pattern có mục tiêu, kiểm tra file nặng token và split output nếu cần:
+CLI không có giới hạn kích thước repository cố định, nhưng repository rất lớn có thể bị giới hạn bởi memory, kích thước file, hoặc giới hạn upload và context của công cụ AI. Với project lớn, hãy bắt đầu bằng include pattern có mục tiêu, kiểm tra các tệp có nhiều token và chia nhỏ đầu ra nếu cần:
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+Trang web thuận tiện hơn khi bạn muốn xem nhanh kho lưu trữ công khai hoặc tải lên các tệp nhỏ. Với kho lưu trữ lớn hoặc riêng tư hay quy trình nhóm cần lặp lại, hãy dùng CLI cục bộ.
+
 ### Vì sao `--include` không bao gồm file từ `node_modules`, thư mục build hoặc path bị ignore?
 
-`--include` thu hẹp các file Repomix cố gắng pack, nhưng ignore rules vẫn được áp dụng. File vẫn có thể bị loại bởi `.gitignore`, `.ignore`, `.repomixignore`, built-in default patterns hoặc `repomix.config.json`. Trong trường hợp nâng cao, `--no-gitignore` hoặc `--no-default-patterns` có thể hữu ích, nhưng hãy dùng cẩn thận vì chúng có thể bao gồm dependencies, build artifacts hoặc file gây nhiễu khác.
+`--include` thu hẹp phạm vi tệp mà Repomix định đóng gói, nhưng các quy tắc bỏ qua vẫn được áp dụng. File vẫn có thể bị loại bởi `.gitignore`, `.ignore`, `.repomixignore`, các mẫu mặc định có sẵn hoặc `repomix.config.json`. Trước tiên, hãy kiểm tra quy tắc nào đã loại các tệp bạn cần. Trong trường hợp nâng cao, `--no-gitignore` hoặc `--no-default-patterns` có thể hữu ích, nhưng hãy dùng cẩn thận vì chúng có thể bao gồm các phần phụ thuộc, sản phẩm của quá trình build hoặc các tệp không cần thiết khác.
 
 ## Tài nguyên liên quan
 
 - [Sử dụng cơ bản](/vi/guide/usage)
-- [Tùy chọn command line](/vi/guide/command-line-options)
+- [Tùy chọn dòng lệnh](/vi/guide/command-line-options)
+- [Ví dụ Prompt](/vi/guide/prompt-examples)
+- [Trường Hợp Sử Dụng](/vi/guide/use-cases)
 - [Nén code](/vi/guide/code-compress)
 - [Bảo mật](/vi/guide/security)

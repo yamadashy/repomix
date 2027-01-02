@@ -1,6 +1,6 @@
 ---
 title: 常見問題與疑難排解
-description: 解答 Repomix 關於私有儲存庫、C# 和 Python 支援、MCP 相容 agent、輸出格式、減少 token、安全檢查與 AI 工作流程的常見問題。
+description: 解答 Repomix 關於私有儲存庫、遠端 GitHub 儲存庫、C# 和 Python 支援、MCP 相容 agent、輸出格式、減少 token、安全檢查與 AI 工作流程的常見問題。
 ---
 
 # 常見問題與疑難排解
@@ -11,7 +11,7 @@ description: 解答 Repomix 關於私有儲存庫、C# 和 Python 支援、MCP �
 
 ### Repomix 用來做什麼？
 
-Repomix 會將儲存庫打包成一個 AI 友善檔案。你可以把完整程式碼庫上下文交給 ChatGPT、Claude、Gemini 等助手，用於程式碼審查、錯誤排查、重構、文件與入門導覽。
+Repomix 將儲存庫打包成一個方便 AI 閱讀的檔案，讓 AI 助手瞭解程式碼庫的全貌，無須手動複製檔案。它適合用於程式碼審查、錯誤排查、規劃重構、協助新成員上手、撰寫文件、安全分析與架構審查。
 
 ### 有了 Claude Code、Grok Build（原 Cursor）或 GitHub 連接器，還需要 Repomix 嗎？
 
@@ -53,11 +53,11 @@ Repomix 會將儲存庫打包成一個 AI 友善檔案。你可以把完整程�
 repomix
 ```
 
-分享給外部 AI 服務前，請先檢查產生的檔案。
+Repomix 使用本機檔案系統和 Git 設定。分享給外部 AI 服務前，請先檢查產生的檔案。
 
 ### 可以不 clone 就處理公開 GitHub 儲存庫嗎？
 
-可以。使用 `--remote` 並傳入短寫或完整 URL：
+可以。使用 `--remote` 並傳入簡寫形式 `owner/repo` 或完整 URL：
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ GitHub URL 可以指定分支、標籤或提交。如果 URL 包含子資料夾�
 
 ### 應該選擇哪種輸出格式？
 
-不確定時先使用預設 XML。Markdown 適合可讀對話，JSON 適合自動化，純文字適合最大相容性。
+如果不確定該選哪種格式，請先使用預設的 XML 格式。
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-請參考[輸出格式](/zh-tw/guide/output)。
+XML 適合 Claude 等擅長解析標籤結構的模型。如果需要由人閱讀或編輯打包後的檔案，請使用 Markdown。若要讓其他程式處理輸出，請使用 JSON。若只需要最簡單的格式，請使用純文字。
 
 ### 如何變更輸出格式？
 
@@ -110,7 +109,7 @@ repomix --style plain
 
 ### `--compress` 做什麼？
 
-`--compress` 會保留 import、export、類別、函式、介面等重要結構，同時移除許多實作細節。它適合讓模型理解架構和整體關係。
+`--compress` 使用 Tree-sitter 保留 import、export、類別、函式、介面、方法簽章等重要結構，同時移除實作細節。它適合讓模型理解架構和整體關係。
 
 ### 應該移除註解嗎？
 
@@ -126,7 +125,7 @@ Repomix CLI 在本機執行，並在你的機器上寫入輸出檔案。網站�
 
 ### Repomix 如何避免包含密鑰？
 
-Repomix 使用基於 Secretlint 的安全檢查。請把它視為額外防護，並一律人工檢查輸出。
+Repomix 在打包前使用 Secretlint 偵測敏感資訊。這只是一項額外的防護措施。將私有程式碼傳送給 AI 供應商之前，請務必親自檢查輸出。
 
 ### 應該把整個私有程式碼庫傳送給 AI 助手嗎？
 
@@ -192,11 +191,13 @@ Node.js 版本太舊。請用 `node --version` 查看版本，然後安裝符合
 
 ### 如何讓團隊得到可重現的輸出？
 
-建立並提交共享設定：
+將團隊共用的輸出設定、包含與忽略模式以及自訂指令寫入 `repomix.config.json` 並提交該檔案。
 
 ```bash
 repomix --init
 ```
+
+之後，在本機開發和 CI 中都從同一個專案根目錄執行 `repomix`。
 
 ### 如何在 CI 中使用 Repomix？
 
@@ -208,17 +209,17 @@ repomix --init
 
 ### Repomix 支援 C#、Python、Java、Go、Rust 或其他語言的 repository 嗎？
 
-支援。Repomix 會讀取專案檔案並將其格式化為適合 AI 工具使用的內容，因此可以打包任何程式語言編寫的 repository。CLI 需要 Node.js 22.18.0 或更高版本。一些進階功能，例如基於 Tree-sitter 的程式碼壓縮，會取決於對應語言的 parser 支援情況。
+支援。Repomix 會讀取專案檔案並將其格式化為適合 AI 工具使用的內容，因此可以打包任何程式語言編寫的儲存庫。CLI 需要 Node.js 22.18.0 或更高版本。一些進階功能，例如基於 Tree-sitter 的程式碼壓縮，會取決於對應語言的 解析器 支援情況。執行環境需求請參閱[安裝](/zh-tw/guide/installation)。
 
 ### 可以將 Repomix 與 Hermes Agent、OpenClaw 或其他 MCP 相容 agent 一起使用嗎？
 
-可以。Repomix 可以作為 MCP server 執行：
+可以。將 Repomix 作為 MCP 伺服器執行後，agent 可以在工作階段中直接呼叫 Repomix 工具來取得打包後的程式碼。
 
 ```bash
 npx -y repomix --mcp
 ```
 
-對於 Hermes Agent，請在 `~/.hermes/config.yaml` 中將 Repomix 加入為 stdio MCP server：
+對於 Hermes Agent，請在 `~/.hermes/config.yaml` 中將 Repomix 加入為 stdio MCP 伺服器：
 
 ```yaml
 mcp_servers:
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-對於 OpenClaw 或其他 MCP 相容 agent，請在其設定外部 stdio MCP server 的位置使用相同的 command 和 args。如果你的助理支援 Agent Skills，也可以使用 [Repomix Explorer Skill](/zh-tw/guide/repomix-explorer-skill)。
+在 OpenClaw 或其他相容 MCP 的 agent 中設定外部 stdio MCP 伺服器時，請使用相同的命令和引數。確切格式請參閱該 agent 的 MCP 文件。
+
+如果你的助手支援 Agent Skills 格式，也可以安裝 [Repomix Explorer Skill](/zh-tw/guide/repomix-explorer-skill)，無須設定 MCP 就能用自然語言探索本機或遠端儲存庫。
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+該指南也提供了適用於 Hermes Agent 的 `hermes skills install` 命令。
 
 對於 Claude Code，請改用專用的 Repomix Explorer 外掛：
 
@@ -240,14 +249,14 @@ mcp_servers:
 
 ### 如何用 Repomix 幫助 AI 助理理解新的 library 或 framework？
 
-打包該 library 的 repository 或文件，然後把輸出作為參考資料交給 AI 助理：
+打包該程式庫的儲存庫 或文件，然後把輸出作為參考資料交給 AI 助理：
 
 ```bash
 npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-如果需要重複使用，也可以產生可重用的 Agent Skills 目錄：
+如果需要在 Claude 中反覆查閱這些資料，可以產生一個可重複使用的 [Agent Skills](/zh-tw/guide/agent-skills-generation) 目錄。
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -261,28 +270,34 @@ npx repomix --remote owner/repo --skill-generate library-reference
 repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 ```
 
-如果只想保留特定 source 或 docs 路徑，請使用 `--include`：
+如果只想保留特定的原始碼或文件路徑，請使用 `--include`：
 
 ```bash
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+將這些模式儲存到 `repomix.config.json`，讓團隊成員產生相同的輸出。
+
 ### Repository 大小有限制嗎？
 
-CLI 沒有固定的 repository 大小限制，但非常大的 repository 可能會受到記憶體、檔案大小，以及 AI 工具上傳和 context 限制的影響。對於大型專案，建議先使用目標明確的 include pattern，檢查 token 較大的檔案，並在需要時拆分輸出：
+CLI 沒有固定的儲存庫大小限制，但非常大的儲存庫可能會受到記憶體、檔案大小，以及 AI 工具上傳和上下文限制的影響。對於大型專案，建議先使用目標明確的 包含模式，檢查 token 數較多的檔案，並在需要時拆分輸出：
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+快速查看公開儲存庫或上傳小型檔案時，使用網站較方便。處理大型儲存庫、私有儲存庫或團隊需要重複執行的工作流程時，請使用本機 CLI。
+
 ### 為什麼 `--include` 不會包含 `node_modules`、建置目錄或被忽略路徑中的檔案？
 
-`--include` 會縮小 Repomix 嘗試打包的檔案範圍，但 ignore 規則仍然生效。檔案仍可能被 `.gitignore`、`.ignore`、`.repomixignore`、內建預設模式或 `repomix.config.json` 排除。進階情境可以考慮 `--no-gitignore` 或 `--no-default-patterns`，但要謹慎使用，因為它們可能會包含 dependencies、build artifacts 或其他噪音檔案。
+`--include` 會縮小 Repomix 嘗試打包的檔案範圍，但 ignore 規則仍然生效。檔案仍可能被 `.gitignore`、`.ignore`、`.repomixignore`、內建預設模式或 `repomix.config.json` 排除。請先檢查是哪條規則排除了你需要的檔案。進階情境可以考慮 `--no-gitignore` 或 `--no-default-patterns`，但要謹慎使用，因為它們可能會包含相依套件、建置產物或其他不需要的檔案。
 
 ## 相關資源
 
 - [基本用法](/zh-tw/guide/usage)
 - [命令列選項](/zh-tw/guide/command-line-options)
+- [提示範例](/zh-tw/guide/prompt-examples)
+- [使用案例](/zh-tw/guide/use-cases)
 - [程式碼壓縮](/zh-tw/guide/code-compress)
 - [安全](/zh-tw/guide/security)

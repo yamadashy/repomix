@@ -249,3 +249,4 @@ O Google também recomenda fornecer primeiro todo o contexto e deixar as instru�
 - [Instruções Personalizadas](/pt-br/guide/custom-instructions) - Adicionar contexto e diretrizes à saída
 - [Casos de Uso](/pt-br/guide/use-cases) - Exemplos reais de fluxos de trabalho assistidos por IA
 - [Compressão de Código](/pt-br/guide/code-compress) - Reduzir a contagem de tokens para grandes bases de código
+- [FAQ e solução de problemas](/pt-br/guide/faq) - Respostas a perguntas frequentes sobre configuração, privacidade e uso de tokens

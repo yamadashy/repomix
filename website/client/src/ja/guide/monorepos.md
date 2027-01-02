@@ -81,7 +81,7 @@ Repomixは、実行したフォルダにある`repomix.config.*`だけを探し�
 
 `--config`で変わるのは、読み込む設定ファイルだけです。パックするフォルダは変わりません。
 
-- `include`、`ignore.customPatterns`、`output.patterns`は、パックするフォルダからの相対パスです。`"include": ["src/**"]`という設定は、`packages/client`の中では期待どおりに動きますが、ルートで使うとルート直下の`src`を探します。
+- `include`、`ignore.customPatterns`、`output.patterns`のパターンは、パックするフォルダを基準に適用されます。`"include": ["src/**"]`という設定は、`packages/client`の中では期待どおりに動きますが、ルートで使うとルート直下の`src`を探します。
 - `output.filePath`は、Repomixを実行したフォルダからの相対パスです。
 
 `--include`のパターンは、設定ファイルの`include`を置き換えるのではなく、そこに追加されます。コマンドラインでパッケージを選びたいなら、ルートの`repomix.config.json`には`include`を書かないでください。
