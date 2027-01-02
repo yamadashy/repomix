@@ -60,15 +60,25 @@ export function logWarning(message: string, context?: Record<string, unknown>): 
   });
 }
 
+function errorDetails(error: Error, upload: boolean) {
+  if (!upload) return { message: error.message, stack: error.stack };
+
+  // An entry name in a multiline message can look like a frame. Strip the
+  // entire V8 header first and omit the stack if the format is unfamiliar.
+  const header = `${error}\n`;
+  const frames = error.stack?.startsWith(header) ? error.stack.slice(header.length) : '';
+  const stack = frames.match(/^ {4}at .+$/gm)?.join('\n');
+  const fields = ({ name, code }: NodeJS.ErrnoException) => ({
+    name: /^\w+$/.test(name) ? name : 'Error',
+    code: typeof code === 'string' && /^\w+$/.test(code) ? code : undefined,
+  });
+  return { ...fields(error), stack, cause: error.cause instanceof Error ? fields(error.cause) : undefined };
+}
+
 export function logError(message: string, error?: Error, context?: Record<string, unknown>): void {
   logger.error({
     message,
-    error: error
-      ? {
-          message: error.message,
-          stack: error.stack,
-        }
-      : undefined,
+    error: error && errorDetails(error, context?.inputType === 'file'),
     ...context,
   });
 }

@@ -53,6 +53,7 @@ vi.mock('node:fs/promises', () => ({
 vi.mock('repomix', () => ({
   parseRemoteValue: parseRemoteValueMock,
   runDefaultAction: runDefaultActionMock,
+  setLogLevel: vi.fn(),
 }));
 
 vi.mock('../src/utils/logger.js', () => ({
