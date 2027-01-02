@@ -119,6 +119,19 @@ export const escapeGlobPattern = (pattern: string): string => {
 };
 
 /**
+ * Drops a redundant leading "./" (or several) from an include pattern, keeping a
+ * leading "!". fast-glob keeps the "./" in the paths it returns ("./src/a.ts"), and
+ * those then fail to match the root-relative paths the rest of Repomix compares
+ * against, such as git's change counts. A bare "./" is left alone: it already
+ * selects the whole root.
+ */
+export const normalizeIncludePattern = (pattern: string): string => {
+  const negation = pattern.startsWith('!') ? '!' : '';
+  const stripped = pattern.slice(negation.length).replace(/^(?:\.\/)+/, '');
+  return stripped === '' ? pattern : `${negation}${stripped}`;
+};
+
+/**
  * Escapes a literal relative file path so that globby matches exactly that file.
  * Unlike escapeGlobPattern (which keeps include patterns as globs), every glob
  * metacharacter is escaped, including `{}`, `*`, `?`, `|` and `!`. `@` stays as it is: it
@@ -455,9 +468,11 @@ export const searchFiles = async (
     logger.trace('Ignore file patterns:', ignoreFilePatterns);
     logger.trace('Deferred ignore patterns:', deferredIgnorePatterns);
 
+    // Start with configured include patterns, without a redundant leading "./".
     // Absolute exclusions keep their root prefix. Only the suffix is a glob.
     const prefixes = rootDirs.map(rootPrefix).sort((a, b) => b.length - a.length);
-    let includePatterns = config.include.map((pattern) => {
+    let includePatterns = config.include.map((include) => {
+      const pattern = normalizeIncludePattern(include);
       const prefix = prefixes.find((candidate) => pattern.startsWith(`!${candidate}`));
       return prefix
         ? `!${escapeGlobLiteralPath(prefix)}${escapeGlobPattern(pattern.slice(prefix.length + 1))}`
