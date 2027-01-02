@@ -16,11 +16,12 @@ export const getGuideMenuPosition = (
 };
 
 export const getGuideMenuItemIndex = (key: string, current: number, count: number) => {
+  if (count === 0) return null;
   switch (key) {
     case 'ArrowDown':
       return (current + 1) % count;
     case 'ArrowUp':
-      return (current + count - 1) % count;
+      return current <= 0 ? count - 1 : current - 1;
     case 'Home':
       return 0;
     case 'End':

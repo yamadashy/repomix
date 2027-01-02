@@ -46,6 +46,15 @@
   }
 }
 
+/* VitePress adds the outline after hydration at these widths. Reserve its row
+   on guides with outline headings so the title and split button stay put. */
+@media (960px <= width < 1280px) {
+  .VPLocalNav.empty:has(~ .VPContent .guide-title ~ :is(h2, h3)[id]) {
+    display: block;
+    visibility: hidden;
+  }
+}
+
 /* Use the darker brand shade for small link text on a white background. */
 :root:not(.dark) .edit-link-button {
   color: var(--vp-c-brand-3);

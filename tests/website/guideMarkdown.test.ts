@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fetchGuideMarkdown, getGuideMarkdownPath } from '../../website/client/components/utils/guideMarkdown.js';
+import {
+  fetchGuideMarkdown,
+  getGuideMarkdownPath,
+  getGuideTitleWrapper,
+} from '../../website/client/components/utils/guideMarkdown.js';
 
 describe('getGuideMarkdownPath', () => {
   it.each([
@@ -17,6 +21,30 @@ describe('getGuideMarkdownPath', () => {
       expect(getGuideMarkdownPath(path)).toBeNull();
     },
   );
+});
+
+describe('getGuideTitleWrapper', () => {
+  const heading = (tag: string) => [
+    { type: 'heading_open', tag },
+    { type: 'inline', tag: '' },
+    { type: 'heading_close', tag },
+  ];
+
+  it('selects only the first h1 and preserves the directory Markdown target', () => {
+    const tokens = [...heading('h2'), ...heading('h1'), ...heading('h1')];
+    expect(getGuideTitleWrapper('guide/index.md', tokens)).toEqual({ href: '/guide.md', start: 3, end: 5 });
+  });
+
+  it.each(['guide/sponsors.md', 'ja/guide/usage.md', 'en/guide/usage.md', 'index.md'])(
+    'leaves the heading in %s alone',
+    (path) => {
+      expect(getGuideTitleWrapper(path, heading('h1'))).toBeNull();
+    },
+  );
+
+  it('skips a guide without a page title', () => {
+    expect(getGuideTitleWrapper('guide/usage.md', heading('h2'))).toBeNull();
+  });
 });
 
 describe('fetchGuideMarkdown', () => {

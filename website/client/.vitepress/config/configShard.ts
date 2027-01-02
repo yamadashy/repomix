@@ -2,7 +2,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { type ManifestOptions, VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, type HeadConfig } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
-import { getGuideMarkdownPath } from '../../components/utils/guideMarkdown';
+import { getGuideTitleWrapper } from '../../components/utils/guideMarkdown';
 import { configDeSearch } from './configDe';
 import { configEsSearch } from './configEs';
 import { configFrSearch } from './configFr';
@@ -203,11 +203,9 @@ export const configShard = defineConfig({
       // Wrap the original heading at build time so the actions can follow it on
       // phones without moving the heading during hydration or editing Markdown.
       md.core.ruler.push('guide-title', ({ tokens, env, Token }) => {
-        const href = getGuideMarkdownPath(env.relativePath ?? '');
-        if (!href) return;
-        const start = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
-        const end = tokens.findIndex((token) => token.type === 'heading_close' && token.tag === 'h1');
-        if (start < 0 || end < start) return;
+        const wrapper = getGuideTitleWrapper(env.relativePath ?? '', tokens);
+        if (!wrapper) return;
+        const { href, start, end } = wrapper;
 
         const open = new Token('html_block', '', 0);
         open.content = `<GuideMarkdown href="${md.utils.escapeHtml(href)}">`;

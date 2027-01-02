@@ -39,9 +39,11 @@ export function useGuideMenu() {
   function onOutsideClick(event: MouseEvent) {
     const path = event.composedPath();
     if (!trigger.value || !menu.value || path.includes(trigger.value) || path.includes(menu.value)) return;
-    // Restore focus for clicks on page text, but leave other controls focused.
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && (active.tabIndex >= 0 || active.isContentEditable)) {
+    // Safari does not focus buttons on click, so check the click path itself.
+    const clickedControl = path.some(
+      (target) => target instanceof HTMLElement && (target.tabIndex >= 0 || target.isContentEditable),
+    );
+    if (clickedControl) {
       expanded.value = false;
     } else {
       closeMenu();

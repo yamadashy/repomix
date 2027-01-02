@@ -29,10 +29,16 @@ describe('getGuideMenuPosition', () => {
 });
 
 describe('getGuideMenuItemIndex', () => {
+  it('has no focus target in an empty menu', () => {
+    expect(getGuideMenuItemIndex('ArrowDown', -1, 0)).toBeNull();
+  });
+
   it.each([
     ['ArrowDown', 0, 1],
     ['ArrowDown', 2, 0],
     ['ArrowUp', 0, 2],
+    ['ArrowUp', -1, 2],
+    ['ArrowDown', -1, 0],
     ['ArrowUp', 1, 0],
     ['Home', 1, 0],
     ['End', 1, 2],
