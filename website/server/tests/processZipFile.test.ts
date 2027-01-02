@@ -17,7 +17,6 @@ const {
   mkdirMock,
   writeFileMock,
   readFileMock,
-  unlinkMock,
 } = vi.hoisted(() => ({
   runDefaultActionMock: vi.fn(),
   setLogLevelMock: vi.fn(),
@@ -27,13 +26,12 @@ const {
   mkdirMock: vi.fn(async () => undefined),
   writeFileMock: vi.fn(async () => undefined),
   readFileMock: vi.fn(async () => 'packed content'),
-  unlinkMock: vi.fn(async () => undefined),
 }));
 
 // Extraction writes to disk for real otherwise; the archive contents are
 // irrelevant to what this file asserts.
 vi.mock('node:fs/promises', () => ({
-  default: { mkdir: mkdirMock, writeFile: writeFileMock, readFile: readFileMock, unlink: unlinkMock },
+  default: { mkdir: mkdirMock, writeFile: writeFileMock, readFile: readFileMock },
 }));
 
 vi.mock('repomix', () => ({
@@ -42,6 +40,7 @@ vi.mock('repomix', () => ({
 }));
 
 vi.mock('../src/domains/pack/utils/fileUtils.js', () => ({
+  cleanupOutputFile: vi.fn(),
   createTempDirectory: createTempDirectoryMock,
   cleanupTempDirectory: cleanupTempDirectoryMock,
   copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,

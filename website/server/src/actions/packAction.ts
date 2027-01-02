@@ -199,7 +199,6 @@ export const packAction = async (c: Context) => {
         cached,
         source: clientInfo.source,
         durationMs: Date.now() - startTime,
-        repository: validatedData.url,
         duration: formatLatencyForDisplay(startTime),
         packOptions,
         clientInfo: {

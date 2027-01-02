@@ -5,7 +5,12 @@ import type { PackOptions, PackProgressCallback, PackResult, ProcessPackResult }
 import { AppError } from '../../utils/errorHandler.js';
 import { logMemoryUsage } from '../../utils/logger.js';
 import { runDefaultAction } from './repomix.js';
-import { cleanupTempDirectory, copyOutputToCurrentDirectory, createTempDirectory } from './utils/fileUtils.js';
+import {
+  cleanupOutputFile,
+  cleanupTempDirectory,
+  copyOutputToCurrentDirectory,
+  createTempDirectory,
+} from './utils/fileUtils.js';
 import { buildUntrustedPackCliOptions } from './utils/untrustedPackOptions.js';
 import { decompressZipWithLimits, type ZipExtractionLimits } from './utils/zipDecompression.js';
 
@@ -133,13 +138,7 @@ export async function processZipFile(
     });
   } finally {
     cleanupTempDirectory(tempDirPath);
-    // Clean up the output file
-    try {
-      await fs.unlink(outputFilePath);
-    } catch (err) {
-      // Ignore file deletion errors
-      console.warn('Failed to cleanup output file:', err);
-    }
+    await cleanupOutputFile(outputFilePath);
   }
 }
 

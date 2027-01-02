@@ -1,13 +1,16 @@
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 export class AppError extends Error {
+  readonly logMessage?: string;
+
   constructor(
     message: string,
     public readonly statusCode: ContentfulStatusCode = 500,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { logMessage?: string },
   ) {
     super(message, options);
     this.name = 'AppError';
+    this.logMessage = options?.logMessage;
   }
 }
 

@@ -126,12 +126,18 @@ require('node:fs').writeFileSync(process.argv.at(-1) + '/README.md', 'offline fi
   await vi.waitFor(
     () => {
       expect(info).toHaveBeenCalledWith(
-        expect.objectContaining({ event: 'pack_completed', outcome: 'success', repository: url, cached: false }),
+        expect.objectContaining({
+          event: 'pack_completed',
+          outcome: 'success',
+          repoHost: 'example.invalid',
+          cached: false,
+        }),
       );
     },
     { timeout: 4000 },
   );
   const [key] = lookup.mock.calls[0];
+  expect(JSON.stringify(info.mock.calls)).not.toContain('fixture/pack');
   expect((await cache.get(key))?.content).toContain('offline fixture');
   expect(closedBeforePack).toBe(true);
 });
