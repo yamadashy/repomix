@@ -11,3 +11,15 @@
 /guide/development.md
   ! Link
   Link: <https://repomix.com/guide/development/>; rel="canonical"
+
+/:locale/guide.md
+  Content-Type: text/markdown; charset=UTF-8
+  Link: <https://repomix.com/:locale/guide/>; rel="canonical"
+
+/:locale/guide/*.md
+  Content-Type: text/markdown; charset=UTF-8
+  Link: <https://repomix.com/:locale/guide/:splat>; rel="canonical"
+
+/:locale/guide/development.md
+  ! Link
+  Link: <https://repomix.com/:locale/guide/development/>; rel="canonical"

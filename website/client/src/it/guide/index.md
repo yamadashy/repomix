@@ -18,7 +18,9 @@ Repomix è uno strumento che raggruppa l'intero repository di codice in un singo
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Avvio Rapido
 
@@ -34,7 +36,7 @@ Tutto qui! Troverai un file `repomix-output.xml` contenente l'intero repository 
 
 I passaggi sono gli stessi per qualsiasi chat IA che accetti file.
 
-1. **Impacchetta il codice.** Esegui `npx repomix@latest` nel tuo progetto. Per un repository su GitHub, puoi anche [usare repomix.com o l'URL del repository](remote-repository-processing.md).
+1. **Impacchetta il codice.** Esegui `npx repomix@latest` nel tuo progetto. Per un repository su GitHub, puoi anche [usare repomix.com o l'URL del repository](/it/guide/remote-repository-processing).
 2. **Allega il file.** Avvia una nuova chat e allega il file scaricato da repomix.com oppure `repomix-output.xml`. Non incollarne il contenuto, perché un'intera codebase di solito è troppo lunga per la casella del messaggio.
 3. **Di' che cosa vuoi.** Indica il compito e chiedi i percorsi dei file, così puoi verificare la risposta:
 
@@ -53,11 +55,11 @@ Se lo strumento non accetta file `.xml`, usa `--style plain -o repomix-output.tx
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Se il file è troppo grande**, impacchetta con `--include` solo le cartelle che riguardano la tua domanda. [Il file generato è troppo grande](faq.md#il-file-generato-e-troppo-grande-cosa-fare) elenca le altre opzioni.
+**Se il file è troppo grande**, impacchetta con `--include` solo le cartelle che riguardano la tua domanda. [Il file generato è troppo grande](/it/guide/faq#il-file-generato-e-troppo-grande-cosa-fare) elenca le altre opzioni.
 
 I tipi di file e i limiti di dimensione dipendono dallo strumento e dal tuo piano. Consulta la guida ufficiale di [ChatGPT](https://help.openai.com/it-it/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/it/articles/8241126) e [Gemini](https://support.google.com/gemini/answer/14903178?hl=it).
 
-Allegando un file ne invii il contenuto a quel servizio. Il comando `repomix` esclude i file in cui trova tipi noti di segreti, ma non può trovarli tutti, quindi controlla il file prima di condividere codice privato. Consulta [Sicurezza](security.md).
+Allegando un file ne invii il contenuto a quel servizio. Il comando `repomix` esclude i file in cui trova tipi noti di segreti, ma non può trovarli tutti, quindi controlla il file prima di condividere codice privato. Consulta [Sicurezza](/it/guide/security).
 
 L'IA analizzerà la tua intera codebase e fornirà informazioni dettagliate:
 
@@ -83,12 +85,12 @@ Con l'intera codebase disponibile come contesto, Repomix permette un'ampia gamma
 
 ## Prossimi Passi
 
-- [Guida all'Installazione](installation.md): Diversi modi per installare Repomix
-- [Guida all'Utilizzo](usage.md): Scopri le funzionalità base e avanzate
-- [Configurazione](configuration.md): Personalizza Repomix secondo le tue esigenze
-- [Funzionalità di Sicurezza](security.md): Scopri i controlli di sicurezza
-- [Formati di Output](output.md): Scegli il formato migliore per il tuo modello IA
-- [Server MCP](mcp-server.md): Integra Repomix direttamente con gli assistenti IA
+- [Guida all'Installazione](/it/guide/installation): Diversi modi per installare Repomix
+- [Guida all'Utilizzo](/it/guide/usage): Scopri le funzionalità base e avanzate
+- [Configurazione](/it/guide/configuration): Personalizza Repomix secondo le tue esigenze
+- [Funzionalità di Sicurezza](/it/guide/security): Scopri i controlli di sicurezza
+- [Formati di Output](/it/guide/output): Scegli il formato migliore per il tuo modello IA
+- [Server MCP](/it/guide/mcp-server): Integra Repomix direttamente con gli assistenti IA
 
 ## Community
 

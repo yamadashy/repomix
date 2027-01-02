@@ -115,4 +115,4 @@ Rolldown या esbuild जैसे टूल से Repomix को बंड�
 
 [repomix.com](https://repomix.com/hi/) रिमोट रिपॉजिटरी को प्रोसेस करने के लिए सर्वर पर Repomix लाइब्रेरी का इस्तेमाल करता है। इसका कोड [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts) में देखें।
 
-[Repomix में योगदान देने की गाइड](./index.md) और [AI-सहायक विकास के टिप्स](../tips/best-practices.md) भी देखें।
+[Repomix में योगदान देने की गाइड](/hi/guide/development/) और [AI-सहायक विकास के टिप्स](/hi/guide/tips/best-practices) भी देखें।

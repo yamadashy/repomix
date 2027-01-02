@@ -18,7 +18,9 @@ Repomix 是一個將程式碼庫打包成單個 AI 友好文件的工具。它�
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## 快速開始
 
@@ -34,7 +36,7 @@ npx repomix@latest
 
 任何支援附加檔案的 AI 聊天工具，步驟都相同。
 
-1. **打包程式碼。** 在專案中執行 `npx repomix@latest`。對於 GitHub 上的儲存庫，你也可以[使用 repomix.com 或儲存庫 URL](remote-repository-processing.md)。
+1. **打包程式碼。** 在專案中執行 `npx repomix@latest`。對於 GitHub 上的儲存庫，你也可以[使用 repomix.com 或儲存庫 URL](/zh-tw/guide/remote-repository-processing)。
 2. **附加檔案。** 開始一個新對話，附加從 repomix.com 下載的檔案或 `repomix-output.xml`。不要貼上它的內容，因為整個程式碼庫通常太長，訊息框放不下。
 3. **說明你的需求。** 寫明任務，並要求列出檔案路徑，方便你核對回答：
 
@@ -53,11 +55,11 @@ npx repomix@latest
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**如果檔案太大**，請用 `--include` 只打包與你的問題相關的資料夾。其他方法請見[產生的檔案太大](faq.md#產生的檔案太大怎麼辦)。
+**如果檔案太大**，請用 `--include` 只打包與你的問題相關的資料夾。其他方法請見[產生的檔案太大](/zh-tw/guide/faq#產生的檔案太大怎麼辦)。
 
 支援的檔案類型和大小限制取決於所用工具和訂閱方案。請查看 [ChatGPT](https://help.openai.com/zh-hant/articles/8555545-uploading-files-audio-and-videos-to-chatgpt)、[Claude](https://support.claude.com/zh-TW/articles/8241126) 和 [Gemini](https://support.google.com/gemini/answer/14903178?hl=zh-TW) 的官方說明。
 
-附加檔案會將其內容傳送給相應的服務。`repomix` 命令會排除其中發現已知類型敏感資訊的檔案，但無法找出所有敏感資訊，因此在分享私有程式碼之前請先檢查該檔案。請參閱[安全性](security.md)。
+附加檔案會將其內容傳送給相應的服務。`repomix` 命令會排除其中發現已知類型敏感資訊的檔案，但無法找出所有敏感資訊，因此在分享私有程式碼之前請先檢查該檔案。請參閱[安全性](/zh-tw/guide/security)。
 
 AI 將分析你的整個程式碼庫並提供全面的見解：
 
@@ -83,12 +85,12 @@ Repomix的強項在於可以與ChatGPT、Claude、Gemini、Grok等訂閱服務�
 
 ## 下一步
 
-- [安裝指南](installation.md)：了解安裝 Repomix 的不同方式
-- [使用指南](usage.md)：學習基本和進階功能
-- [配置](configuration.md)：根據需求自定義 Repomix
-- [安全功能](security.md)：了解安全檢查詳情
-- [輸出格式](output.md)：為 AI 模型選擇最合適的輸出格式
-- [MCP 伺服器](mcp-server.md)：將 Repomix 與 AI 助手直接整合
+- [安裝指南](/zh-tw/guide/installation)：了解安裝 Repomix 的不同方式
+- [使用指南](/zh-tw/guide/usage)：學習基本和進階功能
+- [配置](/zh-tw/guide/configuration)：根據需求自定義 Repomix
+- [安全功能](/zh-tw/guide/security)：了解安全檢查詳情
+- [輸出格式](/zh-tw/guide/output)：為 AI 模型選擇最合適的輸出格式
+- [MCP 伺服器](/zh-tw/guide/mcp-server)：將 Repomix 與 AI 助手直接整合
 
 ## 社區
 

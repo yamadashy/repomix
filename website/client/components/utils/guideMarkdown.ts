@@ -1,16 +1,20 @@
-// VitePress strips en/ from relativePath. The Markdown plugin only processes
-// English guides and explicitly excludes the sponsors page in configShard.ts.
+import { resolvePageLocale } from '../../.vitepress/config/pageUrl.js';
+
 export const getGuideMarkdownPath = (relativePath: string) => {
-  if (!relativePath.startsWith('guide/') || relativePath === 'guide/sponsors.md') {
+  const { rest } = resolvePageLocale(relativePath);
+  if (!rest.startsWith('guide/') || rest === 'guide/sponsors' || relativePath.startsWith('en/')) {
     return null;
   }
   // The plugin emits guide/index.md as guide.md, including for nested guides.
   return `/${relativePath.replace(/\/index\.md$/, '.md')}`;
 };
 
-// Page rendering passes a rewritten path. Search indexing passes the original
-// en/ path, so the title in the search index stays free of page controls.
-export const getGuideTitleWrapper = (relativePath: string, tokens: readonly { type: string; tag: string }[]) => {
+export const getGuideTitleWrapper = (
+  { relativePath, localeIndex }: { relativePath?: string; localeIndex?: string },
+  tokens: readonly { type: string; tag: string }[],
+) => {
+  // VitePress sets localeIndex when rendering a page but not when indexing it for local search.
+  if (!localeIndex || !relativePath) return null;
   const href = getGuideMarkdownPath(relativePath);
   if (!href) return null;
   const start = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');

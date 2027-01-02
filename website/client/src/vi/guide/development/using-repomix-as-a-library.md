@@ -113,4 +113,4 @@ Bạn có thể xem ví dụ trong [website/server/scripts/bundle.mjs](https://g
 
 Trang [repomix.com](https://repomix.com/vi/) sử dụng thư viện Repomix trên máy chủ để xử lý kho lưu trữ từ xa. Xem cách triển khai trong [website/server/src/domains/pack/remoteRepo.ts](https://github.com/yamadashy/repomix/blob/main/website/server/src/domains/pack/remoteRepo.ts).
 
-Bạn cũng có thể xem [hướng dẫn đóng góp cho Repomix](./index.md) và [mẹo phát triển phần mềm với sự hỗ trợ của AI](../tips/best-practices.md).
+Bạn cũng có thể xem [hướng dẫn đóng góp cho Repomix](/vi/guide/development/) và [mẹo phát triển phần mềm với sự hỗ trợ của AI](/vi/guide/tips/best-practices).

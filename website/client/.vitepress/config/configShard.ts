@@ -203,7 +203,7 @@ export const configShard = defineConfig({
       // Wrap the original heading at build time so the actions can follow it on
       // phones without moving the heading during hydration or editing Markdown.
       md.core.ruler.push('guide-title', ({ tokens, env, Token }) => {
-        const wrapper = getGuideTitleWrapper(env.relativePath ?? '', tokens);
+        const wrapper = getGuideTitleWrapper(env, tokens);
         if (!wrapper) return;
         const { href, start, end } = wrapper;
 
@@ -344,6 +344,14 @@ export const configShard = defineConfig({
         workDir: 'en',
         domain: siteUrl,
         ignoreFiles: ['guide/sponsors.md'],
+      }),
+      // Keep the locale in each translated file's path. Only the English pass
+      // above owns llms.txt and llms-full.txt.
+      ...llmstxt({
+        domain: siteUrl,
+        generateLLMsTxt: false,
+        generateLLMsFullTxt: false,
+        ignoreFiles: ['en/**', 'shared/**', '*/index.md', '*/guide/sponsors.md'],
       }),
       VitePWA({
         registerType: 'autoUpdate',

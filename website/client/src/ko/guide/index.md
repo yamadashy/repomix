@@ -18,7 +18,9 @@ Repomix는 전체 저장소를 AI 친화적인 단일 파일로 패키징하는 
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## 빠른 시작
 
@@ -34,7 +36,7 @@ npx repomix@latest
 
 파일을 첨부할 수 있는 AI 채팅이라면 방법은 모두 같습니다.
 
-1. **코드를 패키징합니다.** 프로젝트에서 `npx repomix@latest`를 실행합니다. GitHub에 있는 저장소라면 [repomix.com이나 저장소 URL](remote-repository-processing.md)을 사용할 수도 있습니다.
+1. **코드를 패키징합니다.** 프로젝트에서 `npx repomix@latest`를 실행합니다. GitHub에 있는 저장소라면 [repomix.com이나 저장소 URL](/ko/guide/remote-repository-processing)을 사용할 수도 있습니다.
 2. **파일을 첨부합니다.** 새 대화를 시작하고 repomix.com에서 다운로드한 파일이나 `repomix-output.xml`을 첨부합니다. 코드베이스 전체는 대개 메시지 입력창에 넣기에는 너무 길기 때문에 붙여넣지 마세요.
 3. **원하는 것을 말합니다.** 작업을 명시하고, 답변을 확인할 수 있도록 파일 경로를 요청하세요.
 
@@ -53,11 +55,11 @@ npx repomix@latest
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**파일이 너무 크면** `--include`로 질문과 관련된 폴더만 패키징하세요. 다른 방법은 [생성된 파일이 너무 큽니다](faq.md#생성된-파일이-너무-큽니다-어떻게-해야-하나요)에 정리되어 있습니다.
+**파일이 너무 크면** `--include`로 질문과 관련된 폴더만 패키징하세요. 다른 방법은 [생성된 파일이 너무 큽니다](/ko/guide/faq#생성된-파일이-너무-큽니다-어떻게-해야-하나요)에 정리되어 있습니다.
 
 지원하는 파일 형식과 크기 제한은 도구와 요금제에 따라 다릅니다. [ChatGPT](https://help.openai.com/ko-kr/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/ko/articles/8241126), [Gemini](https://support.google.com/gemini/answer/14903178?hl=ko)의 공식 도움말을 확인하세요.
 
-파일을 첨부하면 그 내용이 해당 서비스로 전송됩니다. `repomix` 명령은 알려진 종류의 비밀 정보가 발견된 파일을 제외하지만 모든 비밀 정보를 찾아내지는 못하므로, 비공개 코드를 공유하기 전에 파일을 확인하세요. [보안](security.md)을 참고하세요.
+파일을 첨부하면 그 내용이 해당 서비스로 전송됩니다. `repomix` 명령은 알려진 종류의 비밀 정보가 발견된 파일을 제외하지만 모든 비밀 정보를 찾아내지는 못하므로, 비공개 코드를 공유하기 전에 파일을 확인하세요. [보안](/ko/guide/security)을 참고하세요.
 
 AI는 전체 코드베이스를 분석하고 포괄적인 인사이트를 제공합니다.
 
@@ -83,12 +85,12 @@ Repomix는 ChatGPT, Claude, Gemini, Grok 등 원하는 구독 서비스와 자�
 
 ## 다음 단계
 
-- [설치 가이드](installation.md): Repomix를 설치하는 다양한 방법
-- [사용 가이드](usage.md): 기본 및 고급 기능에 대해 알아보기
-- [구성](configuration.md): 필요에 맞게 Repomix를 사용자 정의하기
-- [보안 기능](security.md): 보안 검사에 대해 알아보기
-- [출력 형식](output.md): AI 모델에 가장 적합한 출력 형식 선택
-- [MCP 서버](mcp-server.md): AI 어시스턴트와 Repomix를 직접 통합
+- [설치 가이드](/ko/guide/installation): Repomix를 설치하는 다양한 방법
+- [사용 가이드](/ko/guide/usage): 기본 및 고급 기능에 대해 알아보기
+- [구성](/ko/guide/configuration): 필요에 맞게 Repomix를 사용자 정의하기
+- [보안 기능](/ko/guide/security): 보안 검사에 대해 알아보기
+- [출력 형식](/ko/guide/output): AI 모델에 가장 적합한 출력 형식 선택
+- [MCP 서버](/ko/guide/mcp-server): AI 어시스턴트와 Repomix를 직접 통합
 
 ## 커뮤니티
 

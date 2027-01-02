@@ -18,7 +18,9 @@ Repomix, tüm deponuzu tek bir yapay zeka dostu dosyada paketleyen bir araçtır
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Hızlı Başlangıç
 
@@ -34,7 +36,7 @@ Hepsi bu kadar! Tüm deponuzu yapay zeka dostu bir formatta içeren bir `repomix
 
 Adımlar, dosya kabul eden tüm yapay zeka sohbetlerinde aynıdır.
 
-1. **Kodu paketleyin.** Projenizde `npx repomix@latest` komutunu çalıştırın. GitHub’daki bir depo için [repomix.com’u veya deponun URL’sini de kullanabilirsiniz](remote-repository-processing.md).
+1. **Kodu paketleyin.** Projenizde `npx repomix@latest` komutunu çalıştırın. GitHub’daki bir depo için [repomix.com’u veya deponun URL’sini de kullanabilirsiniz](/tr/guide/remote-repository-processing).
 2. **Dosyayı ekleyin.** Yeni bir sohbet başlatın ve repomix.com’dan indirdiğiniz dosyayı veya `repomix-output.xml` dosyasını ekleyin. İçeriğini yapıştırmayın, çünkü bir kod tabanının tamamı genellikle mesaj kutusu için fazla uzundur.
 3. **Ne istediğinizi söyleyin.** Görevi belirtin ve yanıtı kontrol edebilmek için dosya yollarını isteyin:
 
@@ -53,11 +55,11 @@ Araç `.xml` dosyalarını kabul etmiyorsa `.txt` dosyası için `--style plain 
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Dosya çok büyükse** `--include` ile yalnızca sorunuzla ilgili klasörleri paketleyin. Diğer seçenekler [Üretilen dosya çok büyük](faq.md#uretilen-dosya-cok-buyuk-ne-yapmalıyım) bölümünde listelenir.
+**Dosya çok büyükse** `--include` ile yalnızca sorunuzla ilgili klasörleri paketleyin. Diğer seçenekler [Üretilen dosya çok büyük](/tr/guide/faq#uretilen-dosya-cok-buyuk-ne-yapmalıyım) bölümünde listelenir.
 
 Dosya türleri ve boyut sınırları araca ve planınıza bağlıdır. [ChatGPT](https://help.openai.com/tr-tr/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude) ve [Gemini](https://support.google.com/gemini/answer/14903178?hl=tr) resmi yardım sayfalarına bakın.
 
-Bir dosya eklediğinizde içeriği o hizmete gönderilir. `repomix` komutu, bilinen türde gizli bilgiler (secret) bulduğu dosyaları dışarıda bırakır, ancak hepsini bulamaz. Bu yüzden özel kodu paylaşmadan önce dosyayı kontrol edin. Bkz. [Güvenlik](security.md).
+Bir dosya eklediğinizde içeriği o hizmete gönderilir. `repomix` komutu, bilinen türde gizli bilgiler (secret) bulduğu dosyaları dışarıda bırakır, ancak hepsini bulamaz. Bu yüzden özel kodu paylaşmadan önce dosyayı kontrol edin. Bkz. [Güvenlik](/tr/guide/security).
 
 Yapay zeka tüm kod tabanınızı analiz ederek kapsamlı içgörüler sunar:
 
@@ -83,12 +85,12 @@ Tüm kod tabanı bağlam olarak mevcut olduğunda Repomix; uygulama planlaması,
 
 ## Sırada Ne Var?
 
-- [Kurulum Rehberi](installation.md): Repomix'i kurmanın farklı yolları
-- [Kullanım Rehberi](usage.md): Temel ve gelişmiş özellikler hakkında bilgi edinin
-- [Yapılandırma](configuration.md): Repomix'i ihtiyaçlarınıza göre özelleştirin
-- [Güvenlik Özellikleri](security.md): Güvenlik kontrolleri hakkında bilgi edinin
-- [Çıktı Formatları](output.md): AI modeliniz için en iyi formatı seçin
-- [MCP Sunucusu](mcp-server.md): Repomix'i AI asistanlarıyla doğrudan entegre edin
+- [Kurulum Rehberi](/tr/guide/installation): Repomix'i kurmanın farklı yolları
+- [Kullanım Rehberi](/tr/guide/usage): Temel ve gelişmiş özellikler hakkında bilgi edinin
+- [Yapılandırma](/tr/guide/configuration): Repomix'i ihtiyaçlarınıza göre özelleştirin
+- [Güvenlik Özellikleri](/tr/guide/security): Güvenlik kontrolleri hakkında bilgi edinin
+- [Çıktı Formatları](/tr/guide/output): AI modeliniz için en iyi formatı seçin
+- [MCP Sunucusu](/tr/guide/mcp-server): Repomix'i AI asistanlarıyla doğrudan entegre edin
 
 ## Topluluk
 

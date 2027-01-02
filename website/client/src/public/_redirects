@@ -1,0 +1,11 @@
+# The published English /guide.md keeps relative links from /guide/index.md.
+# Resolve those links without changing the English Markdown or LLM bundles.
+/configuration.md /guide/configuration.md 302
+# The index links to a heading on the FAQ, so keep the HTML anchor available.
+/faq.md /guide/faq 302
+/installation.md /guide/installation.md 302
+/mcp-server.md /guide/mcp-server.md 302
+/output.md /guide/output.md 302
+/remote-repository-processing.md /guide/remote-repository-processing.md 302
+/security.md /guide/security.md 302
+/usage.md /guide/usage.md 302
