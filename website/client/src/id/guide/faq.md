@@ -1,6 +1,6 @@
 ---
 title: FAQ dan Pemecahan Masalah
-description: Jawaban untuk pertanyaan umum tentang Repomix, repository privat, dukungan C# dan Python, agent kompatibel MCP, format output, pengurangan token, keamanan, dan workflow AI.
+description: Jawaban untuk pertanyaan umum tentang Repomix, repositori privat, repositori GitHub jarak jauh, dukungan C# dan Python, agent kompatibel MCP, format output, pengurangan token, keamanan, dan workflow AI.
 ---
 
 # FAQ dan Pemecahan Masalah
@@ -11,7 +11,7 @@ Halaman ini membantu memilih workflow Repomix yang tepat, mengurangi output besa
 
 ### Untuk apa Repomix digunakan?
 
-Repomix mengemas repository menjadi satu file yang ramah AI. Anda dapat memberi ChatGPT, Claude, Gemini, atau asisten lain konteks codebase lengkap untuk code review, investigasi bug, refactoring, dokumentasi, dan onboarding.
+Repomix mengemas repositori menjadi satu file yang mudah dibaca AI agar asisten AI mendapat gambaran luas tentang basis kode tanpa Anda harus menyalin file satu per satu. Ini berguna untuk meninjau kode dan arsitektur, menyelidiki bug, merencanakan refactoring, mengenalkan proyek kepada anggota baru, membuat dokumentasi, dan menganalisis keamanan.
 
 ### Apakah saya masih memerlukan Repomix jika memakai Claude Code, Grok Build (sebelumnya Cursor), atau konektor GitHub?
 
@@ -53,11 +53,11 @@ Ya. Jalankan Repomix secara lokal di checkout yang sudah dapat diakses mesin And
 repomix
 ```
 
-Tinjau file yang dihasilkan sebelum membagikannya ke layanan AI eksternal.
+Repomix menggunakan sistem file dan konfigurasi Git lokal Anda. Tinjau file yang dihasilkan sebelum membagikannya ke layanan AI eksternal.
 
 ### Bisakah memproses repository GitHub publik tanpa clone?
 
-Ya. Gunakan `--remote` dengan shorthand atau URL lengkap:
+Ya. Gunakan `--remote` dengan bentuk singkat `owner/repo` atau URL lengkap:
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ URL GitHub dapat menentukan branch, tag, atau commit. Jika URL berisi path subfo
 
 ### Format output mana yang sebaiknya dipilih?
 
-Mulai dari XML default jika ragu. Gunakan Markdown untuk percakapan yang mudah dibaca, JSON untuk automation, dan plain text untuk kompatibilitas maksimum.
+Jika ragu, mulailah dengan format default, yaitu XML.
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-Lihat [Format Output](/id/guide/output).
+XML cocok untuk Claude dan model lain yang dapat memahami konteks terstruktur dengan tag. Gunakan Markdown jika seseorang akan membaca atau menyunting file, JSON jika program lain akan memprosesnya, dan teks biasa jika Anda membutuhkan format paling sederhana.
 
 ### Bagaimana cara mengubah format output?
 
@@ -110,7 +109,7 @@ Kemas hanya folder yang berkaitan dengan pertanyaan Anda, lalu perkecil sisanya.
 
 ### Apa fungsi `--compress`?
 
-`--compress` mempertahankan struktur penting seperti imports, exports, class, function, dan interface, sambil menghapus banyak detail implementasi. Ini berguna untuk memahami arsitektur.
+`--compress` menggunakan Tree-sitter untuk mempertahankan struktur penting seperti import, export, kelas, fungsi, antarmuka, dan tanda tangan metode sambil menghapus detail implementasi. Ini berguna untuk memahami arsitektur.
 
 ### Apakah komentar sebaiknya dihapus?
 
@@ -126,7 +125,7 @@ Repomix CLI berjalan lokal dan menulis file output di mesin Anda. Website dan ek
 
 ### Bagaimana Repomix mencegah secret ikut masuk?
 
-Repomix menggunakan safety check berbasis Secretlint. Anggap ini sebagai perlindungan tambahan dan selalu tinjau output.
+Repomix menggunakan Secretlint untuk mendeteksi nilai sensitif sebelum mengemas file. Ini merupakan perlindungan tambahan. Selalu periksa sendiri hasilnya sebelum mengirim kode privat ke penyedia AI.
 
 ### Apakah saya sebaiknya mengirim seluruh basis kode privat ke asisten AI?
 
@@ -192,11 +191,13 @@ File yang muncul di baris progres belum tentu menjadi penyebab masalah. Jika And
 
 ### Bagaimana membuat output reproducible untuk tim?
 
-Buat dan commit konfigurasi bersama:
+Buat file `repomix.config.json` berisi pengaturan output, pola include dan ignore, serta instruksi khusus untuk tim, lalu commit file tersebut.
 
 ```bash
 repomix --init
 ```
+
+Kemudian jalankan `repomix` dari direktori root proyek yang sama, baik saat pengembangan lokal maupun di CI.
 
 ### Bagaimana cara menggunakan Repomix di CI?
 
@@ -208,17 +209,17 @@ Lihat [GitHub Actions](/id/guide/github-actions).
 
 ### Apakah Repomix bekerja dengan C#, Python, Java, Go, Rust, atau bahasa lain?
 
-Ya. Repomix membaca file dari project Anda dan memformatnya untuk tool AI, sehingga dapat mem-pack repository dalam bahasa pemrograman apa pun. CLI membutuhkan Node.js 22.18.0 atau lebih baru. Beberapa fitur lanjutan, seperti kompresi kode berbasis Tree-sitter, bergantung pada dukungan parser untuk setiap bahasa.
+Ya. Repomix membaca file proyek Anda dan memformatnya untuk alat AI, sehingga dapat mengemas repositori dalam bahasa pemrograman apa pun. CLI membutuhkan Node.js 22.18.0 atau lebih baru. Beberapa fitur lanjutan, seperti kompresi kode berbasis Tree-sitter, bergantung pada dukungan parser untuk setiap bahasa. Lihat persyaratan sistem di halaman [Instalasi](/id/guide/installation).
 
 ### Bisakah saya menggunakan Repomix dengan Hermes Agent, OpenClaw, atau agent lain yang kompatibel dengan MCP?
 
-Ya. Repomix dapat berjalan sebagai MCP server:
+Ya. Jika Repomix berjalan sebagai server MCP, agen dapat memanggil alat Repomix selama sesi berlangsung untuk meminta kode yang sudah dikemas.
 
 ```bash
 npx -y repomix --mcp
 ```
 
-Untuk Hermes Agent, tambahkan Repomix sebagai stdio MCP server di `~/.hermes/config.yaml`:
+Untuk Hermes Agent, tambahkan Repomix sebagai server MCP melalui stdio di `~/.hermes/config.yaml`:
 
 ```yaml
 mcp_servers:
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-Untuk OpenClaw atau agent lain yang kompatibel dengan MCP, gunakan command dan args yang sama di tempat agent tersebut mengizinkan konfigurasi external stdio MCP server. Jika assistant Anda mendukung Agent Skills, Anda juga dapat memakai [Repomix Explorer Skill](/id/guide/repomix-explorer-skill).
+Untuk OpenClaw dan agen lain yang kompatibel dengan MCP, gunakan perintah dan argumen yang sama saat mengatur server MCP eksternal melalui stdio. Periksa formatnya di dokumentasi MCP agen tersebut.
+
+Jika asisten Anda mendukung Agent Skills, Anda dapat memasang [Repomix Explorer Skill](/id/guide/repomix-explorer-skill) sebagai alternatif konfigurasi MCP untuk menjelajahi repositori lokal atau jarak jauh dengan bahasa alami.
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+Panduan tersebut juga memuat perintah `hermes skills install` untuk Hermes Agent.
 
 Untuk Claude Code, gunakan plugin khusus Repomix Explorer sebagai gantinya:
 
@@ -240,14 +249,14 @@ Plugin ini menyediakan slash command seperti `/repomix-explorer:explore-local`. 
 
 ### Bagaimana memakai Repomix agar AI assistant memahami library atau framework baru?
 
-Pack repository library atau dokumentasinya, lalu berikan output sebagai referensi untuk AI assistant:
+Kemas repositori pustaka atau dokumentasinya, lalu berikan hasilnya kepada asisten AI sebagai referensi:
 
 ```bash
 npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-Untuk penggunaan berulang, Anda dapat membuat direktori Agent Skills yang dapat digunakan kembali:
+Agar referensi ini dapat digunakan berulang kali dengan Claude, Anda dapat membuat direktori [Agent Skills](/id/guide/agent-skills-generation).
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -261,28 +270,34 @@ Gunakan `--ignore` untuk perintah sekali jalan:
 repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 ```
 
-Gunakan `--include` jika hanya ingin mempertahankan path source atau dokumentasi tertentu:
+Gunakan `--include` jika hanya ingin mempertahankan jalur tertentu untuk kode sumber atau dokumentasi:
 
 ```bash
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+Simpan pola ini di `repomix.config.json` agar semua anggota tim menghasilkan output yang sama. Repomix menggabungkan pola dari `--include` dengan pola dalam daftar `include` di file konfigurasi. Jika ingin membatasi pilihan file setiap kali menjalankan Repomix, jangan cantumkan `include` dalam konfigurasi bersama.
+
 ### Apakah ada batas ukuran repository?
 
-CLI tidak memiliki batas ukuran repository tetap, tetapi repository sangat besar dapat dibatasi oleh memori, ukuran file, atau batas upload dan context dari tool AI. Untuk project besar, mulai dari include pattern yang terarah, periksa file dengan token besar, dan pisahkan output jika diperlukan:
+CLI tidak memiliki batas ukuran repository tetap, tetapi repository sangat besar dapat dibatasi oleh memori, ukuran file, atau batas upload dan context dari tool AI. Untuk project besar, mulai dari include pattern yang terarah, periksa file dengan jumlah token yang besar, dan pisahkan output jika diperlukan:
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+Situs web lebih praktis untuk memeriksa repositori publik secara cepat atau mengunggah file kecil. Gunakan CLI lokal untuk repositori besar atau privat dan alur kerja tim yang perlu diulang.
+
 ### Mengapa `--include` tidak menyertakan file dari `node_modules`, direktori build, atau path yang di-ignore?
 
-`--include` mempersempit file yang dicoba untuk di-pack oleh Repomix, tetapi aturan ignore tetap berlaku. File masih dapat dikecualikan oleh `.gitignore`, `.ignore`, `.repomixignore`, pola default bawaan, atau `repomix.config.json`. Untuk kasus lanjutan, opsi seperti `--no-gitignore` atau `--no-default-patterns` dapat membantu, tetapi gunakan dengan hati-hati karena dapat menyertakan dependencies, artefak build, atau file noisy lainnya.
+`--include` membatasi pilihan file yang akan dikemas Repomix, tetapi aturan ignore tetap berlaku. File masih dapat dikecualikan oleh `.gitignore`, `.ignore`, `.repomixignore`, pola default bawaan, atau `repomix.config.json`. Periksa dahulu aturan mana yang mengecualikan file yang Anda butuhkan. Untuk kasus lanjutan, opsi seperti `--no-gitignore` atau `--no-default-patterns` dapat membantu, tetapi gunakan dengan hati-hati karena dapat menyertakan dependencies, artefak build, atau file noisy lainnya.
 
 ## Referensi terkait
 
 - [Penggunaan Dasar](/id/guide/usage)
-- [Opsi Command Line](/id/guide/command-line-options)
+- [Opsi Baris Perintah](/id/guide/command-line-options)
+- [Contoh Prompt](/id/guide/prompt-examples)
+- [Kasus Penggunaan](/id/guide/use-cases)
 - [Kompresi Kode](/id/guide/code-compress)
 - [Keamanan](/id/guide/security)

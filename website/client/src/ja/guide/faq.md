@@ -1,6 +1,6 @@
 ---
 title: FAQとトラブルシューティング
-description: Repomixのプライベートリポジトリ、C#やPython対応、MCP対応エージェント、出力形式、トークン削減、安全性、AIワークフローに関するよくある質問。
+description: Repomixのプライベートリポジトリ、GitHub上のリモートリポジトリ、C#やPython対応、MCP対応エージェント、出力形式、トークン削減、安全性、AIワークフローに関するよくある質問。
 ---
 
 # FAQとトラブルシューティング
@@ -11,7 +11,7 @@ description: Repomixのプライベートリポジトリ、C#やPython対応、M
 
 ### Repomixは何に使いますか？
 
-Repomixはリポジトリを1つのAIフレンドリーなファイルにまとめます。ChatGPT、Claude、Geminiなどにコードベース全体の文脈を渡し、コードレビュー、バグ調査、リファクタリング、ドキュメント作成、オンボーディングに使えます。
+RepomixはリポジトリをAIが読みやすい1つのファイルにまとめます。ファイルを手作業でコピーせずに、コードベースの全体像をAIアシスタントに伝えられます。コードレビュー、バグ調査、リファクタリングの計画、オンボーディング、ドキュメント作成、セキュリティ分析、アーキテクチャのレビューに役立ちます。
 
 ### Claude CodeやGrok Build（旧Cursor）、GitHubコネクタがあっても、Repomixは必要ですか？
 
@@ -53,11 +53,11 @@ Repomixが向いているのは、次のような場合です。
 repomix
 ```
 
-外部のAIサービスに渡す前に、生成されたファイルを必ず確認してください。
+RepomixはローカルのファイルシステムとGitの設定を使います。外部のAIサービスに渡す前に、生成されたファイルを必ず確認してください。
 
 ### クローンせずに公開GitHubリポジトリを処理できますか？
 
-はい。`--remote` に短縮形式または完全なURLを指定します。
+はい。`--remote` に短縮形式の `owner/repo` または完全なURLを指定します。
 
 ```bash
 npx repomix --remote yamadashy/repomix
@@ -68,14 +68,13 @@ GitHubのURLでは、ブランチ、タグ、コミットを指定できます�
 
 ### どの出力形式を選べばよいですか？
 
-迷ったらデフォルトのXMLを使ってください。読みやすさを重視する会話ではMarkdown、自動処理ではJSON、最大限の互換性が必要な場合はプレーンテキストが向いています。
+迷ったらデフォルトのXMLを使ってください。
 
 ```bash
-repomix --style markdown
-repomix --style json
+repomix
 ```
 
-詳しくは[出力フォーマット](/ja/guide/output)を参照してください。
+XMLは、Claudeなど、タグで構造化した情報を読み取るのが得意なモデルに向いています。人がファイルを読んだり編集したりする場合はMarkdown、別のプログラムで処理する場合はJSON、最もシンプルな形式が必要な場合はプレーンテキストを選んでください。
 
 ### 出力形式を変えるには？
 
@@ -110,7 +109,7 @@ repomix --style plain
 
 ### `--compress` は何をしますか？
 
-`--compress` はimport、export、クラス、関数、インターフェースなどの重要な構造を残しつつ、多くの実装詳細を省きます。モデルにアーキテクチャや全体像を理解させたい場合に便利です。
+`--compress` はTree-sitterを使い、import、export、クラス、関数、インターフェース、メソッドのシグネチャなどの重要な構造を残しつつ、実装の詳細を省きます。モデルにアーキテクチャや全体像を理解させたい場合に便利です。
 
 ### コメントは削除したほうがよいですか？
 
@@ -126,7 +125,7 @@ Repomix CLIはローカルで実行され、出力ファイルを手元のマシ
 
 ### シークレット混入はどう防ぎますか？
 
-RepomixはSecretlintベースの安全チェックを使います。ただし補助的な防御として考え、出力内容は必ず自分で確認してください。
+Repomixはパックする前にSecretlintで機密情報をチェックします。これは補助的な対策です。非公開のコードをAIサービスに送る前に、出力内容を必ず自分で確認してください。
 
 ### 非公開のコードベース全体をAIアシスタントに送ってもよいですか？
 
@@ -192,11 +191,13 @@ Node.jsのバージョンが古いためです。`node --version` で確認し�
 
 ### チームで同じ出力を再現するには？
 
-共有設定を作成してコミットします。
+チームで共有する出力設定、対象と除外のパターン、カスタム指示を `repomix.config.json` にまとめてコミットします。
 
 ```bash
 repomix --init
 ```
+
+その後、ローカル開発でもCIでも、同じプロジェクトルートから `repomix` を実行します。
 
 ### CIでRepomixを使うには？
 
@@ -208,11 +209,11 @@ GitHub Actions用のアクションを使うと、ワークフローの中でリ
 
 ### RepomixはC#、Python、Java、Go、Rustなどのリポジトリでも使えますか？
 
-はい。Repomixはプロジェクト内のファイルを読み取り、AIツール向けに整形するため、任意のプログラミング言語のリポジトリをパックできます。CLIの実行にはNode.js 22.18.0以降が必要です。一部の高度な機能、たとえばTree-sitterベースのコード圧縮は、言語パーサーの対応状況によって結果が異なる場合があります。
+はい。Repomixはプロジェクト内のファイルを読み取り、AIツール向けに整形するため、任意のプログラミング言語のリポジトリをパックできます。CLIの実行にはNode.js 22.18.0以降が必要です。一部の高度な機能、たとえばTree-sitterベースのコード圧縮は、言語パーサーの対応状況によって結果が異なる場合があります。動作環境は[インストール](/ja/guide/installation)を参照してください。
 
 ### Hermes Agent、OpenClaw、その他のMCP対応エージェントで使えますか？
 
-はい。RepomixはMCPサーバーとして実行できます。
+はい。RepomixをMCPサーバーとして実行すると、セッション中にエージェントがRepomixのツールを直接呼び出し、パックしたコードを取得できます。
 
 ```bash
 npx -y repomix --mcp
@@ -227,7 +228,15 @@ mcp_servers:
     args: ["-y", "repomix", "--mcp"]
 ```
 
-OpenClawなどのMCP対応エージェントでは、外部stdio MCPサーバーを設定できる箇所で同じcommand/argsを使います。Agent Skills形式に対応している場合は、[Repomix Explorer Skill](/ja/guide/repomix-explorer-skill)も利用できます。
+OpenClawなどのMCP対応エージェントでは、外部のstdio MCPサーバーの設定に同じコマンドと引数を指定します。正確な形式は各エージェントのMCPドキュメントで確認してください。
+
+アシスタントがAgent Skills形式に対応していれば、MCPを設定する代わりに[Repomix Explorer Skill](/ja/guide/repomix-explorer-skill)をインストールして、ローカルやリモートのリポジトリを自然言語で調べられます。
+
+```bash
+npx skills add yamadashy/repomix --skill repomix-explorer
+```
+
+リンク先には、Hermes Agent用の `hermes skills install` コマンドも載っています。
 
 Claude Codeでは、代わりに専用のRepomix Explorerプラグインを使います。
 
@@ -247,7 +256,7 @@ npx repomix --remote owner/repo
 npx repomix --remote owner/repo --include "docs/**,src/**"
 ```
 
-繰り返し使う場合は、再利用可能なAgent Skillsとして生成することもできます。
+Claudeで繰り返し参照する場合は、[Agent Skills](/ja/guide/agent-skills-generation)のディレクトリを生成できます。
 
 ```bash
 npx repomix --remote owner/repo --skill-generate library-reference
@@ -267,22 +276,28 @@ repomix --ignore "**/*.css,**/*.test.ts,dist/**,coverage/**"
 repomix --include "src/**/*.ts,docs/**/*.md"
 ```
 
+チーム全員が同じ出力を得られるように、これらのパターンを `repomix.config.json` に保存します。Repomix は、設定ファイルの `include` にあるパターンと `--include` で指定したパターンを組み合わせて使います。実行ごとに対象ファイルを絞り込む場合は、共有設定に `include` を指定しないでください。
+
 ### リポジトリサイズに制限はありますか？
 
-CLIには固定のリポジトリサイズ制限はありませんが、大きなリポジトリではメモリ、ファイルサイズ、AIツールのアップロード制限やコンテキスト制限に影響されます。大規模プロジェクトでは対象パターンを絞り、トークンの大きいファイルを確認し、必要なら出力を分割してください。
+CLIには固定のリポジトリサイズ制限はありませんが、大きなリポジトリではメモリ、ファイルサイズ、AIツールのアップロード制限やコンテキスト制限に影響されます。大規模プロジェクトでは対象パターンを絞り、トークン数の多いファイルを確認し、必要なら出力を分割してください。
 
 ```bash
 repomix --token-count-tree 1000
 repomix --split-output 1mb
 ```
 
+公開リポジトリを手早く確認したり、小さなファイルをアップロードしたりするにはWebサイトが便利です。大規模なリポジトリや非公開リポジトリを扱う場合や、チームで同じ手順を繰り返す場合は、ローカルでCLIを使ってください。
+
 ### `--include` しても `node_modules` やignore対象のパスが含まれないのはなぜですか？
 
-`--include` はパック対象を絞り込みますが、ignoreルールは引き続き適用されます。`.gitignore`、`.ignore`、`.repomixignore`、組み込みのデフォルトパターン、`repomix.config.json` によって除外される場合があります。必要な場合は `--no-gitignore` や `--no-default-patterns` を検討できますが、依存関係やビルド成果物まで含まれやすくなるため注意してください。
+`--include` はパック対象を絞り込みますが、ignoreルールは引き続き適用されます。`.gitignore`、`.ignore`、`.repomixignore`、組み込みのデフォルトパターン、`repomix.config.json` によって除外される場合があります。まず、必要なファイルを除外しているルールを確認してください。必要な場合は `--no-gitignore` や `--no-default-patterns` を検討できますが、依存関係やビルド成果物まで含まれやすくなるため注意してください。
 
 ## 関連リソース
 
 - [基本的な使い方](/ja/guide/usage)
 - [コマンドラインオプション](/ja/guide/command-line-options)
+- [プロンプト例](/ja/guide/prompt-examples)
+- [ユースケース](/ja/guide/use-cases)
 - [コード圧縮](/ja/guide/code-compress)
 - [セキュリティ](/ja/guide/security)

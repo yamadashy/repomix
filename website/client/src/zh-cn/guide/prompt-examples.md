@@ -249,3 +249,4 @@ Google 同样建议先提供全部上下文，再将指令或问题放在最后�
 - [自定义指令](/zh-cn/guide/custom-instructions) - 为输出添加上下文和指引
 - [使用场景](/zh-cn/guide/use-cases) - AI 辅助工作流的实际案例
 - [代码压缩](/zh-cn/guide/code-compress) - 为大型代码库减少 Token 数量
+- [常见问题和故障排除](/zh-cn/guide/faq) - 解答有关设置、隐私和 token 用量的常见问题

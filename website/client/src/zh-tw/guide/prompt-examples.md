@@ -248,4 +248,5 @@ Google 同樣建議先提供所有上下文，再將指令或問題放在最後�
 - [輸出格式](/zh-tw/guide/output) - 各種輸出格式的詳細說明
 - [自定義指令](/zh-tw/guide/custom-instructions) - 為輸出添加上下文和指引
 - [使用案例](/zh-tw/guide/use-cases) - AI 輔助工作流程的實際案例
-- [程式碼壓縮](/zh-tw/guide/code-compress) - 為大型程式碼庫減少令牌數量
+- [程式碼壓縮](/zh-tw/guide/code-compress) - 減少大型程式碼庫的 token 數量
+- [常見問題與疑難排解](/zh-tw/guide/faq) - 解答有關設定、隱私權與 token 用量的常見問題

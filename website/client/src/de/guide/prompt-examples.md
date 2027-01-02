@@ -249,3 +249,4 @@ Auch Google empfiehlt, zuerst den gesamten Kontext anzugeben und die Anweisungen
 - [Benutzerdefinierte Anweisungen](/de/guide/custom-instructions) - Kontext und Richtlinien zur Ausgabe hinzufügen
 - [Anwendungsfälle](/de/guide/use-cases) - Praxisbeispiele für KI-gestützte Workflows
 - [Code-Komprimierung](/de/guide/code-compress) - Token-Anzahl für große Codebasen reduzieren
+- [FAQ und Fehlerbehebung](/de/guide/faq) - Antworten auf häufige Fragen zu Einrichtung, Datenschutz und Token-Verbrauch

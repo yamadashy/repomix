@@ -249,3 +249,4 @@ Google cũng khuyên đưa toàn bộ ngữ cảnh trước và đặt hướng 
 - [Hướng dẫn tùy chỉnh](/vi/guide/custom-instructions) - Thêm ngữ cảnh và hướng dẫn vào đầu ra của bạn
 - [Trường hợp sử dụng](/vi/guide/use-cases) - Ví dụ thực tế về quy trình làm việc với AI
 - [Nén mã](/vi/guide/code-compress) - Giảm số lượng token cho codebase lớn
+- [FAQ và khắc phục sự cố](/vi/guide/faq) - Giải đáp các câu hỏi thường gặp về thiết lập, quyền riêng tư và mức sử dụng token
