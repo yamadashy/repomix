@@ -24,17 +24,17 @@ function cloneLogMessage(error: ExecException, repoUrl: string, branch?: string)
   const fatal = error.stderr?.toString().match(/^fatal: (.+)$/m)?.[1];
   if (!fatal) return error.killed ? 'timed out' : 'git clone failed';
 
+  // Git can omit credentials. Mask the URL it printed before a branch can split it and expose the query.
+  let message = fatal.replace(/'https?:\/\/[^']*'|"https?:\/\/[^"]*"|https?:\/\/\S+/gi, '[redacted]');
   const path = new URL(repoUrl).pathname.slice(1).replace(/\.git$/, '');
-  // Mask longer names first so an embedded path, branch or quoted fragment cannot split them.
-  const values = [repoUrl, path && `${path}.git`, path, branch ?? ''].sort((a, b) => b.length - a.length);
-  let message = fatal;
-  // Keep ordinary words and URL schemes intact until the URL match below.
+  // A branch can contain the repository path or a quoted fragment.
+  const values = [path && `${path}.git`, path, branch ?? ''].sort((a, b) => b.length - a.length);
   for (const value of values) {
     if (!value) continue;
     const literal = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    message = message.replace(new RegExp(`(?<!\\w)${literal}(?!\\w|://)`, 'g'), '[redacted]');
+    message = message.replace(new RegExp(`(?<!\\w)${literal}(?!\\w)`, 'g'), '[redacted]');
   }
-  return message.replace(/'[^']*'|"[^"]*"|https?:\/\/\S+/gi, '[redacted]').slice(0, 500);
+  return message.replace(/'[^']*'|"[^"]*"/g, '[redacted]').slice(0, 500);
 }
 
 async function cloneRepository(repoUrl: string, destPath: string, branch?: string): Promise<void> {

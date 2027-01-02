@@ -13,6 +13,10 @@ import { logger } from '../src/utils/logger.js';
 const repo = 'sample-group/sample-project';
 // A short branch name must not damage the word "upstream" in Git's diagnostic.
 const url = `https://example.invalid/${repo}/tree/up/sample-path`;
+const azureUrl = "https://dev.azure.com/org/project/_git/repo?token=sample-secret#'https%3A";
+const azureWithCredentials = new URL(azureUrl);
+azureWithCredentials.username = 'user';
+azureWithCredentials.password = 'sample-pass';
 const app = new Hono().use(cloudLoggerMiddleware()).post('/api/pack', packAction);
 
 afterEach(() => {
@@ -110,7 +114,12 @@ test.each([
   [
     "unable to access 'https://dev.azure.com/org/project/_git/repo?token=sample-secret/': Could not resolve host: dev.azure.com",
     'unable to access [redacted]: Could not resolve host: dev.azure.com',
-    "https://dev.azure.com/org/project/_git/repo?token=sample-secret#'https%3A",
+    azureUrl,
+  ],
+  [
+    "unable to access 'https://dev.azure.com/org/project/_git/repo?token=sample-secret/': The requested URL returned error: 403",
+    'unable to access [redacted]: The requested URL returned error: 403',
+    azureWithCredentials.href,
   ],
   [`Authentication failed for "${url}"`, 'Authentication failed for [redacted]'],
   [`unable to access ${url}: Connection timed out`, 'unable to access [redacted] Connection timed out'],
