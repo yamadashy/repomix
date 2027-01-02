@@ -37,10 +37,13 @@ import { configVi } from './config/configVi';
 import { configZhCn, configZhCnSearch } from './config/configZhCn';
 import { configZhTw, configZhTwSearch } from './config/configZhTw';
 import { prepareLastUpdated } from './config/lastUpdated';
-import { tokenizeSearch } from './config/searchTokenizer';
 
-// VitePress reads MiniSearch options from the active theme. The locales map
-// supplies translations. Require every pair to avoid matching 私有仓库 on 仓库 alone.
+// VitePress replaces the entire search config for a locale. Inherit the shared
+// options and omit the query override so MiniSearch uses the index tokenizer.
+const sharedSearch = configShard.themeConfig?.search;
+const sharedOptions = sharedSearch?.provider === 'local' ? sharedSearch.options : undefined;
+const { tokenize: _defaultTokenizer, ...queryOptions } = sharedOptions?.miniSearch?.searchOptions ?? {};
+
 const withCjkSearch = (
   config: UserConfig<DefaultTheme.Config>,
   locales: DefaultTheme.LocalSearchOptions['locales'],
@@ -51,8 +54,13 @@ const withCjkSearch = (
     search: {
       provider: 'local',
       options: {
+        ...sharedOptions,
         locales,
-        miniSearch: { options: { tokenize: tokenizeSearch }, searchOptions: { combineWith: 'AND' } },
+        miniSearch: {
+          ...sharedOptions?.miniSearch,
+          // Require every pair to avoid matching 私有仓库 on 仓库 alone.
+          searchOptions: { ...queryOptions, combineWith: 'AND' },
+        },
       },
     },
   },
