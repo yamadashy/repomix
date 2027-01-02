@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { guideMarkdownLabels } from '../../website/client/.vitepress/config/guideMarkdownLabels.js';
-import { supportedLocales } from '../../website/client/.vitepress/config/pageUrl.js';
+import { siteUrl, supportedLocales } from '../../website/client/.vitepress/config/pageUrl.js';
 import {
   fetchGuideMarkdown,
   getGuideMarkdownPath,
@@ -20,10 +22,38 @@ describe('getGuideMarkdownPath', () => {
     expect(getGuideMarkdownPath(path)).toBe(expected);
   });
 
-  it.each(['index.md', 'ja/index.md', 'guide/sponsors.md', 'de/guide/sponsors.md', 'unknown/guide/index.md', '404.md'])(
-    'hides Markdown actions for %s',
-    (path) => {
-      expect(getGuideMarkdownPath(path)).toBeNull();
+  it.each([
+    'index.md',
+    'ja/index.md',
+    'en/guide/usage.md',
+    'guide/sponsors.md',
+    'de/guide/sponsors.md',
+    'unknown/guide/index.md',
+    '404.md',
+  ])('hides Markdown actions for %s', (path) => {
+    expect(getGuideMarkdownPath(path)).toBeNull();
+  });
+});
+
+describe('translated Markdown links', () => {
+  // The plugin moves index.md up one level. Relative links to or from those
+  // indexes can work in VitePress HTML but break in the published Markdown.
+  it.each(supportedLocales.filter((locale) => locale !== 'en'))(
+    'resolves relative .md links in %s guides',
+    (locale) => {
+      const directory = join(import.meta.dirname, '../../website/client/src', locale, 'guide');
+      const guides = readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter((file) =>
+        file.endsWith('.md'),
+      );
+      const paths = guides.map((file) => getGuideMarkdownPath(`${locale}/guide/${file.replaceAll('\\', '/')}`));
+      for (const [index, file] of guides.entries()) {
+        const href = paths[index];
+        if (!href) continue;
+        const source = readFileSync(join(directory, file), 'utf8');
+        for (const [, link] of source.matchAll(/\]\((?!\/|[a-z]+:)([^\s)#?]+\.md)(?=[#?)])/gi)) {
+          expect(paths, `${href} links to ${link}`).toContain(new URL(link, siteUrl + href).pathname);
+        }
+      }
     },
   );
 });
