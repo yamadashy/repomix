@@ -267,55 +267,46 @@ describe('runSecurityCheck', () => {
     }
   });
 
-  it('should process Git diff content when gitDiffResult is provided', async () => {
-    const gitDiffResult: GitDiffResult = {
-      workTreeDiffContent: 'diff --git a/test.js b/test.js\n+const secret = "password123";',
-      stagedDiffContent: 'diff --git a/config.js b/config.js\n+const apiKey = "sk-1234567890abcdef";',
-    };
+  const fakeToken = ['dop_v1_', '84fcf00e8fbc0d069d80ee08a40bd0488abdb50865cb2e83b4d2be1a0dbe2771'].join('');
+  const workTreeDiffContent = `diff --git a/test.js b/test.js\n+const token = "${fakeToken}";`;
+  const stagedDiffContent = `diff --git a/config.js b/config.js\n+const apiKey = "${fakeToken}";`;
 
+  it.each([
+    {
+      source: 'both working tree and staged changes',
+      gitDiffResult: { workTreeDiffContent, stagedDiffContent },
+      expectedPaths: ['Staged changes', 'Working tree changes'],
+    },
+    {
+      source: 'working tree changes only',
+      gitDiffResult: { workTreeDiffContent, stagedDiffContent: '' },
+      expectedPaths: ['Working tree changes'],
+    },
+    {
+      source: 'staged changes only',
+      gitDiffResult: { workTreeDiffContent: '', stagedDiffContent },
+      expectedPaths: ['Staged changes'],
+    },
+  ])('reports gitDiff findings for $source', async ({ gitDiffResult, expectedPaths }) => {
     const progressCallback = vi.fn();
     const result = await runSecurityCheck(mockFiles, progressCallback, gitDiffResult, undefined, {
       initTaskRunner: mockInitTaskRunner,
       getProcessConcurrency: mockGetProcessConcurrency,
     });
 
-    // With batch size 50 and 4 items (2 files + 2 git diffs), all in a single batch
+    const diffPaths = result.filter((item) => item.type === 'gitDiff').map((item) => item.filePath);
+    expect(diffPaths.sort()).toEqual(expectedPaths);
     expect(progressCallback).toHaveBeenCalledTimes(1);
-
-    // Should find security issues in files (at least 1 from test1.js)
-    expect(result.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('should process only workTreeDiffContent when stagedDiffContent is not available', async () => {
-    const gitDiffResult: GitDiffResult = {
-      workTreeDiffContent: 'diff --git a/test.js b/test.js\n+const secret = "password123";',
-      stagedDiffContent: '',
-    };
-
-    const progressCallback = vi.fn();
-    await runSecurityCheck(mockFiles, progressCallback, gitDiffResult, undefined, {
+  it('reports a gitLog finding for a secret in a commit message', async () => {
+    const gitLogResult = { logContent: `2026-01-01 00:00:00 +0000|Add token ${fakeToken}\nconfig.js`, commits: [] };
+    const result = await runSecurityCheck(mockFiles, () => {}, undefined, gitLogResult, {
       initTaskRunner: mockInitTaskRunner,
       getProcessConcurrency: mockGetProcessConcurrency,
     });
 
-    // With batch size 50 and 3 items (2 files + 1 git diff), all in a single batch
-    expect(progressCallback).toHaveBeenCalledTimes(1);
-  });
-
-  it('should process only stagedDiffContent when workTreeDiffContent is not available', async () => {
-    const gitDiffResult: GitDiffResult = {
-      workTreeDiffContent: '',
-      stagedDiffContent: 'diff --git a/config.js b/config.js\n+const apiKey = "sk-1234567890abcdef";',
-    };
-
-    const progressCallback = vi.fn();
-    await runSecurityCheck(mockFiles, progressCallback, gitDiffResult, undefined, {
-      initTaskRunner: mockInitTaskRunner,
-      getProcessConcurrency: mockGetProcessConcurrency,
-    });
-
-    // With batch size 50 and 3 items (2 files + 1 git diff), all in a single batch
-    expect(progressCallback).toHaveBeenCalledTimes(1);
+    expect(result).toContainEqual(expect.objectContaining({ type: 'gitLog', filePath: 'Git log history' }));
   });
 
   it('should handle gitDiffResult with no diff content', async () => {
