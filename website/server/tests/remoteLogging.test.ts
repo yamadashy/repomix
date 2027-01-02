@@ -121,6 +121,15 @@ test.each([
     'unable to access [redacted]: The requested URL returned error: 403',
     azureWithCredentials.href,
   ],
+  [
+    "unable to access 'https://dev.azure.com/org/project/_git/repo?label='&token=sample-secret/': The requested URL returned error: 403",
+    'unable to access [redacted]: The requested URL returned error: 403',
+    "https://dev.azure.com/org/project/_git/repo?label='&token=sample-secret",
+  ],
+  [
+    "unable to access 'https://host/o/r/': SSL: no alternative certificate subject name matches target host name 'host'",
+    'unable to access [redacted]: SSL: no alternative certificate subject name matches target host name [redacted]',
+  ],
   [`Authentication failed for "${url}"`, 'Authentication failed for [redacted]'],
   [`unable to access ${url}: Connection timed out`, 'unable to access [redacted] Connection timed out'],
   [

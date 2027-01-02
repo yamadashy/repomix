@@ -25,7 +25,7 @@ function cloneLogMessage(error: ExecException, repoUrl: string, branch?: string)
   if (!fatal) return error.killed ? 'timed out' : 'git clone failed';
 
   // Git can omit credentials. Mask the URL it printed before a branch can split it and expose the query.
-  let message = fatal.replace(/'https?:\/\/[^']*'|"https?:\/\/[^"]*"|https?:\/\/\S+/gi, '[redacted]');
+  let message = fatal.replace(/'https?:\/\/\S*'|"https?:\/\/\S*"|https?:\/\/\S+/gi, '[redacted]');
   const path = new URL(repoUrl).pathname.slice(1).replace(/\.git$/, '');
   // A branch can contain the repository path or a quoted fragment.
   const values = [path && `${path}.git`, path, branch ?? ''].sort((a, b) => b.length - a.length);
