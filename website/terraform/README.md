@@ -25,7 +25,7 @@ apply removes any that were added in the dashboard.
 
 ## Review and apply a change
 
-Use Terraform 1.7+ and sign in to gcloud with access to `repomix`. Both modules
+Use Terraform 1.17.3+ and sign in to gcloud with access to `repomix`. Both modules
 use `GOOGLE_OAUTH_ACCESS_TOKEN` for state in `repomix-tfstate`, under separate
 `gcp` and `cloudflare` prefixes. The bucket must be created by hand before
 `terraform init`.
