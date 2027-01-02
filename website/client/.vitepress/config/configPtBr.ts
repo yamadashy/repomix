@@ -70,7 +70,7 @@ export const configPtBr = defineConfig({
 });
 
 export const configPtBrSearch: DefaultTheme.LocalSearchOptions['locales'] = {
-  'pt-BR': {
+  'pt-br': {
     translations: {
       button: {
         buttonText: 'Pesquisar',

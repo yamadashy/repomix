@@ -4,18 +4,17 @@ import { defineConfig, type HeadConfig } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
 import { configDeSearch } from './configDe';
 import { configEsSearch } from './configEs';
+import { configFrSearch } from './configFr';
 import { configHiSearch } from './configHi';
 import { configIdSearch } from './configId';
 import { configItSearch } from './configIt';
-import { configJaSearch } from './configJa';
 import { configKoSearch } from './configKo';
 import { configPtBrSearch } from './configPtBr';
 import { configRuSearch } from './configRu';
 import { configTrSearch } from './configTr';
 import { configViSearch } from './configVi';
-import { configZhCnSearch } from './configZhCn';
-import { configZhTwSearch } from './configZhTw';
 import { buildLocaleUrl, localeConfig, resolvePageLocale, siteUrl, supportedLocales } from './pageUrl';
+import { tokenizeSearch } from './searchTokenizer';
 
 // Site Metadata
 const siteName = 'Repomix';
@@ -218,20 +217,24 @@ export const configShard = defineConfig({
     search: {
       provider: 'local',
       options: {
+        // VitePress builds every locale's index from this shared config. Only
+        // Japanese and Chinese override MiniSearch's default query splitting.
+        miniSearch: {
+          options: { tokenize: tokenizeSearch },
+          searchOptions: { tokenize: (text) => text.split(/[\n\r\p{Z}\p{P}]+/u) },
+        },
         locales: {
           ...configDeSearch,
           ...configEsSearch,
+          ...configFrSearch,
           ...configHiSearch,
           ...configIdSearch,
           ...configItSearch,
-          ...configJaSearch,
           ...configKoSearch,
           ...configPtBrSearch,
           ...configRuSearch,
           ...configTrSearch,
           ...configViSearch,
-          ...configZhCnSearch,
-          ...configZhTwSearch,
         },
       },
     },

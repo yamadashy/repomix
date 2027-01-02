@@ -70,7 +70,7 @@ export const configZhTw = defineConfig({
 });
 
 export const configZhTwSearch: DefaultTheme.LocalSearchOptions['locales'] = {
-  'zh-TW': {
+  'zh-tw': {
     translations: {
       button: {
         buttonText: '搜尋',
