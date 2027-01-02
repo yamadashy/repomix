@@ -210,5 +210,5 @@ Nếu bạn có bất kỳ câu hỏi nào về đóng góp cho Repomix, vui lò
 
 ## Tiếp theo là gì?
 
-- [Sử dụng Repomix như một thư viện](using-repomix-as-a-library.md): Tìm hiểu cách sử dụng Repomix như một thư viện trong dự án của bạn
-- [Mẹo phát triển hỗ trợ AI](../tips/best-practices.md): Tìm hiểu về các thực hành tốt nhất cho phát triển hỗ trợ AI
+- [Sử dụng Repomix như một thư viện](/vi/guide/development/using-repomix-as-a-library): Tìm hiểu cách sử dụng Repomix như một thư viện trong dự án của bạn
+- [Mẹo phát triển hỗ trợ AI](/vi/guide/tips/best-practices): Tìm hiểu về các thực hành tốt nhất cho phát triển hỗ trợ AI

@@ -138,5 +138,5 @@ npm run dev
 
 ## अगला क्या है?
 
-- [Repomix को लाइब्रेरी के रूप में उपयोग](using-repomix-as-a-library.md) के बारे में जानें
-- [AI-सहायक विकास टिप्स](../tips/best-practices.md) का अन्वेषण करें
+- [Repomix को लाइब्रेरी के रूप में उपयोग](/hi/guide/development/using-repomix-as-a-library) के बारे में जानें
+- [AI-सहायक विकास टिप्स](/hi/guide/tips/best-practices) का अन्वेषण करें

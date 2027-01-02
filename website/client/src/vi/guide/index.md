@@ -18,7 +18,9 @@ Repomix là một công cụ đóng gói toàn bộ kho lưu trữ của bạn t
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Bắt đầu nhanh
 
@@ -34,7 +36,7 @@ Vậy là xong! Bạn sẽ tìm thấy một tệp `repomix-output.xml` chứa t
 
 Các bước giống nhau với mọi ứng dụng chat AI có nhận tệp.
 
-1. **Đóng gói mã nguồn.** Chạy `npx repomix@latest` trong dự án của bạn. Với kho lưu trữ trên GitHub, bạn cũng có thể [dùng repomix.com hoặc URL của kho](remote-repository-processing.md).
+1. **Đóng gói mã nguồn.** Chạy `npx repomix@latest` trong dự án của bạn. Với kho lưu trữ trên GitHub, bạn cũng có thể [dùng repomix.com hoặc URL của kho](/vi/guide/remote-repository-processing).
 2. **Đính kèm tệp.** Mở một cuộc trò chuyện mới và đính kèm tệp bạn đã tải xuống từ repomix.com, hoặc `repomix-output.xml`. Đừng dán nội dung, vì toàn bộ codebase thường quá dài so với ô tin nhắn.
 3. **Nói điều bạn muốn.** Nêu nhiệm vụ và yêu cầu đường dẫn tệp để bạn có thể kiểm tra câu trả lời:
 
@@ -53,11 +55,11 @@ Nếu công cụ không nhận tệp `.xml`, hãy dùng `--style plain -o repomi
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Nếu tệp quá lớn**, hãy dùng `--include` để chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn. Mục [File tạo ra quá lớn](faq.md#file-tao-ra-qua-lon-nen-lam-gi) liệt kê các lựa chọn khác.
+**Nếu tệp quá lớn**, hãy dùng `--include` để chỉ đóng gói những thư mục liên quan đến câu hỏi của bạn. Mục [File tạo ra quá lớn](/vi/guide/faq#file-tao-ra-qua-lon-nen-lam-gi) liệt kê các lựa chọn khác.
 
 Loại tệp và giới hạn kích thước tùy thuộc vào công cụ và gói dịch vụ của bạn. Xem trợ giúp chính thức của [ChatGPT](https://help.openai.com/vi-vn/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/en/articles/8241126-upload-files-to-claude) và [Gemini](https://support.google.com/gemini/answer/14903178?hl=vi).
 
-Khi đính kèm tệp, nội dung của tệp được gửi đến dịch vụ đó. Lệnh `repomix` loại ra những tệp mà nó phát hiện có các loại bí mật đã biết, nhưng không thể phát hiện tất cả, vì vậy hãy kiểm tra tệp trước khi chia sẻ mã riêng tư. Xem [Bảo mật](security.md).
+Khi đính kèm tệp, nội dung của tệp được gửi đến dịch vụ đó. Lệnh `repomix` loại ra những tệp mà nó phát hiện có các loại bí mật đã biết, nhưng không thể phát hiện tất cả, vì vậy hãy kiểm tra tệp trước khi chia sẻ mã riêng tư. Xem [Bảo mật](/vi/guide/security).
 
 AI sẽ phân tích toàn bộ codebase của bạn và cung cấp những hiểu biết toàn diện:
 
@@ -83,12 +85,12 @@ Với toàn bộ codebase có sẵn làm ngữ cảnh, Repomix cho phép một l
 
 ## Tiếp theo là gì?
 
-- [Hướng dẫn cài đặt](installation.md): Các cách khác nhau để cài đặt Repomix
-- [Hướng dẫn sử dụng](usage.md): Tìm hiểu về các tính năng cơ bản và nâng cao
-- [Cấu hình](configuration.md): Tùy chỉnh Repomix cho nhu cầu của bạn
-- [Tính năng bảo mật](security.md): Tìm hiểu về kiểm tra bảo mật
-- [Định dạng đầu ra](output.md): Chọn định dạng tốt nhất cho mô hình AI của bạn
-- [Máy chủ MCP](mcp-server.md): Tích hợp Repomix trực tiếp với trợ lý AI
+- [Hướng dẫn cài đặt](/vi/guide/installation): Các cách khác nhau để cài đặt Repomix
+- [Hướng dẫn sử dụng](/vi/guide/usage): Tìm hiểu về các tính năng cơ bản và nâng cao
+- [Cấu hình](/vi/guide/configuration): Tùy chỉnh Repomix cho nhu cầu của bạn
+- [Tính năng bảo mật](/vi/guide/security): Tìm hiểu về kiểm tra bảo mật
+- [Định dạng đầu ra](/vi/guide/output): Chọn định dạng tốt nhất cho mô hình AI của bạn
+- [Máy chủ MCP](/vi/guide/mcp-server): Tích hợp Repomix trực tiếp với trợ lý AI
 
 ## Cộng đồng
 

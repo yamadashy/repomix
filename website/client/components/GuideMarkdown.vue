@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { ArrowUpRight, Check, ChevronDown, Clipboard, FileText } from 'lucide-vue-next';
-import { withBase } from 'vitepress';
-import { onUnmounted, ref } from 'vue';
+import { useData, withBase } from 'vitepress';
+import { computed, onUnmounted, ref } from 'vue';
+import { guideMarkdownLabels } from '../.vitepress/config/guideMarkdownLabels';
+import { resolvePageLocale } from '../.vitepress/config/pageUrl';
 import { useGuideMenu } from '../composables/useGuideMenu';
 import { fetchGuideMarkdown } from './utils/guideMarkdown';
 
 const props = defineProps<{ href: string }>();
 const href = withBase(props.href);
 const { expanded, trigger, menu, openMenu, closeMenu, onMenuKey } = useGuideMenu();
-const labels = { idle: 'Copy page', copying: 'Copying…', copied: 'Copied!', error: 'Copy failed' };
-const state = ref<keyof typeof labels>('idle');
+const { page } = useData();
+const labels = computed(() => guideMarkdownLabels[resolvePageLocale(page.value.relativePath).locale]);
+const state = ref<keyof typeof labels.value.copy>('idle');
 const controller = new AbortController();
 let resetTimer: ReturnType<typeof setTimeout>;
 
@@ -49,18 +52,21 @@ const copyPage = async () => {
         class="copy"
         :aria-disabled="state === 'copying'"
         aria-live="polite"
-        title="Copy page as Markdown"
+        :title="labels.tooltip"
         @click="copyPage"
       >
-        <Check v-if="state === 'copied'" :size="16" aria-hidden="true" />
-        <Clipboard v-else :size="16" aria-hidden="true" />
-        {{ labels[state] }}
+        <span class="copy-label">
+          <Check v-if="state === 'copied'" :size="16" aria-hidden="true" />
+          <Clipboard v-else :size="16" aria-hidden="true" />
+          {{ labels.copy[state] }}
+        </span>
+        <span v-for="(label, key) in labels.copy" :key="key" class="copy-size" aria-hidden="true">{{ label }}</span>
       </button>
       <button
         ref="trigger"
         type="button"
         class="toggle"
-        aria-label="Page actions"
+        :aria-label="labels.actions"
         aria-controls="guide-markdown-menu"
         aria-haspopup="menu"
         :aria-expanded="expanded"
@@ -75,7 +81,7 @@ const copyPage = async () => {
         id="guide-markdown-menu"
         ref="menu"
         role="menu"
-        aria-label="Page actions"
+        :aria-label="labels.actions"
         @mousedown.self.prevent
         @keydown="onMenuKey"
       >
@@ -84,17 +90,17 @@ const copyPage = async () => {
           role="menuitem"
           tabindex="-1"
           :aria-disabled="state === 'copying'"
-          aria-label="Copy page"
+          :aria-label="labels.copy.idle"
           aria-describedby="guide-copy-description"
           @click="closeMenu(); copyPage()"
         >
           <Clipboard class="icon" aria-hidden="true" />
-          <span>Copy page<small id="guide-copy-description">Copy page as Markdown for LLMs</small></span>
+          <span>{{ labels.copy.idle }}<small id="guide-copy-description">{{ labels.copyDescription }}</small></span>
         </button>
         <a
           role="menuitem"
           tabindex="-1"
-          aria-label="View as Markdown"
+          :aria-label="labels.view"
           aria-describedby="guide-view-description"
           :href="href"
           target="_blank"
@@ -103,8 +109,8 @@ const copyPage = async () => {
         >
           <FileText class="icon" aria-hidden="true" />
           <span>
-            View as Markdown <ArrowUpRight :size="14" aria-hidden="true" />
-            <small id="guide-view-description">View this page as plain text</small>
+            {{ labels.view }} <ArrowUpRight :size="14" aria-hidden="true" />
+            <small id="guide-view-description">{{ labels.viewDescription }}</small>
           </span>
         </a>
       </div>
@@ -119,6 +125,10 @@ const copyPage = async () => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px 20px;
+}
+
+.guide-title :slotted(h1) {
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 640px) {
@@ -136,10 +146,8 @@ const copyPage = async () => {
 
 .copy,
 .toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  place-items: center;
   font-weight: inherit;
   height: 40px;
   border: 1px solid var(--vp-c-divider);
@@ -149,7 +157,23 @@ const copyPage = async () => {
 .copy {
   min-width: 120px;
   padding: 0 10px;
+  white-space: nowrap;
   border-radius: 8px 0 0 8px;
+}
+
+.copy-label {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Reserve the widest state plus the icon and gap without moving the visible label. */
+.copy-size {
+  grid-area: 1 / 1;
+  padding-inline-start: 22px;
+  visibility: hidden;
 }
 
 .toggle {

@@ -184,6 +184,6 @@ AI के साथ अपने अनुभवों को टीम के �
 
 ## अगला क्या है?
 
-- [Repomix में योगदान](../development/index.md) के बारे में जानें
+- [Repomix में योगदान](/hi/guide/development/) के बारे में जानें
 - [Repomix को लाइब्रेरी के रूप में उपयोग](../development/using-repomix-as-a-library.md) का अन्वेषण करें
 - [प्रॉम्प्ट उदाहरण](../prompt-examples.md) देखें

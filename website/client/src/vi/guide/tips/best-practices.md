@@ -129,6 +129,6 @@ Khi sử dụng AI để phát triển tính năng mới:
 
 ## Tiếp theo là gì?
 
-- [Đóng góp cho Repomix](../development/index.md): Tìm hiểu cách đóng góp cho dự án
+- [Đóng góp cho Repomix](/vi/guide/development/): Tìm hiểu cách đóng góp cho dự án
 - [Sử dụng Repomix như một thư viện](../development/using-repomix-as-a-library.md): Tìm hiểu cách sử dụng Repomix như một thư viện
 - [Sử dụng cơ bản](../usage.md): Quay lại hướng dẫn sử dụng cơ bản

@@ -18,7 +18,9 @@ Repomix ist ein Tool, das Ihr gesamtes Repository in eine einzige, KI-freundlich
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Schnellstart
 
@@ -34,7 +36,7 @@ Das war's! Sie finden eine `repomix-output.xml` Datei, die Ihr gesamtes Reposito
 
 Die Schritte sind bei jedem KI-Chat, der Dateien annimmt, dieselben.
 
-1. **Code packen.** Führen Sie `npx repomix@latest` in Ihrem Projekt aus. Für ein Repository auf GitHub können Sie auch [repomix.com oder die URL des Repositorys verwenden](remote-repository-processing.md).
+1. **Code packen.** Führen Sie `npx repomix@latest` in Ihrem Projekt aus. Für ein Repository auf GitHub können Sie auch [repomix.com oder die URL des Repositorys verwenden](/de/guide/remote-repository-processing).
 2. **Datei anhängen.** Starten Sie einen neuen Chat und hängen Sie die von repomix.com heruntergeladene Datei oder `repomix-output.xml` an. Fügen Sie den Inhalt nicht als Text ein, denn eine ganze Codebasis ist meist zu lang für das Eingabefeld.
 3. **Sagen, was Sie möchten.** Benennen Sie die Aufgabe und bitten Sie um Dateipfade, damit Sie die Antwort überprüfen können:
 
@@ -53,11 +55,11 @@ Wenn das Tool keine `.xml`-Dateien annimmt, erzeugen Sie mit `--style plain -o r
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Wenn die Datei zu groß ist**, packen Sie mit `--include` nur die Ordner, um die es in Ihrer Frage geht. Unter [Die erzeugte Datei ist zu groß](faq.md#die-erzeugte-datei-ist-zu-groß-was-tun) finden Sie die weiteren Möglichkeiten.
+**Wenn die Datei zu groß ist**, packen Sie mit `--include` nur die Ordner, um die es in Ihrer Frage geht. Unter [Die erzeugte Datei ist zu groß](/de/guide/faq#die-erzeugte-datei-ist-zu-groß-was-tun) finden Sie die weiteren Möglichkeiten.
 
 Dateitypen und Größenlimits hängen vom Tool und von Ihrem Tarif ab. Siehe die offizielle Hilfe zu [ChatGPT](https://help.openai.com/de-de/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/de/articles/8241126) und [Gemini](https://support.google.com/gemini/answer/14903178?hl=de).
 
-Wenn Sie eine Datei anhängen, wird ihr Inhalt an diesen Dienst gesendet. Der Befehl `repomix` lässt Dateien aus, in denen er bekannte Arten von Secrets findet, kann aber nicht alle finden. Prüfen Sie die Datei daher, bevor Sie privaten Code weitergeben. Siehe [Sicherheit](security.md).
+Wenn Sie eine Datei anhängen, wird ihr Inhalt an diesen Dienst gesendet. Der Befehl `repomix` lässt Dateien aus, in denen er bekannte Arten von Secrets findet, kann aber nicht alle finden. Prüfen Sie die Datei daher, bevor Sie privaten Code weitergeben. Siehe [Sicherheit](/de/guide/security).
 
 Die KI wird Ihren gesamten Codebase analysieren und umfassende Einblicke geben:
 
@@ -83,12 +85,12 @@ Mit der gesamten Codebasis als Kontext eröffnet Repomix vielfältige Einsatzmö
 
 ## Was kommt als Nächstes?
 
-- [Installationsanleitung](installation.md): Verschiedene Möglichkeiten, Repomix zu installieren
-- [Verwendungsleitfaden](usage.md): Lernen Sie grundlegende und erweiterte Funktionen kennen
-- [Konfiguration](configuration.md): Passen Sie Repomix an Ihre Bedürfnisse an
-- [Sicherheitsfunktionen](security.md): Erfahren Sie mehr über Sicherheitsprüfungen
-- [Ausgabeformate](output.md): Wählen Sie das beste Format für Ihr KI-Modell
-- [MCP-Server](mcp-server.md): Integrieren Sie Repomix direkt mit KI-Assistenten
+- [Installationsanleitung](/de/guide/installation): Verschiedene Möglichkeiten, Repomix zu installieren
+- [Verwendungsleitfaden](/de/guide/usage): Lernen Sie grundlegende und erweiterte Funktionen kennen
+- [Konfiguration](/de/guide/configuration): Passen Sie Repomix an Ihre Bedürfnisse an
+- [Sicherheitsfunktionen](/de/guide/security): Erfahren Sie mehr über Sicherheitsprüfungen
+- [Ausgabeformate](/de/guide/output): Wählen Sie das beste Format für Ihr KI-Modell
+- [MCP-Server](/de/guide/mcp-server): Integrieren Sie Repomix direkt mit KI-Assistenten
 
 ## Community
 

@@ -18,7 +18,9 @@ Repomix adalah alat yang mengemas seluruh repositori Anda menjadi satu file yang
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Mulai Cepat
 
@@ -34,7 +36,7 @@ Itu saja! Anda akan menemukan file `repomix-output.xml` yang berisi seluruh repo
 
 Langkahnya sama untuk semua chat AI yang menerima file.
 
-1. **Kemas kode.** Jalankan `npx repomix@latest` di proyek Anda. Untuk repositori di GitHub, Anda juga bisa [menggunakan repomix.com atau URL repositori](remote-repository-processing.md).
+1. **Kemas kode.** Jalankan `npx repomix@latest` di proyek Anda. Untuk repositori di GitHub, Anda juga bisa [menggunakan repomix.com atau URL repositori](/id/guide/remote-repository-processing).
 2. **Lampirkan file.** Mulai chat baru dan lampirkan file yang Anda unduh dari repomix.com, atau `repomix-output.xml`. Jangan menempelkan isinya, karena seluruh basis kode biasanya terlalu panjang untuk kotak pesan.
 3. **Sampaikan yang Anda inginkan.** Sebutkan tugasnya, dan minta path file agar Anda bisa memeriksa jawabannya:
 
@@ -53,11 +55,11 @@ Jika alat tersebut tidak menerima file `.xml`, gunakan `--style plain -o repomix
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Jika file terlalu besar**, kemas hanya folder yang berkaitan dengan pertanyaan Anda menggunakan `--include`. [File yang dihasilkan terlalu besar](faq.md#file-yang-dihasilkan-terlalu-besar-apa-yang-harus-dilakukan) mencantumkan opsi lainnya.
+**Jika file terlalu besar**, kemas hanya folder yang berkaitan dengan pertanyaan Anda menggunakan `--include`. [File yang dihasilkan terlalu besar](/id/guide/faq#file-yang-dihasilkan-terlalu-besar-apa-yang-harus-dilakukan) mencantumkan opsi lainnya.
 
 Jenis file dan batas ukuran bergantung pada alat dan paket Anda. Lihat bantuan resmi [ChatGPT](https://help.openai.com/id-id/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/id/articles/8241126), dan [Gemini](https://support.google.com/gemini/answer/14903178?hl=id).
 
-Melampirkan file berarti mengirim isinya ke layanan tersebut. Perintah `repomix` tidak menyertakan file yang di dalamnya ditemukan jenis secret yang dikenal, tetapi tidak dapat menemukan semuanya, jadi periksa file sebelum membagikan kode privat. Lihat [Keamanan](security.md).
+Melampirkan file berarti mengirim isinya ke layanan tersebut. Perintah `repomix` tidak menyertakan file yang di dalamnya ditemukan jenis secret yang dikenal, tetapi tidak dapat menemukan semuanya, jadi periksa file sebelum membagikan kode privat. Lihat [Keamanan](/id/guide/security).
 
 AI akan menganalisis seluruh basis kode Anda dan memberikan wawasan komprehensif:
 
@@ -83,12 +85,12 @@ Dengan seluruh codebase tersedia sebagai konteks, Repomix memungkinkan berbagai 
 
 ## Langkah Selanjutnya
 
-- [Panduan Instalasi](installation.md): Berbagai cara untuk menginstal Repomix
-- [Panduan Penggunaan](usage.md): Pelajari tentang fitur dasar dan lanjutan
-- [Konfigurasi](configuration.md): Kustomisasi Repomix untuk kebutuhan Anda
-- [Fitur Keamanan](security.md): Pelajari tentang pemeriksaan keamanan
-- [Format Output](output.md): Pilih format terbaik untuk model AI Anda
-- [Server MCP](mcp-server.md): Integrasikan Repomix dengan asisten AI secara langsung
+- [Panduan Instalasi](/id/guide/installation): Berbagai cara untuk menginstal Repomix
+- [Panduan Penggunaan](/id/guide/usage): Pelajari tentang fitur dasar dan lanjutan
+- [Konfigurasi](/id/guide/configuration): Kustomisasi Repomix untuk kebutuhan Anda
+- [Fitur Keamanan](/id/guide/security): Pelajari tentang pemeriksaan keamanan
+- [Format Output](/id/guide/output): Pilih format terbaik untuk model AI Anda
+- [Server MCP](/id/guide/mcp-server): Integrasikan Repomix dengan asisten AI secara langsung
 
 ## Komunitas
 

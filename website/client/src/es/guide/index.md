@@ -18,7 +18,9 @@ Repomix es una herramienta que empaqueta todo tu repositorio en un solo archivo 
 <HomeBadges />
 
 <br>
+<llm-exclude>
 <!--@include: ../../shared/sponsors-section.md-->
+</llm-exclude>
 
 ## Inicio rápido
 
@@ -34,7 +36,7 @@ npx repomix@latest
 
 Los pasos son los mismos en cualquier chat de IA que acepte archivos.
 
-1. **Empaqueta el código.** Ejecuta `npx repomix@latest` en tu proyecto. Para un repositorio en GitHub, también puedes [usar repomix.com o la URL del repositorio](remote-repository-processing.md).
+1. **Empaqueta el código.** Ejecuta `npx repomix@latest` en tu proyecto. Para un repositorio en GitHub, también puedes [usar repomix.com o la URL del repositorio](/es/guide/remote-repository-processing).
 2. **Adjunta el archivo.** Abre un chat nuevo y adjunta el archivo que descargaste de repomix.com o `repomix-output.xml`. No pegues su contenido, porque una base de código completa suele ser demasiado larga para el cuadro de mensaje.
 3. **Di lo que quieres.** Indica la tarea y pide las rutas de los archivos para poder comprobar la respuesta:
 
@@ -53,11 +55,11 @@ Si la herramienta no acepta archivos `.xml`, usa `--style plain -o repomix-outpu
 npx repomix@latest --include "src/auth/**" --copy
 ```
 
-**Si el archivo es demasiado grande**, empaqueta con `--include` solo las carpetas sobre las que trata tu pregunta. [El archivo generado es demasiado grande](faq.md#el-archivo-generado-es-demasiado-grande-¿que-hago) enumera las demás opciones.
+**Si el archivo es demasiado grande**, empaqueta con `--include` solo las carpetas sobre las que trata tu pregunta. [El archivo generado es demasiado grande](/es/guide/faq#el-archivo-generado-es-demasiado-grande-¿que-hago) enumera las demás opciones.
 
 Los tipos de archivo y los límites de tamaño dependen de la herramienta y de tu plan. Consulta la ayuda oficial de [ChatGPT](https://help.openai.com/es-es/articles/8555545-uploading-files-audio-and-videos-to-chatgpt), [Claude](https://support.claude.com/es/articles/8241126) y [Gemini](https://support.google.com/gemini/answer/14903178?hl=es).
 
-Al adjuntar un archivo, su contenido se envía a ese servicio. El comando `repomix` excluye los archivos en los que encuentra tipos conocidos de secretos, pero no puede encontrarlos todos, así que revisa el archivo antes de compartir código privado. Consulta [Seguridad](security.md).
+Al adjuntar un archivo, su contenido se envía a ese servicio. El comando `repomix` excluye los archivos en los que encuentra tipos conocidos de secretos, pero no puede encontrarlos todos, así que revisa el archivo antes de compartir código privado. Consulta [Seguridad](/es/guide/security).
 
 La IA analizará todo tu código y proporcionará información completa:
 
@@ -83,12 +85,12 @@ Con todo el código disponible como contexto, Repomix permite una amplia varieda
 
 ## ¿Qué sigue?
 
-- [Guía de instalación](installation.md): Diferentes formas de instalar Repomix
-- [Guía de uso](usage.md): Aprende sobre las funciones básicas y avanzadas
-- [Configuración](configuration.md): Personaliza Repomix para tus necesidades
-- [Funciones de seguridad](security.md): Aprende sobre las comprobaciones de seguridad
-- [Formatos de salida](output.md): Elige el mejor formato para tu modelo de IA
-- [Servidor MCP](mcp-server.md): Integra Repomix directamente con asistentes de IA
+- [Guía de instalación](/es/guide/installation): Diferentes formas de instalar Repomix
+- [Guía de uso](/es/guide/usage): Aprende sobre las funciones básicas y avanzadas
+- [Configuración](/es/guide/configuration): Personaliza Repomix para tus necesidades
+- [Funciones de seguridad](/es/guide/security): Aprende sobre las comprobaciones de seguridad
+- [Formatos de salida](/es/guide/output): Elige el mejor formato para tu modelo de IA
+- [Servidor MCP](/es/guide/mcp-server): Integra Repomix directamente con asistentes de IA
 
 ## Comunidad
 

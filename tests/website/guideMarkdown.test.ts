@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { guideMarkdownLabels } from '../../website/client/.vitepress/config/guideMarkdownLabels.js';
+import { supportedLocales } from '../../website/client/.vitepress/config/pageUrl.js';
 import {
   fetchGuideMarkdown,
   getGuideMarkdownPath,
@@ -11,11 +13,14 @@ describe('getGuideMarkdownPath', () => {
     ['guide/index.md', '/guide.md'],
     ['guide/development/index.md', '/guide/development.md'],
     ['guide/tips/best-practices.md', '/guide/tips/best-practices.md'],
+    ['ja/guide/index.md', '/ja/guide.md'],
+    ['pt-br/guide/development/index.md', '/pt-br/guide/development.md'],
+    ['zh-tw/guide/tips/best-practices.md', '/zh-tw/guide/tips/best-practices.md'],
   ])('matches the Markdown output for %s', (path, expected) => {
     expect(getGuideMarkdownPath(path)).toBe(expected);
   });
 
-  it.each(['index.md', 'ja/index.md', 'ja/guide/usage.md', 'de/guide/index.md', 'guide/sponsors.md', '404.md'])(
+  it.each(['index.md', 'ja/index.md', 'guide/sponsors.md', 'de/guide/sponsors.md', 'unknown/guide/index.md', '404.md'])(
     'hides Markdown actions for %s',
     (path) => {
       expect(getGuideMarkdownPath(path)).toBeNull();
@@ -32,18 +37,31 @@ describe('getGuideTitleWrapper', () => {
 
   it('selects only the first h1 and preserves the directory Markdown target', () => {
     const tokens = [...heading('h2'), ...heading('h1'), ...heading('h1')];
-    expect(getGuideTitleWrapper('guide/index.md', tokens)).toEqual({ href: '/guide.md', start: 3, end: 5 });
+    const page = { relativePath: 'guide/index.md', localeIndex: 'root' };
+    expect(getGuideTitleWrapper(page, tokens)).toEqual({ href: '/guide.md', start: 3, end: 5 });
   });
 
-  it.each(['guide/sponsors.md', 'ja/guide/usage.md', 'en/guide/usage.md', 'index.md'])(
-    'leaves the heading in %s alone',
-    (path) => {
-      expect(getGuideTitleWrapper(path, heading('h1'))).toBeNull();
-    },
-  );
+  it.each(supportedLocales)('wraps the %s page title only during page rendering', (locale) => {
+    const prefix = locale === 'en' ? '' : `${locale}/`;
+    const localeIndex = locale === 'en' ? 'root' : locale;
+    const relativePath = `${prefix}guide/usage.md`;
+    expect(getGuideTitleWrapper({ relativePath, localeIndex }, heading('h1'))?.href).toBe(`/${relativePath}`);
+    expect(getGuideTitleWrapper({ relativePath: `${locale}/guide/usage.md` }, heading('h1'))).toBeNull();
+    expect(getGuideTitleWrapper({ relativePath: `${prefix}guide/sponsors.md`, localeIndex }, heading('h1'))).toBeNull();
+  });
 
   it('skips a guide without a page title', () => {
-    expect(getGuideTitleWrapper('guide/usage.md', heading('h2'))).toBeNull();
+    expect(getGuideTitleWrapper({ relativePath: 'guide/usage.md', localeIndex: 'root' }, heading('h2'))).toBeNull();
+  });
+});
+
+describe('guideMarkdownLabels', () => {
+  it.each(supportedLocales)('names the format and intended audience in %s', (locale) => {
+    const labels = guideMarkdownLabels[locale];
+    expect(labels.tooltip).toContain('Markdown');
+    expect(labels.copyDescription).toContain('Markdown');
+    expect(labels.copyDescription).toContain('LLM');
+    expect(labels.view).toContain('Markdown');
   });
 });
 
