@@ -1,13 +1,10 @@
+import { setImmediate } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { cleanupOutputFile } from '../src/domains/pack/utils/fileUtils.js';
 
-// These tests target the one behavioral change this PR makes to
-// processZipFile.ts: the `cliOptions` handed to `runDefaultAction` now carry
-// `skipLocalConfig: true`, so a `repomix.config.*` file inside the uploaded
-// archive is never imported. Everything the module does around that (temp
-// directories, output copying, result mapping) is pre-existing behavior and is
-// mocked out here. The end-to-end proof that the flag actually stops execution
-// lives in processZipFile.configExecution.test.ts.
+// Mock packing and filesystem operations to check CLI options and cleanup.
+// processZipFile.configExecution.test.ts exercises config handling end to end.
 const {
   runDefaultActionMock,
   setLogLevelMock,
@@ -68,6 +65,36 @@ const buildZipFile = (entries: Record<string, string>, name = 'upload.zip'): Fil
   const zipped = zipSync(Object.fromEntries(Object.entries(entries).map(([p, body]) => [p, strToU8(body)])));
   return new File([zipped], name, { type: 'application/zip' });
 };
+
+describe.each(['succeeds', 'fails'])('ZIP cleanup when packing %s', (outcome) => {
+  const pack = async () => {
+    const failure = new Error('pack failed');
+    if (outcome === 'fails') runDefaultActionMock.mockRejectedValueOnce(failure);
+    else runDefaultActionMock.mockResolvedValueOnce(successfulRunDefaultActionResult);
+
+    const result = processZipFile(buildZipFile({ 'README.md': 'hello' }), 'plain', {});
+    if (outcome === 'fails') await expect(result).rejects.toMatchObject({ cause: failure });
+    else await expect(result).resolves.toMatchObject({ result: { content: 'packed content' } });
+  };
+
+  test('waits for slow directory removal', async () => {
+    let removed = false;
+    cleanupTempDirectoryMock.mockImplementationOnce(async () => {
+      await setImmediate();
+      removed = true;
+    });
+
+    await pack();
+    expect(removed).toBe(true);
+  });
+
+  test('keeps the pack outcome and cleans up the output if directory removal fails', async () => {
+    vi.clearAllMocks();
+    cleanupTempDirectoryMock.mockRejectedValueOnce(new Error('cleanup failed'));
+    await pack();
+    expect(cleanupOutputFile).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('processZipFile — untrusted archive config handling', () => {
   beforeEach(() => {
