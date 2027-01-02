@@ -35,6 +35,17 @@ export const cleanupTempDirectory = async (directory: string): Promise<void> => 
   }
 };
 
+export const cleanupOutputFile = async (outputFilePath: string): Promise<void> => {
+  try {
+    await fs.unlink(outputFilePath);
+  } catch (error) {
+    // Packing can fail before the output is written.
+    if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+      console.warn('Failed to cleanup output file:', error);
+    }
+  }
+};
+
 export const copyOutputToCurrentDirectory = async (
   sourceDir: string,
   targetDir: string,

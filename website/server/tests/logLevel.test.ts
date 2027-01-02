@@ -107,3 +107,26 @@ test('failed cleanup reports the filesystem code without the uploaded path', asy
   await cleanupTempDirectory('repomix-test');
   expect(stderr).toHaveBeenCalledWith(expect.any(String), 'EIO');
 });
+
+test.each(['ENOENT', 'EACCES'])(
+  'ZIP and remote output cleanup handle %s without replacing the pack error',
+  async (code) => {
+    const error = Object.assign(new Error('unlink failed'), { code });
+    const unlink = vi.spyOn(fs, 'unlink').mockRejectedValue(error);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(processZipFile(new File([], 'empty.zip'), 'plain', {})).rejects.toThrow('Failed to extract ZIP');
+    await expect(
+      processRemoteRepo('https://1.1.1.1/sample/missing.git', 'plain', {}, undefined, {
+        cloneRepository: async () => {
+          throw new Error('clone failed');
+        },
+      }),
+    ).rejects.toThrow('clone failed');
+
+    expect(unlink).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(code === 'ENOENT' ? 0 : 2);
+    if (code !== 'ENOENT') expect(warn).toHaveBeenCalledWith('Failed to cleanup output file:', error);
+  },
+);

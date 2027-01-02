@@ -20,7 +20,6 @@ const {
   copyOutputToCurrentDirectoryMock,
   generateCacheKeyMock,
   readFileMock,
-  unlinkMock,
 } = vi.hoisted(() => ({
   execFileMock: vi.fn((_file: string, _args: string[], _options: unknown, callback: (error: Error | null) => void) => {
     callback(null);
@@ -35,7 +34,6 @@ const {
   copyOutputToCurrentDirectoryMock: vi.fn(async () => undefined),
   generateCacheKeyMock: vi.fn(() => 'cache-key'),
   readFileMock: vi.fn(async () => 'packed content'),
-  unlinkMock: vi.fn(async () => undefined),
 }));
 
 // git clone itself — must never run before validation passes.
@@ -43,11 +41,9 @@ vi.mock('node:child_process', () => ({
   execFile: execFileMock,
 }));
 
-// Only `readFile`/`unlink` from fs/promises are touched by remoteRepo.ts.
 vi.mock('node:fs/promises', () => ({
-  default: { readFile: readFileMock, unlink: unlinkMock },
+  default: { readFile: readFileMock },
   readFile: readFileMock,
-  unlink: unlinkMock,
 }));
 
 vi.mock('repomix', () => ({
@@ -65,6 +61,7 @@ vi.mock('../src/domains/pack/utils/cache.js', () => ({
 }));
 
 vi.mock('../src/domains/pack/utils/fileUtils.js', () => ({
+  cleanupOutputFile: vi.fn(),
   createTempDirectory: createTempDirectoryMock,
   cleanupTempDirectory: cleanupTempDirectoryMock,
   copyOutputToCurrentDirectory: copyOutputToCurrentDirectoryMock,

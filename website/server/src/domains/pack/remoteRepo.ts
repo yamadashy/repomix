@@ -7,7 +7,12 @@ import { AppError } from '../../utils/errorHandler.js';
 import { logMemoryUsage } from '../../utils/logger.js';
 import { parseRemoteValue, runDefaultAction } from './repomix.js';
 import { generateCacheKey } from './utils/cache.js';
-import { cleanupTempDirectory, copyOutputToCurrentDirectory, createTempDirectory } from './utils/fileUtils.js';
+import {
+  cleanupOutputFile,
+  cleanupTempDirectory,
+  copyOutputToCurrentDirectory,
+  createTempDirectory,
+} from './utils/fileUtils.js';
 import { cache } from './utils/sharedInstance.js';
 import { buildUntrustedPackCliOptions } from './utils/untrustedPackOptions.js';
 import { assertPublicHttpsRepoUrl } from './validateRemoteRepoUrl.js';
@@ -158,10 +163,6 @@ export async function processRemoteRepo(
     );
   } finally {
     await cleanupTempDirectory(tempDirPath);
-    try {
-      await fs.unlink(outputFilePath);
-    } catch {
-      // Ignore file deletion errors
-    }
+    await cleanupOutputFile(outputFilePath);
   }
 }
