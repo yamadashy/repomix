@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configZhCn = defineConfig({
   lang: 'zh-CN',
   description: '将代码库打包为 AI 友好的格式',
   themeConfig: {
+    editLink: createEditLink('编辑此页'),
     nav: [
       { text: '指南', link: '/zh-cn/guide/', activeMatch: '^/zh-cn/guide/' },
       {

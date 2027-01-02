@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configVi = defineConfig({
   lang: 'vi',
   description: 'Đóng gói codebase của bạn thành các định dạng thân thiện với AI',
   themeConfig: {
+    editLink: createEditLink('Chỉnh sửa trang này'),
     nav: [
       { text: 'Hướng dẫn', link: '/vi/guide/', activeMatch: '^/vi/guide/' },
       {

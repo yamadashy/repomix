@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configKo = defineConfig({
   lang: 'ko',
   description: '코드베이스를 AI 친화적인 형식으로 패키징',
   themeConfig: {
+    editLink: createEditLink('이 페이지 편집'),
     nav: [
       { text: '가이드', link: '/ko/guide/', activeMatch: '^/ko/guide/' },
       {

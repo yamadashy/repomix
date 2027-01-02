@@ -1,9 +1,11 @@
 import { type DefaultTheme, defineConfig } from 'vitepress';
+import { createEditLink } from './editLink';
 
 export const configId = defineConfig({
   lang: 'id',
   description: 'Kemas basis kode Anda ke dalam format yang ramah AI',
   themeConfig: {
+    editLink: createEditLink('Edit halaman ini'),
     nav: [
       { text: 'Panduan', link: '/id/guide/', activeMatch: '^/id/guide/' },
       {
