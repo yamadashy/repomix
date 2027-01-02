@@ -46,6 +46,7 @@ export function cloudLoggerMiddleware() {
     // Collect basic request information
     const method = c.req.method;
     const url = new URL(c.req.url);
+    const requestUrl = url.origin + url.pathname;
     const clientInfo = getClientInfo(c);
 
     // Extract trace context for Cloud Run distributed tracing
@@ -64,7 +65,7 @@ export function cloudLoggerMiddleware() {
       ...(cf && { cf }),
       httpRequest: {
         requestMethod: method,
-        requestUrl: url.toString(),
+        requestUrl,
         userAgent: clientInfo.userAgent,
         referer: clientInfo.referer,
         remoteIp: clientInfo.ip,
@@ -89,7 +90,7 @@ export function cloudLoggerMiddleware() {
         ...(cf && { cf }),
         httpRequest: {
           requestMethod: method,
-          requestUrl: url.toString(),
+          requestUrl,
           status: c.res.status,
           responseSize: c.res.headers.get('content-length'),
           latency: responseTime,
@@ -118,7 +119,7 @@ export function cloudLoggerMiddleware() {
         },
         httpRequest: {
           requestMethod: method,
-          requestUrl: url.toString(),
+          requestUrl,
           latency: responseTime,
           userAgent: clientInfo.userAgent,
           referer: clientInfo.referer,

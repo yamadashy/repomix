@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { type ExecException, execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
@@ -18,6 +18,22 @@ import { buildUntrustedPackCliOptions } from './utils/untrustedPackOptions.js';
 import { assertPublicHttpsRepoUrl } from './validateRemoteRepoUrl.js';
 
 const execFileAsync = promisify(execFile);
+
+// Git can repeat the URL, repository path or branch in its diagnostic.
+function cloneLogMessage(error: ExecException, repoUrl: string, branch?: string): string {
+  const fatal = error.stderr?.toString().match(/^fatal: (.+)$/m)?.[1];
+  if (!fatal) return error.killed ? 'timed out' : 'git clone failed';
+
+  const path = new URL(repoUrl).pathname.slice(1).replace(/\.git$/, '');
+  let message = fatal.replace(/'[^']*'|"[^"]*"|https?:\/\/\S+/gi, '[redacted]');
+  // Empty or short paths and branches must not mask parts of ordinary words.
+  for (const value of [path && `${path}.git`, path, branch]) {
+    if (!value) continue;
+    const literal = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    message = message.replace(new RegExp(`(?<!\\w)${literal}(?!\\w)`, 'g'), '[redacted]');
+  }
+  return message.slice(0, 500);
+}
 
 async function cloneRepository(repoUrl: string, destPath: string, branch?: string): Promise<void> {
   // `assertPublicHttpsRepoUrl` only validates the URL the user supplied. Without
@@ -42,8 +58,15 @@ async function cloneRepository(repoUrl: string, destPath: string, branch?: strin
 
   try {
     await execFileAsync('git', args, { timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  } catch {
-    throw new AppError('Failed to clone repository.\nThe repository may not be public or the URL may be invalid.', 500);
+  } catch (error) {
+    throw new AppError(
+      'Failed to clone repository.\nThe repository may not be public or the URL may be invalid.',
+      500,
+      {
+        cause: error,
+        logMessage: cloneLogMessage(error as ExecException, repoUrl, branch),
+      },
+    );
   }
 }
 
@@ -75,6 +98,7 @@ export async function processRemoteRepo(
   // only checks the owner/repo shape, so without this a user could pass
   // file:// (local file read) or http(s):// to an internal host (SSRF).
   await assertPublicHttpsRepoUrl(parsed.repoUrl);
+  const repoHost = new URL(parsed.repoUrl).hostname;
   const tempDirPath = await createTempDirectory();
   const outputFilePath = `repomix-output-${randomUUID()}.txt`;
 
@@ -85,8 +109,8 @@ export async function processRemoteRepo(
   try {
     // Log memory usage before processing
     logMemoryUsage('Remote repository processing started', {
-      repository: repoUrl,
-      format: format,
+      repoHost,
+      format,
     });
 
     // Clone the repository to temp directory
@@ -139,7 +163,7 @@ export async function processRemoteRepo(
 
     // Log memory usage after processing
     logMemoryUsage('Remote repository processing completed', {
-      repository: repoUrl,
+      repoHost,
       totalFiles: packResult.totalFiles,
       totalCharacters: packResult.totalCharacters,
       totalTokens: packResult.totalTokens,
@@ -147,10 +171,10 @@ export async function processRemoteRepo(
 
     return { result: packResultData, cached: false };
   } catch (error) {
-    console.error('Error in remote repository processing:', error);
     if (error instanceof AppError) {
       throw error;
     }
+    console.error('Error in remote repository processing:', error);
     if (error instanceof Error) {
       throw new AppError(
         `Remote repository processing failed.\nThe repository may not be public or there may be an issue with Repomix.\n\n${error.message}`,

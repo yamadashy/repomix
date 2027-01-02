@@ -35,7 +35,11 @@ function resolveClientInfo(c: Context): ClientInfo {
   const ip = resolveClientIp(c);
 
   const userAgent = c.req.header('user-agent');
-  const referer = c.req.header('referer');
+  // The website can pass a repository URL in the page query.
+  const header = c.req.header('referer');
+  const page = header && URL.parse(header);
+  const referer =
+    page && (page.protocol === 'http:' || page.protocol === 'https:') ? page.origin + page.pathname : undefined;
 
   // Cloudflare-injected headers. `cf-ray` is added on every proxied request,
   // so its presence distinguishes traffic that came through Cloudflare from

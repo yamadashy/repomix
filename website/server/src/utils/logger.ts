@@ -1,5 +1,6 @@
 import winston from 'winston';
 import type { ClientInfo } from './clientInfo.js';
+import { AppError } from './errorHandler.js';
 import { formatMemoryUsage, getMemoryUsage } from './memory.js';
 
 // Map winston levels to Cloud Logging severity levels
@@ -60,14 +61,19 @@ export function logWarning(message: string, context?: Record<string, unknown>): 
   });
 }
 
-function errorDetails(error: Error, upload: boolean) {
-  if (!upload) return { message: error.message, stack: error.stack };
+function errorDetails(failure: Error, upload: boolean) {
+  const message = failure instanceof AppError ? failure.logMessage : undefined;
+  if (!upload && !message) return { message: failure.message, stack: failure.stack };
 
+  // A clone error includes the entire command. Keep only its frames and the masked Git diagnostic.
+  const error = message && failure.cause instanceof Error ? failure.cause : failure;
   // An entry name in a multiline message can look like a frame. Strip the
   // entire V8 header first and omit the stack if the format is unfamiliar.
   const header = `${error}\n`;
   const frames = error.stack?.startsWith(header) ? error.stack.slice(header.length) : '';
   const stack = frames.match(/^ {4}at .+$/gm)?.join('\n');
+  if (message) return { name: error.name, code: 'code' in error ? error.code : undefined, message, stack };
+
   const fields = ({ name, code }: NodeJS.ErrnoException) => ({
     name: /^\w+$/.test(name) ? name : 'Error',
     code: typeof code === 'string' && /^\w+$/.test(code) ? code : undefined,
