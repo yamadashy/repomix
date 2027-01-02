@@ -26,7 +26,7 @@ function cloneLogMessage(error: ExecException, repoUrl: string, branch?: string)
 
   const path = new URL(repoUrl).pathname.slice(1).replace(/\.git$/, '');
   // Mask longer names first so an embedded path, branch or quoted fragment cannot split them.
-  const values = [path && `${path}.git`, path, branch ?? ''].sort((a, b) => b.length - a.length);
+  const values = [repoUrl, path && `${path}.git`, path, branch ?? ''].sort((a, b) => b.length - a.length);
   let message = fatal;
   // Keep ordinary words and URL schemes intact until the URL match below.
   for (const value of values) {

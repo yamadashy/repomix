@@ -107,6 +107,11 @@ test.each([
     'cannot reach [redacted]',
     'https://example.invalid/owner/repo/tree/https',
   ],
+  [
+    "unable to access 'https://dev.azure.com/org/project/_git/repo?token=sample-secret/': Could not resolve host: dev.azure.com",
+    'unable to access [redacted]: Could not resolve host: dev.azure.com',
+    "https://dev.azure.com/org/project/_git/repo?token=sample-secret#'https%3A",
+  ],
   [`Authentication failed for "${url}"`, 'Authentication failed for [redacted]'],
   [`unable to access ${url}: Connection timed out`, 'unable to access [redacted] Connection timed out'],
   [
