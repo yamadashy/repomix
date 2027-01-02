@@ -797,3 +797,86 @@ golang 1.22.0`,
     });
   });
 });
+
+test('should ignore commented-out gems in a Gemfile', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'Gemfile',
+      content: `source "https://rubygems.org"
+
+# gem "rails", "~> 7.1"
+gem "puma"
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'puma' }]);
+  expect(result[0].frameworks).not.toContain('Rails');
+});
+
+test('should ignore dependencies inside an XML comment in pom.xml', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'pom.xml',
+      content: `<project>
+  <dependencies>
+    <!-- disabled for now
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    -->
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId></dependency>
+  </dependencies>
+</project>`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'junit' }]);
+  expect(result[0].frameworks).not.toContain('Spring');
+});
+
+test('should not treat the body of a Ruby heredoc as gem declarations', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'Gemfile',
+      content: `source "https://rubygems.org"
+
+NOTES = <<~TEXT
+gem
+# example
+"rails"
+TEXT
+
+gem "puma"
+`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'puma' }]);
+  expect(result[0].frameworks).not.toContain('Rails');
+});
+
+test('should not let a CDATA section consume the dependency after it', () => {
+  const files: ProcessedFile[] = [
+    {
+      path: 'pom.xml',
+      content: `<project>
+  <description><![CDATA[<!-- example]]></description>
+  <dependencies>
+    <dependency><groupId>org.springframework</groupId><artifactId>spring-core</artifactId></dependency>
+    <!-- removed for now -->
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId></dependency>
+  </dependencies>
+</project>`,
+    },
+  ];
+
+  const result = detectTechStack(files);
+
+  expect(result[0].dependencies).toEqual([{ name: 'spring-core' }, { name: 'junit' }]);
+  expect(result[0].frameworks).toContain('Spring');
+});
