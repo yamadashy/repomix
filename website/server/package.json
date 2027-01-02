@@ -19,7 +19,7 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "fflate": "^0.8.4",
-    "hono": "^5.0.5",
+    "hono": "^5.0.6",
     "isbot": "^5.2.8",
     "repomix": "github:yamadashy/repomix#main",
     "valibot": "^1.6.0",
