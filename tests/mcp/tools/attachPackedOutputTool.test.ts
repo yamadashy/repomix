@@ -3,6 +3,7 @@ import type fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { serializeXml } from '../../../src/core/output/xmlSerialize.js';
 import {
   extractFileMetricsMarkdown,
   extractFileMetricsPlain,
@@ -480,6 +481,22 @@ describe('extractFileMetrics', () => {
     const start = performance.now();
     expect(extractFileMetricsXml(xml).filePaths).toEqual(['a.js']);
     expect(performance.now() - start).toBeLessThan(3000);
+  });
+
+  test('XML: restores parsable file paths exactly once, including literal entity names', () => {
+    const paths = ['a&b.ts', 'a&amp;b.ts', 'src/<x>"\'.ts', 'line\nbreak\r\t.txt'];
+    const file = paths.map((path) => ({ '@_path': path, '#text': 'abc' }));
+    const xml = serializeXml({ repomix: { files: { file } } });
+
+    expect(extractFileMetricsXml(xml)).toEqual({
+      filePaths: paths,
+      fileCharCounts: Object.fromEntries(paths.map((path) => [path, 3])),
+    });
+  });
+
+  test('XML: preserves literal entity names in template paths', () => {
+    const xml = '<files>\n<file path="a&amp;b.ts">\nabc\n</file>\n</files>\n';
+    expect(extractFileMetricsXml(xml).filePaths).toEqual(['a&amp;b.ts']);
   });
 
   test('XML: reads parsable-style output', () => {
