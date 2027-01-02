@@ -2,6 +2,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { type ManifestOptions, VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, type HeadConfig } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
+import { getGuideMarkdownPath } from '../../components/utils/guideMarkdown';
 import { configDeSearch } from './configDe';
 import { configEsSearch } from './configEs';
 import { configFrSearch } from './configFr';
@@ -198,6 +199,24 @@ export const configShard = defineConfig({
   metaChunk: true,
 
   markdown: {
+    config(md) {
+      // Wrap the original heading at build time so the actions can follow it on
+      // phones without moving the heading during hydration or editing Markdown.
+      md.core.ruler.push('guide-title', ({ tokens, env, Token }) => {
+        const href = getGuideMarkdownPath(env.relativePath ?? '');
+        if (!href) return;
+        const start = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+        const end = tokens.findIndex((token) => token.type === 'heading_close' && token.tag === 'h1');
+        if (start < 0 || end < start) return;
+
+        const open = new Token('html_block', '', 0);
+        open.content = `<GuideMarkdown href="${md.utils.escapeHtml(href)}">`;
+        const close = new Token('html_block', '', 0);
+        close.content = '</GuideMarkdown>';
+        tokens.splice(end + 1, 0, close);
+        tokens.splice(start, 0, open);
+      });
+    },
     image: {
       // Defer loading of markdown images until they approach the viewport.
       // Page LCP elements are text, so this does not delay LCP.
