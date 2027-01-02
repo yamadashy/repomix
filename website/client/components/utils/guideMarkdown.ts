@@ -8,6 +8,16 @@ export const getGuideMarkdownPath = (relativePath: string) => {
   return `/${relativePath.replace(/\/index\.md$/, '.md')}`;
 };
 
+// Page rendering passes a rewritten path. Search indexing passes the original
+// en/ path, so the title in the search index stays free of page controls.
+export const getGuideTitleWrapper = (relativePath: string, tokens: readonly { type: string; tag: string }[]) => {
+  const href = getGuideMarkdownPath(relativePath);
+  if (!href) return null;
+  const start = tokens.findIndex((token) => token.type === 'heading_open' && token.tag === 'h1');
+  const end = tokens.findIndex((token) => token.type === 'heading_close' && token.tag === 'h1');
+  return start >= 0 && end > start ? { href, start, end } : null;
+};
+
 export const fetchGuideMarkdown = async (
   href: string,
   signal: AbortSignal,
