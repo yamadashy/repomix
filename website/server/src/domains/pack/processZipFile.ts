@@ -137,8 +137,8 @@ export async function processZipFile(
       cause: error,
     });
   } finally {
-    cleanupTempDirectory(tempDirPath);
-    await cleanupOutputFile(outputFilePath);
+    // Both helpers log filesystem failures. Wait for both without replacing the pack result or error.
+    await Promise.allSettled([cleanupTempDirectory(tempDirPath), cleanupOutputFile(outputFilePath)]);
   }
 }
 
