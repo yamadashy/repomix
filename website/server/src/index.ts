@@ -7,7 +7,7 @@ import { packAction } from './actions/packAction.js';
 import { bodyLimitMiddleware } from './middlewares/bodyLimit.js';
 import { botGuardMiddleware } from './middlewares/botGuard.js';
 import { cloudflareGuardMiddleware } from './middlewares/cloudflareGuard.js';
-import { cloudLoggerMiddleware } from './middlewares/cloudLogger.js';
+import { cloudLoggerMiddleware, handleRequestError } from './middlewares/cloudLogger.js';
 import { corsMiddleware } from './middlewares/cors.js';
 import { rateLimitMiddleware } from './middlewares/rateLimit.js';
 import { turnstileMiddleware } from './middlewares/turnstile.js';
@@ -37,6 +37,7 @@ if (!isWarmupMode()) {
   });
 
   const app = new Hono();
+  app.onError(handleRequestError);
 
   // Configure CORS
   app.use('/*', corsMiddleware);

@@ -1,6 +1,8 @@
-import type { Context, Next } from 'hono';
+import { inspect } from 'node:util';
+import type { Context, ErrorHandler, Next } from 'hono';
 import { getClientInfo } from '../utils/clientInfo.js';
-import { buildCfLogField, logger } from '../utils/logger.js';
+import { AppError } from '../utils/errorHandler.js';
+import { buildCfLogField, logError, logger } from '../utils/logger.js';
 import { formatMemoryUsage, getMemoryUsage } from '../utils/memory.js';
 import { calculateLatency } from '../utils/time.js';
 
@@ -8,13 +10,37 @@ import { calculateLatency } from '../utils/time.js';
 declare module 'hono' {
   interface ContextVariableMap {
     requestId: string;
+    requestErrorContext?: Record<string, unknown>;
   }
 }
 
-// Generate unique request identifier
-function generateRequestId(): string {
-  return `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+// Middleware can fail before cloudLogger runs.
+function getRequestId(c: Context): string {
+  const requestId = c.get('requestId') ?? `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  c.set('requestId', requestId);
+  return requestId;
 }
+
+export const handleRequestError: ErrorHandler = (error, c) => {
+  // Match Hono's default handler, including headers already set by middleware.
+  if ('getResponse' in error) {
+    const response = error.getResponse();
+    return c.newResponse(response.body, response);
+  }
+
+  const { method, path } = c.req;
+  // Keep the code and cause that console.error printed, except when logError masks a clone failure.
+  const masked = error instanceof AppError && error.logMessage;
+  logError(`${method} ${path} failed`, error, {
+    requestId: getRequestId(c),
+    method,
+    path,
+    ...('code' in error && { code: error.code }),
+    ...(!masked && error.cause !== undefined && { cause: inspect(error.cause) }),
+    ...c.get('requestErrorContext'),
+  });
+  return c.text('Internal Server Error', 500);
+};
 
 // Extract trace context from Cloud Run's X-Cloud-Trace-Context header
 // Format: TRACE_ID/SPAN_ID;o=TRACE_TRUE
@@ -37,11 +63,8 @@ function extractTraceContext(c: Context): { trace?: string; spanId?: string } {
 // Main logging middleware for Hono
 export function cloudLoggerMiddleware() {
   return async function cloudLoggerMiddleware(c: Context, next: Next) {
-    const requestId = generateRequestId();
+    const requestId = getRequestId(c);
     const startTime = Date.now();
-
-    // Add request ID to context for tracking
-    c.set('requestId', requestId);
 
     // Collect basic request information
     const method = c.req.method;
@@ -105,18 +128,13 @@ export function cloudLoggerMiddleware() {
       const responseTime = calculateLatency(startTime);
       const memoryUsage = getMemoryUsage();
 
-      // Log error with context
-      logger.error({
-        message: `${method} ${url.pathname} failed`,
-        requestId,
+      // Hono handles route errors inside next(). If this middleware itself
+      // fails, pass its diagnostics to the same handler for a single log entry.
+      c.set('requestErrorContext', {
         ...(traceContext.trace && { 'logging.googleapis.com/trace': traceContext.trace }),
         ...(traceContext.spanId && { 'logging.googleapis.com/spanId': traceContext.spanId }),
         source: clientInfo.source,
         ...(cf && { cf }),
-        error: {
-          message: error instanceof Error ? error.message : 'Unknown error',
-          stack: error instanceof Error ? error.stack : undefined,
-        },
         httpRequest: {
           requestMethod: method,
           requestUrl,
