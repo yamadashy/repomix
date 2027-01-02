@@ -1,0 +1,13 @@
+# Browsers can guess the wrong encoding when opening raw Markdown in a new tab.
+/guide.md
+  Content-Type: text/markdown; charset=UTF-8
+  Link: <https://repomix.com/guide/>; rel="canonical"
+
+/guide/*.md
+  Content-Type: text/markdown; charset=UTF-8
+  Link: <https://repomix.com/guide/:splat>; rel="canonical"
+
+# Replace the wildcard header for the directory index to retain its trailing slash.
+/guide/development.md
+  ! Link
+  Link: <https://repomix.com/guide/development/>; rel="canonical"
